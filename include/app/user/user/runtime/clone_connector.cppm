@@ -46,7 +46,7 @@ public:
         std::string set_cookie{};
 
 
-        const auto source_id = request.get_source_mca_id().get_value();
+        const auto source_id = request.get_source_mca_id().value;
         const auto source = m_context.repository().find_merchant_connector_by_string(source_id);
         if (!source) {
             return std::unexpected{m_support.wire_error(
@@ -56,28 +56,28 @@ public:
             )};
         }
         ::app::store::merchant_connectors::MerchantConnectorRecord clone = *source;
-        clone.set_id(0);
-        clone.set_merchant_connector_id(m_context.ids().payment_id("mca_"));
-        clone.set_profile_id(request.get_destination_profile_id().get_value());
-        if (request.get_connector_label()) {
-            clone.set_connector_label(*request.get_connector_label());
+        clone.id = 0;
+        clone.merchant_connector_id = m_context.ids(.payment_id("mca_"));
+        clone.profile_id = request.get_destination_profile_id(.value);
+        if (request.connector_label) {
+            clone.connector_label = *request.connector_label;
         }
-        clone.set_created_at(m_support.now_string());
+        clone.created_at = m_support.now_string();
         // Capture the cloned row before moving it into the repository; upstream
-        // returns the newly created MerchantConnectorResponse on the wire.
-        const std::string cloned_id = clone.get_merchant_connector_id();
-        const std::string cloned_name = clone.get_connector_name();
-        const std::string cloned_type = clone.get_connector_type();
-        const std::string cloned_label = clone.get_connector_label();
-        const std::string cloned_profile = clone.get_profile_id();
-        const std::string cloned_status = clone.get_status();
+        // returns the newly created Admin on the wire.
+        const std::string cloned_id = clone.merchant_connector_id;
+        const std::string cloned_name = clone.connector_name;
+        const std::string cloned_type = clone.connector_type;
+        const std::string cloned_label = clone.connector_label;
+        const std::string cloned_profile = clone.profile_id;
+        const std::string cloned_status = clone.status;
         m_context.repository().save_merchant_connector(std::move(clone));
         m_support.publish_identity_event("user.connector_cloned", source_id);
 
         m_context.logger().record_flow("clone_connector");
         m_context.logger().counter("user.clone_connector").increment();
 
-        // Upstream api_models::admin::MerchantConnectorResponse wire shape,
+        // Upstream api_models::admin::Admin wire shape,
         // built as a typed document with insertion order matching the wire order.
         serde::Value::Object object{};
         object["connector_type"] = serde::Value{cloned_type};

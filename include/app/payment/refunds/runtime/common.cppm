@@ -224,7 +224,7 @@ public:
             return std::unexpected(*e);
         }
         // core/refunds.rs:1753-1761 — validate_refund_amount.
-        const std::int64_t total_captured = intent.get_amount();
+        const std::int64_t total_captured = intent.amount;
         if (const auto e = validate_refund_amount(total_captured, all_refunds, refund_amount)) {
             return std::unexpected(*e);
         }
@@ -233,7 +233,7 @@ public:
             return std::unexpected(*e);
         }
         // core/refunds.rs:1807-1812 — validate_for_valid_refunds.
-        if (const auto e = validate_for_valid_refunds(attempt, attempt.get_connector())) {
+        if (const auto e = validate_for_valid_refunds(attempt, attempt.connector)) {
             return std::unexpected(*e);
         }
 
@@ -244,8 +244,7 @@ public:
             uuids::uuid::from_string(std::string{payment_id}).value_or(uuids::uuid{});
         record.merchant_id = processor_merchant;
         record.amount = refund_amount;
-        record.currency =
-            attempt.get_currency().empty() ? intent.get_currency() : attempt.get_currency();
+        record.currency = attempt.currency.empty() ? intent.currency : attempt.currency;
         record.status = "Pending";
         if (reason) {
             record.reason = *reason;
@@ -259,7 +258,7 @@ public:
         ext.attempt_id = attempt.get_attempt_id();
         ext.profile_id =
             ext_of(intent).profile_id.empty() ? actor_profile(facts) : ext_of(intent).profile_id;
-        ext.merchant_connector_id = attempt.get_connector();
+        ext.merchant_connector_id = attempt.connector;
         ext.refund_type = refund_type.value_or("Instant") == "Scheduled" ? "Scheduled" : "Instant";
         ext.description = reason.value_or(std::string{});
         if (metadata) {
@@ -311,9 +310,9 @@ public:
 
         ::app::connector::ConnectorRequest request{};
         request.set_operation("refund");
-        request.set_merchant_id(record.merchant_id);
-        request.set_amount(record.amount);
-        request.set_currency(record.currency);
+        request.merchant_id = record.merchant_id;
+        request.amount = record.amount;
+        request.currency = record.currency;
         request.set_resource_id(uuids::to_string(record.payment_id));
         std::string raw = std::format(
             "{{\"flow\":\"refund\",\"refund_id\":\"{}\",\"connector\":\"{}\",\"all_keys_required\":"
@@ -397,21 +396,20 @@ public:
                 "Integrity Check Failed! as data mismatched for fields {}",
                 integrity_failed_fields(response)
             );
-            update.connector_refund_id =
-                response.get_reference_id().empty()
-                    ? std::nullopt
-                    : std::optional<std::string>{response.get_reference_id()};
+            update.connector_refund_id = response.reference_id.empty()
+                                             ? std::nullopt
+                                             : std::optional<std::string>{response.reference_id};
             m_context.logger().counter("INTEGRITY_CHECK_FAILED").increment();
             return update;
         }
 
         update.status =
-            status_from_text(response.get_status()) == Status::Succeeded ? "Success" : "Pending";
-        update.connector_refund_id = response.get_reference_id().empty()
+            status_from_text(response.status) == Status::Succeeded ? "Success" : "Pending";
+        update.connector_refund_id = response.reference_id.empty()
                                          ? std::nullopt
-                                         : std::optional<std::string>{response.get_reference_id()};
+                                         : std::optional<std::string>{response.reference_id};
         update.sent_to_gateway = true;
-        if (status_from_text(response.get_status()) == Status::Succeeded) {
+        if (status_from_text(response.status) == Status::Succeeded) {
             m_context.logger().counter("SUCCESSFUL_REFUND").increment();
         }
         return update;
@@ -559,9 +557,9 @@ public:
         const auto routed = routed_connector(record);
         ::app::connector::ConnectorRequest request{};
         request.set_operation("sync");
-        request.set_merchant_id(record.merchant_id);
-        request.set_amount(record.amount);
-        request.set_currency(record.currency);
+        request.merchant_id = record.merchant_id;
+        request.amount = record.amount;
+        request.currency = record.currency;
         request.set_resource_id(uuids::to_string(record.payment_id));
         std::string raw = std::format(
             "{{\"flow\":\"RSync\",\"refund_id\":\"{}\",\"connector\":\"{}\",\"all_keys_required\":{"
@@ -661,9 +659,9 @@ public:
 
         ::app::connector::ConnectorRequest request{};
         request.set_operation("cancel");
-        request.set_merchant_id(record.merchant_id);
-        request.set_amount(record.amount);
-        request.set_currency(record.currency);
+        request.merchant_id = record.merchant_id;
+        request.amount = record.amount;
+        request.currency = record.currency;
         request.set_resource_id(uuids::to_string(record.payment_id));
         request.set_raw_payload(
             std::format(
@@ -697,8 +695,8 @@ public:
             save_ext(record.refund_id, ext);
             return std::unexpected(err(Kind::CONNECTOR_ERROR, failure->message));
         }
-        if (!response.get_reference_id().empty()) {
-            ext.connector_refund_id = response.get_reference_id();
+        if (!response.reference_id.empty()) {
+            ext.connector_refund_id = response.reference_id;
         }
         m_context.refunds().update_refund(record);
         save_ext(record.refund_id, ext);
@@ -837,12 +835,11 @@ public:
 
         std::vector<Record> records{};
         for (const auto& account: m_context.repository().list_merchant_accounts()) {
-            if (account.get_parent_merchant_id() != merchant &&
-                account.get_merchant_id() != merchant) {
+            if (account.parent_merchant_id != merchant && account.merchant_id != merchant) {
                 continue;
             }
             for (const auto& r: m_context.refunds().list_refunds()) {
-                if (r.merchant_id == account.get_merchant_id()) {
+                if (r.merchant_id == account.merchant_id) {
                     records.push_back(r);
                 }
             }
@@ -936,7 +933,7 @@ public:
 
     std::optional<Error> validate_refundable_status(const Intent& intent) const
     {
-        const auto& status = lowercase(intent.get_status());
+        const auto& status = lowercase(intent.status);
         if (status == "succeeded" || status == "partially_captured" ||
             status == "partiallycaptured") {
             return std::nullopt;
@@ -952,9 +949,9 @@ public:
         std::optional<std::int64_t> requested
     ) const
     {
-        const auto blocked = parse_amount_from_metadata(intent.get_metadata(), "blocked_amount");
-        const std::int64_t amount = requested.value_or(intent.get_amount());
-        if (blocked + amount > intent.get_amount()) {
+        const auto blocked = parse_amount_from_metadata(intent.metadata, "blocked_amount");
+        const std::int64_t amount = requested.value_or(intent.amount);
+        if (blocked + amount > intent.amount) {
             return err(Kind::PRECONDITION_FAILED, "RefundAmountExceedsPaymentAmount");
         }
         return std::nullopt;
@@ -962,7 +959,7 @@ public:
 
     std::optional<Error> prevent_refund_after_post_capture_void(const Intent& intent) const
     {
-        if (intent.get_metadata().find("post_capture_void") != std::string::npos) {
+        if (intent.metadata.find("post_capture_void") != std::string::npos) {
             return err(
                 Kind::PRECONDITION_FAILED,
                 "refund void cannot be performed after a post-capture void"
@@ -974,7 +971,7 @@ public:
     std::optional<Error> validate_payment_order_age(const Intent& intent) const
     {
         const auto max_age = parse_i64(config_value("refund_max_age", "refund").value_or("60"));
-        const auto age_days = days_between_iso(intent.get_created_at());
+        const auto age_days = days_between_iso(intent.created_at);
         if (age_days > max_age) {
             return err(Kind::PRECONDITION_FAILED, "The order has expired");
         }
@@ -1048,10 +1045,10 @@ public:
     parse_connector_error(const ::app::connector::ConnectorResponse& response) const
     {
         const std::string raw = response.get_raw_json();
-        if (!response.get_status().empty()) {
+        if (!response.status.empty()) {
             return std::nullopt;
         }
-        if (raw.empty() && response.get_message().empty()) {
+        if (raw.empty() && response.message.empty()) {
             return std::nullopt;
         }
         ParsedConnectorError error{};
@@ -1059,10 +1056,10 @@ public:
         error.code = json_string(raw, "code");
         error.message = json_string(raw, "message");
         if (error.message.empty()) {
-            error.message = response.get_message();
+            error.message = response.message;
         }
         if (error.code.empty()) {
-            error.code = response.get_message().empty() ? "UE_9000" : response.get_message();
+            error.code = response.message.empty() ? "UE_9000" : response.message;
         }
         error.issuer_code = json_string(raw, "issuer_error_code");
         error.issuer_message = json_string(raw, "issuer_error_message");
@@ -1145,8 +1142,8 @@ public:
         }
         out += std::format(
             "\"state_metadata\":{{\"status\":\"{}\",\"connector_refund_id\":\"{}\"}}}}",
-            response.get_status().empty() ? "Failure" : response.get_status(),
-            response.get_reference_id()
+            response.status.empty() ? "Failure" : response.status,
+            response.reference_id
         );
         return out;
     }
@@ -1187,7 +1184,7 @@ public:
     {
         RefundExt ext{};
         ext.profile_id = m_context.config_store()
-                             .get_value("refund_profile_scope", intent.get_merchant_id())
+                             .get_value("refund_profile_scope", intent.merchant_id)
                              .value_or(std::string{});
         const auto recorded = load_ext(intent.get_payment_id());
         if (ext.profile_id.empty()) {
@@ -1203,14 +1200,14 @@ public:
             if (std::string_view{attempt.get_payment_id()} != payment_id) {
                 continue;
             }
-            const auto status = lowercase(attempt.get_status());
+            const auto status = lowercase(attempt.status);
             const bool success = status == "succeeded" || status == "success" ||
                                  status == "captured" || status == "partially_captured" ||
                                  status == "charged";
             if (!success) {
                 continue;
             }
-            if (!best || attempt.get_created_at() > best->get_created_at()) {
+            if (!best || attempt.created_at > best->get_created_at()) {
                 best = attempt;
             }
         }
@@ -1565,38 +1562,36 @@ public:
         std::vector<std::string> allowed_merchants{};
         if (platform) {
             for (const auto& account: m_context.repository().list_merchant_accounts()) {
-                if (lowercase(account.get_merchant_account_type()) == "connected" &&
-                    (account.get_parent_merchant_id() == merchant ||
-                     account.get_organization_id() == platform_org(merchant))) {
-                    allowed_merchants.push_back(account.get_merchant_id());
+                if (lowercase(account.merchant_account_type) == "connected" &&
+                    (account.parent_merchant_id == merchant ||
+                     account.organization_id == platform_org(merchant))) {
+                    allowed_merchants.push_back(account.merchant_id);
                 }
             }
         }
         for (const auto& connector: m_context.repository().list_merchant_connectors()) {
-            if (connector.get_connector_label().empty()) {
+            if (connector.connector_label.empty()) {
                 continue;
             }
-            if (profile_scoped && !profile_id.empty() && !connector.get_profile_id().empty() &&
-                connector.get_profile_id() != profile_id) {
+            if (profile_scoped && !profile_id.empty() && !connector.profile_id.empty() &&
+                connector.profile_id != profile_id) {
                 continue;
             }
             if (platform) {
                 if (std::find(
                         allowed_merchants.begin(),
                         allowed_merchants.end(),
-                        connector.get_merchant_id()
+                        connector.merchant_id
                     ) == allowed_merchants.end()) {
                     continue;
                 }
             } else if (
-                !merchant.empty() && !connector.get_merchant_id().empty() &&
-                connector.get_merchant_id() != merchant
+                !merchant.empty() && !connector.merchant_id.empty() &&
+                connector.merchant_id != merchant
             ) {
                 continue;
             }
-            map[connector.get_connector_name()].push_back(
-                std::string{connector.get_connector_label()}
-            );
+            map[connector.connector_name].push_back(std::string{connector.connector_label});
         }
         return map;
     }

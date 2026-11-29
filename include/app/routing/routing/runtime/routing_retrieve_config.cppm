@@ -39,19 +39,17 @@ public:
             };
         }
 
-        // MerchantRoutingAlgorithm (api_models/src/routing.rs:323).
-        ::app::model::routing::MerchantRoutingAlgorithm response;
-        response.set_id(
-            m_support.wrap<::app::model::routing::RoutingIdValue>(existing->get_config_id())
-        );
-        response.set_profile_id(
-            m_support.wrap<::app::model::routing::ProfileIdValue>(existing->get_profile_id())
-        );
-        response.set_name(existing->get_name());
-        response.set_description(existing->get_description());
-        response.set_algorithm(::app::model::routing::RoutingAlgorithmWrapper::Static);
-        response.set_created_at(m_support.now_unix());
-        response.set_modified_at(m_support.now_unix());
+        // Routing (api_models/src/routing.rs:323).
+        ::app::model::routing::Routing response;
+        response.id =
+            m_support.wrap<::app::model::routing::RoutingIdValue>(existing->get_config_id());
+        response.profile_id =
+            m_support.wrap<::app::model::routing::ProfileIdValue>(existing->get_profile_id());
+        response.name = existing->get_name();
+        response.description = existing->get_description();
+        response.algorithm = ::app::model::routing::RoutingAlgorithmWrapper::Static;
+        response.created_at = m_support.now_unix();
+        response.modified_at = m_support.now_unix();
         response.set_algorithm_for(m_support.wrap<::app::model::routing::TransactionTypeValue>(
             m_support.transaction_type_of(existing->get_config_json())
         ));

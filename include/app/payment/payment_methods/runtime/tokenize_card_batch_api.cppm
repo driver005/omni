@@ -49,15 +49,15 @@ public:
                 m_context.ids().uuid_v4(),
                 payload
             );
-            const std::string token = vault.get_reference_id().empty()
+            const std::string token = vault.reference_id.empty()
                                           ? m_support.issued_token(m_context.ids().uuid_v4())
-                                          : vault.get_reference_id();
+                                          : vault.reference_id;
             m_context.cache().put(
                 "payment_methods.card:" + token,
                 core::cache::to_cache_value(m_support.encrypt_data(payload))
             );
             ::app::model::payment_methods::TokenizedCardValue1 item{};
-            item.set_card_number("************");
+            item.card_number = "************";
             item.set_exp_year("");
             item.set_exp_month("");
             item.set_card_token(token);

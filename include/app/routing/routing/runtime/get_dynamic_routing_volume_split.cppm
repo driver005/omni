@@ -31,7 +31,7 @@ public:
                 m_support.error(core::error::AppErrorKind::PRECONDITION_FAILED, *validation_error)
             };
         }
-        ::app::model::routing::RoutingVolumeSplitResponse response;
+        ::app::model::routing::Routing response;
         response.set_split(m_support.dynamic_volume_split(profile));
         m_support.track("get_dynamic_routing_volume_split");
         return ResponseDocument::from(response);

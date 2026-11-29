@@ -24,8 +24,8 @@ public:
 
     // ───────────────────────── Core: create ─────────────────────────
     // api::server_wrap(flow=ClientSecretCreate) + helpers.rs:4694-4758.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::client_secret::ClientSecretResponse> create(
-        const ::app::dto::client_secret::ClientSecretCreateRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::client_secret::ClientSecret> create(
+        const ::app::dto::client_secret::ClientSecret& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -33,10 +33,10 @@ public:
         m_context.logger().counter("client_secret_create").increment();
         // No API lock: upstream declares LockAction::NotApplicable.
 
-        ::app::dto::client_secret::ClientSecretResponse response{};
-        if (auto err =
-                m_support
-                    .make_client_secret(ctx.merchant_id, request.get_resource_id(), response)) {
+        ::app::dto::client_secret::ClientSecret response{};
+        ::app::dto::client_secret::ClientSecret resource{};
+        resource.resource_id = request.resource_id;
+        if (auto err = m_support.make_client_secret(ctx.merchant_id, resource, response)) {
             return std::unexpected{*err};
         }
         return std::move(response);

@@ -27,33 +27,26 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::GsmResponse> create(
-        const ::app::dto::gsm::GsmCreateRequest& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::Gsm>
+    create(const ::app::dto::gsm::Gsm& request, const ::core::behavior::CallContext& ctx) const
     {
         return m_create.create(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::GsmResponse>
-    get(const ::app::dto::gsm::GsmRetrieveRequest& request,
-        const ::core::behavior::CallContext& ctx) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::Gsm>
+    get(const ::app::dto::gsm::Gsm& request, const ::core::behavior::CallContext& ctx) const
     {
         return m_get.get(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::GsmResponse> update(
-        const ::app::dto::gsm::GsmUpdateRequest& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::Gsm>
+    update(const ::app::dto::gsm::Gsm& request, const ::core::behavior::CallContext& ctx) const
     {
         return m_update.update(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::GsmDeleteResponse> remove(
-        const ::app::dto::gsm::GsmDeleteRequest& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::Gsm>
+    remove(const ::app::dto::gsm::Gsm& request, const ::core::behavior::CallContext& ctx) const
     {
         return m_delete.remove(request, ctx);
     }

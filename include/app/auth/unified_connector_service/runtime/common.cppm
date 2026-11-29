@@ -294,7 +294,7 @@ public:
 
     /**
      * @brief Port of `shadow::threshold` (kill_switch.rs:928-965).
-     * Order matters: comparison-service fallback first, then the Superposition
+     * Payments matters: comparison-service fallback first, then the Superposition
      * value only when the configured source is Superposition; any failure or
      * non-positive value preserves the fallback.
      */

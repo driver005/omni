@@ -47,7 +47,7 @@ enum class Wallet : std::uint8_t
 {
     GooglePay,
     Paypal,
-    WeChatPay,
+    Payments,
     MbWay,
     AliPay,
     AliPayHK,
@@ -66,12 +66,12 @@ struct PaymentMethodData
 {
     enum class Kind : std::uint8_t
     {
-        Card,
+        Blocklist,
         Upi,
         Wallet,
         PayLater,
     };
-    Kind kind{Kind::Card};
+    Kind kind{Kind::Blocklist};
     std::string card_number{}; // DummyConnectorCard.number (types.rs:185)
     std::string vpa_id{};      // DummyConnectorUpiCollect.vpa_id (types.rs:193)
     Wallet wallet{Wallet::GooglePay};
@@ -83,12 +83,12 @@ struct PaymentMethodType
 {
     enum class Kind : std::uint8_t
     {
-        Card,
+        Blocklist,
         Upi,
         Wallet,
         PayLater,
     };
-    Kind kind{Kind::Card};
+    Kind kind{Kind::Blocklist};
     Wallet wallet{Wallet::GooglePay};
     PayLater pay_later{PayLater::Klarna};
 };
@@ -321,8 +321,8 @@ public:
         if (value == "Paypal") {
             return Wallet::Paypal;
         }
-        if (value == "WeChatPay") {
-            return Wallet::WeChatPay;
+        if (value == "Payments") {
+            return Wallet::Payments;
         }
         if (value == "MbWay") {
             return Wallet::MbWay;
@@ -343,8 +343,8 @@ public:
                 return "GooglePay";
             case Wallet::Paypal:
                 return "Paypal";
-            case Wallet::WeChatPay:
-                return "WeChatPay";
+            case Wallet::Payments:
+                return "Payments";
             case Wallet::MbWay:
                 return "MbWay";
             case Wallet::AliPay:
@@ -447,7 +447,7 @@ public:
             if (body == nullptr) {
                 return std::nullopt;
             }
-            out.kind = PaymentMethodData::Kind::Card;
+            out.kind = PaymentMethodData::Kind::Blocklist;
             out.card_number = read_string(*body, "number");
             return out;
         }
@@ -512,7 +512,7 @@ public:
         core::error::AppError error{};
         error.set_kind(kind);
         error.set_kind_name(std::string{code});
-        error.set_message(std::move(message));
+        error.message = std::move(message);
         return error;
     }
 
@@ -561,7 +561,7 @@ public:
         return dc_error(
             "DC_04",
             "invalid_request",
-            "Card not supported. Please use test cards",
+            "Blocklist not supported. Please use test cards",
             core::error::AppErrorKind::INVALID_REQUEST
         );
     }

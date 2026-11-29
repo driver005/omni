@@ -32,9 +32,9 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_cancel_post_capture(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -57,7 +57,7 @@ public:
                 "routing decision rejected"
             )};
         }
-        return ::app::model::payments::PaymentsResponse{m_support.payment_response(pipeline)};
+        return ::app::model::payments::Payments{m_support.payment_response(pipeline)};
     }
 
 private:

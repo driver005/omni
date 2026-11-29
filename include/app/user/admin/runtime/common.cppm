@@ -155,10 +155,10 @@ public:
         );
     }
 
-    [[nodiscard]] ::app::dto::admin::MerchantIdValue merchant_id_value(std::string value) const
+    [[nodiscard]] ::app::dto::admin::Admin merchant_id_value(std::string value) const
     {
-        ::app::dto::admin::MerchantIdValue out;
-        out.set_value(std::move(value));
+        ::app::dto::admin::Admin out;
+        out.value.set_value(std::move(value));
         return out;
     }
 
@@ -166,14 +166,14 @@ public:
     organization_id_value(std::string value) const
     {
         ::app::dto::admin::OrganizationIdValue out;
-        out.set_value(std::move(value));
+        out.value = std::move(value);
         return out;
     }
 
     [[nodiscard]] ::app::dto::admin::ConnectorValue connector_value(std::string value) const
     {
         ::app::dto::admin::ConnectorValue out;
-        out.set_value(std::move(value));
+        out.value = std::move(value);
         return out;
     }
 
@@ -181,7 +181,7 @@ public:
     connector_type_value(std::string value) const
     {
         ::app::dto::admin::ConnectorTypeValue out;
-        out.set_value(std::move(value));
+        out.value = std::move(value);
         return out;
     }
 
@@ -189,14 +189,14 @@ public:
     connector_status_value(std::string value) const
     {
         ::app::dto::admin::ConnectorStatusValue out;
-        out.set_value(std::move(value));
+        out.value = std::move(value);
         return out;
     }
 
     [[nodiscard]] ::app::dto::admin::SecretSerdeValueValue secret_value(std::string value) const
     {
         ::app::dto::admin::SecretSerdeValueValue out;
-        out.set_value(std::move(value));
+        out.value = std::move(value);
         return out;
     }
 
@@ -204,14 +204,14 @@ public:
     connector_account_id(std::string value) const
     {
         ::app::dto::admin::MerchantConnectorAccountIdValue out;
-        out.set_value(std::move(value));
+        out.value = std::move(value);
         return out;
     }
 
     [[nodiscard]] ::app::dto::admin::ProfileIdValue profile_id(std::string value) const
     {
         ::app::dto::admin::ProfileIdValue out;
-        out.set_value(std::move(value));
+        out.value = std::move(value);
         return out;
     }
 
@@ -219,14 +219,14 @@ public:
     encryptable_name(std::string value) const
     {
         ::app::dto::admin::OptionalEncryptableNameValue out;
-        out.set_value(std::move(value));
+        out.value = std::move(value);
         return out;
     }
 
-    [[nodiscard]] std::vector<::app::dto::admin::MerchantConnectorListResponse>
+    [[nodiscard]] std::vector<::app::dto::admin::Admin>
     list_payment_connectors(std::string_view merchant_id, std::string_view profile_id_filter) const
     {
-        std::vector<::app::dto::admin::MerchantConnectorListResponse> response;
+        std::vector<::app::dto::admin::Admin> response;
         for (const auto& record: m_context.repository().list_merchant_connectors()) {
             if (!merchant_id.empty() && record.get_merchant_id() != merchant_id) {
                 continue;
@@ -234,39 +234,35 @@ public:
             if (!profile_id_filter.empty() && record.get_profile_id() != profile_id_filter) {
                 continue;
             }
-            ::app::dto::admin::MerchantConnectorListResponse item;
-            item.set_connector_type(connector_type_value(record.get_connector_type()));
-            item.set_connector_name(record.get_connector_name());
-            item.set_connector_label(record.get_connector_label());
-            item.set_merchant_connector_id(
-                connector_account_id(record.get_merchant_connector_id())
-            );
-            item.set_profile_id(profile_id(record.get_profile_id()));
-            item.set_disabled(record.get_disabled());
-            item.set_status(connector_status_value(record.get_status()));
+            ::app::dto::admin::Admin item;
+            item.connector_type = connector_type_value(record.get_connector_type());
+            item.connector_name.set_value(record.get_connector_name());
+            item.connector_label = record.get_connector_label();
+            item.merchant_connector_id = connector_account_id(record.get_merchant_connector_id());
+            item.profile_id = profile_id(record.get_profile_id());
+            item.disabled = record.get_disabled();
+            item.status = connector_status_value(record.get_status());
             response.push_back(std::move(item));
         }
         return response;
     }
 
-    [[nodiscard]] std::vector<::app::dto::admin::MerchantConnectorListResponse>
+    [[nodiscard]] std::vector<::app::dto::admin::Admin>
     list_connectors_for_a_profile(std::string_view profile_id_filter) const
     {
-        std::vector<::app::dto::admin::MerchantConnectorListResponse> response;
+        std::vector<::app::dto::admin::Admin> response;
         for (const auto& record: m_context.repository().list_merchant_connectors()) {
             if (!profile_id_filter.empty() && record.get_profile_id() != profile_id_filter) {
                 continue;
             }
-            ::app::dto::admin::MerchantConnectorListResponse item;
-            item.set_connector_type(connector_type_value(record.get_connector_type()));
-            item.set_connector_name(record.get_connector_name());
-            item.set_connector_label(record.get_connector_label());
-            item.set_merchant_connector_id(
-                connector_account_id(record.get_merchant_connector_id())
-            );
-            item.set_profile_id(this->profile_id(record.get_profile_id()));
-            item.set_disabled(record.get_disabled());
-            item.set_status(connector_status_value(record.get_status()));
+            ::app::dto::admin::Admin item;
+            item.connector_type = connector_type_value(record.get_connector_type());
+            item.connector_name.set_value(record.get_connector_name());
+            item.connector_label = record.get_connector_label();
+            item.merchant_connector_id = connector_account_id(record.get_merchant_connector_id());
+            item.profile_id = this->profile_id(record.get_profile_id());
+            item.disabled = record.get_disabled();
+            item.status = connector_status_value(record.get_status());
             response.push_back(std::move(item));
         }
         return response;

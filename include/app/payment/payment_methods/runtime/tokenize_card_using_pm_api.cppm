@@ -43,14 +43,14 @@ public:
         const auto input = TokenizeCardUsingPmApiData{dto, ctx};
         const auto& record = input.record;
         const auto vault = m_support.call_connector(
-            record.get_merchant_id(),
+            record.merchant_id,
             "tokenize",
             input.payment_method_id,
             serde::Ser::encode_json(input.request)
         );
-        const std::string token = vault.get_reference_id().empty()
+        const std::string token = vault.reference_id.empty()
                                       ? m_support.issued_token(input.payment_method_id)
-                                      : vault.get_reference_id();
+                                      : vault.reference_id;
         m_context.cache().put(
             "payment_methods.token:" + token,
             core::cache::to_cache_value(input.payment_method_id)
@@ -58,7 +58,7 @@ public:
         m_context.logger().record_flow("tokenize_card_using_pm_api");
         m_context.logger().counter("PAYMENT_METHOD_TOKENIZE_CARD_USING_PM_API").increment();
         ::app::model::payment_methods::TokenizedCardValue1 response{};
-        response.set_card_number("************" + record.get_last4());
+        response.card_number = "************" + record.get_last4();
         response.set_exp_year("");
         response.set_exp_month("");
         response.set_card_last_four(record.get_last4());

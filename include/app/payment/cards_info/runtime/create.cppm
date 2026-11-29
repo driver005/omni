@@ -29,7 +29,7 @@ public:
     // api::server_wrap(Flow::CardsInfoCreate, ..., LockAction::NotApplicable).
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardInfoResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardsInfo>
     create(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = CreateCardsInfoData{dto, ctx};
@@ -46,7 +46,7 @@ public:
 
         m_context.logger().record_flow("CardsInfoCreate");
         m_context.logger().counter("CARDS_INFO_CREATED").increment();
-        return ::app::model::cards_info::CardInfoResponse{
+        return ::app::model::cards_info::CardsInfo{
             m_support.response_from_store_enriched(*created, std::move(response))
         };
     }

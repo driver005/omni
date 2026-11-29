@@ -20,11 +20,11 @@ export namespace app::handlers::cards_info {
 using AppError = ::core::error::AppError;
 using AppErrorKind = ::core::error::AppErrorKind;
 using CardInfoRecord = ::app::store::cards_info::CardInfoRecord;
-using CardInfoResponse = ::app::model::cards_info::CardInfoResponse;
-using CardInfoCreateRequest = ::app::model::cards_info::CardInfoCreateRequest;
-using CardInfoUpdateRequest = ::app::model::cards_info::CardInfoUpdateRequest;
-using CardInfoMigrateResponseRecord = ::app::model::cards_info::CardInfoMigrateResponseRecord;
-using CardInfoMigrationResponse = ::app::model::cards_info::CardInfoMigrationResponse;
+using CardsInfo = ::app::model::cards_info::CardsInfo;
+using CardsInfo = ::app::model::cards_info::CardsInfo;
+using CardsInfo = ::app::model::cards_info::CardsInfo;
+using CardsInfo = ::app::model::cards_info::CardsInfo;
+using CardsInfo = ::app::model::cards_info::CardsInfo;
 
 /**
  * @brief Shared business helpers for the cards-info sub-runtimes.
@@ -326,7 +326,7 @@ public:
 
     // ── local substitutes for the upstream full-column store ────────────────────
     // CardInfoRecord has only iin/scheme/type/bank/country; the upstream DB row
-    // carries every CardInfoResponse column. The full serialized response is kept
+    // carries every CardsInfo column. The full serialized response is kept
     // in-process under the IIN so retrieve and migration emit the same wire shape.
 
     [[nodiscard]] std::string response_cache_key(std::string_view iin) const
@@ -334,7 +334,7 @@ public:
         return "cards_info.response." + std::string{iin};
     }
 
-    void cache_response(std::string_view iin, const CardInfoResponse& response) const
+    void cache_response(std::string_view iin, const CardsInfo& response) const
     {
         m_context.cache().put(
             response_cache_key(iin),
@@ -342,317 +342,181 @@ public:
         );
     }
 
-    [[nodiscard]] std::optional<CardInfoResponse> cached_response(std::string_view iin) const
+    [[nodiscard]] std::optional<CardsInfo> cached_response(std::string_view iin) const
     {
         const auto result = m_context.cache().get(response_cache_key(iin));
         if (!result.hit) {
             return std::nullopt;
         }
-        const auto decoded = serde::Ser::deserialize<CardInfoResponse>(
+        const auto decoded = serde::Ser::deserialize<CardsInfo>(
             "application/json",
             result.value_or<std::string>("")
         );
-        return decoded ? std::optional<CardInfoResponse>{*decoded} : std::nullopt;
+        return decoded ? std::optional<CardsInfo>{*decoded} : std::nullopt;
     }
 
-    [[nodiscard]] CardInfoResponse
-    response_from_store_enriched(const CardInfoRecord& record, CardInfoResponse fallback) const
+    [[nodiscard]] CardsInfo
+    response_from_store_enriched(const CardInfoRecord& record, CardsInfo fallback) const
     {
-        // CardInfoResponse::foreign_from(card_info) (core/cards_info.rs:50-52).
-        fallback.set_card_iin(record.get_iin());
+        // CardsInfo::foreign_from(card_info) (core/cards_info.rs:50-52).
+        fallback.card_iin = record.get_iin();
         if (!record.get_scheme().empty()) {
-            fallback.set_card_network(std::optional<std::string>{record.get_scheme()});
+            fallback.card_network.set_value(record.get_scheme());
         }
         if (!record.get_card_type().empty()) {
-            fallback.set_card_type(record.get_card_type());
+            fallback.card_type = record.get_card_type();
         }
         if (!record.get_bank_name().empty()) {
-            fallback.set_card_issuer(record.get_bank_name());
+            fallback.card_issuer = record.get_bank_name();
         }
         if (!record.get_country().empty()) {
-            fallback.set_country_code(record.get_country());
+            fallback.country_code = record.get_country();
         }
         return fallback;
     }
 
-    [[nodiscard]] CardInfoRecord to_store_record(const CardInfoCreateRequest& in) const
+    [[nodiscard]] CardInfoRecord to_store_record(const CardsInfo& in) const
     {
         CardInfoRecord record;
-        record.set_iin(in.get_card_iin());
+        record.set_iin(in.card_iin.value_or(""));
         apply_update(record, in);
         record.set_status("active");
         record.set_created_at(now_stamp());
         return record;
     }
 
-    [[nodiscard]] CardInfoRecord to_store_record(const CardInfoUpdateRequest& in) const
-    {
-        CardInfoRecord record;
-        record.set_iin(in.get_card_iin());
-        apply_update(record, in);
-        record.set_status("active");
-        record.set_created_at(now_stamp());
-        return record;
-    }
 
-    void apply_update(CardInfoRecord& record, const CardInfoCreateRequest& in) const
+    void apply_update(CardInfoRecord& record, const CardsInfo& in) const
     {
-        if (in.get_card_network()) {
-            record.set_scheme(in.get_card_network()->get_value());
+        if (!in.card_network.value.empty()) {
+            record.set_scheme(in.card_network.value);
         }
-        if (in.get_card_type()) {
-            record.set_card_type(*in.get_card_type());
+        if (in.card_type) {
+            record.set_card_type(*in.card_type);
         }
-        if (in.get_card_issuer()) {
-            record.set_bank_name(*in.get_card_issuer());
+        if (in.card_issuer) {
+            record.set_bank_name(*in.card_issuer);
         }
-        if (in.get_country_code()) {
-            record.set_country(*in.get_country_code());
-        } else if (in.get_card_issuing_country()) {
-            record.set_country(*in.get_card_issuing_country());
+        if (in.country_code) {
+            record.set_country(*in.country_code);
+        } else if (in.card_issuing_country) {
+            record.set_country(*in.card_issuing_country);
         }
         // Upstream UpdateCardInfo.last_updated = Some(now()) (core/cards_info.rs:87,248).
         record.set_updated_at(now_stamp());
     }
 
-    void apply_update(CardInfoRecord& record, const CardInfoUpdateRequest& in) const
-    {
-        if (in.get_card_network()) {
-            record.set_scheme(in.get_card_network()->get_value());
-        }
-        if (in.get_card_type()) {
-            record.set_card_type(*in.get_card_type());
-        }
-        if (in.get_card_issuer()) {
-            record.set_bank_name(*in.get_card_issuer());
-        }
-        if (in.get_country_code()) {
-            record.set_country(*in.get_country_code());
-        } else if (in.get_card_issuing_country()) {
-            record.set_country(*in.get_card_issuing_country());
-        }
-        record.set_updated_at(now_stamp());
-    }
 
-    [[nodiscard]] CardInfoResponse build_response(const CardInfoCreateRequest& in) const
+    [[nodiscard]] CardsInfo build_response(const CardsInfo& in) const
     {
         using namespace ::app::model::cards_info;
-        CardInfoResponse out;
-        out.set_card_iin(in.get_card_iin());
-        if (in.get_card_issuer()) {
-            out.set_card_issuer(in.get_card_issuer());
+        CardsInfo out;
+        out.card_iin = in.card_iin;
+        if (in.card_issuer) {
+            out.card_issuer = in.card_issuer;
         }
-        if (in.get_card_network()) {
-            out.set_card_network(in.get_card_network()->get_value());
+        if (!in.card_network.value.empty()) {
+            out.card_network.set_value(in.card_network.value);
         }
-        if (in.get_card_type()) {
-            out.set_card_type(in.get_card_type());
+        if (in.card_type) {
+            out.card_type = in.card_type;
         }
-        if (in.get_card_subtype()) {
-            out.set_card_sub_type(in.get_card_subtype());
+        if (in.card_subtype) {
+            out.card_sub_type = in.card_subtype;
         }
-        if (in.get_card_issuing_country()) {
-            out.set_card_issuing_country(in.get_card_issuing_country());
+        if (in.card_issuing_country) {
+            out.card_issuing_country = in.card_issuing_country;
         }
-        if (in.get_country_code()) {
-            out.set_country_code(in.get_country_code());
+        if (in.country_code) {
+            out.country_code = in.country_code;
         }
-        if (in.get_funding_source()) {
-            out.set_funding_source(in.get_funding_source()->get_value());
+        if (!in.funding_source.value.empty()) {
+            out.funding_source.set_value(in.funding_source.value);
         }
-        if (in.get_card_iin_type()) {
-            out.set_card_iin_type(in.get_card_iin_type()->get_value());
+        if (!in.card_iin_type.value.empty()) {
+            out.card_iin_type.set_value(in.card_iin_type.value);
         }
-        if (in.get_virtual_card()) {
-            out.set_virtual_card(in.get_virtual_card());
+        if (in.virtual_card) {
+            out.virtual_card = in.virtual_card;
         }
-        if (in.get_gambling_blocked()) {
-            out.set_gambling_blocked(in.get_gambling_blocked());
+        if (in.gambling_blocked) {
+            out.gambling_blocked = in.gambling_blocked;
         }
-        if (in.get_co_badged_card_networks()) {
-            out.set_co_badged_card_networks(in.get_co_badged_card_networks());
+        if (in.co_badged_card_networks) {
+            out.co_badged_card_networks = in.co_badged_card_networks;
         }
-        if (in.get_card_segment_type()) {
-            out.set_card_segment_type(in.get_card_segment_type());
+        if (in.card_segment_type) {
+            out.card_segment_type = in.card_segment_type;
         }
-        if (in.get_numeric_country_code()) {
-            out.set_numeric_country_code(in.get_numeric_country_code());
+        if (in.numeric_country_code) {
+            out.numeric_country_code = in.numeric_country_code;
         }
-        if (in.get_prepaid()) {
-            out.set_prepaid(in.get_prepaid());
+        if (in.prepaid) {
+            out.prepaid = in.prepaid;
         }
-        if (in.get_regulated()) {
-            out.set_regulated(in.get_regulated());
+        if (in.regulated) {
+            out.regulated = in.regulated;
         }
-        if (in.get_issuer_phone()) {
-            out.set_issuer_phone(in.get_issuer_phone());
+        if (in.issuer_phone) {
+            out.issuer_phone = in.issuer_phone;
         }
-        if (in.get_issuer_url()) {
-            out.set_issuer_url(in.get_issuer_url());
+        if (in.issuer_url) {
+            out.issuer_url = in.issuer_url;
         }
-        if (in.get_regulated_name()) {
-            out.set_regulated_name(in.get_regulated_name());
+        if (in.regulated_name) {
+            out.regulated_name = in.regulated_name;
         }
-        if (in.get_reloadable_prepaid()) {
-            out.set_reloadable_prepaid(in.get_reloadable_prepaid());
+        if (in.reloadable_prepaid) {
+            out.reloadable_prepaid = in.reloadable_prepaid;
         }
-        if (in.get_account_updater()) {
-            out.set_account_updater(in.get_account_updater());
+        if (in.account_updater) {
+            out.account_updater = in.account_updater;
         }
-        if (in.get_account_level_management()) {
-            out.set_account_level_management(in.get_account_level_management());
+        if (in.account_level_management) {
+            out.account_level_management = in.account_level_management;
         }
-        if (in.get_domestic_only()) {
-            out.set_domestic_only(in.get_domestic_only());
+        if (in.domestic_only) {
+            out.domestic_only = in.domestic_only;
         }
-        if (in.get_level_two_supported()) {
-            out.set_level_two_supported(in.get_level_two_supported());
+        if (in.level_two_supported) {
+            out.level_two_supported = in.level_two_supported;
         }
-        if (in.get_level_three_supported()) {
-            out.set_level_three_supported(in.get_level_three_supported());
+        if (in.level_three_supported) {
+            out.level_three_supported = in.level_three_supported;
         }
-        if (in.get_issuer_currency()) {
-            out.set_issuer_currency(in.get_issuer_currency());
+        if (in.issuer_currency) {
+            out.issuer_currency = in.issuer_currency;
         }
-        if (in.get_combo_card()) {
-            out.set_combo_card(in.get_combo_card());
+        if (in.combo_card) {
+            out.combo_card = in.combo_card;
         }
-        if (in.get_authentication()) {
-            out.set_authentication(in.get_authentication());
+        if (in.authentication) {
+            out.authentication = in.authentication;
         }
-        if (in.get_cost()) {
-            out.set_cost(in.get_cost());
+        if (in.cost) {
+            out.cost = in.cost;
         }
-        if (in.get_issuer_supports_tokenization()) {
-            out.set_issuer_supports_tokenization(in.get_issuer_supports_tokenization());
+        if (in.issuer_supports_tokenization) {
+            out.issuer_supports_tokenization = in.issuer_supports_tokenization;
         }
-        if (in.get_billpay_enabled()) {
-            out.set_billpay_enabled(in.get_billpay_enabled());
+        if (in.billpay_enabled) {
+            out.billpay_enabled = in.billpay_enabled;
         }
-        if (in.get_ecom_enabled()) {
-            out.set_ecom_enabled(in.get_ecom_enabled());
+        if (in.ecom_enabled) {
+            out.ecom_enabled = in.ecom_enabled;
         }
-        if (in.get_flexible_credential_supported()) {
-            out.set_flexible_credential_supported(in.get_flexible_credential_supported());
+        if (in.flexible_credential_supported) {
+            out.flexible_credential_supported = in.flexible_credential_supported;
         }
-        if (in.get_card_subtype_code()) {
-            out.set_card_subtype_code(in.get_card_subtype_code());
+        if (in.card_subtype_code) {
+            out.card_subtype_code = in.card_subtype_code;
         }
-        if (in.get_multi_account_access_indicator()) {
-            out.set_multi_account_access_indicator(in.get_multi_account_access_indicator());
+        if (in.multi_account_access_indicator) {
+            out.multi_account_access_indicator = in.multi_account_access_indicator;
         }
         return out;
     }
 
-    [[nodiscard]] CardInfoResponse build_response(const CardInfoUpdateRequest& in) const
-    {
-        using namespace ::app::model::cards_info;
-        CardInfoResponse out;
-        out.set_card_iin(in.get_card_iin());
-        if (in.get_card_issuer()) {
-            out.set_card_issuer(in.get_card_issuer());
-        }
-        if (in.get_card_network()) {
-            out.set_card_network(in.get_card_network()->get_value());
-        }
-        if (in.get_card_type()) {
-            out.set_card_type(in.get_card_type());
-        }
-        if (in.get_card_subtype()) {
-            out.set_card_sub_type(in.get_card_subtype());
-        }
-        if (in.get_card_issuing_country()) {
-            out.set_card_issuing_country(in.get_card_issuing_country());
-        }
-        if (in.get_country_code()) {
-            out.set_country_code(in.get_country_code());
-        }
-        if (in.get_funding_source()) {
-            out.set_funding_source(in.get_funding_source()->get_value());
-        }
-        if (in.get_card_iin_type()) {
-            out.set_card_iin_type(in.get_card_iin_type()->get_value());
-        }
-        if (in.get_virtual_card()) {
-            out.set_virtual_card(in.get_virtual_card());
-        }
-        if (in.get_gambling_blocked()) {
-            out.set_gambling_blocked(in.get_gambling_blocked());
-        }
-        if (in.get_co_badged_card_networks()) {
-            out.set_co_badged_card_networks(in.get_co_badged_card_networks());
-        }
-        if (in.get_card_segment_type()) {
-            out.set_card_segment_type(in.get_card_segment_type());
-        }
-        if (in.get_numeric_country_code()) {
-            out.set_numeric_country_code(in.get_numeric_country_code());
-        }
-        if (in.get_prepaid()) {
-            out.set_prepaid(in.get_prepaid());
-        }
-        if (in.get_regulated()) {
-            out.set_regulated(in.get_regulated());
-        }
-        if (in.get_issuer_phone()) {
-            out.set_issuer_phone(in.get_issuer_phone());
-        }
-        if (in.get_issuer_url()) {
-            out.set_issuer_url(in.get_issuer_url());
-        }
-        if (in.get_regulated_name()) {
-            out.set_regulated_name(in.get_regulated_name());
-        }
-        if (in.get_reloadable_prepaid()) {
-            out.set_reloadable_prepaid(in.get_reloadable_prepaid());
-        }
-        if (in.get_account_updater()) {
-            out.set_account_updater(in.get_account_updater());
-        }
-        if (in.get_account_level_management()) {
-            out.set_account_level_management(in.get_account_level_management());
-        }
-        if (in.get_domestic_only()) {
-            out.set_domestic_only(in.get_domestic_only());
-        }
-        if (in.get_level_two_supported()) {
-            out.set_level_two_supported(in.get_level_two_supported());
-        }
-        if (in.get_level_three_supported()) {
-            out.set_level_three_supported(in.get_level_three_supported());
-        }
-        if (in.get_issuer_currency()) {
-            out.set_issuer_currency(in.get_issuer_currency());
-        }
-        if (in.get_combo_card()) {
-            out.set_combo_card(in.get_combo_card());
-        }
-        if (in.get_authentication()) {
-            out.set_authentication(in.get_authentication());
-        }
-        if (in.get_cost()) {
-            out.set_cost(in.get_cost());
-        }
-        if (in.get_issuer_supports_tokenization()) {
-            out.set_issuer_supports_tokenization(in.get_issuer_supports_tokenization());
-        }
-        if (in.get_billpay_enabled()) {
-            out.set_billpay_enabled(in.get_billpay_enabled());
-        }
-        if (in.get_ecom_enabled()) {
-            out.set_ecom_enabled(in.get_ecom_enabled());
-        }
-        if (in.get_flexible_credential_supported()) {
-            out.set_flexible_credential_supported(in.get_flexible_credential_supported());
-        }
-        if (in.get_card_subtype_code()) {
-            out.set_card_subtype_code(in.get_card_subtype_code());
-        }
-        if (in.get_multi_account_access_indicator()) {
-            out.set_multi_account_access_indicator(in.get_multi_account_access_indicator());
-        }
-        return out;
-    }
 
 private:
     ::app::context::AppContext& m_context;

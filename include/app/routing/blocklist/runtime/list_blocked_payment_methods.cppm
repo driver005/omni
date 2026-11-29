@@ -36,7 +36,7 @@ public:
     }
 
     // utils.rs:120-162 list_blocklist_entries_for_merchant.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::ListBlocklistResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     list_blocked_payment_methods(const ::core::behavior::CallContext& ctx) const
     {
         const std::string kind = m_support.query_value(ctx, "data_kind").value_or("");
@@ -61,16 +61,16 @@ public:
         const std::size_t total = selected.size();
         auto page = m_support.paginate(std::move(selected), offset, limit);
 
-        std::vector<::app::model::blocklist::BlocklistResponse> data;
+        std::vector<::app::model::blocklist::Blocklist> data;
         data.reserve(page.size());
         for (const auto& record: page) {
             data.push_back(m_support.response_of(record));
         }
 
-        ::app::model::blocklist::ListBlocklistResponse response;
-        response.set_count(data.size());
-        response.set_total_count(total);
-        response.set_data(std::move(data));
+        ::app::model::blocklist::Blocklist response;
+        response.count = data.size();
+        response.total_count = total;
+        response.data = std::move(data);
         m_support.emit("blocklist.list", response);
         m_support.track("list_blocked_payment_methods");
         return response;

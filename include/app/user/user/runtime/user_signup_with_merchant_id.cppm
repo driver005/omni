@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     user_signup_with_merchant_id(
-        const ::app::model::user::SignUpWithMerchantIdRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -48,8 +48,8 @@ public:
 
 
         const auto user_id = m_context.ids().uuid_v4();
-        const auto email = request.get_email().get_value();
-        const ::app::crypto::SecretString password_secret{request.get_password()};
+        const auto email = request.email.value;
+        const ::app::crypto::SecretString password_secret{request.password};
         const auto password_hash =
             ::app::crypto::KeyedHasher{"user-password-pepper"}.hash(password_secret.value());
 
@@ -58,7 +58,7 @@ public:
         m_context.logger().record_flow("user_signup_with_merchant_id");
         m_context.logger().counter("user.user_signup_with_merchant_id").increment();
 
-        const auto company_name = request.get_company_name();
+        const auto company_name = request.company_name;
         if (!company_name.empty()) {
             const auto org_id = "org_" + company_name;
             const auto merchant_id = "merchant_" + company_name;
@@ -70,16 +70,16 @@ public:
                 )};
             }
             ::app::store::organizations::OrganizationRecord org{};
-            org.set_organization_id(org_id);
-            org.set_organization_name(company_name);
-            org.set_organization_type("orchestration");
+            org.organization_id = org_id;
+            org.organization_name = company_name;
+            org.organization_type = "orchestration";
             const auto saved_org = m_context.repository().save_organization(std::move(org));
 
             ::app::store::merchant_accounts::MerchantAccountRecord merchant{};
-            merchant.set_merchant_id(merchant_id);
-            merchant.set_merchant_name(company_name);
-            merchant.set_organization_id(saved_org.get_organization_id());
-            merchant.set_merchant_account_type("orchestration");
+            merchant.merchant_id = merchant_id;
+            merchant.merchant_name = company_name;
+            merchant.organization_id = saved_org.organization_id;
+            merchant.merchant_account_type = "orchestration";
             m_context.repository().save_merchant_account(std::move(merchant));
         }
 
@@ -89,10 +89,10 @@ public:
             .persist_new_user(user_id, email, company_name, "active", effective_merchant, "admin");
         m_support.publish_identity_event("user.signed_up", user_id);
 
-        using Response = ::app::model::user::AuthorizeResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_is_email_sent(false);
-        response.set_user_id(user_id);
+        response.is_email_sent = false;
+        response.user_id = user_id;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

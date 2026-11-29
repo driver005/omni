@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_payment:card_issuer_runtime_delete;
 import core_behavior;
 
@@ -24,7 +27,7 @@ public:
     }
 
     // core/card_issuer.rs:63-82 `delete_card_issuer`.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuerDeleteResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuer>
     remove(const core::behavior::CallContext& ctx) const
     {
         const auto input = CardIssuerDeleteData{ctx};
@@ -35,7 +38,7 @@ public:
         {
             return m_support.make_error(
                 core::error::AppErrorKind::NOT_FOUND,
-                "Card issuer with id " + std::string{id} + " not found"
+                "Blocklist issuer with id " + std::string{id} + " not found"
             );
         };
         if (id.empty()) {
@@ -58,17 +61,15 @@ public:
             )};
         }
 
-        ::app::dto::card_issuer::CardIssuerIdValue response_id;
-        response_id.set_value(std::string{id});
-        ::app::dto::card_issuer::CardIssuerDeleteResponse response;
-        response.set_id(std::move(response_id));
-        response.set_deleted(is_deleted);
+        ::app::dto::card_issuer::CardIssuer response;
+        response.id = uuids::uuid::from_string(id).value_or(uuids::uuid{});
+        response.deleted = is_deleted;
 
         // `#[instrument(skip_all, fields(flow = Flow::DeleteCardIssuer))]` substitute.
         m_context.logger().record_flow("DeleteCardIssuer");
         m_context.logger().counter("CARD_ISSUER_DELETED").increment();
 
-        return ::app::dto::card_issuer::CardIssuerDeleteResponse{std::move(response)};
+        return ::app::dto::card_issuer::CardIssuer{std::move(response)};
     }
 
 private:

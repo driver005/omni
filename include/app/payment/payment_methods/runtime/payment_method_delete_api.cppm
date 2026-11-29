@@ -37,20 +37,19 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodDeleteResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_method_delete_api(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodDeleteApiData{dto, ctx};
         const auto& record = input.record;
         const auto response_vault = m_support.call_connector(
-            record.get_merchant_id(),
+            record.merchant_id,
             "delete_token",
             input.payment_method_id,
             record.get_vault_id()
         );
         (void)response_vault;
-        if (!m_context.repository().remove_payment_method(record.get_id())) {
+        if (!m_context.repository().remove_payment_method(record.id)) {
             return std::unexpected{
                 m_support.error(core::error::AppErrorKind::INTERNAL_ERROR, "persistence failed")
             };
@@ -60,10 +59,10 @@ public:
         m_support.publish_pm_event("payment_method.delete", input.payment_method_id);
         m_context.logger().record_flow("payment_method_delete_api");
         m_context.logger().counter("PAYMENT_METHOD_PAYMENT_METHOD_DELETE_API").increment();
-        ::app::model::payment_methods::PaymentMethodDeleteResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         response.set_payment_method_id(input.payment_method_id);
-        response.set_deleted(true);
-        return ::app::model::payment_methods::PaymentMethodDeleteResponse{std::move(response)};
+        response.deleted = true;
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

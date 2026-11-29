@@ -1,563 +1,20 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:superposition_proxy;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
 export namespace app::dto::superposition_proxy {
 
-class AuditLogResponse : public core::behavior::Serializer<AuditLogResponse>
-{
-public:
-    void set_id(std::string value)
-    {
-        id = std::move(value);
-    }
 
-    [[nodiscard]] const std::string& get_id() const noexcept
-    {
-        return id;
-    }
-
-    void set_table_name(std::string value)
-    {
-        table_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_table_name() const noexcept
-    {
-        return table_name;
-    }
-
-    void set_user_name(std::string value)
-    {
-        user_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_user_name() const noexcept
-    {
-        return user_name;
-    }
-
-    void set_timestamp(std::string value)
-    {
-        timestamp = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_timestamp() const noexcept
-    {
-        return timestamp;
-    }
-
-    void set_action(std::string value)
-    {
-        action = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_action() const noexcept
-    {
-        return action;
-    }
-
-    void set_original_data(std::optional<serde::Value> value)
-    {
-        original_data = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<serde::Value>& get_original_data() const noexcept
-    {
-        return original_data;
-    }
-
-    void set_new_data(std::optional<serde::Value> value)
-    {
-        new_data = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<serde::Value>& get_new_data() const noexcept
-    {
-        return new_data;
-    }
-
-    void set_query(std::string value)
-    {
-        query = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_query() const noexcept
-    {
-        return query;
-    }
-
-    std::string id{};
-    std::string table_name{};
-    std::string user_name{};
-    std::string timestamp{};
-    std::string action{};
-    std::optional<serde::Value> original_data{};
-    std::optional<serde::Value> new_data{};
-    std::string query{};
-};
-
-class ContextResponse : public core::behavior::Serializer<ContextResponse>
-{
-public:
-    void set_id(std::string value)
-    {
-        id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_id() const noexcept
-    {
-        return id;
-    }
-
-    void set_value(serde::Value value)
-    {
-        value = std::move(value);
-    }
-
-    [[nodiscard]] const serde::Value& get_value() const noexcept
-    {
-        return value;
-    }
-
-    void set_override_(serde::Value value)
-    {
-        override_ = std::move(value);
-    }
-
-    [[nodiscard]] const serde::Value& get_override_() const noexcept
-    {
-        return override_;
-    }
-
-    void set_override_id(std::string value)
-    {
-        override_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_override_id() const noexcept
-    {
-        return override_id;
-    }
-
-    void set_weight(std::string value)
-    {
-        weight = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_weight() const noexcept
-    {
-        return weight;
-    }
-
-    void set_description(std::string value)
-    {
-        description = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_description() const noexcept
-    {
-        return description;
-    }
-
-    void set_change_reason(std::string value)
-    {
-        change_reason = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_change_reason() const noexcept
-    {
-        return change_reason;
-    }
-
-    void set_created_at(std::string value)
-    {
-        created_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_at() const noexcept
-    {
-        return created_at;
-    }
-
-    void set_created_by(std::string value)
-    {
-        created_by = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_by() const noexcept
-    {
-        return created_by;
-    }
-
-    void set_last_modified_at(std::string value)
-    {
-        last_modified_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_last_modified_at() const noexcept
-    {
-        return last_modified_at;
-    }
-
-    void set_last_modified_by(std::string value)
-    {
-        last_modified_by = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_last_modified_by() const noexcept
-    {
-        return last_modified_by;
-    }
-
-    std::string id{};
-    serde::Value value{};
-    serde::Value override_{};
-    std::string override_id{};
-    std::string weight{};
-    std::string description{};
-    std::string change_reason{};
-    std::string created_at{};
-    std::string created_by{};
-    std::string last_modified_at{};
-    std::string last_modified_by{};
-};
-
-class DefaultConfigResponse : public core::behavior::Serializer<DefaultConfigResponse>
-{
-public:
-    void set_key(std::string value)
-    {
-        key = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_key() const noexcept
-    {
-        return key;
-    }
-
-    void set_value(serde::Value value)
-    {
-        value = std::move(value);
-    }
-
-    [[nodiscard]] const serde::Value& get_value() const noexcept
-    {
-        return value;
-    }
-
-    void set_schema(serde::Value value)
-    {
-        schema = std::move(value);
-    }
-
-    [[nodiscard]] const serde::Value& get_schema() const noexcept
-    {
-        return schema;
-    }
-
-    void set_description(std::string value)
-    {
-        description = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_description() const noexcept
-    {
-        return description;
-    }
-
-    void set_change_reason(std::string value)
-    {
-        change_reason = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_change_reason() const noexcept
-    {
-        return change_reason;
-    }
-
-    void set_value_validation_function_name(std::optional<std::string> value)
-    {
-        value_validation_function_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>&
-    get_value_validation_function_name() const noexcept
-    {
-        return value_validation_function_name;
-    }
-
-    void set_value_compute_function_name(std::optional<std::string> value)
-    {
-        value_compute_function_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_value_compute_function_name() const noexcept
-    {
-        return value_compute_function_name;
-    }
-
-    void set_created_at(std::string value)
-    {
-        created_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_at() const noexcept
-    {
-        return created_at;
-    }
-
-    void set_created_by(std::string value)
-    {
-        created_by = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_by() const noexcept
-    {
-        return created_by;
-    }
-
-    void set_last_modified_at(std::string value)
-    {
-        last_modified_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_last_modified_at() const noexcept
-    {
-        return last_modified_at;
-    }
-
-    void set_last_modified_by(std::string value)
-    {
-        last_modified_by = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_last_modified_by() const noexcept
-    {
-        return last_modified_by;
-    }
-
-    std::string key{};
-    serde::Value value{};
-    serde::Value schema{};
-    std::string description{};
-    std::string change_reason{};
-    std::optional<std::string> value_validation_function_name{};
-    std::optional<std::string> value_compute_function_name{};
-    std::string created_at{};
-    std::string created_by{};
-    std::string last_modified_at{};
-    std::string last_modified_by{};
-};
-
-class DimensionResponse : public core::behavior::Serializer<DimensionResponse>
-{
-public:
-    void set_dimension(std::string value)
-    {
-        dimension = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_dimension() const noexcept
-    {
-        return dimension;
-    }
-
-    void set_position(std::int32_t value)
-    {
-        position = std::move(value);
-    }
-
-    [[nodiscard]] const std::int32_t& get_position() const noexcept
-    {
-        return position;
-    }
-
-    void set_schema(serde::Value value)
-    {
-        schema = std::move(value);
-    }
-
-    [[nodiscard]] const serde::Value& get_schema() const noexcept
-    {
-        return schema;
-    }
-
-    void set_value_validation_function_name(std::optional<std::string> value)
-    {
-        value_validation_function_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>&
-    get_value_validation_function_name() const noexcept
-    {
-        return value_validation_function_name;
-    }
-
-    void set_description(std::string value)
-    {
-        description = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_description() const noexcept
-    {
-        return description;
-    }
-
-    void set_change_reason(std::string value)
-    {
-        change_reason = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_change_reason() const noexcept
-    {
-        return change_reason;
-    }
-
-    void set_last_modified_at(std::string value)
-    {
-        last_modified_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_last_modified_at() const noexcept
-    {
-        return last_modified_at;
-    }
-
-    void set_last_modified_by(std::string value)
-    {
-        last_modified_by = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_last_modified_by() const noexcept
-    {
-        return last_modified_by;
-    }
-
-    void set_created_at(std::string value)
-    {
-        created_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_at() const noexcept
-    {
-        return created_at;
-    }
-
-    void set_created_by(std::string value)
-    {
-        created_by = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_by() const noexcept
-    {
-        return created_by;
-    }
-
-    void set_dependency_graph(serde::Value value)
-    {
-        dependency_graph = std::move(value);
-    }
-
-    [[nodiscard]] const serde::Value& get_dependency_graph() const noexcept
-    {
-        return dependency_graph;
-    }
-
-    void set_dimension_type(serde::Value value)
-    {
-        dimension_type = std::move(value);
-    }
-
-    [[nodiscard]] const serde::Value& get_dimension_type() const noexcept
-    {
-        return dimension_type;
-    }
-
-    void set_value_compute_function_name(std::optional<std::string> value)
-    {
-        value_compute_function_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_value_compute_function_name() const noexcept
-    {
-        return value_compute_function_name;
-    }
-
-    void set_mandatory(bool value)
-    {
-        mandatory = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_mandatory() const noexcept
-    {
-        return mandatory;
-    }
-
-    std::string dimension{};
-    std::int32_t position{};
-    serde::Value schema{};
-    std::optional<std::string> value_validation_function_name{};
-    std::string description{};
-    std::string change_reason{};
-    std::string last_modified_at{};
-    std::string last_modified_by{};
-    std::string created_at{};
-    std::string created_by{};
-    serde::Value dependency_graph{};
-    serde::Value dimension_type{};
-    std::optional<std::string> value_compute_function_name{};
-    bool mandatory{};
-};
-
-class PaginatedListResponse : public core::behavior::Serializer<PaginatedListResponse>
-{
-public:
-    void set_total_pages(std::int32_t value)
-    {
-        total_pages = std::move(value);
-    }
-
-    [[nodiscard]] const std::int32_t& get_total_pages() const noexcept
-    {
-        return total_pages;
-    }
-
-    void set_total_items(std::int32_t value)
-    {
-        total_items = std::move(value);
-    }
-
-    [[nodiscard]] const std::int32_t& get_total_items() const noexcept
-    {
-        return total_items;
-    }
-
-    void set_data(std::vector<std::string> value)
-    {
-        data = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<std::string>& get_data() const noexcept
-    {
-        return data;
-    }
-
-    std::int32_t total_pages{};
-    std::int32_t total_items{};
-    std::vector<std::string> data{};
-};
-
-class ResolveExplanationEntry : public core::behavior::Serializer<ResolveExplanationEntry>
+class ResolveExplanationEntry
 {
 public:
     void set_context_id(std::string value)
@@ -617,7 +74,7 @@ public:
     serde::Value value_after{};
 };
 
-class ResolvedConfigEntry : public core::behavior::Serializer<ResolvedConfigEntry>
+class ResolvedConfigEntry
 {
 public:
     void set_description(std::string value)
@@ -655,494 +112,355 @@ public:
     serde::Value value{};
 };
 
-class ResolveConfigExplanationResponse :
-    public core::behavior::Serializer<ResolveConfigExplanationResponse>
+class SecretSerdeValueValue
 {
 public:
-    void set_key(std::string value)
+    void set_value(std::string v)
     {
-        key = std::move(value);
+        value = std::move(v);
     }
 
-    [[nodiscard]] const std::string& get_key() const noexcept
-    {
-        return key;
-    }
-
-    void set_timeline(std::vector<ResolveExplanationEntry> value)
-    {
-        timeline = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<ResolveExplanationEntry>& get_timeline() const noexcept
-    {
-        return timeline;
-    }
-
-    std::string key{};
-    std::vector<ResolveExplanationEntry> timeline{};
-};
-
-class ResolveConfigResponse : public core::behavior::Serializer<ResolveConfigResponse>
-{
-public:
-    void set_value(std::unordered_map<std::string, ResolvedConfigEntry> value)
-    {
-        value = std::move(value);
-    }
-
-    [[nodiscard]] const std::unordered_map<std::string, ResolvedConfigEntry>&
-    get_value() const noexcept
+    [[nodiscard]] const std::string& get_value() const noexcept
     {
         return value;
     }
 
-    std::unordered_map<std::string, ResolvedConfigEntry> value{};
+    std::string value{};
 };
-} // namespace app::dto::superposition_proxy
 
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::ContextResponse>
+// ─── unified model ───
+class SuperpositionProxy : public core::behavior::Query<SuperpositionProxy>
 {
-    static constexpr auto fields()
+public:
+    std::string table_name_value{};
+    std::string user_name{};
+    std::string timestamp{};
+    std::string action{};
+    std::optional<serde::Value> original_data{};
+    std::optional<serde::Value> new_data{};
+    std::string query{};
+    SecretSerdeValueValue value{};
+    serde::Value override_{};
+    std::string override_id{};
+    std::string weight{};
+    std::string description{};
+    std::string change_reason{};
+    std::string created_by{};
+    std::string last_modified_at{};
+    std::string last_modified_by{};
+    std::string key{};
+    serde::Value schema{};
+    std::optional<std::string> value_validation_function_name{};
+    std::optional<std::string> value_compute_function_name{};
+    std::string dimension{};
+    std::int32_t position{};
+    serde::Value dependency_graph{};
+    serde::Value dimension_type{};
+    bool mandatory{};
+    std::int32_t total_pages{};
+    std::int32_t total_items{};
+    std::vector<std::string> data{};
+    std::string context_id{};
+    serde::Value condition{};
+    serde::Value value_before{};
+    serde::Value value_after{};
+    std::vector<ResolveExplanationEntry> timeline{};
+
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::superposition_proxy::ContextResponse::get_id,
-                &app::dto::superposition_proxy::ContextResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value",
-                &app::dto::superposition_proxy::ContextResponse::get_value,
-                &app::dto::superposition_proxy::ContextResponse::set_value,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "override",
-                &app::dto::superposition_proxy::ContextResponse::get_override_,
-                &app::dto::superposition_proxy::ContextResponse::set_override_,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "override_id",
-                &app::dto::superposition_proxy::ContextResponse::get_override_id,
-                &app::dto::superposition_proxy::ContextResponse::set_override_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "weight",
-                &app::dto::superposition_proxy::ContextResponse::get_weight,
-                &app::dto::superposition_proxy::ContextResponse::set_weight,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::superposition_proxy::ContextResponse::get_description,
-                &app::dto::superposition_proxy::ContextResponse::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "change_reason",
-                &app::dto::superposition_proxy::ContextResponse::get_change_reason,
-                &app::dto::superposition_proxy::ContextResponse::set_change_reason,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::superposition_proxy::ContextResponse::get_created_at,
-                &app::dto::superposition_proxy::ContextResponse::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_by",
-                &app::dto::superposition_proxy::ContextResponse::get_created_by,
-                &app::dto::superposition_proxy::ContextResponse::set_created_by,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_modified_at",
-                &app::dto::superposition_proxy::ContextResponse::get_last_modified_at,
-                &app::dto::superposition_proxy::ContextResponse::set_last_modified_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_modified_by",
-                &app::dto::superposition_proxy::ContextResponse::get_last_modified_by,
-                &app::dto::superposition_proxy::ContextResponse::set_last_modified_by,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<SuperpositionProxy>::audit_metadata(),
+            core::behavior::Query<SuperpositionProxy>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<
+                    "table_name",
+                    &SuperpositionProxy::table_name_value,
+                    serde::FieldOptions::init()
+                        .wire<serde::WireUse{
+                            serde::WireView::get,
+                            0,
+                            serde::FieldWireName{"table_name"}
+                        }>()>{},
+                serde::
+                    FieldMeta<"user_name", &SuperpositionProxy::user_name, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"timestamp", &SuperpositionProxy::timestamp, serde::FieldOptions{}>{},
+                serde::FieldMeta<"action", &SuperpositionProxy::action, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "original_data",
+                    &SuperpositionProxy::original_data,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"new_data", &SuperpositionProxy::new_data, serde::FieldOptions{}>{},
+                serde::FieldMeta<"query", &SuperpositionProxy::query, serde::FieldOptions{}>{},
+                serde::FieldMeta<"value", &SuperpositionProxy::value, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"override_", &SuperpositionProxy::override_, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "override_id",
+                    &SuperpositionProxy::override_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"weight", &SuperpositionProxy::weight, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "description",
+                    &SuperpositionProxy::description,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "change_reason",
+                    &SuperpositionProxy::change_reason,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "created_by",
+                    &SuperpositionProxy::created_by,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "last_modified_at",
+                    &SuperpositionProxy::last_modified_at,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "last_modified_by",
+                    &SuperpositionProxy::last_modified_by,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"key", &SuperpositionProxy::key, serde::FieldOptions{}>{},
+                serde::FieldMeta<"schema", &SuperpositionProxy::schema, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "value_validation_function_name",
+                    &SuperpositionProxy::value_validation_function_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "value_compute_function_name",
+                    &SuperpositionProxy::value_compute_function_name,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"dimension", &SuperpositionProxy::dimension, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"position", &SuperpositionProxy::position, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "dependency_graph",
+                    &SuperpositionProxy::dependency_graph,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "dimension_type",
+                    &SuperpositionProxy::dimension_type,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"mandatory", &SuperpositionProxy::mandatory, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "total_pages",
+                    &SuperpositionProxy::total_pages,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "total_items",
+                    &SuperpositionProxy::total_items,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"data", &SuperpositionProxy::data, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "context_id",
+                    &SuperpositionProxy::context_id,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"condition", &SuperpositionProxy::condition, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "value_before",
+                    &SuperpositionProxy::value_before,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "value_after",
+                    &SuperpositionProxy::value_after,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"timeline", &SuperpositionProxy::timeline, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "count",
+                    &SuperpositionProxy::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &SuperpositionProxy::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &SuperpositionProxy::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &SuperpositionProxy::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &SuperpositionProxy::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &SuperpositionProxy::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &SuperpositionProxy::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &SuperpositionProxy::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &SuperpositionProxy::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &SuperpositionProxy::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &SuperpositionProxy::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &SuperpositionProxy::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &SuperpositionProxy::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &SuperpositionProxy::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &SuperpositionProxy::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &SuperpositionProxy::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 50}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &SuperpositionProxy::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 51}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &SuperpositionProxy::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 52}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &SuperpositionProxy::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 53}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &SuperpositionProxy::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 54}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &SuperpositionProxy::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 55}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &SuperpositionProxy::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 56}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &SuperpositionProxy::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 57}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &SuperpositionProxy::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 58}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &SuperpositionProxy::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 59}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &SuperpositionProxy::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 60}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &SuperpositionProxy::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 61}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &SuperpositionProxy::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 62}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &SuperpositionProxy::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 63}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &SuperpositionProxy::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 64}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &SuperpositionProxy::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 65}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &SuperpositionProxy::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 66}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &SuperpositionProxy::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 67}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &SuperpositionProxy::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 68}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &SuperpositionProxy::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 69}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &SuperpositionProxy::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 70}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "context_response";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::DefaultConfigResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "key",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_key,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_value,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_value,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "schema",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_schema,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_schema,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_description,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "change_reason",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_change_reason,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_change_reason,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value_validation_function_name",
-                &app::dto::superposition_proxy::DefaultConfigResponse::
-                    get_value_validation_function_name,
-                &app::dto::superposition_proxy::DefaultConfigResponse::
-                    set_value_validation_function_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value_compute_function_name",
-                &app::dto::superposition_proxy::DefaultConfigResponse::
-                    get_value_compute_function_name,
-                &app::dto::superposition_proxy::DefaultConfigResponse::
-                    set_value_compute_function_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_created_at,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_by",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_created_by,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_created_by,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_modified_at",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_last_modified_at,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_last_modified_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_modified_by",
-                &app::dto::superposition_proxy::DefaultConfigResponse::get_last_modified_by,
-                &app::dto::superposition_proxy::DefaultConfigResponse::set_last_modified_by,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "default_config_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::DimensionResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "dimension",
-                &app::dto::superposition_proxy::DimensionResponse::get_dimension,
-                &app::dto::superposition_proxy::DimensionResponse::set_dimension,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "position",
-                &app::dto::superposition_proxy::DimensionResponse::get_position,
-                &app::dto::superposition_proxy::DimensionResponse::set_position,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "schema",
-                &app::dto::superposition_proxy::DimensionResponse::get_schema,
-                &app::dto::superposition_proxy::DimensionResponse::set_schema,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value_validation_function_name",
-                &app::dto::superposition_proxy::DimensionResponse::
-                    get_value_validation_function_name,
-                &app::dto::superposition_proxy::DimensionResponse::
-                    set_value_validation_function_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::superposition_proxy::DimensionResponse::get_description,
-                &app::dto::superposition_proxy::DimensionResponse::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "change_reason",
-                &app::dto::superposition_proxy::DimensionResponse::get_change_reason,
-                &app::dto::superposition_proxy::DimensionResponse::set_change_reason,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_modified_at",
-                &app::dto::superposition_proxy::DimensionResponse::get_last_modified_at,
-                &app::dto::superposition_proxy::DimensionResponse::set_last_modified_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_modified_by",
-                &app::dto::superposition_proxy::DimensionResponse::get_last_modified_by,
-                &app::dto::superposition_proxy::DimensionResponse::set_last_modified_by,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::superposition_proxy::DimensionResponse::get_created_at,
-                &app::dto::superposition_proxy::DimensionResponse::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_by",
-                &app::dto::superposition_proxy::DimensionResponse::get_created_by,
-                &app::dto::superposition_proxy::DimensionResponse::set_created_by,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "dependency_graph",
-                &app::dto::superposition_proxy::DimensionResponse::get_dependency_graph,
-                &app::dto::superposition_proxy::DimensionResponse::set_dependency_graph,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "dimension_type",
-                &app::dto::superposition_proxy::DimensionResponse::get_dimension_type,
-                &app::dto::superposition_proxy::DimensionResponse::set_dimension_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value_compute_function_name",
-                &app::dto::superposition_proxy::DimensionResponse::get_value_compute_function_name,
-                &app::dto::superposition_proxy::DimensionResponse::set_value_compute_function_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "mandatory",
-                &app::dto::superposition_proxy::DimensionResponse::get_mandatory,
-                &app::dto::superposition_proxy::DimensionResponse::set_mandatory,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "dimension_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::AuditLogResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::superposition_proxy::AuditLogResponse::get_id,
-                &app::dto::superposition_proxy::AuditLogResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "table_name",
-                &app::dto::superposition_proxy::AuditLogResponse::get_table_name,
-                &app::dto::superposition_proxy::AuditLogResponse::set_table_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "user_name",
-                &app::dto::superposition_proxy::AuditLogResponse::get_user_name,
-                &app::dto::superposition_proxy::AuditLogResponse::set_user_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "timestamp",
-                &app::dto::superposition_proxy::AuditLogResponse::get_timestamp,
-                &app::dto::superposition_proxy::AuditLogResponse::set_timestamp,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "action",
-                &app::dto::superposition_proxy::AuditLogResponse::get_action,
-                &app::dto::superposition_proxy::AuditLogResponse::set_action,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "original_data",
-                &app::dto::superposition_proxy::AuditLogResponse::get_original_data,
-                &app::dto::superposition_proxy::AuditLogResponse::set_original_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "new_data",
-                &app::dto::superposition_proxy::AuditLogResponse::get_new_data,
-                &app::dto::superposition_proxy::AuditLogResponse::set_new_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "query",
-                &app::dto::superposition_proxy::AuditLogResponse::get_query,
-                &app::dto::superposition_proxy::AuditLogResponse::set_query,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "audit_log_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::PaginatedListResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "total_pages",
-                &app::dto::superposition_proxy::PaginatedListResponse::get_total_pages,
-                &app::dto::superposition_proxy::PaginatedListResponse::set_total_pages,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_items",
-                &app::dto::superposition_proxy::PaginatedListResponse::get_total_items,
-                &app::dto::superposition_proxy::PaginatedListResponse::set_total_items,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::dto::superposition_proxy::PaginatedListResponse::get_data,
-                &app::dto::superposition_proxy::PaginatedListResponse::set_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "paginated_list_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::ResolvedConfigEntry>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "description",
-                &app::dto::superposition_proxy::ResolvedConfigEntry::get_description,
-                &app::dto::superposition_proxy::ResolvedConfigEntry::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "schema",
-                &app::dto::superposition_proxy::ResolvedConfigEntry::get_schema,
-                &app::dto::superposition_proxy::ResolvedConfigEntry::set_schema,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value",
-                &app::dto::superposition_proxy::ResolvedConfigEntry::get_value,
-                &app::dto::superposition_proxy::ResolvedConfigEntry::set_value,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "resolved_config_entry";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::ResolveConfigResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::superposition_proxy::ResolveConfigResponse::get_value,
-            &app::dto::superposition_proxy::ResolveConfigResponse::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "resolve_config_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::ResolveExplanationEntry>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "context_id",
-                &app::dto::superposition_proxy::ResolveExplanationEntry::get_context_id,
-                &app::dto::superposition_proxy::ResolveExplanationEntry::set_context_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "condition",
-                &app::dto::superposition_proxy::ResolveExplanationEntry::get_condition,
-                &app::dto::superposition_proxy::ResolveExplanationEntry::set_condition,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "override_id",
-                &app::dto::superposition_proxy::ResolveExplanationEntry::get_override_id,
-                &app::dto::superposition_proxy::ResolveExplanationEntry::set_override_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value_before",
-                &app::dto::superposition_proxy::ResolveExplanationEntry::get_value_before,
-                &app::dto::superposition_proxy::ResolveExplanationEntry::set_value_before,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value_after",
-                &app::dto::superposition_proxy::ResolveExplanationEntry::get_value_after,
-                &app::dto::superposition_proxy::ResolveExplanationEntry::set_value_after,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "resolve_explanation_entry";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::superposition_proxy::ResolveConfigExplanationResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "key",
-                &app::dto::superposition_proxy::ResolveConfigExplanationResponse::get_key,
-                &app::dto::superposition_proxy::ResolveConfigExplanationResponse::set_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "timeline",
-                &app::dto::superposition_proxy::ResolveConfigExplanationResponse::get_timeline,
-                &app::dto::superposition_proxy::ResolveConfigExplanationResponse::set_timeline,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "resolve_config_explanation_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::superposition_proxy::tests {
-using namespace boost::ut;
-suite<"app_dto_superposition_proxy"> app_dto_superposition_proxy_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::superposition_proxy::ContextResponse>::fields())> >
-            0
-        );
-    };
-};
-} // namespace app::dto::superposition_proxy::tests
-#endif
+} // namespace app::dto::superposition_proxy

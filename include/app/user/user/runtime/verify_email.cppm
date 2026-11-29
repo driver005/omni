@@ -39,14 +39,14 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> verify_email(
-        const ::app::model::user::VerifyEmailRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         std::string set_cookie{};
 
 
-        if (!m_support.user_signer().verify(request.get_token())) {
+        if (!m_support.user_signer().verify(request.token)) {
             return std::unexpected{m_support.wire_error(
                 "UR_04",
                 "Invalid or expired link",
@@ -56,8 +56,8 @@ public:
 
         // Port of core/user.rs:2157-2180: a verified single-purpose token is
         // exchanged for a LOGIN token with a cookie.
-        const auto subject = m_support.jwt_claim(request.get_token(), "sub");
-        const auto email = m_support.jwt_claim(request.get_token(), "email");
+        const auto subject = m_support.jwt_claim(request.token, "sub");
+        const auto email = m_support.jwt_claim(request.token, "email");
         const auto login_token = m_support.user_signer().sign(
             std::format(R"({{"sub":"{}","email":"{}"}})", subject, email)
         );
@@ -70,12 +70,12 @@ public:
         m_context.logger().record_flow("verify_email");
         m_context.logger().counter("user.verify_email").increment();
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("LOGIN");
-        response.set_token(login_token);
-        response.set_token_type(purpose);
+        purpose.value = "LOGIN";
+        response.token = login_token;
+        response.token_type = purpose;
         return std::pair{ResponseDocument::from(response), set_cookie};
     }
 

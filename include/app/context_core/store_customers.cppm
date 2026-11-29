@@ -188,13 +188,13 @@ suite<"app_store_customer_record"> customer_record_suite = []
     "stores customer fields and reports its table"_test = []
     {
         CustomerRecord record{};
-        record.set_customer_id("cus_test");
-        record.set_merchant_id("merchant_test");
-        record.set_email("buyer@example.com");
+        record.customer_id = "cus_test";
+        record.merchant_id = "merchant_test";
+        record.email = "buyer@example.com";
 
-        expect(record.get_customer_id() == "cus_test");
-        expect(record.get_merchant_id() == "merchant_test");
-        expect(record.get_email() == "buyer@example.com");
+        expect(record.customer_id == "cus_test");
+        expect(record.merchant_id == "merchant_test");
+        expect(record.email == "buyer@example.com");
         expect(serde::Serializable<CustomerRecord>::table_name() == "customers");
     };
 };

@@ -57,15 +57,15 @@ public:
             error.send(sink);
             return;
         }
-        ::app::model::cards_info::CardsInfoRequest payload;
-        payload.set_card_iin(std::string{*bin});
+        ::app::model::cards_info::CardsInfo payload;
+        payload.card_iin = std::string{*bin};
         if (const auto client_secret = m_input_support.client_secret_from_query(req)) {
-            payload.set_client_secret(*client_secret);
+            payload.client_secret = *client_secret;
         }
         // Upstream routes/cards_info.rs:55-57 overwrites req.client_secret from the
         // authenticated credential. The AuthContext carries that authenticated claim.
         if (const auto authenticated_secret = auth_context.claim(::app::auth::kClaimClientSecret)) {
-            payload.set_client_secret(std::string{*authenticated_secret});
+            payload.client_secret = std::string{*authenticated_secret};
         }
 
         const auto& dto = payload;
@@ -102,10 +102,7 @@ public:
             return;
         }
         auto parsed =
-            core::behavior::Serializer<::app::model::cards_info::CardInfoCreateRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::model::cards_info::CardsInfo>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -144,10 +141,7 @@ public:
             return;
         }
         auto parsed =
-            core::behavior::Serializer<::app::model::cards_info::CardInfoUpdateRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::model::cards_info::CardsInfo>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -186,7 +180,7 @@ public:
             return;
         }
 
-        std::vector<::app::model::cards_info::CardInfoUpdateRequest> records;
+        std::vector<::app::model::cards_info::CardsInfo> records;
         if (const auto csv_bytes = m_input_support.multipart_file_bytes(req, body)) {
             // Upstream CardsInfoUpdateForm caps the multipart file at 1MB and a CSV
             // parse failure maps to PreconditionFailed (core/cards_info.rs:127-157).
@@ -213,8 +207,11 @@ public:
             }
             records = std::move(*parsed_csv);
         } else {
-            auto parsed = core::behavior::Serializer<
-                std::vector<::app::model::cards_info::CardInfoUpdateRequest>>::pass(req, sink);
+            auto parsed =
+                core::behavior::Serializer<std::vector<::app::model::cards_info::CardsInfo>>::pass(
+                    req,
+                    sink
+                );
             if (!parsed) {
                 return;
             }
@@ -222,7 +219,7 @@ public:
             // Upstream assigns a 1-based line_number from a row counter for every
             // record (core/cards_info.rs:138-143); caller input is never trusted.
             for (std::size_t i{0}; i < records.size(); ++i) {
-                records[i].set_line_number(static_cast<std::int64_t>(i + 1));
+                records[i].line_number = static_cast<std::int64_t>(i + 1);
             }
         }
 

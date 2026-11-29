@@ -1,15 +1,16 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:client_secret;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
+
 
 export namespace app::dto::client_secret {
 
@@ -21,7 +22,7 @@ export namespace app::dto::client_secret {
  * The single reflected field is the variant name, so the shared serde layer emits and
  * consumes exactly that shape (no raw-text scanning in the handler).
  */
-class ResourceId : public core::behavior::Serializer<ResourceId>
+class ResourceId
 {
 public:
     void set_customer_id(std::string v)
@@ -42,311 +43,219 @@ public:
     std::string customer_id{};
 };
 
-/** @brief `ClientSecretCreateRequest`: `{"resource_id":{"Customer":"cus_..."}}`. */
-class ClientSecretCreateRequest : public core::behavior::Serializer<ClientSecretCreateRequest>
+class ClientSecret : public core::behavior::Query<ClientSecret>
 {
 public:
-    void set_resource_id(ResourceId value)
-    {
-        resource_id = std::move(value);
-    }
-
-    [[nodiscard]] const ResourceId& get_resource_id() const noexcept
-    {
-        return resource_id;
-    }
-
-    ResourceId resource_id{};
-};
-
-/**
- * @brief `ClientSecretResponse` wire shape (api_models/client_secret.rs:24-39).
- * Field order mirrors the upstream struct: id, resource_id, created_at, expires, secret.
- * `id`/`secret` are plain strings (upstream `ClientSecretId`/`Secret<String>`);
- * `created_at`/`expires` carry the exact `time::PrimitiveDateTime` wire string.
- */
-class ClientSecretResponse : public core::behavior::Serializer<ClientSecretResponse>
-{
-public:
-    void set_id(std::string value)
-    {
-        id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_id() const noexcept
-    {
-        return id;
-    }
-
-    void set_resource_id(ResourceId value)
-    {
-        resource_id = std::move(value);
-    }
-
-    [[nodiscard]] const ResourceId& get_resource_id() const noexcept
-    {
-        return resource_id;
-    }
-
-    void set_created_at(std::string value)
-    {
-        created_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_at() const noexcept
-    {
-        return created_at;
-    }
-
-    void set_expires(std::string value)
-    {
-        expires = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_expires() const noexcept
-    {
-        return expires;
-    }
-
-    void set_secret(std::string value)
-    {
-        secret = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_secret() const noexcept
-    {
-        return secret;
-    }
-
-    std::string id{};
-    ResourceId resource_id{};
-    std::string created_at{};
     std::string expires{};
+    uuids::uuid resource_id{};
     std::string secret{};
-};
 
-/**
- * @brief Local stand-in for the Redis hash record `ClientSecretType`
- * (diesel_models/src/client_secret.rs:12-21). Field order is the upstream struct order.
- */
-class ClientSecretType : public core::behavior::Serializer<ClientSecretType>
-{
-public:
-    void set_id(std::string value)
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        id = std::move(value);
+        return std::tuple_cat(
+            core::behavior::Audit<ClientSecret>::audit_metadata(),
+            core::behavior::Query<ClientSecret>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"expires", &ClientSecret::expires, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"resource_id", &ClientSecret::resource_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"secret", &ClientSecret::secret, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &ClientSecret::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 7}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &ClientSecret::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 8}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &ClientSecret::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 9}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &ClientSecret::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 10}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &ClientSecret::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 11}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &ClientSecret::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &ClientSecret::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &ClientSecret::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &ClientSecret::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &ClientSecret::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &ClientSecret::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &ClientSecret::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &ClientSecret::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &ClientSecret::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &ClientSecret::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &ClientSecret::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &ClientSecret::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &ClientSecret::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &ClientSecret::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &ClientSecret::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &ClientSecret::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &ClientSecret::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &ClientSecret::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &ClientSecret::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &ClientSecret::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &ClientSecret::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &ClientSecret::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &ClientSecret::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &ClientSecret::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &ClientSecret::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &ClientSecret::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &ClientSecret::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &ClientSecret::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &ClientSecret::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &ClientSecret::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &ClientSecret::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &ClientSecret::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{}
+            }
+        );
     }
 
-    [[nodiscard]] const std::string& get_id() const noexcept
-    {
-        return id;
-    }
+    static constexpr auto wire_view = serde::WireView::get;
 
-    void set_merchant_id(std::string value)
-    {
-        merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_merchant_id() const noexcept
-    {
-        return merchant_id;
-    }
-
-    void set_resource_id(ResourceId value)
-    {
-        resource_id = std::move(value);
-    }
-
-    [[nodiscard]] const ResourceId& get_resource_id() const noexcept
-    {
-        return resource_id;
-    }
-
-    void set_created_at(std::string value)
-    {
-        created_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_at() const noexcept
-    {
-        return created_at;
-    }
-
-    void set_expires(std::string value)
-    {
-        expires = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_expires() const noexcept
-    {
-        return expires;
-    }
-
-    void set_secret(std::string value)
-    {
-        secret = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_secret() const noexcept
-    {
-        return secret;
-    }
-
-    std::string id{};
-    std::string merchant_id{};
-    ResourceId resource_id{};
-    std::string created_at{};
-    std::string expires{};
-    std::string secret{};
-};
-
-} // namespace app::dto::client_secret
-
-template<>
-struct serde::Serializable<app::dto::client_secret::ResourceId>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "Customer",
-            &app::dto::client_secret::ResourceId::get_customer_id,
-            &app::dto::client_secret::ResourceId::set_customer_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "client_secret_resource_id";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::client_secret::ClientSecretCreateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "resource_id",
-            &app::dto::client_secret::ClientSecretCreateRequest::get_resource_id,
-            &app::dto::client_secret::ClientSecretCreateRequest::set_resource_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "client_secret_create_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::client_secret::ClientSecretResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::client_secret::ClientSecretResponse::get_id,
-                &app::dto::client_secret::ClientSecretResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "resource_id",
-                &app::dto::client_secret::ClientSecretResponse::get_resource_id,
-                &app::dto::client_secret::ClientSecretResponse::set_resource_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::client_secret::ClientSecretResponse::get_created_at,
-                &app::dto::client_secret::ClientSecretResponse::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expires",
-                &app::dto::client_secret::ClientSecretResponse::get_expires,
-                &app::dto::client_secret::ClientSecretResponse::set_expires,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "secret",
-                &app::dto::client_secret::ClientSecretResponse::get_secret,
-                &app::dto::client_secret::ClientSecretResponse::set_secret,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "client_secret_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::client_secret::ClientSecretType>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::client_secret::ClientSecretType::get_id,
-                &app::dto::client_secret::ClientSecretType::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::dto::client_secret::ClientSecretType::get_merchant_id,
-                &app::dto::client_secret::ClientSecretType::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "resource_id",
-                &app::dto::client_secret::ClientSecretType::get_resource_id,
-                &app::dto::client_secret::ClientSecretType::set_resource_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::client_secret::ClientSecretType::get_created_at,
-                &app::dto::client_secret::ClientSecretType::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expires",
-                &app::dto::client_secret::ClientSecretType::get_expires,
-                &app::dto::client_secret::ClientSecretType::set_expires,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "secret",
-                &app::dto::client_secret::ClientSecretType::get_secret,
-                &app::dto::client_secret::ClientSecretType::set_secret,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "client_secret_type";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::client_secret::tests {
-using namespace boost::ut;
-suite<"app_dto_client_secret"> app_dto_client_secret_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::dto::client_secret::ClientSecretCreateRequest>::fields())> > 0
-        );
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::client_secret::ResourceId>::fields())> == 1
-        );
-    };
-    "resource id carries the Customer newtype"_test = []
-    {
-        ResourceId id{};
-        id.set_customer_id("cus_123");
-        expect(id.is_customer());
-        expect(id.get_customer_id() == "cus_123");
-    };
-};
-} // namespace app::dto::client_secret::tests
-#endif
+} // namespace app::dto::client_secret

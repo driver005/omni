@@ -53,14 +53,13 @@ public:
         m_context.logger().record_flow("list_profiles_for_user_in_org_and_merchant");
         m_context.logger().counter("user.list_profiles_for_user_in_org_and_merchant").increment();
 
-        using Response =
-            std::vector<::app::model::user::ListProfilesForUserInOrgAndMerchantAccountResponse>;
+        using Response = std::vector<::app::model::user::User>;
         Response response{};
         for (const auto& connector: m_context.repository().list_merchant_connectors()) {
-            if (!merchant_id.empty() && connector.get_merchant_id() != merchant_id) {
+            if (!merchant_id.empty() && connector.merchant_id != merchant_id) {
                 continue;
             }
-            const auto& profile_id = connector.get_profile_id();
+            const auto& profile_id = connector.profile_id;
             if (profile_id.empty()) {
                 continue;
             }
@@ -69,16 +68,16 @@ public:
                     response.end(),
                     [&profile_id](const auto& item)
                     {
-                        return item.get_profile_id().get_value() == profile_id;
+                        return item.profile_id.value == profile_id;
                     }
                 )) {
                 continue;
             }
-            ::app::model::user::ListProfilesForUserInOrgAndMerchantAccountResponse item{};
+            ::app::model::user::User item{};
             ::app::model::user::ProfileIdValue id{};
-            id.set_value(profile_id);
-            item.set_profile_id(id);
-            item.set_profile_name(profile_id);
+            id.value = profile_id;
+            item.profile_id = id;
+            item.profile_name = profile_id;
             response.push_back(std::move(item));
         }
         auto document = ResponseDocument::from(response);

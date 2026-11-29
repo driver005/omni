@@ -114,7 +114,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "user_signin", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -137,14 +137,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "verify_email", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::VerifyEmailRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -160,17 +159,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "list_user_roles_details", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::GetUserRoleDetailsRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -187,7 +182,7 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error =
                 m_support.authorize(req, "list_merchants_for_user_in_org", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;

@@ -73,7 +73,7 @@ public:
         m_context.logger().counter("payments.payment_confirm_intent").increment();
 
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }
@@ -99,7 +99,7 @@ public:
         m_context.logger().counter("payments.proxy_confirm_intent").increment();
 
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }
@@ -127,7 +127,7 @@ public:
         m_context.logger().counter("payments.confirm_intent_with_external_vault_proxy").increment();
 
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }

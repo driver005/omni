@@ -37,18 +37,17 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodSessionResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_methods_session_update(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodsSessionUpdateData{dto, ctx};
         auto record = input.record;
         const auto& parsed = input.request;
-        if (parsed.get_billing()) {
+        if (parsed.billing) {
             m_context.cache().put(
                 "payment_methods.session.billing:" + input.session_id,
                 core::cache::to_cache_value(
-                    m_support.encrypt_data(serde::Ser::encode_json(*parsed.get_billing()))
+                    m_support.encrypt_data(serde::Ser::encode_json(*parsed.billing))
                 )
             );
         }
@@ -61,7 +60,7 @@ public:
             );
         }
         const std::string secret = m_support.issued_token(input.session_id);
-        record.set_client_secret(m_support.encrypt_data(secret));
+        record.client_secret = m_support.encrypt_data(secret);
         if (!m_context.repository().update_payment_method_session(record)) {
             return std::unexpected{
                 m_support.error(core::error::AppErrorKind::INTERNAL_ERROR, "persistence failed")
@@ -70,18 +69,18 @@ public:
         m_support.remember_client_secret(input.session_id, secret);
         m_context.logger().record_flow("payment_methods_session_update");
         m_context.logger().counter("PAYMENT_METHOD_PAYMENT_METHODS_SESSION_UPDATE").increment();
-        ::app::model::payment_methods::PaymentMethodSessionResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         ::app::model::payment_methods::GlobalPaymentMethodSessionIdValue id{};
-        id.set_value(input.session_id);
-        response.set_id(std::move(id));
-        response.set_client_secret(secret);
-        ::app::model::payment_methods::PrimitiveDateTimeValue expires_at{};
-        expires_at.set_value(record.get_expires_at());
+        id.value = input.session_id;
+        response.id = std::move(id);
+        response.client_secret = secret;
+        ::app::model::payment_methods::ApiKeys expires_at{};
+        expires_at.value = record.get_expires_at();
         response.set_expires_at(std::move(expires_at));
         ::app::model::payment_methods::StorageTypeValue storage{};
-        storage.set_value("payment_methods");
+        storage.value = "payment_methods";
         response.set_storage_type(std::move(storage));
-        return ::app::model::payment_methods::PaymentMethodSessionResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

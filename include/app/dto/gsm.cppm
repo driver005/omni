@@ -1,23 +1,20 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:gsm;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-// Wire shapes mirror docs/hyperswitch/crates/api_models/src/gsm.rs exactly:
-// every enum is a plain snake_case string (no {"value": ...} wrapper) and
-// GsmFeatureData is an externally-tagged enum whose only variant is `retry`
-// (common_types/src/domain.rs:155-181 -> {"retry": { ... }}).
+
 export namespace app::dto::gsm {
 
-class RetryFeatureData : public core::behavior::Serializer<RetryFeatureData>
+class RetryFeatureData
 {
 public:
     void set_step_up_possible(bool value)
@@ -66,7 +63,7 @@ public:
     std::string decision{"do_default"};
 };
 
-class GsmFeatureData : public core::behavior::Serializer<GsmFeatureData>
+class GsmFeatureData
 {
 public:
     void set_retry(RetryFeatureData value)
@@ -82,1301 +79,261 @@ public:
     RetryFeatureData retry{};
 };
 
-class GsmDeleteRequest : public core::behavior::Serializer<GsmDeleteRequest>
+class Gsm : public core::behavior::Query<Gsm>
 {
 public:
-    void set_connector(std::string value)
-    {
-        connector = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector() const noexcept
-    {
-        return connector;
-    }
-
-    void set_flow(std::string value)
-    {
-        flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_flow() const noexcept
-    {
-        return flow;
-    }
-
-    void set_sub_flow(std::string value)
-    {
-        sub_flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_sub_flow() const noexcept
-    {
-        return sub_flow;
-    }
-
-    void set_code(std::string value)
-    {
-        code = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_code() const noexcept
-    {
-        return code;
-    }
-
-    void set_message(std::string value)
-    {
-        message = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_message() const noexcept
-    {
-        return message;
-    }
-
-    std::string connector{};
-    std::string flow{};
-    std::string sub_flow{};
-    std::string code{};
-    std::string message{};
-};
-
-class GsmDeleteResponse : public core::behavior::Serializer<GsmDeleteResponse>
-{
-public:
-    void set_gsm_rule_delete(bool value)
-    {
-        gsm_rule_delete = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_gsm_rule_delete() const noexcept
-    {
-        return gsm_rule_delete;
-    }
-
-    void set_connector(std::string value)
-    {
-        connector = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector() const noexcept
-    {
-        return connector;
-    }
-
-    void set_flow(std::string value)
-    {
-        flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_flow() const noexcept
-    {
-        return flow;
-    }
-
-    void set_sub_flow(std::string value)
-    {
-        sub_flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_sub_flow() const noexcept
-    {
-        return sub_flow;
-    }
-
-    void set_code(std::string value)
-    {
-        code = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_code() const noexcept
-    {
-        return code;
-    }
-
-    bool gsm_rule_delete{};
-    std::string connector{};
-    std::string flow{};
-    std::string sub_flow{};
-    std::string code{};
-};
-
-class GsmCreateRequest : public core::behavior::Serializer<GsmCreateRequest>
-{
-public:
-    void set_connector(std::string value)
-    {
-        connector = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector() const noexcept
-    {
-        return connector;
-    }
-
-    void set_flow(std::string value)
-    {
-        flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_flow() const noexcept
-    {
-        return flow;
-    }
-
-    void set_sub_flow(std::string value)
-    {
-        sub_flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_sub_flow() const noexcept
-    {
-        return sub_flow;
-    }
-
-    void set_code(std::string value)
-    {
-        code = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_code() const noexcept
-    {
-        return code;
-    }
-
-    void set_message(std::string value)
-    {
-        message = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_message() const noexcept
-    {
-        return message;
-    }
-
-    void set_status(std::string value)
-    {
-        status = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_status() const noexcept
-    {
-        return status;
-    }
-
-    void set_router_error(std::optional<std::string> value)
-    {
-        router_error = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_router_error() const noexcept
-    {
-        return router_error;
-    }
-
-    void set_decision(std::string value)
-    {
-        decision = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_decision() const noexcept
-    {
-        return decision;
-    }
-
-    void set_step_up_possible(bool value)
-    {
-        step_up_possible = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_step_up_possible() const noexcept
-    {
-        return step_up_possible;
-    }
-
-    void set_unified_code(std::optional<std::string> value)
-    {
-        unified_code = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_unified_code() const noexcept
-    {
-        return unified_code;
-    }
-
-    void set_unified_message(std::optional<std::string> value)
-    {
-        unified_message = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_unified_message() const noexcept
-    {
-        return unified_message;
-    }
-
-    void set_error_category(std::optional<std::string> value)
-    {
-        error_category = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_error_category() const noexcept
-    {
-        return error_category;
-    }
-
-    void set_clear_pan_possible(bool value)
-    {
-        clear_pan_possible = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_clear_pan_possible() const noexcept
-    {
-        return clear_pan_possible;
-    }
-
-    void set_feature(std::optional<std::string> value)
-    {
-        feature = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_feature() const noexcept
-    {
-        return feature;
-    }
-
-    void set_feature_data(std::optional<GsmFeatureData> value)
-    {
-        feature_data = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<GsmFeatureData>& get_feature_data() const noexcept
-    {
-        return feature_data;
-    }
-
-    void set_standardised_code(std::optional<std::string> value)
-    {
-        standardised_code = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_standardised_code() const noexcept
-    {
-        return standardised_code;
-    }
-
-    void set_description(std::optional<std::string> value)
-    {
-        description = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_description() const noexcept
-    {
-        return description;
-    }
-
-    void set_user_guidance_message(std::optional<std::string> value)
-    {
-        user_guidance_message = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_user_guidance_message() const noexcept
-    {
-        return user_guidance_message;
-    }
-
-    std::string connector{};
-    std::string flow{};
-    std::string sub_flow{};
-    std::string code{};
-    std::string message{};
-    std::string status{};
-    std::optional<std::string> router_error{};
-    std::string decision{};
-    bool step_up_possible{};
-    std::optional<std::string> unified_code{};
-    std::optional<std::string> unified_message{};
-    std::optional<std::string> error_category{};
-    bool clear_pan_possible{};
-    std::optional<std::string> feature{};
-    std::optional<GsmFeatureData> feature_data{};
-    std::optional<std::string> standardised_code{};
-    std::optional<std::string> description{};
-    std::optional<std::string> user_guidance_message{};
-};
-
-class GsmResponse : public core::behavior::Serializer<GsmResponse>
-{
-public:
-    void set_connector(std::string value)
-    {
-        connector = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector() const noexcept
-    {
-        return connector;
-    }
-
-    void set_flow(std::string value)
-    {
-        flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_flow() const noexcept
-    {
-        return flow;
-    }
-
-    void set_sub_flow(std::string value)
-    {
-        sub_flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_sub_flow() const noexcept
-    {
-        return sub_flow;
-    }
-
-    void set_code(std::string value)
-    {
-        code = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_code() const noexcept
-    {
-        return code;
-    }
-
-    void set_message(std::string value)
-    {
-        message = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_message() const noexcept
-    {
-        return message;
-    }
-
-    void set_status(std::string value)
-    {
-        status = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_status() const noexcept
-    {
-        return status;
-    }
-
-    void set_router_error(std::optional<std::string> value)
-    {
-        router_error = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_router_error() const noexcept
-    {
-        return router_error;
-    }
-
-    void set_decision(std::string value)
-    {
-        decision = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_decision() const noexcept
-    {
-        return decision;
-    }
-
-    void set_step_up_possible(bool value)
-    {
-        step_up_possible = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_step_up_possible() const noexcept
-    {
-        return step_up_possible;
-    }
-
-    void set_unified_code(std::optional<std::string> value)
-    {
-        unified_code = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_unified_code() const noexcept
-    {
-        return unified_code;
-    }
-
-    void set_unified_message(std::optional<std::string> value)
-    {
-        unified_message = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_unified_message() const noexcept
-    {
-        return unified_message;
-    }
-
-    void set_error_category(std::optional<std::string> value)
-    {
-        error_category = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_error_category() const noexcept
-    {
-        return error_category;
-    }
-
-    void set_clear_pan_possible(bool value)
-    {
-        clear_pan_possible = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_clear_pan_possible() const noexcept
-    {
-        return clear_pan_possible;
-    }
-
-    void set_feature(std::string value)
-    {
-        feature = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_feature() const noexcept
-    {
-        return feature;
-    }
-
-    void set_feature_data(std::optional<GsmFeatureData> value)
-    {
-        feature_data = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<GsmFeatureData>& get_feature_data() const noexcept
-    {
-        return feature_data;
-    }
-
-    void set_standardised_code(std::optional<std::string> value)
-    {
-        standardised_code = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_standardised_code() const noexcept
-    {
-        return standardised_code;
-    }
-
-    void set_description(std::optional<std::string> value)
-    {
-        description = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_description() const noexcept
-    {
-        return description;
-    }
-
-    void set_user_guidance_message(std::optional<std::string> value)
-    {
-        user_guidance_message = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_user_guidance_message() const noexcept
-    {
-        return user_guidance_message;
-    }
-
-    std::string connector{};
-    std::string flow{};
-    std::string sub_flow{};
-    std::string code{};
-    std::string message{};
-    std::string status{};
-    std::optional<std::string> router_error{};
-    std::string decision{};
-    bool step_up_possible{};
-    std::optional<std::string> unified_code{};
-    std::optional<std::string> unified_message{};
-    std::optional<std::string> error_category{};
-    bool clear_pan_possible{};
-    std::string feature{"retry"};
-    std::optional<GsmFeatureData> feature_data{};
-    std::optional<std::string> standardised_code{};
-    std::optional<std::string> description{};
-    std::optional<std::string> user_guidance_message{};
-};
-
-class GsmRetrieveRequest : public core::behavior::Serializer<GsmRetrieveRequest>
-{
-public:
-    void set_connector(std::string value)
-    {
-        connector = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector() const noexcept
-    {
-        return connector;
-    }
-
-    void set_flow(std::string value)
-    {
-        flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_flow() const noexcept
-    {
-        return flow;
-    }
-
-    void set_sub_flow(std::string value)
-    {
-        sub_flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_sub_flow() const noexcept
-    {
-        return sub_flow;
-    }
-
-    void set_code(std::string value)
-    {
-        code = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_code() const noexcept
-    {
-        return code;
-    }
-
-    void set_message(std::string value)
-    {
-        message = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_message() const noexcept
-    {
-        return message;
-    }
-
-    std::string connector{};
-    std::string flow{};
-    std::string sub_flow{};
-    std::string code{};
-    std::string message{};
-};
-
-class GsmUpdateRequest : public core::behavior::Serializer<GsmUpdateRequest>
-{
-public:
-    void set_connector(std::string value)
-    {
-        connector = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector() const noexcept
-    {
-        return connector;
-    }
-
-    void set_flow(std::string value)
-    {
-        flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_flow() const noexcept
-    {
-        return flow;
-    }
-
-    void set_sub_flow(std::string value)
-    {
-        sub_flow = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_sub_flow() const noexcept
-    {
-        return sub_flow;
-    }
-
-    void set_code(std::string value)
-    {
-        code = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_code() const noexcept
-    {
-        return code;
-    }
-
-    void set_message(std::string value)
-    {
-        message = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_message() const noexcept
-    {
-        return message;
-    }
-
-    void set_status(std::optional<std::string> value)
-    {
-        status = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_status() const noexcept
-    {
-        return status;
-    }
-
-    void set_router_error(std::optional<std::string> value)
-    {
-        router_error = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_router_error() const noexcept
-    {
-        return router_error;
-    }
-
-    void set_decision(std::optional<std::string> value)
-    {
-        decision = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_decision() const noexcept
-    {
-        return decision;
-    }
-
-    void set_step_up_possible(std::optional<bool> value)
-    {
-        step_up_possible = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<bool>& get_step_up_possible() const noexcept
-    {
-        return step_up_possible;
-    }
-
-    void set_unified_code(std::optional<std::string> value)
-    {
-        unified_code = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_unified_code() const noexcept
-    {
-        return unified_code;
-    }
-
-    void set_unified_message(std::optional<std::string> value)
-    {
-        unified_message = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_unified_message() const noexcept
-    {
-        return unified_message;
-    }
-
-    void set_error_category(std::optional<std::string> value)
-    {
-        error_category = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_error_category() const noexcept
-    {
-        return error_category;
-    }
-
-    void set_clear_pan_possible(std::optional<bool> value)
-    {
-        clear_pan_possible = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<bool>& get_clear_pan_possible() const noexcept
-    {
-        return clear_pan_possible;
-    }
-
-    void set_feature(std::optional<std::string> value)
-    {
-        feature = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_feature() const noexcept
-    {
-        return feature;
-    }
-
-    void set_feature_data(std::optional<GsmFeatureData> value)
-    {
-        feature_data = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<GsmFeatureData>& get_feature_data() const noexcept
-    {
-        return feature_data;
-    }
-
-    void set_standardised_code(std::optional<std::string> value)
-    {
-        standardised_code = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_standardised_code() const noexcept
-    {
-        return standardised_code;
-    }
-
-    void set_description(std::optional<std::string> value)
-    {
-        description = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_description() const noexcept
-    {
-        return description;
-    }
-
-    void set_user_guidance_message(std::optional<std::string> value)
-    {
-        user_guidance_message = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_user_guidance_message() const noexcept
-    {
-        return user_guidance_message;
-    }
-
-    std::string connector{};
-    std::string flow{};
-    std::string sub_flow{};
-    std::string code{};
-    std::string message{};
-    std::optional<std::string> status{};
-    std::optional<std::string> router_error{};
-    std::optional<std::string> decision{};
-    std::optional<bool> step_up_possible{};
-    std::optional<std::string> unified_code{};
-    std::optional<std::string> unified_message{};
-    std::optional<std::string> error_category{};
+    bool alternate_network_possible{};
     std::optional<bool> clear_pan_possible{};
+    std::string code{};
+    std::optional<std::string> decision{};
+    std::optional<std::string> description{};
+    std::optional<std::string> error_category{};
     std::optional<std::string> feature{};
     std::optional<GsmFeatureData> feature_data{};
+    std::string flow{};
+    bool gsm_rule_delete{};
+    std::string message{};
+    RetryFeatureData retry{};
+    std::optional<std::string> router_error{};
     std::optional<std::string> standardised_code{};
-    std::optional<std::string> description{};
+    std::optional<std::string> status{};
+    std::optional<bool> step_up_possible{};
+    std::string sub_flow{};
     std::optional<std::string> user_guidance_message{};
-};
 
-} // namespace app::dto::gsm
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
 
-template<>
-struct serde::Serializable<app::dto::gsm::RetryFeatureData>
-{
-    static constexpr auto fields()
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "step_up_possible",
-                &app::dto::gsm::RetryFeatureData::get_step_up_possible,
-                &app::dto::gsm::RetryFeatureData::set_step_up_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "clear_pan_possible",
-                &app::dto::gsm::RetryFeatureData::get_clear_pan_possible,
-                &app::dto::gsm::RetryFeatureData::set_clear_pan_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "alternate_network_possible",
-                &app::dto::gsm::RetryFeatureData::get_alternate_network_possible,
-                &app::dto::gsm::RetryFeatureData::set_alternate_network_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "decision",
-                &app::dto::gsm::RetryFeatureData::get_decision,
-                &app::dto::gsm::RetryFeatureData::set_decision,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<Gsm>::audit_metadata(),
+            core::behavior::Query<Gsm>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<
+                    "alternate_network_possible",
+                    &Gsm::alternate_network_possible,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "clear_pan_possible",
+                    &Gsm::clear_pan_possible,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"code", &Gsm::code, serde::FieldOptions{}>{},
+                serde::FieldMeta<"decision", &Gsm::decision, serde::FieldOptions{}>{},
+                serde::FieldMeta<"description", &Gsm::description, serde::FieldOptions{}>{},
+                serde::FieldMeta<"error_category", &Gsm::error_category, serde::FieldOptions{}>{},
+                serde::FieldMeta<"feature", &Gsm::feature, serde::FieldOptions{}>{},
+                serde::FieldMeta<"feature_data", &Gsm::feature_data, serde::FieldOptions{}>{},
+                serde::FieldMeta<"flow", &Gsm::flow, serde::FieldOptions{}>{},
+                serde::FieldMeta<"gsm_rule_delete", &Gsm::gsm_rule_delete, serde::FieldOptions{}>{},
+                serde::FieldMeta<"message", &Gsm::message, serde::FieldOptions{}>{},
+                serde::FieldMeta<"retry", &Gsm::retry, serde::FieldOptions{}>{},
+                serde::FieldMeta<"router_error", &Gsm::router_error, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "standardised_code",
+                    &Gsm::standardised_code,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"status", &Gsm::status, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"step_up_possible", &Gsm::step_up_possible, serde::FieldOptions{}>{},
+                serde::FieldMeta<"sub_flow", &Gsm::sub_flow, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "user_guidance_message",
+                    &Gsm::user_guidance_message,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &Gsm::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &Gsm::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &Gsm::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &Gsm::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &Gsm::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &Gsm::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &Gsm::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &Gsm::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &Gsm::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &Gsm::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &Gsm::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &Gsm::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &Gsm::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &Gsm::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &Gsm::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &Gsm::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &Gsm::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &Gsm::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &Gsm::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &Gsm::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &Gsm::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &Gsm::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &Gsm::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &Gsm::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &Gsm::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &Gsm::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &Gsm::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &Gsm::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &Gsm::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &Gsm::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 50}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &Gsm::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 51}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &Gsm::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 52}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &Gsm::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 53}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &Gsm::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 54}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &Gsm::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 55}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &Gsm::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 56}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &Gsm::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 57}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "retry_feature_data";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::gsm::GsmFeatureData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "retry",
-            &app::dto::gsm::GsmFeatureData::get_retry,
-            &app::dto::gsm::GsmFeatureData::set_retry,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "gsm_feature_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::gsm::GsmCreateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector",
-                &app::dto::gsm::GsmCreateRequest::get_connector,
-                &app::dto::gsm::GsmCreateRequest::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "flow",
-                &app::dto::gsm::GsmCreateRequest::get_flow,
-                &app::dto::gsm::GsmCreateRequest::set_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sub_flow",
-                &app::dto::gsm::GsmCreateRequest::get_sub_flow,
-                &app::dto::gsm::GsmCreateRequest::set_sub_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "code",
-                &app::dto::gsm::GsmCreateRequest::get_code,
-                &app::dto::gsm::GsmCreateRequest::set_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "message",
-                &app::dto::gsm::GsmCreateRequest::get_message,
-                &app::dto::gsm::GsmCreateRequest::set_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::dto::gsm::GsmCreateRequest::get_status,
-                &app::dto::gsm::GsmCreateRequest::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "router_error",
-                &app::dto::gsm::GsmCreateRequest::get_router_error,
-                &app::dto::gsm::GsmCreateRequest::set_router_error,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "decision",
-                &app::dto::gsm::GsmCreateRequest::get_decision,
-                &app::dto::gsm::GsmCreateRequest::set_decision,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "step_up_possible",
-                &app::dto::gsm::GsmCreateRequest::get_step_up_possible,
-                &app::dto::gsm::GsmCreateRequest::set_step_up_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "unified_code",
-                &app::dto::gsm::GsmCreateRequest::get_unified_code,
-                &app::dto::gsm::GsmCreateRequest::set_unified_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "unified_message",
-                &app::dto::gsm::GsmCreateRequest::get_unified_message,
-                &app::dto::gsm::GsmCreateRequest::set_unified_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_category",
-                &app::dto::gsm::GsmCreateRequest::get_error_category,
-                &app::dto::gsm::GsmCreateRequest::set_error_category,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "clear_pan_possible",
-                &app::dto::gsm::GsmCreateRequest::get_clear_pan_possible,
-                &app::dto::gsm::GsmCreateRequest::set_clear_pan_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "feature",
-                &app::dto::gsm::GsmCreateRequest::get_feature,
-                &app::dto::gsm::GsmCreateRequest::set_feature,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "feature_data",
-                &app::dto::gsm::GsmCreateRequest::get_feature_data,
-                &app::dto::gsm::GsmCreateRequest::set_feature_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "standardised_code",
-                &app::dto::gsm::GsmCreateRequest::get_standardised_code,
-                &app::dto::gsm::GsmCreateRequest::set_standardised_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::gsm::GsmCreateRequest::get_description,
-                &app::dto::gsm::GsmCreateRequest::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "user_guidance_message",
-                &app::dto::gsm::GsmCreateRequest::get_user_guidance_message,
-                &app::dto::gsm::GsmCreateRequest::set_user_guidance_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "gsm_create_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::gsm::GsmRetrieveRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector",
-                &app::dto::gsm::GsmRetrieveRequest::get_connector,
-                &app::dto::gsm::GsmRetrieveRequest::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "flow",
-                &app::dto::gsm::GsmRetrieveRequest::get_flow,
-                &app::dto::gsm::GsmRetrieveRequest::set_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sub_flow",
-                &app::dto::gsm::GsmRetrieveRequest::get_sub_flow,
-                &app::dto::gsm::GsmRetrieveRequest::set_sub_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "code",
-                &app::dto::gsm::GsmRetrieveRequest::get_code,
-                &app::dto::gsm::GsmRetrieveRequest::set_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "message",
-                &app::dto::gsm::GsmRetrieveRequest::get_message,
-                &app::dto::gsm::GsmRetrieveRequest::set_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "gsm_retrieve_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::gsm::GsmUpdateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector",
-                &app::dto::gsm::GsmUpdateRequest::get_connector,
-                &app::dto::gsm::GsmUpdateRequest::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "flow",
-                &app::dto::gsm::GsmUpdateRequest::get_flow,
-                &app::dto::gsm::GsmUpdateRequest::set_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sub_flow",
-                &app::dto::gsm::GsmUpdateRequest::get_sub_flow,
-                &app::dto::gsm::GsmUpdateRequest::set_sub_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "code",
-                &app::dto::gsm::GsmUpdateRequest::get_code,
-                &app::dto::gsm::GsmUpdateRequest::set_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "message",
-                &app::dto::gsm::GsmUpdateRequest::get_message,
-                &app::dto::gsm::GsmUpdateRequest::set_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::dto::gsm::GsmUpdateRequest::get_status,
-                &app::dto::gsm::GsmUpdateRequest::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "router_error",
-                &app::dto::gsm::GsmUpdateRequest::get_router_error,
-                &app::dto::gsm::GsmUpdateRequest::set_router_error,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "decision",
-                &app::dto::gsm::GsmUpdateRequest::get_decision,
-                &app::dto::gsm::GsmUpdateRequest::set_decision,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "step_up_possible",
-                &app::dto::gsm::GsmUpdateRequest::get_step_up_possible,
-                &app::dto::gsm::GsmUpdateRequest::set_step_up_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "unified_code",
-                &app::dto::gsm::GsmUpdateRequest::get_unified_code,
-                &app::dto::gsm::GsmUpdateRequest::set_unified_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "unified_message",
-                &app::dto::gsm::GsmUpdateRequest::get_unified_message,
-                &app::dto::gsm::GsmUpdateRequest::set_unified_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_category",
-                &app::dto::gsm::GsmUpdateRequest::get_error_category,
-                &app::dto::gsm::GsmUpdateRequest::set_error_category,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "clear_pan_possible",
-                &app::dto::gsm::GsmUpdateRequest::get_clear_pan_possible,
-                &app::dto::gsm::GsmUpdateRequest::set_clear_pan_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "feature",
-                &app::dto::gsm::GsmUpdateRequest::get_feature,
-                &app::dto::gsm::GsmUpdateRequest::set_feature,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "feature_data",
-                &app::dto::gsm::GsmUpdateRequest::get_feature_data,
-                &app::dto::gsm::GsmUpdateRequest::set_feature_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "standardised_code",
-                &app::dto::gsm::GsmUpdateRequest::get_standardised_code,
-                &app::dto::gsm::GsmUpdateRequest::set_standardised_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::gsm::GsmUpdateRequest::get_description,
-                &app::dto::gsm::GsmUpdateRequest::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "user_guidance_message",
-                &app::dto::gsm::GsmUpdateRequest::get_user_guidance_message,
-                &app::dto::gsm::GsmUpdateRequest::set_user_guidance_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "gsm_update_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::gsm::GsmDeleteRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector",
-                &app::dto::gsm::GsmDeleteRequest::get_connector,
-                &app::dto::gsm::GsmDeleteRequest::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "flow",
-                &app::dto::gsm::GsmDeleteRequest::get_flow,
-                &app::dto::gsm::GsmDeleteRequest::set_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sub_flow",
-                &app::dto::gsm::GsmDeleteRequest::get_sub_flow,
-                &app::dto::gsm::GsmDeleteRequest::set_sub_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "code",
-                &app::dto::gsm::GsmDeleteRequest::get_code,
-                &app::dto::gsm::GsmDeleteRequest::set_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "message",
-                &app::dto::gsm::GsmDeleteRequest::get_message,
-                &app::dto::gsm::GsmDeleteRequest::set_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "gsm_delete_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::gsm::GsmDeleteResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "gsm_rule_delete",
-                &app::dto::gsm::GsmDeleteResponse::get_gsm_rule_delete,
-                &app::dto::gsm::GsmDeleteResponse::set_gsm_rule_delete,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector",
-                &app::dto::gsm::GsmDeleteResponse::get_connector,
-                &app::dto::gsm::GsmDeleteResponse::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "flow",
-                &app::dto::gsm::GsmDeleteResponse::get_flow,
-                &app::dto::gsm::GsmDeleteResponse::set_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sub_flow",
-                &app::dto::gsm::GsmDeleteResponse::get_sub_flow,
-                &app::dto::gsm::GsmDeleteResponse::set_sub_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "code",
-                &app::dto::gsm::GsmDeleteResponse::get_code,
-                &app::dto::gsm::GsmDeleteResponse::set_code,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "gsm_delete_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::gsm::GsmResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector",
-                &app::dto::gsm::GsmResponse::get_connector,
-                &app::dto::gsm::GsmResponse::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "flow",
-                &app::dto::gsm::GsmResponse::get_flow,
-                &app::dto::gsm::GsmResponse::set_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sub_flow",
-                &app::dto::gsm::GsmResponse::get_sub_flow,
-                &app::dto::gsm::GsmResponse::set_sub_flow,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "code",
-                &app::dto::gsm::GsmResponse::get_code,
-                &app::dto::gsm::GsmResponse::set_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "message",
-                &app::dto::gsm::GsmResponse::get_message,
-                &app::dto::gsm::GsmResponse::set_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::dto::gsm::GsmResponse::get_status,
-                &app::dto::gsm::GsmResponse::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "router_error",
-                &app::dto::gsm::GsmResponse::get_router_error,
-                &app::dto::gsm::GsmResponse::set_router_error,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "decision",
-                &app::dto::gsm::GsmResponse::get_decision,
-                &app::dto::gsm::GsmResponse::set_decision,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "step_up_possible",
-                &app::dto::gsm::GsmResponse::get_step_up_possible,
-                &app::dto::gsm::GsmResponse::set_step_up_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "unified_code",
-                &app::dto::gsm::GsmResponse::get_unified_code,
-                &app::dto::gsm::GsmResponse::set_unified_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "unified_message",
-                &app::dto::gsm::GsmResponse::get_unified_message,
-                &app::dto::gsm::GsmResponse::set_unified_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_category",
-                &app::dto::gsm::GsmResponse::get_error_category,
-                &app::dto::gsm::GsmResponse::set_error_category,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "clear_pan_possible",
-                &app::dto::gsm::GsmResponse::get_clear_pan_possible,
-                &app::dto::gsm::GsmResponse::set_clear_pan_possible,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "feature",
-                &app::dto::gsm::GsmResponse::get_feature,
-                &app::dto::gsm::GsmResponse::set_feature,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "feature_data",
-                &app::dto::gsm::GsmResponse::get_feature_data,
-                &app::dto::gsm::GsmResponse::set_feature_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "standardised_code",
-                &app::dto::gsm::GsmResponse::get_standardised_code,
-                &app::dto::gsm::GsmResponse::set_standardised_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::gsm::GsmResponse::get_description,
-                &app::dto::gsm::GsmResponse::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "user_guidance_message",
-                &app::dto::gsm::GsmResponse::get_user_guidance_message,
-                &app::dto::gsm::GsmResponse::set_user_guidance_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "gsm_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::gsm::tests {
-using namespace boost::ut;
-suite<"app_dto_gsm"> app_dto_gsm_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::gsm::GsmCreateRequest>::fields())> > 0
-        );
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::gsm::GsmFeatureData>::fields())> == 1
-        );
-    };
-};
-} // namespace app::dto::gsm::tests
-#endif
+} // namespace app::dto::gsm

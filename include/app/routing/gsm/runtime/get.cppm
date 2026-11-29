@@ -26,27 +26,23 @@ public:
 
     // ── Core: retrieve ─────────────────────────────────────────────────────
     // find_gsm_rule + to_not_found_response (core/gsm.rs:28-46).
-    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::GsmResponse>
-    get(const ::app::dto::gsm::GsmRetrieveRequest& in, const ::core::behavior::CallContext&) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::Gsm>
+    get(const ::app::dto::gsm::Gsm& in, const ::core::behavior::CallContext&) const
     {
         if (const auto error = m_support.validate_key_fields(
-                in.get_connector(),
-                in.get_flow(),
-                in.get_sub_flow(),
-                in.get_code(),
-                in.get_message(),
+                in.connector.value_or(""),
+                in.flow,
+                in.sub_flow,
+                in.code,
+                in.message,
                 true
             )) {
             return std::unexpected{*error};
         }
 
-        const auto key = m_support.rule_key(
-            in.get_connector(),
-            in.get_flow(),
-            in.get_sub_flow(),
-            in.get_code(),
-            in.get_message()
-        );
+        const auto key =
+            m_support
+                .rule_key(in.connector.value_or(""), in.flow, in.sub_flow, in.code, in.message);
         auto repo = m_context.repository();
         const auto stored = repo.find_gsm_rule(key);
         if (!stored) {

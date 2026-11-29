@@ -25,14 +25,14 @@ public:
 
     // ───────────────────────── Core: delete ─────────────────────────
     // api::server_wrap(flow=ClientSecretDelete) + helpers.rs:4761-4782.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::client_secret::ClientSecretResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::client_secret::ClientSecret>
     delete_client_secret(const core::behavior::CallContext& ctx) const
     {
         m_context.logger().record_flow("ClientSecretDelete");
         m_context.logger().counter("client_secret_delete").increment();
 
         const auto& client_secret_id = detail::path_segment_after(ctx, "client-secret");
-        ::app::dto::client_secret::ClientSecretResponse response{};
+        ::app::dto::client_secret::ClientSecret response{};
         if (auto err = m_support.delete_client_secret(client_secret_id, response)) {
             return std::unexpected{*err};
         }

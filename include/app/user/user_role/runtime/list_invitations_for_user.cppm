@@ -41,7 +41,7 @@ public:
         std::set<std::string> seen{};
         for (const auto& assignment: m_context.repository().list_user_roles()) {
             if (assignment.get_user_id() != identity_from_context(ctx).user_id ||
-                assignment.get_status() != "invitation_sent") {
+                assignment.status != "invitation_sent") {
                 continue;
             }
             if (seen.contains(assignment.get_user_role_id())) {
@@ -59,10 +59,10 @@ public:
                 )};
             }
             InvitationWire item{};
-            item.set_entity_id(entity_id_value);
-            item.set_entity_type(entity_type);
-            item.set_entity_name(m_support.entity_name_for(assignment, entity_type));
-            item.set_role_id(assignment.get_role_id());
+            item.entity_id = entity_id_value;
+            item.entity_type = entity_type;
+            item.entity_name = m_support.entity_name_for(assignment, entity_type);
+            item.role_id = assignment.role_id;
             response.push_back(std::move(item));
         }
         m_support.track_flow("list_invitations_for_user", "user_role.list_invitations_for_user");

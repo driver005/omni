@@ -37,21 +37,20 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodUpdateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_method_update_api(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodUpdateApiData{dto, ctx};
         auto record = input.record;
         if (input.request.get_card()) {
             const auto vault_response = m_support.call_connector(
-                record.get_merchant_id(),
+                record.merchant_id,
                 "tokenize",
                 input.payment_method_id,
                 serde::Ser::encode_json(*input.request.get_card())
             );
-            if (!vault_response.get_reference_id().empty()) {
-                record.set_vault_id(vault_response.get_reference_id());
+            if (!vault_response.reference_id.empty()) {
+                record.set_vault_id(vault_response.reference_id);
             }
             m_context.cache().put(
                 "payment_methods.card:" + input.payment_method_id,
@@ -60,7 +59,7 @@ public:
                 )
             );
         }
-        record.set_status("active");
+        record.status = "active";
         if (!m_context.repository().update_payment_method(record)) {
             return std::unexpected{
                 m_support.error(core::error::AppErrorKind::INTERNAL_ERROR, "persistence failed")
@@ -69,14 +68,14 @@ public:
         m_support.publish_pm_event("payment_method.update", input.payment_method_id);
         m_context.logger().record_flow("payment_method_update_api");
         m_context.logger().counter("PAYMENT_METHOD_PAYMENT_METHOD_UPDATE_API").increment();
-        ::app::model::payment_methods::PaymentMethodUpdateResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         response.set_payment_method_id(input.payment_method_id);
         ::app::model::payment_methods::PaymentMethodStatusValue status{};
-        status.set_value(record.get_status());
-        response.set_status(std::move(status));
+        status.value = record.status;
+        response.status = std::move(status);
         response.set_update_status(::app::model::payment_methods::UpdateStatus::Success);
         response.set_updated_payment_method_data(true);
-        return ::app::model::payment_methods::PaymentMethodUpdateResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

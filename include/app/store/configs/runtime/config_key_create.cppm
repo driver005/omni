@@ -30,8 +30,8 @@ public:
         // set_config: store.insert_config(ConfigNew { key: config.key,
         // config: config.value }).to_duplicate_response(DuplicateConfig).
         ::app::store::configs::ConfigRecord record{};
-        record.set_config_key(dto.get_key());
-        record.set_config_value(dto.get_value());
+        record.set_config_key(dto.key);
+        record.set_config_value(dto.value);
         auto created = m_context.repository().create_config(record);
         if (!created) {
             return std::unexpected{m_support.duplicate_config_error()};

@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> user_signup(
-        const ::app::model::user::SignUpRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -47,7 +47,7 @@ public:
 
 
         const auto user_id = m_context.ids().uuid_v4();
-        const auto email = request.get_email().get_value();
+        const auto email = request.email.value;
 
         // First-run setup: create the default organization and merchant for this new
         // user so the Control Center can list/select them and enable setup actions.
@@ -57,16 +57,16 @@ public:
         const auto merchant_id_str = m_context.ids().payment_id("merchant_");
 
         ::app::store::organizations::OrganizationRecord org{};
-        org.set_organization_id(org_id_str);
-        org.set_organization_name(email);
-        org.set_organization_type("orchestration");
+        org.organization_id = org_id_str;
+        org.organization_name = email;
+        org.organization_type = "orchestration";
         m_context.repository().save_organization(std::move(org));
 
         ::app::store::merchant_accounts::MerchantAccountRecord merchant{};
-        merchant.set_merchant_id(merchant_id_str);
-        merchant.set_merchant_name(email);
-        merchant.set_organization_id(org_id_str);
-        merchant.set_merchant_account_type("orchestration");
+        merchant.merchant_id = merchant_id_str;
+        merchant.merchant_name = email;
+        merchant.organization_id = org_id_str;
+        merchant.merchant_account_type = "orchestration";
         m_context.repository().save_merchant_account(std::move(merchant));
 
         // Local substitute for validate_email_domain_auth_type_using_db: an
@@ -101,7 +101,7 @@ public:
             }
         }
 
-        const ::app::crypto::SecretString password_secret{request.get_password()};
+        const ::app::crypto::SecretString password_secret{request.password};
         const auto password_hash =
             ::app::crypto::KeyedHasher{"user-password-pepper"}.hash(password_secret.value());
 
@@ -133,12 +133,12 @@ public:
             std::format(R"({{"sub":"{}","email":"{}","flow":"{}"}})", user_id, email, flow);
         const auto token = m_support.user_signer().sign(token_payload);
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("user_info");
-        response.set_token(token);
-        response.set_token_type(purpose);
+        purpose.value = "user_info";
+        response.token = token;
+        response.token_type = purpose;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

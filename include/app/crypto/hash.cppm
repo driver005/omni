@@ -18,7 +18,7 @@ enum class HashDomain
 {
     Generic,
     ApiKey,
-    ClientSecret,
+    Subscription,
     WebhookSignature,
     Idempotency,
     Token,
@@ -127,7 +127,7 @@ private:
         switch (domain) {
             case HashDomain::ApiKey:
                 return "api_key";
-            case HashDomain::ClientSecret:
+            case HashDomain::Subscription:
                 return "client_secret";
             case HashDomain::WebhookSignature:
                 return "webhook_signature";
@@ -215,7 +215,7 @@ suite<"app_crypto_hash"> hash_suite = []
     {
         const KeyedHasher hasher{"secret"};
         const std::string api = hasher.hash_with_domain(HashDomain::ApiKey, "payload");
-        const std::string secret = hasher.hash_with_domain(HashDomain::ClientSecret, "payload");
+        const std::string secret = hasher.hash_with_domain(HashDomain::Subscription, "payload");
         const std::string webhook = hasher.hash_with_domain("webhook_signature", "payload");
         expect(api.size() == 16);
         expect(api != secret);
@@ -223,7 +223,7 @@ suite<"app_crypto_hash"> hash_suite = []
         expect(secret != webhook);
         expect(api != hasher.hash("payload"));
         expect(hasher.verify_with_domain(HashDomain::ApiKey, "payload", api));
-        expect(!hasher.verify_with_domain(HashDomain::ClientSecret, "payload", api));
+        expect(!hasher.verify_with_domain(HashDomain::Subscription, "payload", api));
         expect(hasher.verify_with_domain("webhook_signature", "payload", webhook));
     };
 

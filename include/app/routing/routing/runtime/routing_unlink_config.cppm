@@ -21,17 +21,17 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> routing_unlink_config(
-        const std::optional<::app::model::routing::RoutingConfigRequest>& config_request,
+        const std::optional<::app::model::routing::Routing>& config_request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         auto profile = ctx.profile_id;
         if (ctx_is_v2(ctx)) {
-            if (config_request && !config_request->get_profile_id().get_value().empty()) {
-                profile = config_request->get_profile_id().get_value();
+            if (config_request && !config_request->get_profile_id().value.empty()) {
+                profile = config_request->get_profile_id().value;
             }
-        } else if (config_request && !config_request->get_profile_id().get_value().empty()) {
-            profile = config_request->get_profile_id().get_value();
+        } else if (config_request && !config_request->get_profile_id().value.empty()) {
+            profile = config_request->get_profile_id().value;
         }
         if (profile.empty()) {
             return std::unexpected{

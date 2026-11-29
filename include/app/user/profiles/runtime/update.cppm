@@ -24,10 +24,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<ProfileWireResponse> update(
-        const ::app::dto::admin::ProfileUpdate& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<ProfileWireResponse>
+    update(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
         auto repository = m_context.repository();
         // core/admin.rs:4681-4685 — find_merchant_account_by_merchant_id.
@@ -41,8 +39,8 @@ public:
         // core/admin.rs:4686-4690.
         if (const auto error = m_support.validate_external_vault_config_for_merchant_account_type(
                 account->get_merchant_account_type(),
-                request.get_is_external_vault_enabled(),
-                request.get_external_vault_connector_details().has_value()
+                request.is_external_vault_enabled,
+                request.external_vault_connector_details.has_value()
             )) {
             return std::unexpected(*error);
         }
@@ -55,7 +53,7 @@ public:
             return std::unexpected(m_support.profile_not_found(ctx_string(ctx, "profile_id")));
         }
         // core/admin.rs:4700-4725 — DE-cut-over profiles reject direct routing writes.
-        if ((request.get_routing_algorithm() || request.get_payout_routing_algorithm()) &&
+        if ((request.routing_algorithm || request.payout_routing_algorithm) &&
             m_support.decision_engine_routing_effective(ctx_string(ctx, "profile_id"))) {
             return std::unexpected(m_support.make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
@@ -76,11 +74,11 @@ public:
             )) {
             return std::unexpected(m_support.profile_not_found(ctx_string(ctx, "profile_id")));
         }
-        // core/admin.rs:4739-4742 — ProfileResponse::foreign_try_from(updated row).
+        // core/admin.rs:4739-4742 — Admin::foreign_try_from(updated row).
         const auto text = serde::Ser::encode_json(*updated);
         m_support.emit_event("update", text);
         m_context.logger().record_flow("profiles.update");
-        m_context.logger().record_flow("Flow::ProfileUpdate");
+        m_context.logger().record_flow("Flow::Admin");
         m_context.logger().counter("profiles_update").increment();
         return std::move(*updated);
     }

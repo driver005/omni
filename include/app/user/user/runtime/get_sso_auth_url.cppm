@@ -46,11 +46,11 @@ public:
         std::string set_cookie{};
 
 
-        // Typed GetSsoAuthUrlRequest (routes/user.rs:852); upstream resolves the
+        // Typed User (routes/user.rs:852); upstream resolves the
         // OIDC auth method by id and returns a JsonForRedirection response.
-        // Upstream uses web::Query<GetSsoAuthUrlRequest>: the `id` comes from the
+        // Upstream uses web::Query<User>: the `id` comes from the
         // query string, not the request body (routes/user.rs:852-865).
-        ::app::model::user::GetSsoAuthUrlRequest request{};
+        ::app::model::user::User request{};
         const auto id_param = ctx_query(ctx).get("id");
         if (!id_param) {
             return std::unexpected{m_support.wire_error(
@@ -59,8 +59,8 @@ public:
                 core::error::AppErrorKind::INVALID_REQUEST
             )};
         }
-        request.set_id(*id_param);
-        if (!m_context.repository().find_authentication_record_by_string(request.get_id())) {
+        request.id = *id_param;
+        if (!m_context.repository().find_authentication_record_by_string(request.id)) {
             return std::unexpected{m_support.wire_error(
                 "UR_44",
                 "Invalid user auth method operation",
@@ -75,7 +75,7 @@ public:
         const auto base_url = m_context.repository()
                                   .get_config("sso.base_url")
                                   .value_or(std::string{"/sso/authorize"});
-        m_context.repository().set_config("user.sso_state." + sso_state, request.get_id());
+        m_context.repository().set_config("user.sso_state." + sso_state, request.id);
         const auto authorization_url =
             std::format("{}?state={}&client_id=local", base_url, sso_state);
 
@@ -84,7 +84,7 @@ public:
 
         using Response = ::app::model::user::RedirectionResponse;
         Response response{};
-        response.set_return_url("");
+        response.return_url = "";
         response.set_return_url_with_query_params(authorization_url);
         response.set_http_method("");
         auto document = ResponseDocument::from(response);

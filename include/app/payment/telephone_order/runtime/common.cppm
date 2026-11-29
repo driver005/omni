@@ -143,7 +143,7 @@ public:
     ResponseParameters parameters{};
 };
 
-/** @brief The mapped PaymentsRequest (core/telephone_order.rs:101-116 + twilio.rs:96-116). */
+/** @brief The mapped Payments (core/telephone_order.rs:101-116 + twilio.rs:96-116). */
 struct TelephoneOrderPaymentsRequest
 {
     std::string payment_id{};
@@ -163,7 +163,7 @@ struct TelephoneOrderPaymentsRequest
     std::string payment_channel{"telephone_order"};
 };
 
-/** @brief Local mirror of the PaymentsResponse fields the core reads
+/** @brief Local mirror of the Payments fields the core reads
  * (core/telephone_order.rs:286-664). */
 struct PaymentView
 {
@@ -511,7 +511,7 @@ public:
         return Result<Context>::success(std::move(result));
     }
 
-    /** @brief core/telephone_order.rs:101-116 — shared PaymentsRequest flags. */
+    /** @brief core/telephone_order.rs:101-116 — shared Payments flags. */
     [[nodiscard]] static TelephoneOrderPaymentsRequest payments_request(const Context& context)
     {
         TelephoneOrderPaymentsRequest request{};
@@ -815,7 +815,7 @@ public:
         return Result<TelephoneOrderPaymentsRequest>::success(std::move(target));
     }
 
-    /** @brief twilio.rs:49-117 — map the <Pay> fields onto a PaymentsRequest. */
+    /** @brief twilio.rs:49-117 — map the <Pay> fields onto a Payments. */
     [[nodiscard]] static Result<TelephoneOrderPaymentsRequest>
     build_payments_request(const TwilioGenericPayRequest& request, const Context& context)
     {
@@ -890,8 +890,8 @@ public:
     [[nodiscard]] static TwilioGenericPayResponse failure_response(Failure failure)
     {
         TwilioGenericPayResponse response{};
-        response.set_error_code(std::move(failure.code));
-        response.set_error_message(std::move(failure.message));
+        response.error_code = std::move(failure.code);
+        response.error_message = std::move(failure.message);
         response.set_parameters(std::move(failure.parameters));
         return response;
     }

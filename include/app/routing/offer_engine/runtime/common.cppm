@@ -27,7 +27,7 @@ import :offer_engine_input;
  * Everything else — dimension resolution, credential-source resolution, request
  * wire shape (Basic auth header, trace header, POST `v1/offers/list`, body with
  * `currency` omitted when absent), response types, eligibility filter,
- * `BrowseOffer::from` mapping, error wire shapes and persistence — follows the
+ * `OfferEngine::from` mapping, error wire shapes and persistence — follows the
  * upstream logic exactly. Evidence is recorded in each helper's comment.
  */
 export namespace app::handlers::offer_engine {
@@ -435,7 +435,7 @@ public:
         wire.set_base_url(m_base_url);
         wire.set_authorization(m_authorization);
         wire.set_trace_header_name(m_trace_header_name);
-        wire.set_merchant_id(m_merchant_id);
+        wire.merchant_id = m_merchant_id;
         // BrowseOfferListRequest: `currency` skipped when None (types.rs:335-339).
         // Body is a typed document serialized by the JSON plugin, never hand-built text.
         wire.set_body(browse_list_body(request));
@@ -469,7 +469,7 @@ public:
         wire.set_base_url(m_base_url);
         wire.set_authorization(m_authorization);
         wire.set_trace_header_name(m_trace_header_name);
-        wire.set_merchant_id(m_merchant_id);
+        wire.merchant_id = m_merchant_id;
         wire.set_body("{}"); // OfferConnectivity body = serde_json::json!({}) (client.rs:188-190)
         record_request(wire);
 
@@ -666,7 +666,7 @@ public:
     /**
      * @brief Port of `resolve_merchant_offer_config` (config.rs:111-147).
      *
-     * Upstream reads `merchant_account.get_offer_engine_config()` (a JSON blob on the
+     * Upstream reads `merchant_account.offer_engine_config` (a JSON blob on the
      * merchant record). `::app::store::merchant_accounts::MerchantAccountRecord` has no
      * such column, so the same JSON is persisted as a ConfigStore record in the
      * `offer_engine_merchant_config` namespace, keyed by merchant id. The parsed
@@ -698,13 +698,13 @@ public:
         return config;
     }
 
-    /** @brief Exact `From<BrowseOfferListEntry> for BrowseOffer` (types.rs:373-392). */
-    [[nodiscard]] ::app::dto::offer_engine::BrowseOffer
+    /** @brief Exact `From<BrowseOfferListEntry> for OfferEngine` (types.rs:373-392). */
+    [[nodiscard]] ::app::dto::offer_engine::OfferEngine
     browse_offer_from(const BrowseOfferListEntry& entry) const
     {
-        using Offer = ::app::dto::offer_engine::BrowseOffer;
+        using Offer = ::app::dto::offer_engine::OfferEngine;
         Offer offer{};
-        offer.set_code(entry.get_offer_code());
+        offer.code = entry.get_offer_code();
 
         std::optional<std::string> title{};
         std::optional<std::string> description{};
@@ -714,17 +714,17 @@ public:
             description = entry.get_offer_description()->get_description();
             display_title = entry.get_offer_description()->get_display_title();
         }
-        offer.set_title(title);
-        offer.set_display_title(display_title);
-        offer.set_description(description);
+        offer.title = title;
+        offer.display_title = display_title;
+        offer.description = description;
 
         std::optional<std::string> currency{};
         if (entry.get_offer_rules().has_value() &&
             entry.get_offer_rules()->get_amount().has_value()) {
             currency = entry.get_offer_rules()->get_amount()->get_currency();
         }
-        offer.set_currency(currency);
-        offer.set_valid_till(entry.get_end_time_utc());
+        offer.currency = currency;
+        offer.valid_till = entry.get_end_time_utc();
         return offer;
     }
 

@@ -128,7 +128,7 @@ public:
             return serde::Value{m_support.generic_links(*allowed, expired, locale)};
         }
 
-        // core:134-275 (_, Initiated) -> PayoutLinkDetails + GenericLinkFormData
+        // core:134-275 (_, Initiated) -> Payouts + GenericLinkFormData
         if (status == "initiated") {
             auto result = m_support.initiate_flow(*payout, *link, *allowed, locale, ui, test_mode);
             if (!result.has_value()) {
@@ -137,7 +137,7 @@ public:
             return serde::Value{std::move(*result)};
         }
 
-        // core:278-327 (_, Submitted) -> PayoutLinkStatusDetails + GenericLinkStatusData
+        // core:278-327 (_, Submitted) -> Payouts + GenericLinkStatusData
         if (status == "submitted") {
             auto result =
                 m_support.submitted_flow(*payout, *link, *attempt, *allowed, locale, ui, test_mode);

@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:authentication_handler;
 
 import std;
@@ -81,7 +84,7 @@ public:
             scope_error->send(sink);
             return;
         }
-        using Dto = ::app::dto::authentication::AuthenticationCreateRequest;
+        using Dto = ::app::dto::authentication::Authentication;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
@@ -158,12 +161,12 @@ public:
     )
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
-        using Dto = ::app::dto::authentication::AuthenticationEligibilityRequest;
+        using Dto = ::app::dto::authentication::Authentication;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        m_policy.set_body_secret(input->get_client_secret());
+        m_policy.set_body_secret(input->client_secret.value_or(""));
         if (const auto auth_error =
                 m_request_support
                     .authorize(req, "authentication_eligibility", kAuthenticationSdkAuthSpec)) {
@@ -190,12 +193,12 @@ public:
     )
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
-        using Dto = ::app::dto::authentication::AuthenticationAuthenticateRequest;
+        using Dto = ::app::dto::authentication::Authentication;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        m_policy.set_body_secret(input->get_client_secret());
+        m_policy.set_body_secret(input->client_secret.value_or(""));
         if (const auto auth_error =
                 m_request_support
                     .authorize(req, "authentication_authenticate", kAuthenticationSdkAuthSpec)) {
@@ -212,8 +215,9 @@ public:
             return;
         }
         auto authentication_id_value = ::app::dto::authentication::AuthenticationIdValue{};
-        authentication_id_value.set_value(ctx.path_segments[1]);
-        input->set_authentication_id(authentication_id_value);
+        authentication_id_value.value = ctx.path_segments[1];
+        input->authentication_id =
+            uuids::uuid::from_string(authentication_id_value.get_value()).value_or(uuids::uuid{});
         m_runtime.authenticate(*input, ctx).handle(sink);
     }
 
@@ -290,12 +294,12 @@ public:
     )
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
-        using Dto = ::app::dto::authentication::AuthenticationEligibilityCheckRequest;
+        using Dto = ::app::dto::authentication::Authentication;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        m_policy.set_body_secret(input->get_client_secret());
+        m_policy.set_body_secret(input->client_secret.value_or(""));
         if (const auto auth_error = m_request_support.authorize(
                 req,
                 "authentication_eligibility_check",
@@ -314,8 +318,9 @@ public:
             return;
         }
         auto authentication_id_value = ::app::dto::authentication::AuthenticationIdValue{};
-        authentication_id_value.set_value(ctx.path_segments[1]);
-        input->set_authentication_id(authentication_id_value);
+        authentication_id_value.value = ctx.path_segments[1];
+        input->authentication_id =
+            uuids::uuid::from_string(authentication_id_value.get_value()).value_or(uuids::uuid{});
         m_runtime.eligibility_check(*input, ctx).handle(sink);
     }
 
@@ -400,12 +405,12 @@ public:
     )
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
-        using Dto = ::app::dto::authentication::AuthenticationSessionTokenRequest;
+        using Dto = ::app::dto::authentication::Authentication;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        m_policy.set_body_secret(input->get_client_secret());
+        m_policy.set_body_secret(input->client_secret.value_or(""));
         if (const auto auth_error =
                 m_request_support
                     .authorize(req, "authentication_session_token", kAuthenticationSdkAuthSpec)) {
@@ -422,8 +427,9 @@ public:
             return;
         }
         auto authentication_id_value = ::app::dto::authentication::AuthenticationIdValue{};
-        authentication_id_value.set_value(ctx.path_segments[1]);
-        input->set_authentication_id(authentication_id_value);
+        authentication_id_value.value = ctx.path_segments[1];
+        input->authentication_id =
+            uuids::uuid::from_string(authentication_id_value.get_value()).value_or(uuids::uuid{});
         m_runtime.session_token(*input, ctx).handle(sink);
     }
 

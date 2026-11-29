@@ -149,8 +149,11 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<
-            ::app::model::payment_methods::PaymentMethodCollectLinkRequest>::pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
+                req,
+                sink
+            );
         if (!parsed) {
             return;
         }
@@ -163,7 +166,7 @@ public:
             error.send(sink);
             return;
         }
-        if (!m_input_support.customer_exists(parsed->get_customer_id().get_value())) {
+        if (!m_input_support.customer_exists(parsed->get_customer_id().value)) {
             const auto error = m_input_support.error(
                 core::error::AppErrorKind::NOT_FOUND,
                 "Customer does not exist in our records"

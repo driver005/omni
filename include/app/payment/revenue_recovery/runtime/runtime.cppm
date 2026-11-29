@@ -20,7 +20,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::RecoveryPaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     cancel(const core::behavior::CallContext& ctx) const
     {
         return m_cancel.cancel(ctx);

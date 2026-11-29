@@ -59,8 +59,11 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<
-            ::app::dto::unreferenced_refund::UnreferencedRefundRequest>::pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::dto::unreferenced_refund::UnreferencedRefund>::pass(
+                req,
+                sink
+            );
         if (!parsed) {
             return;
         }
@@ -121,15 +124,12 @@ public:
 
         auto relay_id = m_input_support.relay_id_from_path(req);
         if (!relay_id.has_value() || relay_id->empty()) {
-            auto parsed = core::behavior::Serializer<::app::dto::relay::RelayRetrieveRequest>::pass(
-                req,
-                sink
-            );
+            auto parsed = core::behavior::Serializer<::app::dto::relay::Relay>::pass(req, sink);
             if (!parsed) {
                 return;
             }
-            if (parsed && !parsed->get_id().get_value().empty()) {
-                relay_id = parsed->get_id().get_value();
+            if (parsed && !parsed->get_id().value.empty()) {
+                relay_id = parsed->get_id().value;
             }
         }
         if (!relay_id.has_value() || relay_id->empty()) {

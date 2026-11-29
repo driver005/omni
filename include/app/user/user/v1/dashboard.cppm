@@ -106,7 +106,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "get_active_user_details", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.set_status((*auth_error.status));
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -143,7 +143,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "launch_sage", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.set_status((*auth_error.status));
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -180,7 +180,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "set_dashboard_metadata", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.set_status((*auth_error.status));
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -218,7 +218,7 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error =
                 m_support.authorize(req, "get_multiple_dashboard_metadata", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.set_status((*auth_error.status));
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;

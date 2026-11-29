@@ -34,13 +34,12 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::user_role::DeleteUserRoleResponse>
-    delete_user_role(
-        const ::app::dto::user_role::DeleteUserRoleRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::user_role::UserRole> delete_user_role(
+        const ::app::dto::user_role::UserRole& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
-        const ::app::crypto::SecretString email_secret{request.get_email().get_value()};
+        const ::app::crypto::SecretString email_secret{request.email.value};
         const auto user = m_support.active_user_by_email(email_secret.value());
         if (!user) {
             return std::unexpected{
@@ -70,7 +69,7 @@ public:
                 continue;
             }
             const auto target =
-                m_support.role_info_from_id(identity_from_context(ctx), assignment.get_role_id());
+                m_support.role_info_from_id(identity_from_context(ctx), assignment.role_id);
             if (!target || target->is_internal || !target->is_deletable) {
                 return std::unexpected{m_support.error(
                     core::error::AppErrorKind::PRECONDITION_FAILED,
@@ -87,8 +86,8 @@ public:
             if (!deleted_role) {
                 deleted_role = *target;
             }
-            removed.push_back(assignment.get_role_id());
-            m_context.repository().remove_user_role(assignment.get_id());
+            removed.push_back(assignment.role_id);
+            m_context.repository().remove_user_role(assignment.id);
         }
         if (removed.empty()) {
             return std::unexpected{m_support.error(
@@ -113,7 +112,7 @@ public:
         }
         if (!remains) {
             auto deactivated = *user;
-            deactivated.set_status("inactive");
+            deactivated.status = "inactive";
             m_context.repository().update_user(deactivated);
             m_context.events().publish(
                 "user.metadata.deleted",
@@ -121,8 +120,8 @@ public:
             );
         }
         m_support.blacklist("user", user->get_user_id());
-        ::app::dto::user_role::DeleteUserRoleResponse response{};
-        response.set_is_email_sent(is_email_sent);
+        ::app::dto::user_role::UserRole response{};
+        response.is_email_sent = is_email_sent;
         m_support.track_flow("delete_user_role", "user_role.delete_user_role");
         return std::move(response);
     }

@@ -86,7 +86,7 @@ public:
             return;
         }
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }
@@ -124,7 +124,7 @@ public:
             return;
         }
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }
@@ -162,7 +162,7 @@ public:
             return;
         }
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }
@@ -187,7 +187,7 @@ public:
         m_context.logger().record_flow("payments.list_payment_attempts");
         m_context.logger().counter("payments.list_payment_attempts").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.list_payment_attempts(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -219,7 +219,7 @@ public:
             return;
         }
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }

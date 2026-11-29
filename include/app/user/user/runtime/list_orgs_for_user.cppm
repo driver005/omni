@@ -49,17 +49,17 @@ public:
         m_context.logger().record_flow("list_orgs_for_user");
         m_context.logger().counter("user.list_orgs_for_user").increment();
 
-        using Response = std::vector<::app::model::user::ListOrgsForUserResponse>;
+        using Response = std::vector<::app::model::user::User>;
         Response response{};
         for (const auto& org: m_context.repository().list_organizations()) {
-            ::app::model::user::ListOrgsForUserResponse item{};
+            ::app::model::user::User item{};
             ::app::model::user::OrganizationIdValue id{};
-            id.set_value(org.get_organization_id());
+            id.value = org.organization_id;
             ::app::model::user::OrganizationTypeValue type{};
-            type.set_value(org.get_organization_type());
-            item.set_org_id(id);
-            item.set_org_name(org.get_organization_name());
-            item.set_org_type(type);
+            type.value = org.organization_type;
+            item.org_id = id;
+            item.org_name = org.organization_name;
+            item.org_type = type;
             response.push_back(std::move(item));
         }
         auto document = ResponseDocument::from(response);

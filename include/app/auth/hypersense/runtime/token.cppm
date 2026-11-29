@@ -40,7 +40,7 @@ public:
 
     // routes/hypersense.rs:28-31 -> core/external_service_auth.rs:22-26
     // generate_external_token(state, user, ExternalServiceType::Hypersense).
-    [[nodiscard]] core::behavior::Outcome<::app::dto::external_service_auth::ExternalTokenResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::external_service_auth::ExternalServiceAuth>
     get_token(const core::behavior::CallContext& ctx) const
     {
         m_support.record_flow("HypersenseTokenRequest", LockActionNotApplicable{});
@@ -62,9 +62,9 @@ public:
             )};
         }
 
-        using Response = ::app::dto::external_service_auth::ExternalTokenResponse;
+        using Response = ::app::dto::external_service_auth::ExternalServiceAuth;
         Response response{};
-        response.set_token(*token);
+        response.token = *token;
         return std::move(response);
     }
 

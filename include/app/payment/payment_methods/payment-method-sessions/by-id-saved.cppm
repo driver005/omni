@@ -281,9 +281,11 @@ public:
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed = core::behavior::Serializer<
-            ::app::model::payment_methods::PaymentMethodSessionDeleteSavedPaymentMethod>::
-            pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
+                req,
+                sink
+            );
         if (!parsed) {
             return;
         }
@@ -402,9 +404,11 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<
-            ::app::model::payment_methods::PaymentMethodSessionUpdateSavedPaymentMethod>::
-            pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
+                req,
+                sink
+            );
         if (!parsed) {
             return;
         }

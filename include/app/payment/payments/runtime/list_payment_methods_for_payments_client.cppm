@@ -32,9 +32,9 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsClientMethodsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     list_payment_methods_for_payments_client(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {

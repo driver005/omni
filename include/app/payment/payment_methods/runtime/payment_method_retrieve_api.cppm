@@ -37,26 +37,26 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethodResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_method_retrieve_api(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodRetrieveApiData{dto, ctx};
         auto record = input.record;
         if (input.force_sync) {
             const auto sync = m_support.call_connector(
-                record.get_merchant_id(),
+                record.merchant_id,
                 "sync",
                 input.payment_method_id,
                 record.get_vault_id()
             );
-            if (!sync.get_status().empty()) {
-                record.set_status(sync.get_status());
+            if (!sync.status.empty()) {
+                record.status = sync.status;
                 m_context.repository().update_payment_method(record);
             }
         }
         m_context.logger().record_flow("payment_method_retrieve_api");
         m_context.logger().counter("PAYMENT_METHOD_PAYMENT_METHOD_RETRIEVE_API").increment();
-        return ::app::model::payment_methods::PaymentMethodResponse{
+        return ::app::model::payment_methods::PaymentMethods{
             m_support.response_from_record(record)
         };
     }

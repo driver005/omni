@@ -27,8 +27,7 @@ public:
     // Port of core::three_ds_decision_rule::execute_three_ds_decision_rule
     // (core/three_ds_decision_rule.rs:23-39).
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::three_ds_decision_rule::ThreeDsDecisionRule>
     execute_decision_rule(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = ExecuteDecisionRuleData{dto, ctx};
@@ -37,9 +36,9 @@ public:
         if (!decision) {
             return std::unexpected{decision.error()};
         }
-        ::app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteResponse response{};
-        response.set_decision(*decision);
-        return ::app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteResponse{response};
+        ::app::dto::three_ds_decision_rule::ThreeDsDecisionRule response{};
+        response.decision = *decision;
+        return ::app::dto::three_ds_decision_rule::ThreeDsDecisionRule{response};
     }
 
 private:
@@ -52,7 +51,7 @@ private:
     {
         // find_routing_algorithm_by_algorithm_id_processor_merchant_id(routing_id,
         // processor_merchant_id) -> ResourceIdNotFound (core.rs:48-54).
-        const auto routing_id = request.get_routing_id().get_value();
+        const auto routing_id = request.routing_id.value;
         const auto config = m_context.repository().find_routing_config_by_string(routing_id);
         if (!config || (!processor_merchant_id.empty() && !config->get_merchant_id().empty() &&
                         config->get_merchant_id() != processor_merchant_id)) {

@@ -36,8 +36,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::organization::OrganizationResponse> create(
-        const ::app::model::organization::OrganizationCreateRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::model::organization::Organization> create(
+        const ::app::model::organization::Organization& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -69,8 +69,8 @@ public:
         const auto saved = m_context.repository().save_organization(std::move(record));
         m_support.release_operation_lock("organization_create", request.get_organization_name());
 
-        ::app::model::organization::OrganizationResponse response;
-        ::app::model::organization::OrganizationIdValue id;
+        ::app::model::organization::Organization response;
+        ::app::model::organization::OrganizationValue id;
         id.set_value(saved.get_organization_id());
         response.set_organization_id(std::move(id));
         response.set_organization_name(saved.get_organization_name());

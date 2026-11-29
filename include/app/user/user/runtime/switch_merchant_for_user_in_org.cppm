@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     switch_merchant_for_user_in_org(
-        const ::app::model::user::SwitchMerchantRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -48,10 +48,10 @@ public:
 
 
         const auto owner = ctx_token(ctx).value();
-        const auto new_merchant = request.get_merchant_id().get_value();
+        const auto new_merchant = request.merchant_id.value;
         for (auto& role: m_context.repository().list_user_roles()) {
-            if (role.get_user_id() == owner) {
-                role.set_merchant_id(new_merchant);
+            if (role.user_id == owner) {
+                role.merchant_id = new_merchant;
                 m_context.repository().update_user_role(role);
             }
         }
@@ -64,12 +64,12 @@ public:
         m_context.logger().record_flow("switch_merchant_for_user_in_org");
         m_context.logger().counter("user.switch_merchant_for_user_in_org").increment();
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("LOGIN");
-        response.set_token(switched_token);
-        response.set_token_type(purpose);
+        purpose.value = "LOGIN";
+        response.token = switched_token;
+        response.token_type = purpose;
         return std::pair{ResponseDocument::from(response), set_cookie};
     }
 

@@ -21,8 +21,8 @@ public:
     }
 
     // ───────────────────────── Core: get_mandate ─────────────────────────
-    // core/mandate.rs:33-58 (find + MandateResponse::from_db_mandate).
-    [[nodiscard]] core::behavior::Outcome<::app::model::mandates::MandateResponse>
+    // core/mandate.rs:33-58 (find + Mandates::from_db_mandate).
+    [[nodiscard]] core::behavior::Outcome<::app::model::mandates::Mandates>
     get_mandate(const core::behavior::CallContext& ctx) const
     {
         const auto input = GetMandateData{ctx};
@@ -30,7 +30,7 @@ public:
             "MandatesRetrieve"
         ); // LockAction::NotApplicable (routes/mandates.rs:37)
 
-        // platform.get_processor().get_account().get_id() is localised to the
+        // platform.get_processor().get_account().id is localised to the
         // authenticated merchant id (core/mandate.rs:43).
         const auto record =
             m_support.find_mandate_for_merchant(input.merchant_id, input.mandate_id);
@@ -42,9 +42,9 @@ public:
             ));
         }
 
-        // MandateResponse::from_db_mandate (types/api/mandates.rs:39-135) is
+        // Mandates::from_db_mandate (types/api/mandates.rs:39-135) is
         // encoded by the handler via serde::Ser::serialize into the exact wire shape.
-        return ::app::model::mandates::MandateResponse{m_support.from_db_mandate(*record)};
+        return ::app::model::mandates::Mandates{m_support.from_db_mandate(*record)};
     }
 
 private:

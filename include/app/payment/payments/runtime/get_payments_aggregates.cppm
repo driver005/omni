@@ -32,9 +32,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsAggregateResponse>
-    get_payments_aggregates(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> get_payments_aggregates(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -43,7 +42,7 @@ public:
         if (const auto status_filter = m_support.query(input, "status"); !status_filter.empty()) {
             std::vector<::app::store::payments::PaymentIntentRecord> filtered{};
             for (const auto& record: records) {
-                if (record.get_status() == status_filter) {
+                if (record.status == status_filter) {
                     filtered.push_back(record);
                 }
             }
@@ -54,11 +53,11 @@ public:
         }
         std::unordered_map<std::string, std::int64_t> status_counts;
         for (const auto& record: records) {
-            ++status_counts[record.get_status()];
+            ++status_counts[record.status];
         }
-        ::app::model::payments::PaymentsAggregateResponse response{};
+        ::app::model::payments::Payments response{};
         response.set_status_with_count(std::move(status_counts));
-        return ::app::model::payments::PaymentsAggregateResponse{response};
+        return ::app::model::payments::Payments{response};
     }
 
 private:

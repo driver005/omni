@@ -30,9 +30,8 @@ public:
         return m_retrieve_forex.retrieve_forex(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::currency::CurrencyConversionResponse>
-    convert_forex(
-        const ::app::dto::currency::CurrencyConversionParams& params,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::currency::Currency> convert_forex(
+        const ::app::dto::currency::Currency& params,
         const core::behavior::CallContext& ctx
     ) const
     {

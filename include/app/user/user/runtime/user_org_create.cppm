@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> user_org_create(
-        const ::app::model::user::UserOrgMerchantCreateRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -48,20 +48,20 @@ public:
 
         const auto org_id_str = m_context.ids().payment_id("org_");
         const auto merchant_id_str = m_context.ids().payment_id("merchant_");
-        const auto org_name = request.get_organization_name();
-        const auto merchant_name_value = request.get_merchant_name();
+        const auto org_name = request.organization_name;
+        const auto merchant_name_value = request.merchant_name;
 
         ::app::store::organizations::OrganizationRecord org{};
-        org.set_organization_id(org_id_str);
-        org.set_organization_name(org_name);
-        org.set_organization_type("orchestration");
+        org.organization_id = org_id_str;
+        org.organization_name = org_name;
+        org.organization_type = "orchestration";
         const auto saved_org = m_context.repository().save_organization(std::move(org));
 
         ::app::store::merchant_accounts::MerchantAccountRecord merchant{};
-        merchant.set_merchant_id(merchant_id_str);
-        merchant.set_merchant_name(merchant_name_value);
-        merchant.set_organization_id(saved_org.get_organization_id());
-        merchant.set_merchant_account_type("orchestration");
+        merchant.merchant_id = merchant_id_str;
+        merchant.merchant_name = merchant_name_value;
+        merchant.organization_id = saved_org.organization_id;
+        merchant.merchant_account_type = "orchestration";
         m_context.repository().save_merchant_account(std::move(merchant));
 
         const auto key =
@@ -76,20 +76,20 @@ public:
         m_context.logger().record_flow("user_org_create");
         m_context.logger().counter("user.user_org_create").increment();
 
-        using Response = ::app::model::user::UserMerchantAccountResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        ::app::model::user::MerchantIdValue merchant_id{};
-        merchant_id.set_value(merchant_id_str);
+        ::app::model::user::ApiKeys merchant_id{};
+        merchant_id.value = merchant_id_str;
         ::app::model::user::OptionalEncryptableNameValue merchant_name{};
-        merchant_name.set_value(request.get_organization_name());
+        merchant_name.value = request.organization_name;
         ::app::model::user::MerchantAccountTypeValue merchant_account_type{};
-        merchant_account_type.set_value("orchestration");
+        merchant_account_type.value = "orchestration";
         ::app::model::user::ApiVersionValue version{};
-        version.set_value("V2");
-        response.set_merchant_id(merchant_id);
-        response.set_merchant_name(merchant_name);
-        response.set_merchant_account_type(merchant_account_type);
-        response.set_version(version);
+        version.value = "V2";
+        response.merchant_id = merchant_id;
+        response.merchant_name = merchant_name;
+        response.merchant_account_type = merchant_account_type;
+        response.version = version;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

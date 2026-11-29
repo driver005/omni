@@ -1,27 +1,23 @@
 module;
+#define UUID_SYSTEM_GENERATOR
 #include <simdjson.h>
 #include <toml++/toml.hpp>
+#include <uuid.h>
 export module app_dto:hierarchical_resources;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
+
 export namespace app::dto::hierarchical_resources {
 
-// ── Wire value objects ───────────────────────────────────────────────────────
-// Upstream `id_type::ResourceId`, `time::PrimitiveDateTime` and the two
-// `common_enums` newtypes all serialize as plain JSON strings (see the
-// `FieldConverter` specializations below). These typed wrappers keep the
-// compile-time distinction while emitting the exact upstream wire shape.
-
-class PrimitiveDateTimeValue : public core::behavior::Serializer<PrimitiveDateTimeValue>
+// ─── helper enums / value types retained from the original DTO ───
+class PrimitiveDateTimeValue
 {
 public:
     void set_value(std::string v)
@@ -37,7 +33,7 @@ public:
     std::string value{};
 };
 
-class ResourceIdValue : public core::behavior::Serializer<ResourceIdValue>
+class ResourceIdValue
 {
 public:
     void set_value(std::string v)
@@ -53,7 +49,7 @@ public:
     std::string value{};
 };
 
-class ResourceRequestorTypeValue : public core::behavior::Serializer<ResourceRequestorTypeValue>
+class ResourceRequestorTypeValue
 {
 public:
     void set_value(std::string v)
@@ -69,7 +65,7 @@ public:
     std::string value{};
 };
 
-class ResourceTypeValue : public core::behavior::Serializer<ResourceTypeValue>
+class ResourceTypeValue
 {
 public:
     void set_value(std::string v)
@@ -85,73 +81,7 @@ public:
     std::string value{};
 };
 
-class UploadCertificateRequest : public core::behavior::Serializer<UploadCertificateRequest>
-{
-public:
-    void set_certificate(std::string value)
-    {
-        certificate = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_certificate() const noexcept
-    {
-        return certificate;
-    }
-
-    std::string certificate{};
-};
-
-class GenerateHierarchicalResourceRequest :
-    public core::behavior::Serializer<GenerateHierarchicalResourceRequest>
-{
-public:
-    void set_resource_type(ResourceTypeValue value)
-    {
-        resource_type = std::move(value);
-    }
-
-    [[nodiscard]] const ResourceTypeValue& get_resource_type() const noexcept
-    {
-        return resource_type;
-    }
-
-    ResourceTypeValue resource_type{};
-};
-
-// ── Real typed response DTOs (api_models/src/hierarchical_resources.rs) ──────
-// `data`/`display_schema`/`display_data` mirror upstream `Secret<serde_json::Value>`
-// fields: they are carried as pre-rendered JSON fragments (serde::RawJson) so they
-// are emitted as embedded JSON objects, never as escaped strings.
-
-class GenerateHierarchicalResourceResponse :
-    public core::behavior::Serializer<GenerateHierarchicalResourceResponse>
-{
-public:
-    void set_id(ResourceIdValue value)
-    {
-        id = std::move(value);
-    }
-
-    [[nodiscard]] const ResourceIdValue& get_id() const noexcept
-    {
-        return id;
-    }
-
-    void set_data(serde::RawJson value)
-    {
-        data = std::move(value);
-    }
-
-    [[nodiscard]] const serde::RawJson& get_data() const noexcept
-    {
-        return data;
-    }
-
-    ResourceIdValue id{};
-    serde::RawJson data{};
-};
-
-class HierarchicalResourceSummary : public core::behavior::Serializer<HierarchicalResourceSummary>
+class HierarchicalResourceSummary
 {
 public:
     void set_id(ResourceIdValue value)
@@ -204,558 +134,275 @@ public:
         return is_linked;
     }
 
-    ResourceIdValue id{};
     serde::RawJson display_schema{};
     serde::RawJson display_data{};
-    PrimitiveDateTimeValue created_at{};
     bool is_linked{};
-};
-
-class LinkHierarchicalResourceRequest :
-    public core::behavior::Serializer<LinkHierarchicalResourceRequest>
-{
-public:
-    void set_requestor_type(ResourceRequestorTypeValue value)
-    {
-        requestor_type = std::move(value);
-    }
-
-    [[nodiscard]] const ResourceRequestorTypeValue& get_requestor_type() const noexcept
-    {
-        return requestor_type;
-    }
-
-    void set_requestor_id(std::string value)
-    {
-        requestor_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_requestor_id() const noexcept
-    {
-        return requestor_id;
-    }
-
-    ResourceRequestorTypeValue requestor_type{};
-    std::string requestor_id{};
-};
-
-class LinkHierarchicalResourceResponse :
-    public core::behavior::Serializer<LinkHierarchicalResourceResponse>
-{
-public:
-    void set_id(ResourceIdValue value)
-    {
-        id = std::move(value);
-    }
-
-    [[nodiscard]] const ResourceIdValue& get_id() const noexcept
-    {
-        return id;
-    }
-
+    PrimitiveDateTimeValue created_at{};
     ResourceIdValue id{};
 };
 
-class ListHierarchicalResourcesRequest :
-    public core::behavior::Serializer<ListHierarchicalResourcesRequest>
+// ─── unified model ───
+
+class HierarchicalResources : public core::behavior::Query<HierarchicalResources>
 {
 public:
-    void set_resource_type(ResourceTypeValue value)
-    {
-        resource_type = std::move(value);
-    }
-
-    [[nodiscard]] const ResourceTypeValue& get_resource_type() const noexcept
-    {
-        return resource_type;
-    }
-
-    void set_scope_id(std::optional<std::string> value)
-    {
-        scope_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_scope_id() const noexcept
-    {
-        return scope_id;
-    }
-
-    void set_scope_type(std::optional<ResourceRequestorTypeValue> value)
-    {
-        scope_type = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<ResourceRequestorTypeValue>& get_scope_type() const noexcept
-    {
-        return scope_type;
-    }
-
+    std::string certificate{};
+    serde::RawJson display_data{};
+    serde::RawJson display_schema{};
+    bool is_linked{};
+    std::string requestor_id{};
+    ResourceRequestorTypeValue requestor_type{};
     ResourceTypeValue resource_type{};
+    std::vector<HierarchicalResourceSummary> resources{};
     std::optional<std::string> scope_id{};
     std::optional<ResourceRequestorTypeValue> scope_type{};
-};
+    ResourceTypeValue type{};
+    std::string value{};
 
-class UploadCertificateResponse : public core::behavior::Serializer<UploadCertificateResponse>
-{
-public:
-    void set_id(ResourceIdValue value)
+    serde::RawJson data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        id = std::move(value);
+        return std::tuple_cat(
+            core::behavior::Audit<HierarchicalResources>::audit_metadata(),
+            core::behavior::Query<HierarchicalResources>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<
+                    "certificate",
+                    &HierarchicalResources::certificate,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "display_data",
+                    &HierarchicalResources::display_data,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "display_schema",
+                    &HierarchicalResources::display_schema,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_linked",
+                    &HierarchicalResources::is_linked,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "requestor_id",
+                    &HierarchicalResources::requestor_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "requestor_type",
+                    &HierarchicalResources::requestor_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "resource_type",
+                    &HierarchicalResources::resource_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "resources",
+                    &HierarchicalResources::resources,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "scope_id",
+                    &HierarchicalResources::scope_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "scope_type",
+                    &HierarchicalResources::scope_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"type", &HierarchicalResources::type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"value", &HierarchicalResources::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &HierarchicalResources::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &HierarchicalResources::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &HierarchicalResources::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &HierarchicalResources::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &HierarchicalResources::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &HierarchicalResources::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &HierarchicalResources::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &HierarchicalResources::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &HierarchicalResources::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &HierarchicalResources::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &HierarchicalResources::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &HierarchicalResources::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &HierarchicalResources::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &HierarchicalResources::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &HierarchicalResources::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &HierarchicalResources::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &HierarchicalResources::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &HierarchicalResources::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &HierarchicalResources::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &HierarchicalResources::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &HierarchicalResources::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &HierarchicalResources::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &HierarchicalResources::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &HierarchicalResources::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &HierarchicalResources::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &HierarchicalResources::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &HierarchicalResources::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &HierarchicalResources::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &HierarchicalResources::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &HierarchicalResources::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &HierarchicalResources::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &HierarchicalResources::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &HierarchicalResources::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &HierarchicalResources::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &HierarchicalResources::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &HierarchicalResources::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &HierarchicalResources::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{}
+            }
+        );
     }
 
-    [[nodiscard]] const ResourceIdValue& get_id() const noexcept
-    {
-        return id;
-    }
+    static constexpr auto wire_view = serde::WireView::get;
 
-    void set_created_at(PrimitiveDateTimeValue value)
-    {
-        created_at = std::move(value);
-    }
-
-    [[nodiscard]] const PrimitiveDateTimeValue& get_created_at() const noexcept
-    {
-        return created_at;
-    }
-
-    ResourceIdValue id{};
-    PrimitiveDateTimeValue created_at{};
-};
-
-class ListHierarchicalResourcesResponse :
-    public core::behavior::Serializer<ListHierarchicalResourcesResponse>
-{
-public:
-    void set_resources(std::vector<HierarchicalResourceSummary> value)
-    {
-        resources = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<HierarchicalResourceSummary>& get_resources() const noexcept
-    {
-        return resources;
-    }
-
-    std::vector<HierarchicalResourceSummary> resources{};
-};
-} // namespace app::dto::hierarchical_resources
-
-// ── Plain-string wire converters for the value newtypes ──────────────────────
-// These explicit full specializations override the generic `ISerializable`
-// `FieldConverter` so ids/dates/enums ride the wire as plain strings, exactly
-// like upstream. The pattern mirrors app/dto/api_keys.cppm.
-
-template<>
-struct serde::FieldConverter<app::dto::hierarchical_resources::ResourceIdValue>
-{
-    using rfl_type = std::string;
-
-    static rfl_type to_rfl(const app::dto::hierarchical_resources::ResourceIdValue& v)
-    {
-        return v.get_value();
-    }
-
-    static app::dto::hierarchical_resources::ResourceIdValue from_rfl(const rfl_type& v)
-    {
-        app::dto::hierarchical_resources::ResourceIdValue out;
-        out.set_value(v);
-        return out;
-    }
-
-    static simdjson::error_code from_simdjson(
-        simdjson::ondemand::value& j,
-        app::dto::hierarchical_resources::ResourceIdValue& out
-    )
-    {
-        std::string_view s;
-        if (auto ec = j.get_string().get(s); ec) {
-            return ec;
-        }
-        out.set_value(std::string{s});
-        return simdjson::SUCCESS;
-    }
-
-    static std::expected<app::dto::hierarchical_resources::ResourceIdValue, std::string>
-    from_toml(const toml::table& table, std::string_view name)
-    {
-        auto v = table[name].value<std::string>();
-        if (!v) {
-            return std::unexpected{std::format("missing field '{}'", name)};
-        }
-        app::dto::hierarchical_resources::ResourceIdValue out;
-        out.set_value(*v);
-        return out;
-    }
-};
-
-template<>
-struct serde::FieldConverter<app::dto::hierarchical_resources::PrimitiveDateTimeValue>
-{
-    using rfl_type = std::string;
-
-    static rfl_type to_rfl(const app::dto::hierarchical_resources::PrimitiveDateTimeValue& v)
-    {
-        return v.get_value();
-    }
-
-    static app::dto::hierarchical_resources::PrimitiveDateTimeValue from_rfl(const rfl_type& v)
-    {
-        app::dto::hierarchical_resources::PrimitiveDateTimeValue out;
-        out.set_value(v);
-        return out;
-    }
-
-    static simdjson::error_code from_simdjson(
-        simdjson::ondemand::value& j,
-        app::dto::hierarchical_resources::PrimitiveDateTimeValue& out
-    )
-    {
-        std::string_view s;
-        if (auto ec = j.get_string().get(s); ec) {
-            return ec;
-        }
-        out.set_value(std::string{s});
-        return simdjson::SUCCESS;
-    }
-
-    static std::expected<app::dto::hierarchical_resources::PrimitiveDateTimeValue, std::string>
-    from_toml(const toml::table& table, std::string_view name)
-    {
-        auto v = table[name].value<std::string>();
-        if (!v) {
-            return std::unexpected{std::format("missing field '{}'", name)};
-        }
-        app::dto::hierarchical_resources::PrimitiveDateTimeValue out;
-        out.set_value(*v);
-        return out;
-    }
-};
-
-template<>
-struct serde::FieldConverter<app::dto::hierarchical_resources::ResourceTypeValue>
-{
-    using rfl_type = std::string;
-
-    static rfl_type to_rfl(const app::dto::hierarchical_resources::ResourceTypeValue& v)
-    {
-        return v.get_value();
-    }
-
-    static app::dto::hierarchical_resources::ResourceTypeValue from_rfl(const rfl_type& v)
-    {
-        app::dto::hierarchical_resources::ResourceTypeValue out;
-        out.set_value(v);
-        return out;
-    }
-
-    static simdjson::error_code from_simdjson(
-        simdjson::ondemand::value& j,
-        app::dto::hierarchical_resources::ResourceTypeValue& out
-    )
-    {
-        std::string_view s;
-        if (auto ec = j.get_string().get(s); ec) {
-            return ec;
-        }
-        out.set_value(std::string{s});
-        return simdjson::SUCCESS;
-    }
-
-    static std::expected<app::dto::hierarchical_resources::ResourceTypeValue, std::string>
-    from_toml(const toml::table& table, std::string_view name)
-    {
-        auto v = table[name].value<std::string>();
-        if (!v) {
-            return std::unexpected{std::format("missing field '{}'", name)};
-        }
-        app::dto::hierarchical_resources::ResourceTypeValue out;
-        out.set_value(*v);
-        return out;
-    }
-};
-
-template<>
-struct serde::FieldConverter<app::dto::hierarchical_resources::ResourceRequestorTypeValue>
-{
-    using rfl_type = std::string;
-
-    static rfl_type to_rfl(const app::dto::hierarchical_resources::ResourceRequestorTypeValue& v)
-    {
-        return v.get_value();
-    }
-
-    static app::dto::hierarchical_resources::ResourceRequestorTypeValue from_rfl(const rfl_type& v)
-    {
-        app::dto::hierarchical_resources::ResourceRequestorTypeValue out;
-        out.set_value(v);
-        return out;
-    }
-
-    static simdjson::error_code from_simdjson(
-        simdjson::ondemand::value& j,
-        app::dto::hierarchical_resources::ResourceRequestorTypeValue& out
-    )
-    {
-        std::string_view s;
-        if (auto ec = j.get_string().get(s); ec) {
-            return ec;
-        }
-        out.set_value(std::string{s});
-        return simdjson::SUCCESS;
-    }
-
-    static std::expected<app::dto::hierarchical_resources::ResourceRequestorTypeValue, std::string>
-    from_toml(const toml::table& table, std::string_view name)
-    {
-        auto v = table[name].value<std::string>();
-        if (!v) {
-            return std::unexpected{std::format("missing field '{}'", name)};
-        }
-        app::dto::hierarchical_resources::ResourceRequestorTypeValue out;
-        out.set_value(*v);
-        return out;
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::GenerateHierarchicalResourceRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "type",
-            &app::dto::hierarchical_resources::GenerateHierarchicalResourceRequest::
-                get_resource_type,
-            &app::dto::hierarchical_resources::GenerateHierarchicalResourceRequest::
-                set_resource_type,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "generate_hierarchical_resource_request";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::GenerateHierarchicalResourceResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::hierarchical_resources::GenerateHierarchicalResourceResponse::get_id,
-                &app::dto::hierarchical_resources::GenerateHierarchicalResourceResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::dto::hierarchical_resources::GenerateHierarchicalResourceResponse::get_data,
-                &app::dto::hierarchical_resources::GenerateHierarchicalResourceResponse::set_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "generate_hierarchical_resource_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::UploadCertificateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "certificate",
-            &app::dto::hierarchical_resources::UploadCertificateRequest::get_certificate,
-            &app::dto::hierarchical_resources::UploadCertificateRequest::set_certificate,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "upload_certificate_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::UploadCertificateResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::hierarchical_resources::UploadCertificateResponse::get_id,
-                &app::dto::hierarchical_resources::UploadCertificateResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::hierarchical_resources::UploadCertificateResponse::get_created_at,
-                &app::dto::hierarchical_resources::UploadCertificateResponse::set_created_at,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "upload_certificate_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::HierarchicalResourceSummary>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::get_id,
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "display_schema",
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::get_display_schema,
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::set_display_schema,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "display_data",
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::get_display_data,
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::set_display_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::get_created_at,
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_linked",
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::get_is_linked,
-                &app::dto::hierarchical_resources::HierarchicalResourceSummary::set_is_linked,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "hierarchical_resource_summary";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::ListHierarchicalResourcesRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "type",
-                &app::dto::hierarchical_resources::ListHierarchicalResourcesRequest::
-                    get_resource_type,
-                &app::dto::hierarchical_resources::ListHierarchicalResourcesRequest::
-                    set_resource_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "scope_id",
-                &app::dto::hierarchical_resources::ListHierarchicalResourcesRequest::get_scope_id,
-                &app::dto::hierarchical_resources::ListHierarchicalResourcesRequest::set_scope_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "scope_type",
-                &app::dto::hierarchical_resources::ListHierarchicalResourcesRequest::get_scope_type,
-                &app::dto::hierarchical_resources::ListHierarchicalResourcesRequest::set_scope_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_hierarchical_resources_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::ListHierarchicalResourcesResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "resources",
-            &app::dto::hierarchical_resources::ListHierarchicalResourcesResponse::get_resources,
-            &app::dto::hierarchical_resources::ListHierarchicalResourcesResponse::set_resources,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_hierarchical_resources_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::LinkHierarchicalResourceRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "requestor_type",
-                &app::dto::hierarchical_resources::LinkHierarchicalResourceRequest::
-                    get_requestor_type,
-                &app::dto::hierarchical_resources::LinkHierarchicalResourceRequest::
-                    set_requestor_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "requestor_id",
-                &app::dto::hierarchical_resources::LinkHierarchicalResourceRequest::
-                    get_requestor_id,
-                &app::dto::hierarchical_resources::LinkHierarchicalResourceRequest::
-                    set_requestor_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "link_hierarchical_resource_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::hierarchical_resources::LinkHierarchicalResourceResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "id",
-            &app::dto::hierarchical_resources::LinkHierarchicalResourceResponse::get_id,
-            &app::dto::hierarchical_resources::LinkHierarchicalResourceResponse::set_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "link_hierarchical_resource_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::hierarchical_resources::tests {
-using namespace boost::ut;
-suite << app_dto_hierarchical_resources >> app_dto_hierarchical_resources_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::hierarchical_resources::
-                                                 GenerateHierarchicalResourceRequest>::fields())> >
-            0
-        );
-    };
-};
-} // namespace app::dto::hierarchical_resources::tests
-#endif
+} // namespace app::dto::hierarchical_resources

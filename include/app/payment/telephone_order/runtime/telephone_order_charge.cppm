@@ -105,8 +105,8 @@ private:
     {
         TwilioGenericPayResponse result{};
         result.set_charge_id(response.get_charge_id());
-        result.set_error_code(response.get_error_code());
-        result.set_error_message(response.get_error_message());
+        result.error_code = response.error_code;
+        result.error_message = response.error_message;
         result.set_parameters(response.get_parameters());
         return result;
     }
@@ -200,15 +200,15 @@ private:
         const auto connector_response = connector->authorize(connector_request);
         PaymentView payment{};
         payment.payment_id = payment_id;
-        payment.status = TelephoneOrderCore::canonical_status(connector_response.get_status());
+        payment.status = TelephoneOrderCore::canonical_status(connector_response.status);
         payment.amount_capturable =
             payment.status == "requires_capture" ? mapped.amount : std::int64_t{0};
         if (payment.status == "succeeded" || payment.status == "partially_captured") {
             payment.amount_received = mapped.amount;
         }
         payment.connector = std::string{connector->name()};
-        if (!connector_response.get_reference_id().empty()) {
-            payment.connector_transaction_id = connector_response.get_reference_id();
+        if (!connector_response.reference_id.empty()) {
+            payment.connector_transaction_id = connector_response.reference_id;
         }
         payment.merchant_order_reference_id = mapped.merchant_order_reference_id;
         decode_connector_outcome(connector_response.get_raw_json(), payment);
@@ -262,8 +262,8 @@ private:
     {
         PaymentView payment{};
         payment.payment_id = payment_id;
-        payment.status = TelephoneOrderCore::canonical_status(record.get_status());
-        payment.amount_capturable = record.get_amount();
+        payment.status = TelephoneOrderCore::canonical_status(record.status);
+        payment.amount_capturable = record.amount;
         payment.merchant_order_reference_id = record.get_merchant_reference_id();
 
         const std::string attempt_id = payment_id + "_1";
@@ -285,30 +285,30 @@ private:
     {
         ::app::store::payments::PaymentIntentRecord record{};
         record.set_payment_id(payment.payment_id);
-        record.set_merchant_id(mapped.merchant_id);
+        record.merchant_id = mapped.merchant_id;
         record.set_merchant_reference_id(mapped.merchant_order_reference_id.value_or(""));
-        record.set_customer_id(mapped.customer_id.value_or(""));
-        record.set_status(payment.status);
-        record.set_amount(mapped.amount);
-        record.set_currency(mapped.currency);
-        record.set_description(mapped.description.value_or(""));
-        record.set_metadata(mapped.metadata.value_or(""));
+        record.customer_id = mapped.customer_id.value_or("");
+        record.status = payment.status;
+        record.amount = mapped.amount;
+        record.currency = mapped.currency;
+        record.description = mapped.description.value_or("");
+        record.metadata = mapped.metadata.value_or("");
         m_context.repository().save_payment(std::move(record));
 
         ::app::store::payment_attempts::PaymentAttemptRecord attempt{};
         attempt.set_attempt_id(payment.payment_id + "_1");
         attempt.set_payment_id(payment.payment_id);
-        attempt.set_merchant_id(mapped.merchant_id);
-        attempt.set_connector(payment.connector.value_or(""));
-        attempt.set_status(payment.status);
-        attempt.set_amount(mapped.amount);
-        attempt.set_currency(mapped.currency);
-        attempt.set_error_code(payment.unified_code.value_or(""));
-        attempt.set_error_message(payment.unified_message.value_or(""));
+        attempt.merchant_id = mapped.merchant_id;
+        attempt.connector = payment.connector.value_or("");
+        attempt.status = payment.status;
+        attempt.amount = mapped.amount;
+        attempt.currency = mapped.currency;
+        attempt.error_code = payment.unified_code.value_or("");
+        attempt.error_message = payment.unified_message.value_or("");
         m_context.repository().save_payment_attempt(std::move(attempt));
     }
 
-    /** @brief Carry the mapped PaymentsRequest flags on the connector raw_payload. */
+    /** @brief Carry the mapped Payments flags on the connector raw_payload. */
     [[nodiscard]] std::string
     encode_connector_payload(const TelephoneOrderPaymentsRequest& mapped) const
     {

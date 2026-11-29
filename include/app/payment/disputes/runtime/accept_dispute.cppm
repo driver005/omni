@@ -38,7 +38,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputeResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     accept_dispute(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = AcceptDisputeData{dto, ctx};
@@ -46,9 +46,9 @@ public:
         const auto& scope = input.scope;
         const auto& req = input.dispute_id;
         auto dispute =
-            m_support.find_dispute_by_processor_merchant_id_dispute_id(scope, req.get_dispute_id());
+            m_support.find_dispute_by_processor_merchant_id_dispute_id(scope, req.dispute_id);
         if (!dispute) {
-            return std::unexpected{m_support.dispute_not_found(req.get_dispute_id())};
+            return std::unexpected{m_support.dispute_not_found(req.dispute_id)};
         }
         if (const auto invalid = m_support.validate_profile_id_from_auth_layer(scope, *dispute)) {
             return std::unexpected{*invalid};
@@ -67,7 +67,7 @@ public:
         }
 
         m_context.logger().counter("disputes_accept_total").increment();
-        const std::string lock_key = std::string{"dispute:accept:"} + req.get_dispute_id();
+        const std::string lock_key = std::string{"dispute:accept:"} + req.dispute_id;
         const auto lock = m_context.locks().acquire(lock_key, std::int64_t{30}, "dispute_accept");
         if (!lock) {
             return std::unexpected{core::error::AppErrorBuilder{}(
@@ -80,17 +80,17 @@ public:
         // represented by the local connector router (execute_dispute_gateway substitute).
         m_support.execute_dispute_gateway(
             "accept_dispute",
-            req.get_dispute_id(),
+            req.dispute_id,
             scope,
             *dispute,
-            m_support.query_json({}, "dispute_id", req.get_dispute_id())
+            m_support.query_json({}, "dispute_id", req.dispute_id)
         );
         // core/disputes.rs:538-552 — DisputeUpdate::StatusUpdate.
         dispute->set_status("dispute_accepted");
         m_context.repository().update_dispute(*dispute);
         m_support.notify_dispute(*dispute, "dispute.accepted");
         m_context.locks().release(lock_key);
-        return ::app::model::disputes::DisputeResponse{m_support.to_response(*dispute)};
+        return ::app::model::disputes::Disputes{m_support.to_response(*dispute)};
     }
 
 private:

@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_user:hierarchical_resources_runtime_link;
 
 import std;
@@ -37,8 +40,7 @@ public:
     }
 
     /** @brief core:822-878 link_hierarchical_resource. */
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::LinkHierarchicalResourceResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     link(const ::core::behavior::CallContext& ctx) const
     {
         m_context.logger().record_flow("HierarchicalResourcesLink");
@@ -105,11 +107,11 @@ public:
         if (!link_record.has_value()) {
             ::app::store::hierarchical_resources::HierarchicalResourceRecord fresh{};
             fresh.set_resource_id(link_id);
-            fresh.set_scope_id(std::string{ctx_string(ctx, "resource_id")});
-            fresh.set_resource_type("link");
-            fresh.set_data(link_data);
-            fresh.set_status(m_support.status_active());
-            fresh.set_created_at(m_support.created_at_value());
+            fresh.scope_id = std::string{ctx_string(ctx, "resource_id"});
+            fresh.resource_type = "link";
+            fresh.data = link_data;
+            fresh.status = m_support.status_active();
+            fresh.created_at = m_support.created_at_value();
             const auto created =
                 m_context.repository().create_hierarchical_resource(std::move(fresh));
             if (!created) {
@@ -136,8 +138,9 @@ public:
             "{\"resource_id\":\"" + ctx_string(ctx, "resource_id") + "\",\"requestor_id\":\"" +
                 ctx_string(ctx, "requestor_id") + "\"}"
         );
-        ::app::dto::hierarchical_resources::LinkHierarchicalResourceResponse response;
-        response.set_id(m_support.resource_id_value(std::string{ctx_string(ctx, "resource_id")}));
+        ::app::dto::hierarchical_resources::HierarchicalResources response;
+        response.id =
+            uuids::uuid::from_string(ctx_string(ctx, "resource_id")).value_or(uuids::uuid{});
         return std::move(response);
     }
 

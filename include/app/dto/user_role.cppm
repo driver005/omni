@@ -1,12 +1,12 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:user_role;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
@@ -19,23 +19,7 @@ enum class AuthorizationInfo
     GroupWithTag,
 };
 
-class DeleteUserRoleResponse : public core::behavior::Serializer<DeleteUserRoleResponse>
-{
-public:
-    void set_is_email_sent(bool value)
-    {
-        is_email_sent = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_is_email_sent() const noexcept
-    {
-        return is_email_sent;
-    }
-
-    bool is_email_sent{};
-};
-
-class EmailValue : public core::behavior::Serializer<EmailValue>
+class EmailValue
 {
 public:
     void set_value(std::string v)
@@ -51,7 +35,7 @@ public:
     std::string value{};
 };
 
-class EntityTypeValue : public core::behavior::Serializer<EntityTypeValue>
+class EntityTypeValue
 {
 public:
     void set_value(std::string v)
@@ -67,7 +51,7 @@ public:
     std::string value{};
 };
 
-class MinimalRoleInfoValue : public core::behavior::Serializer<MinimalRoleInfoValue>
+class MinimalRoleInfoValue
 {
 public:
     void set_value(std::string v)
@@ -83,7 +67,7 @@ public:
     std::string value{};
 };
 
-class ParentGroupValue : public core::behavior::Serializer<ParentGroupValue>
+class ParentGroupValue
 {
 public:
     void set_value(std::string v)
@@ -99,7 +83,7 @@ public:
     std::string value{};
 };
 
-class PermissionGroupValue : public core::behavior::Serializer<PermissionGroupValue>
+class PermissionGroupValue
 {
 public:
     void set_value(std::string v)
@@ -115,7 +99,7 @@ public:
     std::string value{};
 };
 
-class SecretStringValue : public core::behavior::Serializer<SecretStringValue>
+class SecretStringValue
 {
 public:
     void set_value(std::string v)
@@ -137,609 +121,244 @@ enum class UserStatus
     InvitationSent,
 };
 
-class AuthorizationInfoResponse : public core::behavior::Serializer<AuthorizationInfoResponse>
+class SecretSerdeValueValue
 {
 public:
-    void set_value(std::vector<AuthorizationInfo> v)
+    void set_value(std::string v)
     {
         value = std::move(v);
     }
 
-    [[nodiscard]] const std::vector<AuthorizationInfo>& get_value() const noexcept
+    [[nodiscard]] const std::string& get_value() const noexcept
     {
         return value;
     }
 
-    std::vector<AuthorizationInfo> value{};
+    std::string value{};
 };
 
-class DeleteUserRoleRequest : public core::behavior::Serializer<DeleteUserRoleRequest>
+// ─── unified model ───
+class UserRole : public core::behavior::Query<UserRole>
 {
 public:
-    void set_email(EmailValue value)
-    {
-        email = std::move(value);
-    }
-
-    [[nodiscard]] const EmailValue& get_email() const noexcept
-    {
-        return email;
-    }
-
+    bool is_email_sent{};
+    SecretSerdeValueValue value{};
     EmailValue email{};
-};
-
-class Entity : public core::behavior::Serializer<Entity>
-{
-public:
-    void set_entity_id(std::string value)
-    {
-        entity_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_entity_id() const noexcept
-    {
-        return entity_id;
-    }
-
-    void set_entity_type(EntityTypeValue value)
-    {
-        entity_type = std::move(value);
-    }
-
-    [[nodiscard]] const EntityTypeValue& get_entity_type() const noexcept
-    {
-        return entity_type;
-    }
-
     std::string entity_id{};
-    EntityTypeValue entity_type{};
-};
-
-class GroupInfo : public core::behavior::Serializer<GroupInfo>
-{
-public:
-    void set_group(PermissionGroupValue value)
-    {
-        group = std::move(value);
-    }
-
-    [[nodiscard]] const PermissionGroupValue& get_group() const noexcept
-    {
-        return group;
-    }
-
-    void set_description(std::string value)
-    {
-        description = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_description() const noexcept
-    {
-        return description;
-    }
-
+    std::optional<EntityTypeValue> entity_type{};
     PermissionGroupValue group{};
     std::string description{};
-};
-
-class ListInvitationForUserResponse :
-    public core::behavior::Serializer<ListInvitationForUserResponse>
-{
-public:
-    void set_entity_id(std::string value)
-    {
-        entity_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_entity_id() const noexcept
-    {
-        return entity_id;
-    }
-
-    void set_entity_type(EntityTypeValue value)
-    {
-        entity_type = std::move(value);
-    }
-
-    [[nodiscard]] const EntityTypeValue& get_entity_type() const noexcept
-    {
-        return entity_type;
-    }
-
-    void set_entity_name(std::optional<SecretStringValue> value)
-    {
-        entity_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<SecretStringValue>& get_entity_name() const noexcept
-    {
-        return entity_name;
-    }
-
-    void set_role_id(std::string value)
-    {
-        role_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_role_id() const noexcept
-    {
-        return role_id;
-    }
-
-    std::string entity_id{};
-    EntityTypeValue entity_type{};
     std::optional<SecretStringValue> entity_name{};
     std::string role_id{};
-};
-
-class ListUsersInEntityRequest : public core::behavior::Serializer<ListUsersInEntityRequest>
-{
-public:
-    void set_entity_type(std::optional<EntityTypeValue> value)
-    {
-        entity_type = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<EntityTypeValue>& get_entity_type() const noexcept
-    {
-        return entity_type;
-    }
-
-    std::optional<EntityTypeValue> entity_type{};
-};
-
-class ListUsersInEntityResponse : public core::behavior::Serializer<ListUsersInEntityResponse>
-{
-public:
-    void set_email(EmailValue value)
-    {
-        email = std::move(value);
-    }
-
-    [[nodiscard]] const EmailValue& get_email() const noexcept
-    {
-        return email;
-    }
-
-    void set_roles(std::vector<MinimalRoleInfoValue> value)
-    {
-        roles = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<MinimalRoleInfoValue>& get_roles() const noexcept
-    {
-        return roles;
-    }
-
-    EmailValue email{};
     std::vector<MinimalRoleInfoValue> roles{};
-};
-
-class ParentInfo : public core::behavior::Serializer<ParentInfo>
-{
-public:
-    void set_name(ParentGroupValue value)
-    {
-        name = std::move(value);
-    }
-
-    [[nodiscard]] const ParentGroupValue& get_name() const noexcept
-    {
-        return name;
-    }
-
-    void set_description(std::string value)
-    {
-        description = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_description() const noexcept
-    {
-        return description;
-    }
-
-    void set_groups(std::vector<PermissionGroupValue> value)
-    {
-        groups = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<PermissionGroupValue>& get_groups() const noexcept
-    {
-        return groups;
-    }
-
     ParentGroupValue name{};
-    std::string description{};
     std::vector<PermissionGroupValue> groups{};
-};
 
-class UpdateUserRoleRequest : public core::behavior::Serializer<UpdateUserRoleRequest>
-{
-public:
-    void set_email(EmailValue value)
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        email = std::move(value);
+        return std::tuple_cat(
+            core::behavior::Audit<UserRole>::audit_metadata(),
+            core::behavior::Query<UserRole>::query_metadata(),
+            std::tuple{
+                serde::
+                    FieldMeta<"is_email_sent", &UserRole::is_email_sent, serde::FieldOptions{}>{},
+                serde::FieldMeta<"value", &UserRole::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<"email", &UserRole::email, serde::FieldOptions{}>{},
+                serde::FieldMeta<"entity_id", &UserRole::entity_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"entity_type", &UserRole::entity_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"group", &UserRole::group, serde::FieldOptions{}>{},
+                serde::FieldMeta<"description", &UserRole::description, serde::FieldOptions{}>{},
+                serde::FieldMeta<"entity_name", &UserRole::entity_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"role_id", &UserRole::role_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"roles", &UserRole::roles, serde::FieldOptions{}>{},
+                serde::FieldMeta<"name", &UserRole::name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"groups", &UserRole::groups, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &UserRole::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &UserRole::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &UserRole::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &UserRole::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &UserRole::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &UserRole::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &UserRole::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &UserRole::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &UserRole::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &UserRole::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &UserRole::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &UserRole::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &UserRole::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &UserRole::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &UserRole::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &UserRole::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &UserRole::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &UserRole::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &UserRole::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &UserRole::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &UserRole::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &UserRole::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &UserRole::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &UserRole::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &UserRole::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &UserRole::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &UserRole::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &UserRole::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &UserRole::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &UserRole::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &UserRole::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &UserRole::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &UserRole::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &UserRole::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &UserRole::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{}
+            }
+        );
     }
 
-    [[nodiscard]] const EmailValue& get_email() const noexcept
-    {
-        return email;
-    }
+    static constexpr auto wire_view = serde::WireView::get;
 
-    void set_role_id(std::string value)
-    {
-        role_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_role_id() const noexcept
-    {
-        return role_id;
-    }
-
-    EmailValue email{};
-    std::string role_id{};
-};
-} // namespace app::dto::user_role
-
-template<>
-struct serde::Serializable<app::dto::user_role::PermissionGroupValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::user_role::PermissionGroupValue::get_value,
-            &app::dto::user_role::PermissionGroupValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "permission_group_value";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::user_role::ParentGroupValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::user_role::ParentGroupValue::get_value,
-            &app::dto::user_role::ParentGroupValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "parent_group_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::EmailValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::user_role::EmailValue::get_value,
-            &app::dto::user_role::EmailValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "email_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::EntityTypeValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::user_role::EntityTypeValue::get_value,
-            &app::dto::user_role::EntityTypeValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "entity_type_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::SecretStringValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::user_role::SecretStringValue::get_value,
-            &app::dto::user_role::SecretStringValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "secret_string_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::MinimalRoleInfoValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::user_role::MinimalRoleInfoValue::get_value,
-            &app::dto::user_role::MinimalRoleInfoValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "minimal_role_info_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::AuthorizationInfoResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::user_role::AuthorizationInfoResponse::get_value,
-            &app::dto::user_role::AuthorizationInfoResponse::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "authorization_info_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::GroupInfo>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "group",
-                &app::dto::user_role::GroupInfo::get_group,
-                &app::dto::user_role::GroupInfo::set_group,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::user_role::GroupInfo::get_description,
-                &app::dto::user_role::GroupInfo::set_description,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "group_info";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::ParentInfo>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::dto::user_role::ParentInfo::get_name,
-                &app::dto::user_role::ParentInfo::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::user_role::ParentInfo::get_description,
-                &app::dto::user_role::ParentInfo::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "groups",
-                &app::dto::user_role::ParentInfo::get_groups,
-                &app::dto::user_role::ParentInfo::set_groups,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "parent_info";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::UpdateUserRoleRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "email",
-                &app::dto::user_role::UpdateUserRoleRequest::get_email,
-                &app::dto::user_role::UpdateUserRoleRequest::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "role_id",
-                &app::dto::user_role::UpdateUserRoleRequest::get_role_id,
-                &app::dto::user_role::UpdateUserRoleRequest::set_role_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "update_user_role_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::DeleteUserRoleRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "email",
-            &app::dto::user_role::DeleteUserRoleRequest::get_email,
-            &app::dto::user_role::DeleteUserRoleRequest::set_email,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "delete_user_role_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::DeleteUserRoleResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "is_email_sent",
-            &app::dto::user_role::DeleteUserRoleResponse::get_is_email_sent,
-            &app::dto::user_role::DeleteUserRoleResponse::set_is_email_sent,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "delete_user_role_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::ListUsersInEntityResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "email",
-                &app::dto::user_role::ListUsersInEntityResponse::get_email,
-                &app::dto::user_role::ListUsersInEntityResponse::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "roles",
-                &app::dto::user_role::ListUsersInEntityResponse::get_roles,
-                &app::dto::user_role::ListUsersInEntityResponse::set_roles,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_users_in_entity_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::ListInvitationForUserResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "entity_id",
-                &app::dto::user_role::ListInvitationForUserResponse::get_entity_id,
-                &app::dto::user_role::ListInvitationForUserResponse::set_entity_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "entity_type",
-                &app::dto::user_role::ListInvitationForUserResponse::get_entity_type,
-                &app::dto::user_role::ListInvitationForUserResponse::set_entity_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "entity_name",
-                &app::dto::user_role::ListInvitationForUserResponse::get_entity_name,
-                &app::dto::user_role::ListInvitationForUserResponse::set_entity_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "role_id",
-                &app::dto::user_role::ListInvitationForUserResponse::get_role_id,
-                &app::dto::user_role::ListInvitationForUserResponse::set_role_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_invitation_for_user_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::Entity>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "entity_id",
-                &app::dto::user_role::Entity::get_entity_id,
-                &app::dto::user_role::Entity::set_entity_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "entity_type",
-                &app::dto::user_role::Entity::get_entity_type,
-                &app::dto::user_role::Entity::set_entity_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "entity";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::user_role::ListUsersInEntityRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "entity_type",
-            &app::dto::user_role::ListUsersInEntityRequest::get_entity_type,
-            &app::dto::user_role::ListUsersInEntityRequest::set_entity_type,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_users_in_entity_request";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::user_role::tests {
-using namespace boost::ut;
-suite<"app_dto_user_role"> app_dto_user_role_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::user_role::AuthorizationInfoResponse>::fields())> >
-            0
-        );
-    };
-};
-} // namespace app::dto::user_role::tests
-#endif
+} // namespace app::dto::user_role

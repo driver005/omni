@@ -29,36 +29,36 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::CreateApiKeyResponse> create(
-        const ::app::dto::api_keys::CreateApiKeyRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::ApiKeys> create(
+        const ::app::dto::api_keys::ApiKeys& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_create.create(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::RetrieveApiKeyResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::ApiKeys>
     retrieve(const ::core::behavior::CallContext& ctx) const
     {
         return m_retrieve.retrieve(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::RetrieveApiKeyResponse> update(
-        const ::app::dto::api_keys::UpdateApiKeyRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::ApiKeys> update(
+        const ::app::dto::api_keys::ApiKeys& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_update.update(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::RevokeApiKeyResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::ApiKeys>
     revoke(const ::core::behavior::CallContext& ctx) const
     {
         return m_revoke.revoke(ctx);
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> list(
-        const ::app::dto::api_keys::ListApiKeyConstraints& constraints,
+        const ::app::dto::api_keys::ApiKeys& constraints,
         const ::core::behavior::CallContext& ctx
     ) const
     {

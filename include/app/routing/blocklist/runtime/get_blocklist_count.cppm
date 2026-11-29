@@ -36,7 +36,7 @@ public:
     }
 
     // utils.rs:192-269 get_blocklist_count.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistCountResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     get_blocklist_count(const ::core::behavior::CallContext& ctx) const
     {
         const std::string kind = m_support.query_value(ctx, "data_kind").value_or("");
@@ -62,13 +62,11 @@ public:
             }
         }
 
-        ::app::model::blocklist::BlocklistCountResponse response;
-        response.set_data_kind(
-            m_support.wrap<::app::model::blocklist::BlocklistDataKindValue>(kind)
-        );
-        response.set_total_count(total);
+        ::app::model::blocklist::Blocklist response;
+        response.data_kind = m_support.wrap<::app::model::blocklist::BlocklistDataKindValue>(kind);
+        response.total_count = total;
         if (kind != "payment_method" && !by_length.empty()) {
-            response.set_counts_by_length(std::move(by_length));
+            response.counts_by_length = std::move(by_length);
         }
         m_support.emit("blocklist.count", response);
         m_support.track("get_blocklist_count");

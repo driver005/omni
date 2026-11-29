@@ -34,10 +34,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> authorize(
-        const ::app::dto::oidc::OidcAuthorizeQuery& payload,
-        const core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
+    authorize(const ::app::dto::oidc::Oidc& payload, const core::behavior::CallContext& ctx) const
     {
         m_context.logger().record_flow("oidc_authorize");
         m_context.logger().counter("oidc.oidc_authorize").increment();
@@ -45,13 +43,13 @@ public:
 
         m_support.ensure_oidc_config();
 
-        const auto& scopes = payload.get_scope();
+        const auto& scopes = payload.scope;
         if (std::find(scopes.begin(), scopes.end(), ::app::dto::oidc::Scope::Openid) ==
             scopes.end()) {
             return std::unexpected{oidc_wire::oidc_error(oidc_wire::OidcErrorKind::InvalidScope)};
         }
 
-        const auto client_id = payload.get_client_id();
+        const auto client_id = payload.client_id;
         const auto registered_client = m_support.configured_oidc_client(client_id);
         if (!registered_client) {
             return std::unexpected{
@@ -60,7 +58,7 @@ public:
         }
         if (!oidc_support::validate_redirect_uri_match(
                 registered_client->redirect_uri,
-                payload.get_redirect_uri()
+                payload.redirect_uri
             )) {
             return std::unexpected{oidc_wire::oidc_error(oidc_wire::OidcErrorKind::InvalidRequest)};
         }
@@ -79,17 +77,17 @@ public:
 
         // Upstream: generate_cryptographically_secure_random_string(32).
         const auto code = oidc_support::make_alphanumeric_code(
-            client_id + "|" + payload.get_redirect_uri() + "|" + payload.get_state() + "|" +
+            client_id + "|" + payload.redirect_uri + "|" + payload.state + "|" +
                 m_context.ids().uuid_v4(),
             32
         );
         StoredAuthCode stored{};
         stored.set_sub(user_id);
-        stored.set_client_id(client_id);
-        stored.set_redirect_uri(payload.get_redirect_uri());
-        stored.set_scope(payload.get_scope());
-        stored.set_nonce(payload.get_nonce());
-        stored.set_email(user->get_email());
+        stored.client_id = client_id;
+        stored.redirect_uri = payload.redirect_uri;
+        stored.scope = payload.scope;
+        stored.nonce = payload.nonce;
+        stored.email = user->get_email();
         stored.set_is_verified(user->get_status() == "active");
         m_context.cache().put(
             std::string{REDIS_AUTH_CODE_PREFIX} + code,
@@ -97,11 +95,8 @@ public:
             core::cache::Ttl{}.seconds(AUTH_CODE_TTL_IN_SECS)
         );
 
-        const auto redirect_url = oidc_support::build_oidc_redirect_url(
-            payload.get_redirect_uri(),
-            code,
-            payload.get_state()
-        );
+        const auto redirect_url =
+            oidc_support::build_oidc_redirect_url(payload.redirect_uri, code, payload.state);
         if (!redirect_url) {
             return std::unexpected{oidc_wire::oidc_error(oidc_wire::OidcErrorKind::InvalidRequest)};
         }

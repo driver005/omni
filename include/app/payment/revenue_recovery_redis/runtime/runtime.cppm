@@ -22,7 +22,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::RedisDataResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     get_revenue_recovery_redis_data(const core::behavior::CallContext& ctx) const
     {
         return m_get_revenue_recovery_redis_data.get_revenue_recovery_redis_data(ctx);

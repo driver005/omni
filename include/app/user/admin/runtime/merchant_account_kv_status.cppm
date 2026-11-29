@@ -36,7 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ToggleKVResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     status(const ::core::behavior::CallContext& ctx) const
     {
         const auto found =
@@ -50,9 +50,9 @@ public:
         const bool kv_enabled = m_context.config_store()
                                     .get_value("merchant_kv_scheme", found->get_merchant_id())
                                     .value_or("database") == "kv";
-        ::app::dto::admin::ToggleKVResponse response;
-        response.set_merchant_id(m_support.merchant_id_value(found->get_merchant_id()));
-        response.set_kv_enabled(kv_enabled);
+        ::app::dto::admin::Admin response;
+        response.merchant_id = m_support.merchant_id_value(found->get_merchant_id());
+        response.kv_enabled = kv_enabled;
 
         m_context.logger().record_flow("merchant_account_kv_status");
         m_context.logger().counter("admin.merchant_account_kv_status").increment();

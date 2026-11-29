@@ -42,7 +42,7 @@ public:
     }
 
     // Upstream flow: Flow::RelayRetrieve (server_wrap, LockAction::NotApplicable).
-    [[nodiscard]] core::behavior::Outcome<::app::dto::relay::RelayResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::relay::Relay>
     retrieve(const core::behavior::CallContext& ctx) const
     {
         const auto input = RelayRetrieveData{ctx};
@@ -84,12 +84,12 @@ public:
             }
             ::app::store::relay_records::RelayRecord migrated{};
             migrated.set_relay_id(refund->refund_id);
-            migrated.set_merchant_id(scope.merchant_id);
-            migrated.set_profile_id(scope.profile_id);
+            migrated.merchant_id = scope.merchant_id;
+            migrated.profile_id = scope.profile_id;
             migrated.set_payment_id(uuids::to_string(refund->payment_id));
-            migrated.set_status(refund->status);
+            migrated.status = refund->status;
             migrated.set_payload(refund->reason);
-            migrated.set_created_at(m_support.now_string());
+            migrated.created_at = m_support.now_string();
             selected = migrated;
         }
         auto record = *selected;
@@ -98,14 +98,14 @@ public:
         // Upstream should_call_connector_for_relay_refund_status /
         // should_call_connector_for_relay_capture_status (core/relay.rs:947-957):
         // only non-terminal states are eligible for a forced gateway refresh.
-        if (input.force_sync && !m_support.is_terminal_relay_status(record.get_status())) {
+        if (input.force_sync && !m_support.is_terminal_relay_status(record.status)) {
             // A process tracker records the refresh; a registered connector supplies the
             // authoritative status, otherwise the deterministic stored state is retained.
             const std::string tracker_payload = m_support.event_payload(
                 relay_id,
                 scope.merchant_id,
                 scope.profile_id,
-                record.get_status().empty() ? "Refund" : "sync",
+                record.status.empty() ? "Refund" : "sync",
                 "PENDING"
             );
             const std::int64_t tracker_id = m_context.process_trackers().schedule(
@@ -114,31 +114,30 @@ public:
                 m_support.now_string()
             );
             auto connector = m_support.select_connector(
-                record.get_merchant_id(),
+                record.merchant_id,
                 std::string{m_support.connector_name_hint(record)}
             );
             if (connector) {
                 ::app::connector::ConnectorRequest connector_request{};
                 connector_request.set_operation("sync");
-                connector_request.set_merchant_id(record.get_merchant_id());
+                connector_request.merchant_id = record.merchant_id;
                 connector_request.set_resource_id(record.get_payment_id());
-                connector_request.set_payment_method_type(record.get_status());
+                connector_request.payment_method_type = record.status;
                 sync_response = connector->sync(connector_request);
-                if (!sync_response.get_status().empty()) {
-                    record.set_status(sync_response.get_status());
-                    if (record.get_id() != 0) {
+                if (!sync_response.status.empty()) {
+                    record.status = sync_response.status;
+                    if (record.id != 0) {
                         (void)m_context.repository().update_relay_record(record);
                     }
                     if (refund.has_value()) {
-                        refund->status = sync_response.get_status();
+                        refund->status = sync_response.status;
                         (void)m_context.refunds().update_refund(*refund);
                     }
                 }
             }
             (void)m_context.process_trackers().mark_terminal(
                 tracker_id,
-                sync_response.get_status().empty() ? record.get_status()
-                                                   : sync_response.get_status()
+                sync_response.status.empty() ? record.status : sync_response.status
             );
             (void)m_context.events().publish(
                 "relay.synced",
@@ -147,50 +146,48 @@ public:
                     scope.merchant_id,
                     scope.profile_id,
                     "sync",
-                    record.get_status()
+                    record.status
                 )
             );
         }
 
-        using Response = ::app::dto::relay::RelayResponse;
+        using Response = ::app::dto::relay::Relay;
         Response response{};
         ::app::dto::relay::RelayIdValue relay_id_value{};
-        relay_id_value.set_value(record.get_relay_id().empty() ? relay_id : record.get_relay_id());
-        response.set_id(std::move(relay_id_value));
+        relay_id_value.value = record.get_relay_id(.empty() ? relay_id : record.get_relay_id());
+        response.id = std::move(relay_id_value);
         ::app::dto::relay::RelayStatusValue relay_status{};
-        relay_status.set_value(record.get_status());
-        response.set_status(std::move(relay_status));
-        response.set_connector_resource_id(record.get_payment_id());
+        relay_status.value = record.status;
+        response.status = std::move(relay_status);
+        response.connector_resource_id = record.get_payment_id();
         ::app::dto::relay::MerchantConnectorAccountIdValue response_connector_id{};
-        response_connector_id.set_value(
-            record.get_merchant_id().empty() ? relay_id : record.get_merchant_id()
-        );
-        response.set_connector_id(std::move(response_connector_id));
+        response_connector_id.value = record.merchant_id.empty(? relay_id : record.merchant_id);
+        response.connector_id = std::move(response_connector_id);
         ::app::dto::relay::ProfileIdValue profile_id{};
-        profile_id.set_value(
-            record.get_profile_id().empty() ? scope.profile_id : record.get_profile_id()
-        );
-        response.set_profile_id(std::move(profile_id));
+        profile_id.value = record.profile_id.empty(? scope.profile_id : record.profile_id);
+        response.profile_id = std::move(profile_id);
         const auto kind = m_support.relay_kind(m_support.stored_kind(record.get_payload()));
         ::app::dto::relay::RelayTypeValue relay_type{};
-        relay_type.set_value(
+        relay_type.value = 
             std::string{
-                m_support.relay_type_wire(kind == RelayKind::Unknown ? RelayKind::Refund : kind)
+                m_support.relay_type_wire(kind == RelayKind::Unknown ? RelayKind::Refund : kind
             }
         );
-        response.set_relay_type(std::move(relay_type));
-        response.set_data(m_support.reconstruct_relay_data(kind, record.get_payload())
-                              .value_or(::app::dto::relay::RelayResponseData{}));
-        if (!sync_response.get_message().empty()) {
+        response.relay_type = std::move(relay_type);
+        response.data = m_support.reconstruct_relay_data(
+            kind,
+            record.get_payload().value_or(::app::dto::relay::RelayData{})
+        );
+        if (!sync_response.message.empty()) {
             ::app::dto::relay::RelayError relay_error{};
-            relay_error.set_code(sync_response.get_status());
-            relay_error.set_message(sync_response.get_message());
-            response.set_error(std::move(relay_error));
+            relay_error.code = sync_response.status;
+            relay_error.message = sync_response.message;
+            response.error = std::move(relay_error);
         }
-        if (!sync_response.get_reference_id().empty()) {
-            response.set_connector_reference_id(sync_response.get_reference_id());
+        if (!sync_response.reference_id.empty()) {
+            response.connector_reference_id = sync_response.reference_id;
         }
-        return ::app::dto::relay::RelayResponse{std::move(response)};
+        return ::app::dto::relay::Relay{std::move(response)};
     }
 
 private:

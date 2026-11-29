@@ -37,9 +37,8 @@ public:
     }
 
     // routes/profile_acquirer.rs:52-97 -> core/profile_acquirer.rs:105-215.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::profile_acquirer::ProfileAcquirerResponse>
-    update(
-        const ::app::dto::profile_acquirer::ProfileAcquirerUpdate& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::profile_acquirer::ProfileAcquirer> update(
+        const ::app::dto::profile_acquirer::ProfileAcquirer& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -69,7 +68,7 @@ public:
         }
 
         // core:147-149 — is_default from request or current default pointer.
-        const bool is_default = request.get_is_default().value_or(
+        const bool is_default = request.is_default.value_or(
             default_bucket_id.has_value() &&
             *default_bucket_id == ctx_string(ctx, "profile_acquirer_id")
         );
@@ -79,15 +78,15 @@ public:
             *bucket,
             ctx_string(ctx, "profile_acquirer_id"),
             default_bucket_id,
-            request.get_is_default()
+            request.is_default
         );
 
         // core:158-180 — upsert the network slot, or allow is_default-only changes.
-        if (request.get_network().has_value()) {
+        if (request.network.has_value()) {
             if (const auto err = m_support.upsert_acquirer_config_in_bucket(
                     *bucket,
                     ctx_string(ctx, "profile_acquirer_id"),
-                    request.get_network()->get_value(),
+                    request.network->get_value(),
                     request,
                     default_bucket_changed
                 )) {
@@ -105,16 +104,16 @@ public:
 
         // core:195-205 — final config from the re-read profile; None for is_default-only.
         const AcquirerConfig* final_config = nullptr;
-        if (request.get_network().has_value()) {
+        if (request.network.has_value()) {
             const auto stored = m_support.load_bucket(ctx_string(ctx, "profile_id"));
             final_config = m_support.find_config_in_bucket(
                 stored ? &*stored : nullptr,
                 ctx_string(ctx, "profile_acquirer_id"),
-                request.get_network()->get_value()
+                request.network->get_value()
             );
         }
 
-        // core:207-212 — ProfileAcquirerResponse::from((id, &profile_id, final_cfg, is_default)).
+        // core:207-212 — ProfileAcquirer::from((id, &profile_id, final_cfg, is_default)).
         auto response = m_support.build_response(
             ctx_string(ctx, "profile_acquirer_id"),
             ctx_string(ctx, "profile_id"),
@@ -122,7 +121,7 @@ public:
             is_default
         );
 
-        m_context.logger().record_flow("ProfileAcquirerUpdate");
+        m_context.logger().record_flow("ProfileAcquirer");
         m_context.logger().counter("profile_acquirer_update").increment();
 
         return std::move(response);

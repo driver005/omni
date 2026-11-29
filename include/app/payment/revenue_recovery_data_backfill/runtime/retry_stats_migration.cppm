@@ -40,7 +40,7 @@ public:
      */
     template<class Dto>
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     retry_stats_migration(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = RetryStatsMigrationData{dto, ctx};
@@ -48,8 +48,8 @@ public:
         const auto row_error = [](std::size_t row, std::string message)
         {
             Error error{};
-            error.set_row_number(row);
-            error.set_error(std::move(message));
+            error.row_number = row;
+            error.error = std::move(message);
             return error;
         };
 
@@ -58,16 +58,16 @@ public:
         std::vector<std::pair<std::size_t, backfill_support::ValidatedRow>> validated_rows{};
         std::vector<Error> validation_errors{};
         std::unordered_set<std::string> seen_keys{};
-        for (const auto& [row_number, record]: input.parsed.get_records()) {
-            auto key = m_support.validate_cluster_key(record.get_cluster_key());
+        for (const auto& [row_number, record]: input.parsed.records) {
+            auto key = m_support.validate_cluster_key(record.cluster_key);
             if (!key) {
                 validation_errors.push_back(
-                    row_error(row_number, "invalid cluster_key '" + record.get_cluster_key() + "'")
+                    row_error(row_number, "invalid cluster_key '" + record.cluster_key + "'")
                 );
                 continue;
             }
             std::string doc_error{};
-            auto document = m_support.parse_stats_document(record.get_stats(), doc_error);
+            auto document = m_support.parse_stats_document(record.stats, doc_error);
             if (!document) {
                 validation_errors.push_back(
                     row_error(row_number, "stats is not a valid stats document: " + doc_error)
@@ -80,7 +80,7 @@ public:
             }
             validated_rows.emplace_back(
                 row_number,
-                backfill_support::ValidatedRow{*key, record.get_stats(), std::move(*document)}
+                backfill_support::ValidatedRow{*key, record.stats, std::move(*document)}
             );
         }
 
@@ -110,12 +110,12 @@ public:
             row_errors.size()
         );
 
-        using Response = ::app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse;
+        using Response = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         Response response;
-        response.set_processed_records(processed_records);
-        response.set_failed_records(row_errors.size());
-        response.set_row_errors(std::move(row_errors));
-        return ::app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse{
+        response.processed_records = processed_records;
+        response.failed_records = row_errors.size();
+        response.row_errors = std::move(row_errors);
+        return ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill{
             std::move(response)
         };
     }

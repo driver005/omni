@@ -49,9 +49,8 @@ public:
 
     // ── request parsing (Query<CurrencyConversionParams>) ────────────────────
     // The Query extractor's deserialization failure maps to InvalidRequestData.
-    [[nodiscard]] std::
-        expected<::app::dto::currency::CurrencyConversionParams, core::error::AppError>
-        parse_conversion_params(interfaces::io::IRequest& req) const
+    [[nodiscard]] std::expected<::app::dto::currency::Currency, core::error::AppError>
+    parse_conversion_params(interfaces::io::IRequest& req) const
     {
         const auto query = ::app::http::RequestQuery{}(req);
         const auto amount = query.get("amount");
@@ -62,16 +61,17 @@ public:
                 invalid_request_data("Missing or invalid currency conversion query parameter")
             };
         }
-        const auto minor = ::app::dto::currency::MinorUnit::from_string(*amount);
-        if (!minor) {
+        std::int64_t minor{};
+        const auto parsed = std::from_chars(amount->data(), amount->data() + amount->size(), minor);
+        if (parsed.ec != std::errc{} || parsed.ptr != amount->data() + amount->size()) {
             return std::unexpected{
                 invalid_request_data("Missing or invalid currency conversion query parameter")
             };
         }
-        ::app::dto::currency::CurrencyConversionParams params;
-        params.set_amount(*minor);
-        params.set_to_currency(*to);
-        params.set_from_currency(*from);
+        ::app::dto::currency::Currency params;
+        params.amount = minor;
+        params.to_currency = *to;
+        params.from_currency = *from;
         return params;
     }
 

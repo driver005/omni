@@ -61,50 +61,48 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::organization::OrganizationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::organization::Organization>
     create_organization(
-        const ::app::model::organization::OrganizationCreateRequest& request,
+        const ::app::model::organization::Organization& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_organization_create.create(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::organization::OrganizationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::organization::Organization>
     update_organization(
-        const ::app::model::organization::OrganizationUpdateRequest& request,
+        const ::app::model::organization::Organization& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_organization_update.update(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::organization::OrganizationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::organization::Organization>
     retrieve_organization(const ::core::behavior::CallContext& ctx) const
     {
         return m_organization_retrieve.retrieve(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::organization::ConvertOrganizationToPlatformResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::organization::Organization>
     convert_organization_to_platform(
-        const ::app::model::organization::ConvertOrganizationToPlatformRequest& request,
+        const ::app::model::organization::Organization& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_convert_organization_to_platform.convert(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantAccountResponse>
-    create_merchant_account(
-        const ::app::dto::admin::MerchantAccountCreate& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin> create_merchant_account(
+        const ::app::dto::admin::Admin& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_merchant_account_create.create(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantAccountResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     retrieve_merchant_account(const ::core::behavior::CallContext& ctx) const
     {
         return m_retrieve_merchant_account.retrieve(ctx);
@@ -116,84 +114,79 @@ public:
         return m_merchant_account_list.list(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantAccountResponse>
-    update_merchant_account(
-        const ::app::dto::admin::MerchantAccountUpdate& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin> update_merchant_account(
+        const ::app::dto::admin::Admin& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_update_merchant_account.update(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantAccountDeleteResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     delete_merchant_account(const ::core::behavior::CallContext& ctx) const
     {
         return m_delete_merchant_account.remove(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantConnectorResponse>
-    create_connector(
-        const ::app::dto::admin::MerchantConnectorCreate& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin> create_connector(
+        const ::app::dto::admin::Admin& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_connector_create.create(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantConnectorResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     retrieve_connector(const ::core::behavior::CallContext& ctx) const
     {
         return m_connector_retrieve.retrieve(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::dto::admin::MerchantConnectorListResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::dto::admin::Admin>>
     list_connectors(const ::core::behavior::CallContext& ctx) const
     {
         return m_connector_list.list(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::dto::admin::MerchantConnectorListResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::dto::admin::Admin>>
     list_connectors_profile(const ::core::behavior::CallContext& ctx) const
     {
         return m_connector_list_profile.list(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantConnectorResponse>
-    update_connector(
-        const ::app::dto::admin::MerchantConnectorUpdate& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin> update_connector(
+        const ::app::dto::admin::Admin& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_connector_update.update(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantConnectorDeleteResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     delete_connector(const ::core::behavior::CallContext& ctx) const
     {
         return m_connector_delete.remove(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ToggleKVResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     toggle_kv(const ::core::behavior::CallContext& ctx) const
     {
         return m_merchant_account_toggle_kv.toggle(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ToggleAllKVResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     toggle_all_kv(const ::core::behavior::CallContext& ctx) const
     {
         return m_merchant_account_toggle_all_kv.toggle_all(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ToggleKVResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     kv_status(const ::core::behavior::CallContext& ctx) const
     {
         return m_merchant_account_kv_status.status(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::TransferKeyResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     transfer_keys(const ::core::behavior::CallContext& ctx) const
     {
         return m_merchant_account_transfer_keys.transfer(ctx);

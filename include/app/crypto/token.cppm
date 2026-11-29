@@ -747,8 +747,8 @@ suite<"app_crypto_token"> token_suite = []
     "RS256 is a labelled wire-shape stand-in"_test = []
     {
         JwtSigner signer{"jwt-secret"};
-        signer.set_algorithm("RS256");
-        expect(signer.get_algorithm() == "RS256");
+        signer.algorithm = "RS256";
+        expect(signer.algorithm == "RS256");
         const std::string token = signer.sign_claims(JwtClaims{}.subject("user"));
         expect(signer.verify(token));
         expect(!JwtSigner{"jwt-secret"}.verify(token));

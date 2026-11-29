@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:connector_onboarding_runtime_reset_tracking_id;
 
 import std;
@@ -41,20 +44,20 @@ public:
     // Upstream core::reset_tracking_id (core/connector_onboarding.rs:122-138):
     // no is_enabled gate and no connector-type match; just upsert the tracking id.
     [[nodiscard]] core::behavior::Outcome<serde::Value> reset_tracking_id(
-        const ::app::dto::connector_onboarding::ResetTrackingIdRequest& request,
+        const ::app::dto::connector_onboarding::ConnectorOnboarding& request,
         const core::behavior::CallContext& ctx
     ) const
     {
         if (const auto guard = m_support.check_if_connector_exists(
-                request.get_connector_id(),
+                request.connector_id,
                 detail::effective_merchant_id(ctx),
                 std::nullopt
             )) {
             return std::unexpected{*guard};
         }
         if (const auto guard = m_support.set_tracking_id_in_configs(
-                request.get_connector_id(),
-                request.get_connector()
+                request.connector_id,
+                request.connector.value_or("")
             )) {
             return std::unexpected{*guard};
         }

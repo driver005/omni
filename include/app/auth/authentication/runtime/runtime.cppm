@@ -37,9 +37,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::AuthenticationResponse>
-    create(
-        const ::app::dto::authentication::AuthenticationCreateRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::Authentication> create(
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -47,17 +46,15 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> eligibility(
-        const ::app::dto::authentication::AuthenticationEligibilityRequest& request,
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_eligibility.eligibility(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::authentication::AuthenticationAuthenticateResponse>
-    authenticate(
-        const ::app::dto::authentication::AuthenticationAuthenticateRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::Authentication> authenticate(
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -65,7 +62,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> eligibility_check(
-        const ::app::dto::authentication::AuthenticationEligibilityCheckRequest& request,
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -78,9 +75,8 @@ public:
         return m_retrieve_eligibility_check.retrieve_eligibility_check(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::AuthenticationSyncResponse>
-    sync(
-        const ::app::dto::authentication::AuthenticationSyncRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::Authentication> sync(
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -94,7 +90,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> session_token(
-        const ::app::dto::authentication::AuthenticationSessionTokenRequest& request,
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {

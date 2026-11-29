@@ -36,7 +36,7 @@ public:
             )};
         }
         auto parsed = serde::Ser::deserialize<
-            ::app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord>(
+            ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigs>(
             "application/json",
             stored->get_config_json()
         );

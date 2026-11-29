@@ -32,9 +32,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    payments_list(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_list(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -43,7 +42,7 @@ public:
         if (const auto status_filter = m_support.query(input, "status"); !status_filter.empty()) {
             std::vector<::app::store::payments::PaymentIntentRecord> filtered{};
             for (const auto& record: records) {
-                if (record.get_status() == status_filter) {
+                if (record.status == status_filter) {
                     filtered.push_back(record);
                 }
             }
@@ -52,9 +51,7 @@ public:
         if (const auto err = m_support.ensure_payment_exists(input)) {
             return std::unexpected{*err};
         }
-        return ::app::model::payments::PaymentListResponseV2{
-            m_support.payment_list_response(records)
-        };
+        return ::app::model::payments::Payments{m_support.payment_list_response(records)};
     }
 
 private:

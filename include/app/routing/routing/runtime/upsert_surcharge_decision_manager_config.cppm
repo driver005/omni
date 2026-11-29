@@ -24,18 +24,18 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> upsert_surcharge_decision_manager_config(
-        const ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq& request,
+        const ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigs& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         const auto& typed = request;
-        if (!typed.get_algorithm()) {
+        if (!typed.algorithm) {
             return std::unexpected{m_support.error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "Program for config not given"
             )};
         }
-        const auto program = typed.get_algorithm()->get_value();
+        const auto program = typed.algorithm->get_value();
         if (!m_support.valid_program(program)) {
             return std::unexpected{
                 m_support.error(core::error::AppErrorKind::INVALID_REQUEST, "Invalid Request Data")
@@ -45,37 +45,37 @@ public:
         const auto profile = ctx.profile_id;
         const auto key = m_support.decision_key(profile, "surcharge");
         const auto existing = m_support.find_config(key);
-        ::app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord record;
+        ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigs record;
         const auto timestamp = m_support.now_unix();
         if (existing) {
             auto previous = serde::Ser::deserialize<
-                ::app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord>(
+                ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigs>(
                 "application/json",
                 existing->get_config_json()
             );
             record = previous ? std::move(*previous) : record;
-            if (typed.get_name()) {
-                record.set_name(*typed.get_name());
+            if (typed.name) {
+                record.name = *typed.name;
             }
-            record.set_modified_at(timestamp);
+            record.modified_at = timestamp;
         } else {
-            if (!typed.get_name()) {
+            if (!typed.name) {
                 return std::unexpected{m_support.error(
                     core::error::AppErrorKind::INVALID_REQUEST,
                     "name of the config not found"
                 )};
             }
-            record.set_name(*typed.get_name());
-            record.set_created_at(timestamp);
-            record.set_modified_at(timestamp);
+            record.name = *typed.name;
+            record.created_at = timestamp;
+            record.modified_at = timestamp;
         }
-        record.set_algorithm(typed.get_algorithm().value());
-        record.set_merchant_surcharge_configs(typed.get_merchant_surcharge_configs());
+        record.algorithm = typed.algorithm.value();
+        record.merchant_surcharge_configs = typed.merchant_surcharge_configs;
 
         auto stored = m_support.config_record(
             ctx.merchant_id,
             key,
-            record.get_name(),
+            record.name,
             "surcharge decision manager",
             "surcharge",
             profile,

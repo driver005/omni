@@ -38,7 +38,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::DisputeEvidenceBlock>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::Disputes>>
     retrieve_dispute_evidence(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = RetrieveDisputeEvidenceData{dto, ctx};
@@ -46,15 +46,15 @@ public:
         const auto& scope = input.scope;
         const auto& req = input.dispute_id;
         auto dispute =
-            m_support.find_dispute_by_processor_merchant_id_dispute_id(scope, req.get_dispute_id());
+            m_support.find_dispute_by_processor_merchant_id_dispute_id(scope, req.dispute_id);
         if (!dispute) {
-            return std::unexpected{m_support.dispute_not_found(req.get_dispute_id())};
+            return std::unexpected{m_support.dispute_not_found(req.dispute_id)};
         }
         if (const auto invalid = m_support.validate_profile_id_from_auth_layer(scope, *dispute)) {
             return std::unexpected{*invalid};
         }
-        return std::vector<::app::model::disputes::DisputeEvidenceBlock>{
-            m_support.get_dispute_evidence_vec(req.get_dispute_id())
+        return std::vector<::app::model::disputes::Disputes>{
+            m_support.get_dispute_evidence_vec(req.dispute_id)
         };
     }
 

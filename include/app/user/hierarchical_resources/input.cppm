@@ -113,11 +113,10 @@ public:
     }
 
     /** @brief routes:48-71 parse_upload_certificate_body. */
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::UploadCertificateRequest>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     parse_upload_certificate_body(interfaces::io::IRequest& req, std::string_view body) const
     {
-        using Input = ::app::dto::hierarchical_resources::UploadCertificateRequest;
+        using Input = ::app::dto::hierarchical_resources::HierarchicalResources;
         const auto content_type = ::app::http::HeaderReader{}.get(req, "content-type");
         const bool is_json = content_type.starts_with("application/json");
         if (is_json) {
@@ -131,7 +130,7 @@ public:
             return *parsed;
         }
         Input raw{};
-        raw.set_certificate(base64_encode(body));
+        raw.certificate = base64_encode(body);
         return raw;
     }
 
@@ -181,7 +180,7 @@ private:
         return !value.empty() && value.size() <= 36;
     }
 
-    /** @brief web::Path<ResourceId> substitute: alphanumeric, length 6..36. */
+    /** @brief web::Path<Subscription> substitute: alphanumeric, length 6..36. */
     [[nodiscard]] bool valid_resource_id(std::string_view value) const
     {
         if (value.size() < 6 || value.size() > 36) {

@@ -156,13 +156,13 @@ suite<"app_store_api_key_expiry_record"> api_key_expiry_record_suite = []
     "stores API key expiry fields and reports its table"_test = []
     {
         ApiKeyExpiryRecord record{};
-        record.set_key_id("key_test");
-        record.set_merchant_id("merchant_test");
+        record.key_id = "key_test";
+        record.merchant_id = "merchant_test";
         record.set_expiration("DateTime");
         record.set_expires_at("2030-01-01T00:00:00Z");
 
-        expect(record.get_key_id() == "key_test");
-        expect(record.get_merchant_id() == "merchant_test");
+        expect(record.key_id == "key_test");
+        expect(record.merchant_id == "merchant_test");
         expect(record.get_expiration() == "DateTime");
         expect(record.get_expires_at() == "2030-01-01T00:00:00Z");
         expect(serde::Serializable<ApiKeyExpiryRecord>::table_name() == "api_key_expiries");

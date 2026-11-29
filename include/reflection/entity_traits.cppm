@@ -127,7 +127,7 @@ struct EntityBase
     virtual const char* table_name() const = 0;
 };
 
-template<typename Entity>
+template<typename UserRole>
 struct EntityTraits
 {
     static_assert(false, "EntityTraits not specialized for this type. Use MEDUSA_ENTITY macro.");
@@ -164,10 +164,10 @@ make_columns_impl(const Tuple&, std::index_sequence<I...>)
     }...};
 }
 
-template<typename Entity>
+template<typename UserRole>
 constexpr database::TableDef generate_table_def()
 {
-    using Traits = EntityTraits<Entity>;
+    using Traits = EntityTraits<UserRole>;
     using ColumnsTuple = typename Traits::table_type::columns_tuple;
 
     constexpr auto columns = make_columns_impl(
@@ -189,16 +189,16 @@ constexpr database::TableDef generate_table_def()
     return def;
 }
 
-template<typename Entity>
+template<typename UserRole>
 constexpr std::string generate_create_sql()
 {
-    return generate_table_def<Entity>().create_sql();
+    return generate_table_def<UserRole>().create_sql();
 }
 
-template<typename Entity>
+template<typename UserRole>
 constexpr std::string generate_drop_sql()
 {
-    return generate_table_def<Entity>().drop_sql();
+    return generate_table_def<UserRole>().drop_sql();
 }
 
 template<typename T>
@@ -273,7 +273,7 @@ struct FieldDescriptor
     const std::type_info* cpp_type;
 };
 
-template<typename Entity>
+template<typename UserRole>
 struct EntityMetadata
 {
     static const std::string name;

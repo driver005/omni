@@ -52,56 +52,13 @@ void publish_event_value(
 } // namespace
 
 export template<>
-class core::behavior::Outcome<::app::dto::webhook_events::TotalEventsResponse> :
-    public std::expected<::app::dto::webhook_events::TotalEventsResponse, core::error::AppError>
-{
-public:
-    using std::expected<::app::dto::webhook_events::TotalEventsResponse, core::error::AppError>::
-        expected;
-
-    void handle(interfaces::io::ResponseSink& sink)
-    {
-        if (!has_value()) {
-            error().send(sink);
-            return;
-        }
-        publish_event_value(
-            sink,
-            value().serialize(app::handlers::webhook_events::total_events_wire_fields())
-        );
-    }
-};
-
-export template<>
-class core::behavior::Outcome<::app::dto::webhook_events::EventRetrieveResponse> :
-    public std::expected<::app::dto::webhook_events::EventRetrieveResponse, core::error::AppError>
-{
-public:
-    using std::expected<::app::dto::webhook_events::EventRetrieveResponse, core::error::AppError>::
-        expected;
-
-    void handle(interfaces::io::ResponseSink& sink)
-    {
-        if (!has_value()) {
-            error().send(sink);
-            return;
-        }
-        publish_event_value(
-            sink,
-            value().serialize(app::handlers::webhook_events::event_retrieve_wire_fields())
-        );
-    }
-};
-
-export template<>
-class core::behavior::Outcome<std::vector<::app::dto::webhook_events::EventRetrieveResponse>> :
-    public std::expected<
-        std::vector<::app::dto::webhook_events::EventRetrieveResponse>,
-        core::error::AppError>
+class core::behavior::Outcome<std::vector<::app::dto::webhook_events::WebhookEvents>> :
+    public std::
+        expected<std::vector<::app::dto::webhook_events::WebhookEvents>, core::error::AppError>
 {
 public:
     using std::expected<
-        std::vector<::app::dto::webhook_events::EventRetrieveResponse>,
+        std::vector<::app::dto::webhook_events::WebhookEvents>,
         core::error::AppError>::expected;
 
     void handle(interfaces::io::ResponseSink& sink)
@@ -110,7 +67,7 @@ public:
             error().send(sink);
             return;
         }
-        using Dto = ::app::dto::webhook_events::EventRetrieveResponse;
+        using Dto = ::app::dto::webhook_events::WebhookEvents;
         publish_event_value(
             sink,
             serde::Serializer<std::vector<Dto>>::serialize_values(

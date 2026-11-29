@@ -63,7 +63,7 @@ public:
             }
         }
         GroupsAndResourcesWire response{};
-        response.set_groups(groups);
+        response.groups = groups;
         response.set_resources(std::move(resources));
         m_support.track_flow(
             "get_groups_and_resources_for_role_from_token",

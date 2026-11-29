@@ -36,7 +36,7 @@ public:
         if (!body) {
             return std::unexpected{m_support.error(
                 core::error::AppErrorKind::INVALID_REQUEST,
-                "Failed to get ContractBasedRoutingConfig from request"
+                "Failed to get Routing from request"
             )};
         }
         if (m_support.dynamic_ref_has_feature(profile, "contract_based_routing", feature)) {

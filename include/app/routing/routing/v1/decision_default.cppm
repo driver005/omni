@@ -146,7 +146,7 @@ public:
     }
 
     // ─── retrieve_default_routing_config_for_profiles (core:2408) ──────────────────
-    // Wire: Vec<ProfileDefaultRoutingConfig>.
+    // Wire: Vec<Routing>.
     void handle_routing_retrieve_default_config_for_profiles(
         interfaces::io::IRequest& req,
         interfaces::io::IResponse& res,

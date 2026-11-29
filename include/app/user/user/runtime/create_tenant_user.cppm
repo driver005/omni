@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> create_tenant_user(
-        const ::app::model::user::CreateTenantUserRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -47,8 +47,8 @@ public:
 
 
         const auto tenant_user_id = m_context.ids().uuid_v4();
-        const auto tenant_email = request.get_email().get_value();
-        const ::app::crypto::SecretString tenant_secret{request.get_password()};
+        const auto tenant_email = request.email.value;
+        const ::app::crypto::SecretString tenant_secret{request.password};
         const auto tenant_hash =
             ::app::crypto::KeyedHasher{"user-password-pepper"}.hash(tenant_secret.value());
         m_support.store_password(tenant_email, tenant_hash);

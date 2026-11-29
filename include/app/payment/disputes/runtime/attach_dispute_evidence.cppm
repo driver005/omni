@@ -38,14 +38,14 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::dto::files::CreateFileResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::files::Files>
     attach_dispute_evidence(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = AttachDisputeEvidenceData{dto, ctx};
         m_context.logger().record_flow("dispute_attach_evidence");
         const auto& scope = input.scope;
         const auto& request = input.request;
-        const std::string dispute_id = request.get_dispute_id().value_or(std::string{});
+        const std::string dispute_id = request.dispute_id.value_or(std::string{});
         if (dispute_id.empty()) {
             return std::unexpected{
                 core::error::AppErrorBuilder{}(Kind::INVALID_REQUEST, "MissingDisputeId")
@@ -83,27 +83,23 @@ public:
         }
 
         // files::files_create_core substitute: persist file metadata locally.
-        std::string file_id = request.get_file_id().value_or(std::string{});
+        std::string file_id = request.file_id.value_or(std::string{});
         if (file_id.empty()) {
             file_id = m_context.ids().payment_id("file_");
         }
-        const std::string file_name = request.get_file_name().value_or(file_id);
+        const std::string file_name = request.file_name.value_or(file_id);
         ::app::store::files::FileRecord file{};
-        file.set_file_id(file_id);
-        file.set_merchant_id(
-            dispute->get_merchant_id().empty() ? scope.merchant_id : dispute->get_merchant_id()
-        );
-        file.set_profile_id(
-            dispute->get_profile_id().empty() ? scope.profile_id : dispute->get_profile_id()
-        );
-        file.set_file_name(file_name);
-        file.set_file_type(
-            request.get_file_type().value_or(std::string{"application/octet-stream"})
-        );
-        file.set_file_size(request.get_file_size());
+        file.file_id = file_id;
+        file.merchant_id =
+            dispute->get_merchant_id(.empty() ? scope.merchant_id : dispute->get_merchant_id());
+        file.profile_id =
+            dispute->get_profile_id(.empty() ? scope.profile_id : dispute->get_profile_id());
+        file.file_name = file_name;
+        file.file_type = request.file_type.value_or(std::string{"application/octet-stream"});
+        file.file_size = request.file_size;
         file.set_purpose("dispute_evidence");
-        file.set_status("ACTIVE");
-        file.set_created_at(m_support.now_string());
+        file.status = "ACTIVE";
+        file.created_at = m_support.now_string();
         m_context.repository().save_file(file);
 
         // transformers::update_dispute_evidence — set the matching evidence slot.
@@ -116,9 +112,9 @@ public:
         m_context.repository().update_dispute(*dispute);
         m_context.locks().release(lock_key);
 
-        ::app::dto::files::CreateFileResponse response{};
-        response.set_file_id(file_id);
-        return ::app::dto::files::CreateFileResponse{response};
+        ::app::dto::files::Files response{};
+        response.file_id = file_id;
+        return ::app::dto::files::Files{response};
     }
 
 private:

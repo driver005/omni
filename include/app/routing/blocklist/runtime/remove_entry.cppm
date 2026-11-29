@@ -37,7 +37,7 @@ public:
     }
 
     // utils.rs:25-74, 506-525.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     remove_entry(const EntryWire& entry, const ::core::behavior::CallContext& ctx) const
     {
         const auto existing = m_support.find_by_identity(

@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> switch_org_for_user(
-        const ::app::model::user::SwitchOrganizationRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -47,10 +47,10 @@ public:
 
 
         const auto owner = ctx_token(ctx).value();
-        const auto new_org = request.get_org_id().get_value();
+        const auto new_org = request.org_id.value;
         for (auto& role: m_context.repository().list_user_roles()) {
-            if (role.get_user_id() == owner) {
-                role.set_organization_id(new_org);
+            if (role.user_id == owner) {
+                role.organization_id = new_org;
                 m_context.repository().update_user_role(role);
             }
         }
@@ -63,12 +63,12 @@ public:
         m_context.logger().record_flow("switch_org_for_user");
         m_context.logger().counter("user.switch_org_for_user").increment();
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("LOGIN");
-        response.set_token(switched_token);
-        response.set_token_type(purpose);
+        purpose.value = "LOGIN";
+        response.token = switched_token;
+        response.token_type = purpose;
         return std::pair{ResponseDocument::from(response), set_cookie};
     }
 

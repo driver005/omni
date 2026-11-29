@@ -1,52 +1,46 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:webhooks;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
+
 export namespace app::dto::webhooks {
 
+// ─── helper enums / value types retained from the original DTO ───
 enum class AuthenticationIdType
 {
     AuthenticationId,
     ConnectorAuthenticationId,
 };
-
-class ConnectorWebhookSecrets : public core::behavior::Serializer<ConnectorWebhookSecrets>
+enum class InvoiceIdType
 {
-public:
-    void set_secret(std::vector<std::uint8_t> value)
-    {
-        secret = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<std::uint8_t>& get_secret() const noexcept
-    {
-        return secret;
-    }
-
-    void set_additional_secret(std::optional<std::string> value)
-    {
-        additional_secret = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_additional_secret() const noexcept
-    {
-        return additional_secret;
-    }
-
-    std::vector<std::uint8_t> secret{};
-    std::optional<std::string> additional_secret{};
+    ConnectorInvoiceId,
+};
+enum class MandateIdType
+{
+    MandateId,
+    ConnectorMandateId,
+};
+enum class PayoutIdType
+{
+    PayoutAttemptId,
+    ConnectorPayoutId,
+};
+enum class RefundIdType
+{
+    RefundId,
+    ConnectorRefundId,
 };
 
-class EventTypeValue : public core::behavior::Serializer<EventTypeValue>
+class EventTypeValue
 {
 public:
     void set_value(std::string v)
@@ -62,6 +56,57 @@ public:
     std::string value{};
 };
 
+class MerchantIdValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class PrimitiveDateTimeValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+enum class ObjectReferenceId
+{
+    PaymentId,
+    RefundId,
+    MandateId,
+    ExternalAuthenticationID,
+    PayoutId,
+    InvoiceId,
+    SubscriptionId,
+};
+enum class OutgoingWebhookContent
+{
+    PaymentDetails,
+    RefundDetails,
+    DisputeDetails,
+    MandateDetails,
+    PayoutDetails,
+    SubscriptionDetails,
+    RecoveryRetryDetails,
+};
 enum class IncomingWebhookEvent
 {
     PaymentIntentFailure,
@@ -113,111 +158,6 @@ enum class IncomingWebhookEvent
     SetupWebhook,
     InvoiceGenerated,
 };
-
-enum class InvoiceIdType
-{
-    ConnectorInvoiceId,
-};
-
-enum class MandateIdType
-{
-    MandateId,
-    ConnectorMandateId,
-};
-
-class MerchantIdValue : public core::behavior::Serializer<MerchantIdValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-enum class ObjectReferenceId
-{
-    PaymentId,
-    RefundId,
-    MandateId,
-    ExternalAuthenticationID,
-    PayoutId,
-    InvoiceId,
-    SubscriptionId,
-};
-
-enum class OutgoingWebhookContent
-{
-    PaymentDetails,
-    RefundDetails,
-    DisputeDetails,
-    MandateDetails,
-    PayoutDetails,
-    SubscriptionDetails,
-    RecoveryRetryDetails,
-};
-
-enum class PayoutIdType
-{
-    PayoutAttemptId,
-    ConnectorPayoutId,
-};
-
-class PayoutWebhookUpdate : public core::behavior::Serializer<PayoutWebhookUpdate>
-{
-public:
-    void set_error_message(std::optional<std::string> value)
-    {
-        error_message = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_error_message() const noexcept
-    {
-        return error_message;
-    }
-
-    void set_error_code(std::optional<std::string> value)
-    {
-        error_code = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_error_code() const noexcept
-    {
-        return error_code;
-    }
-
-    std::optional<std::string> error_message{};
-    std::optional<std::string> error_code{};
-};
-
-class PrimitiveDateTimeValue : public core::behavior::Serializer<PrimitiveDateTimeValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-enum class RefundIdType
-{
-    RefundId,
-    ConnectorRefundId,
-};
-
 enum class WebhookFlow
 {
     Payment,
@@ -234,7 +174,6 @@ enum class WebhookFlow
     Recovery,
     Setup,
 };
-
 enum class WebhookResponseTracker
 {
     Payment,
@@ -246,20 +185,6 @@ enum class WebhookResponseTracker
     NoEffect,
     Relay,
 };
-
-/**
- * @brief Typed mirror of upstream `WebhookResponse<R>`
- * (hyperswitch_domain_models/src/api.rs:30-46). A connector's webhook acknowledgement
- * is one of these typed variants; the trait default is `StatusOk`
- * (hyperswitch_interfaces/src/webhooks.rs:346-354), which the router sends as HTTP 200
- * with an empty body (router/src/services/api.rs:730-732). Only `response` is on the
- * wire — `ApplicationResponse::IncomingWebhookEvent` metadata is consumed by
- * server_wrap_util for the API event log (router/src/services/api.rs:323-341, :477-485).
- *
- * This is the real typed return contract used by the webhook handler's local
- * `get_webhook_api_response` substitute; it replaces the former private, partial
- * acknowledgement type that carried only three of the five upstream variants.
- */
 enum class WebhookResponseKind : std::uint8_t
 {
     STATUS_OK,         // WebhookResponse::StatusOk
@@ -269,7 +194,7 @@ enum class WebhookResponseKind : std::uint8_t
     JSON_WITH_HEADERS, // WebhookResponse::JsonWithHeaders((R, Vec<(String, Maskable<String>)>))
 };
 
-class WebhookResponse : public core::behavior::Serializer<WebhookResponse>
+class WebhookResponse
 {
 public:
     using Header = std::pair<std::string, std::string>;
@@ -374,237 +299,246 @@ private:
     std::vector<Header> m_headers{};
 };
 
-class IncomingWebhookDetails : public core::behavior::Serializer<IncomingWebhookDetails>
+// ─── unified model ───
+
+class Webhooks : public core::behavior::Query<Webhooks>
 {
 public:
-    void set_object_reference_id(ObjectReferenceId value)
-    {
-        object_reference_id = std::move(value);
-    }
-
-    [[nodiscard]] const ObjectReferenceId& get_object_reference_id() const noexcept
-    {
-        return object_reference_id;
-    }
-
-    void set_resource_object(std::vector<std::uint8_t> value)
-    {
-        resource_object = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<std::uint8_t>& get_resource_object() const noexcept
-    {
-        return resource_object;
-    }
-
-    ObjectReferenceId object_reference_id{};
-    std::vector<std::uint8_t> resource_object{};
-};
-
-class OutgoingWebhook : public core::behavior::Serializer<OutgoingWebhook>
-{
-public:
-    void set_merchant_id(MerchantIdValue value)
-    {
-        merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantIdValue& get_merchant_id() const noexcept
-    {
-        return merchant_id;
-    }
-
-    void set_event_id(std::string value)
-    {
-        event_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_event_id() const noexcept
-    {
-        return event_id;
-    }
-
-    void set_event_type(EventTypeValue value)
-    {
-        event_type = std::move(value);
-    }
-
-    [[nodiscard]] const EventTypeValue& get_event_type() const noexcept
-    {
-        return event_type;
-    }
-
-    void set_content(OutgoingWebhookContent value)
-    {
-        content = std::move(value);
-    }
-
-    [[nodiscard]] const OutgoingWebhookContent& get_content() const noexcept
-    {
-        return content;
-    }
-
-    void set_timestamp(PrimitiveDateTimeValue value)
-    {
-        timestamp = std::move(value);
-    }
-
-    [[nodiscard]] const PrimitiveDateTimeValue& get_timestamp() const noexcept
-    {
-        return timestamp;
-    }
-
-    void set_processor_merchant_id(std::optional<MerchantIdValue> value)
-    {
-        processor_merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<MerchantIdValue>& get_processor_merchant_id() const noexcept
-    {
-        return processor_merchant_id;
-    }
-
-    MerchantIdValue merchant_id{};
+    std::optional<std::string> additional_secret{};
+    OutgoingWebhookContent content{};
     std::string event_id{};
     EventTypeValue event_type{};
-    OutgoingWebhookContent content{};
-    PrimitiveDateTimeValue timestamp{};
+    ObjectReferenceId object_reference_id{};
     std::optional<MerchantIdValue> processor_merchant_id{};
-};
-} // namespace app::dto::webhooks
+    std::vector<std::uint8_t> resource_object{};
+    std::vector<std::uint8_t> secret{};
+    PrimitiveDateTimeValue timestamp{};
+    std::string value{};
 
-template<>
-struct serde::Serializable<app::dto::webhooks::IncomingWebhookDetails>
-{
-    static constexpr auto fields()
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "object_reference_id",
-                &app::dto::webhooks::IncomingWebhookDetails::get_object_reference_id,
-                &app::dto::webhooks::IncomingWebhookDetails::set_object_reference_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "resource_object",
-                &app::dto::webhooks::IncomingWebhookDetails::get_resource_object,
-                &app::dto::webhooks::IncomingWebhookDetails::set_resource_object,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<Webhooks>::audit_metadata(),
+            core::behavior::Query<Webhooks>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<
+                    "additional_secret",
+                    &Webhooks::additional_secret,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"content", &Webhooks::content, serde::FieldOptions{}>{},
+                serde::FieldMeta<"event_id", &Webhooks::event_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"event_type", &Webhooks::event_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "object_reference_id",
+                    &Webhooks::object_reference_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "processor_merchant_id",
+                    &Webhooks::processor_merchant_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "resource_object",
+                    &Webhooks::resource_object,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"secret", &Webhooks::secret, serde::FieldOptions{}>{},
+                serde::FieldMeta<"timestamp", &Webhooks::timestamp, serde::FieldOptions{}>{},
+                serde::FieldMeta<"value", &Webhooks::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &Webhooks::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 10}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &Webhooks::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 11}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &Webhooks::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &Webhooks::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &Webhooks::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &Webhooks::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &Webhooks::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &Webhooks::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &Webhooks::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &Webhooks::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &Webhooks::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &Webhooks::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &Webhooks::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &Webhooks::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &Webhooks::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &Webhooks::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &Webhooks::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &Webhooks::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &Webhooks::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &Webhooks::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &Webhooks::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &Webhooks::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &Webhooks::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &Webhooks::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &Webhooks::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &Webhooks::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &Webhooks::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &Webhooks::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &Webhooks::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &Webhooks::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &Webhooks::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &Webhooks::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &Webhooks::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &Webhooks::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &Webhooks::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &Webhooks::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &Webhooks::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "incoming_webhook_details";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::webhooks::PayoutWebhookUpdate>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "error_message",
-                &app::dto::webhooks::PayoutWebhookUpdate::get_error_message,
-                &app::dto::webhooks::PayoutWebhookUpdate::set_error_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_code",
-                &app::dto::webhooks::PayoutWebhookUpdate::get_error_code,
-                &app::dto::webhooks::PayoutWebhookUpdate::set_error_code,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payout_webhook_update";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhooks::OutgoingWebhook>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::dto::webhooks::OutgoingWebhook::get_merchant_id,
-                &app::dto::webhooks::OutgoingWebhook::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "event_id",
-                &app::dto::webhooks::OutgoingWebhook::get_event_id,
-                &app::dto::webhooks::OutgoingWebhook::set_event_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "event_type",
-                &app::dto::webhooks::OutgoingWebhook::get_event_type,
-                &app::dto::webhooks::OutgoingWebhook::set_event_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "content",
-                &app::dto::webhooks::OutgoingWebhook::get_content,
-                &app::dto::webhooks::OutgoingWebhook::set_content,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "timestamp",
-                &app::dto::webhooks::OutgoingWebhook::get_timestamp,
-                &app::dto::webhooks::OutgoingWebhook::set_timestamp,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "processor_merchant_id",
-                &app::dto::webhooks::OutgoingWebhook::get_processor_merchant_id,
-                &app::dto::webhooks::OutgoingWebhook::set_processor_merchant_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "outgoing_webhook";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhooks::ConnectorWebhookSecrets>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "secret",
-                &app::dto::webhooks::ConnectorWebhookSecrets::get_secret,
-                &app::dto::webhooks::ConnectorWebhookSecrets::set_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "additional_secret",
-                &app::dto::webhooks::ConnectorWebhookSecrets::get_additional_secret,
-                &app::dto::webhooks::ConnectorWebhookSecrets::set_additional_secret,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "connector_webhook_secrets";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::webhooks::tests {
-using namespace boost::ut;
-suite<"app_dto_webhooks"> app_dto_webhooks_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::webhooks::IncomingWebhookDetails>::fields())> > 0
-        );
-    };
-};
-} // namespace app::dto::webhooks::tests
-#endif
+} // namespace app::dto::webhooks

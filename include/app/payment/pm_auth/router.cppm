@@ -71,10 +71,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<::app::dto::pm_auth::LinkTokenCreateRequest>::pass(
-            req,
-            sink
-        );
+        auto parsed = core::behavior::Serializer<::app::dto::pm_auth::PmAuth>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -82,12 +79,13 @@ public:
         if (const auto authenticated_secret =
                 m_policy.last().context.claim(::app::auth::kClaimClientSecret);
             authenticated_secret.has_value() && !authenticated_secret->empty()) {
-            parsed->set_client_secret(std::string{*authenticated_secret});
+            parsed->client_secret = std::string{*authenticated_secret};
         }
-        const auto payment_id = parsed->get_payment_id().get_value();
-        const auto payment_method = parsed->get_payment_method().get_value();
-        const auto payment_method_type = parsed->get_payment_method_type().get_value();
-        if (payment_id.empty() || payment_method.empty() || payment_method_type.empty()) {
+        const auto payment_id = parsed->payment_id.value;
+        const auto payment_method = parsed->payment_method;
+        const auto payment_method_type = parsed->payment_method_type;
+        if (payment_id.empty() || payment_method.value.empty() ||
+            payment_method_type.value.empty()) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "payment_id, payment_method and payment_method_type are required"
@@ -142,11 +140,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::dto::pm_auth::ExchangeTokenCreateRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::dto::pm_auth::PmAuth>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -154,14 +148,14 @@ public:
         if (const auto authenticated_secret =
                 m_policy.last().context.claim(::app::auth::kClaimClientSecret);
             authenticated_secret.has_value() && !authenticated_secret->empty()) {
-            parsed->set_client_secret(std::string{*authenticated_secret});
+            parsed->client_secret = std::string{*authenticated_secret};
         }
-        const auto public_token = parsed->get_public_token();
-        const auto payment_id = parsed->get_payment_id().get_value();
-        const auto payment_method = parsed->get_payment_method().get_value();
-        const auto payment_method_type = parsed->get_payment_method_type().get_value();
-        if (public_token.empty() || payment_id.empty() || payment_method.empty() ||
-            payment_method_type.empty()) {
+        const auto public_token = parsed->public_token;
+        const auto payment_id = parsed->payment_id.value;
+        const auto payment_method = parsed->payment_method;
+        const auto payment_method_type = parsed->payment_method_type;
+        if (public_token.empty() || payment_id.empty() || payment_method.value.empty() ||
+            payment_method_type.value.empty()) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "public_token, payment_id, payment_method and payment_method_type are required"

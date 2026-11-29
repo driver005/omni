@@ -36,8 +36,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantAccountResponse> update(
-        const ::app::dto::admin::MerchantAccountUpdate& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin> update(
+        const ::app::dto::admin::Admin& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -50,31 +50,31 @@ public:
             )};
         }
         auto record = std::move(*found);
-        if (request.get_merchant_name().has_value()) {
-            record.set_merchant_name(*request.get_merchant_name());
+        if (request.merchant_name.has_value()) {
+            record.set_merchant_name(*request.merchant_name);
         }
-        if (request.get_return_url().has_value()) {
-            record.set_return_url(request.get_return_url()->get_value());
+        if (request.return_url.has_value()) {
+            record.set_return_url(request.return_url->get_value());
         }
-        if (request.get_publishable_key().has_value()) {
-            record.set_publishable_key(*request.get_publishable_key());
+        if (request.publishable_key.has_value()) {
+            record.set_publishable_key(*request.publishable_key);
         }
-        if (request.get_locker_id().has_value()) {
-            record.set_locker_id(*request.get_locker_id());
+        if (request.locker_id.has_value()) {
+            record.set_locker_id(*request.locker_id);
         }
-        if (request.get_sub_merchants_enabled().has_value()) {
-            record.set_sub_merchants_enabled(*request.get_sub_merchants_enabled());
+        if (request.sub_merchants_enabled.has_value()) {
+            record.set_sub_merchants_enabled(*request.sub_merchants_enabled);
         }
-        if (request.get_enable_payment_response_hash().has_value()) {
-            record.set_enable_payment_response_hash(*request.get_enable_payment_response_hash());
+        if (request.enable_payment_response_hash.has_value()) {
+            record.set_enable_payment_response_hash(*request.enable_payment_response_hash);
         }
-        if (request.get_redirect_to_merchant_with_http_post().has_value()) {
+        if (request.redirect_to_merchant_with_http_post.has_value()) {
             record.set_redirect_to_merchant_with_http_post(
-                *request.get_redirect_to_merchant_with_http_post()
+                *request.redirect_to_merchant_with_http_post
             );
         }
-        if (request.get_payment_response_hash_key().has_value()) {
-            record.set_payment_response_hash_key(*request.get_payment_response_hash_key());
+        if (request.payment_response_hash_key.has_value()) {
+            record.set_payment_response_hash_key(*request.payment_response_hash_key);
         }
         if (const auto duplicate = m_support.acquire_operation_lock(
                 "update_merchant_account",
@@ -85,7 +85,7 @@ public:
         m_context.repository().update_merchant_account(record);
         m_support.release_operation_lock("update_merchant_account", ctx_string(ctx, "merchant_id"));
 
-        ::app::dto::admin::MerchantAccountResponse response;
+        ::app::dto::admin::Admin response;
         response.set_merchant_id(m_support.merchant_id_value(record.get_merchant_id()));
         response.set_merchant_name(m_support.encryptable_name(record.get_merchant_name()));
         response.set_organization_id(m_support.organization_id_value(record.get_organization_id()));

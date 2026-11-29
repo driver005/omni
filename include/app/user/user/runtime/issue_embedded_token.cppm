@@ -72,9 +72,9 @@ public:
         m_context.logger().record_flow("issue_embedded_token");
         m_context.logger().counter("user.issue_embedded_token").increment();
 
-        using Response = ::app::model::user::IssueEmbeddedTokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_token(embedded_token);
+        response.token = embedded_token;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

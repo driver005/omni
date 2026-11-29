@@ -67,35 +67,35 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputeResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     retrieve_dispute(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_retrieve_dispute.retrieve_dispute(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::DisputeResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::Disputes>>
     fetch_disputes(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_fetch_disputes.fetch_disputes(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::DisputeResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::Disputes>>
     retrieve_disputes_list(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_retrieve_disputes_list.retrieve_disputes_list(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::DisputeResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::Disputes>>
     retrieve_disputes_list_profile(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_retrieve_disputes_list_profile.retrieve_disputes_list_profile(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::PlatformDisputeListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     retrieve_disputes_list_for_platform(
         const Dto& dto,
         const core::behavior::CallContext& ctx
@@ -104,47 +104,47 @@ public:
         return m_retrieve_disputes_list_for_platform.retrieve_disputes_list_for_platform(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputeListFilters>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_disputes_filters(const core::behavior::CallContext& ctx) const
     {
         return m_get_disputes_filters.get_disputes_filters(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputeListFilters>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_disputes_filters_profile(const core::behavior::CallContext& ctx) const
     {
         return m_get_disputes_filters_profile.get_disputes_filters_profile(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::PlatformDisputeListFilters>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_platform_disputes_filters(const core::behavior::CallContext& ctx) const
     {
         return m_get_platform_disputes_filters.get_platform_disputes_filters(ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputeResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     accept_dispute(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_accept_dispute.accept_dispute(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputeResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     submit_dispute_evidence(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_submit_dispute_evidence.submit_dispute_evidence(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::dto::files::CreateFileResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::files::Files>
     attach_dispute_evidence(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_attach_dispute_evidence.attach_dispute_evidence(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::DisputeEvidenceBlock>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::Disputes>>
     retrieve_dispute_evidence(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_retrieve_dispute_evidence.retrieve_dispute_evidence(dto, ctx);
@@ -157,13 +157,13 @@ public:
         return m_delete_dispute_evidence.delete_dispute_evidence(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputesAggregateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_disputes_aggregate(const core::behavior::CallContext& ctx) const
     {
         return m_get_disputes_aggregate.get_disputes_aggregate(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputesAggregateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_disputes_aggregate_profile(const core::behavior::CallContext& ctx) const
     {
         return m_get_disputes_aggregate_profile.get_disputes_aggregate_profile(ctx);

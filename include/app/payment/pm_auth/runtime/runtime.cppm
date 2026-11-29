@@ -25,7 +25,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::dto::pm_auth::LinkTokenCreateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::pm_auth::PmAuth>
     link_token_create(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_link_token_create.link_token_create(dto, ctx);

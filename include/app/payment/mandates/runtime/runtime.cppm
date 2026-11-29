@@ -25,20 +25,20 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::mandates::MandateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::mandates::Mandates>
     get_mandate(const core::behavior::CallContext& ctx) const
     {
         return m_get_mandate.get_mandate(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::mandates::MandateRevokedResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::mandates::Mandates>
     revoke_mandate(const core::behavior::CallContext& ctx) const
     {
         return m_revoke_mandate.revoke_mandate(ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::mandates::MandateResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::mandates::Mandates>>
     retrieve_mandates_list(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_retrieve_mandates_list.retrieve_mandates_list(dto, ctx);

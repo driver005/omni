@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> authorize_token(
-        const ::app::model::user::AuthorizeTokenRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -51,7 +51,7 @@ public:
         //   2. decode the JWT; a blacklisted token -> InvalidJwtToken.
         //   3. resolve role info from the token and check the permission.
         //   4. StatusOk.
-        const auto permission = request.get_permission();
+        const auto permission = request.permission;
         const auto valid_permission =
             !permission.empty() &&
             std::all_of(
@@ -71,7 +71,7 @@ public:
             )};
         }
 
-        const auto token = request.get_token();
+        const auto token = request.token;
         if (token.empty() || !m_support.user_signer().verify(token) ||
             m_support.is_blacklisted(token)) {
             return std::unexpected{m_support.wire_error(

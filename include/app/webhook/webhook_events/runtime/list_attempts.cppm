@@ -38,8 +38,7 @@ public:
 
     // Upstream: GET /events/{merchant_id}/{initial_attempt_id}/attempts
     // routes/webhook_events.rs:105-140 -> core list_delivery_attempts.
-    [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::dto::webhook_events::EventRetrieveResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::dto::webhook_events::WebhookEvents>>
     list_attempts(const ::core::behavior::CallContext& ctx) const
     {
         const std::string event_id = ctx.path_segments.size() > 2 ? ctx.path_segments.at(2) : "";
@@ -68,7 +67,7 @@ public:
         const auto sensitive =
             m_support.sensitive_header_names(m_support.profile_id_of(chain.front().second));
 
-        std::vector<::app::dto::webhook_events::EventRetrieveResponse> events{};
+        std::vector<::app::dto::webhook_events::WebhookEvents> events{};
         events.reserve(chain.size());
         for (const auto& [record, payload]: chain) {
             auto item = m_support.to_list_item(

@@ -36,21 +36,18 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodCollectLinkRenderRequest>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     render_pm_collect_link(const core::behavior::CallContext& ctx) const
     {
         const auto input = RenderPmCollectLinkData{ctx};
         m_context.logger().record_flow("render_pm_collect_link");
         m_context.logger().counter("PAYMENT_METHOD_RENDER_PM_COLLECT_LINK").increment();
-        ::app::model::payment_methods::PaymentMethodCollectLinkRenderRequest response{};
-        ::app::model::payment_methods::MerchantIdValue response_merchant{};
-        response_merchant.set_value(input.merchant_id);
-        response.set_merchant_id(std::move(response_merchant));
+        ::app::model::payment_methods::PaymentMethods response{};
+        ::app::model::payment_methods::ApiKeys response_merchant{};
+        response_merchant.value = input.merchant_id;
+        response.merchant_id = std::move(response_merchant);
         response.set_pm_collect_link_id(input.collect_id);
-        return ::app::model::payment_methods::PaymentMethodCollectLinkRenderRequest{
-            std::move(response)
-        };
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

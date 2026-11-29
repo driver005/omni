@@ -22,46 +22,45 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> migrate_routing_rules(
-        const ::app::model::routing::RuleMigrationRequest& request,
+        const ::app::model::routing::Routing& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         const auto& typed = request;
-        ::app::model::routing::RuleMigrationResult response;
-        ::app::model::routing::RuleMigrationTotals totals;
+        ::app::model::routing::Routing response;
+        ::app::model::routing::Routing totals;
         totals.set_profiles(typed.get_profile_ids().size());
 
-        std::vector<::app::model::routing::RuleMigrationProfileResult> profiles;
+        std::vector<::app::model::routing::Routing> profiles;
         for (const auto& profile_value: typed.get_profile_ids()) {
-            const auto profile = profile_value.get_value();
-            ::app::model::routing::RuleMigrationProfileResult result;
-            result.set_profile_id(profile_value);
-            std::vector<::app::model::routing::RuleMigrationResponse> success;
-            std::vector<::app::model::routing::RuleMigrationNotApplicable> not_applicable;
+            const auto profile = profile_value.value;
+            ::app::model::routing::Routing result;
+            result.profile_id = profile_value;
+            std::vector<::app::model::routing::Routing> success;
+            std::vector<::app::model::routing::Routing> not_applicable;
 
             bool found = false;
             for (const auto& record: m_context.repository().list_routing_configs()) {
-                if (record.get_profile_id() != profile ||
-                    record.get_config_id().ends_with(":default")) {
+                if (record.profile_id != profile || record.get_config_id().ends_with(":default")) {
                     continue;
                 }
                 found = true;
                 const auto algorithm_id = record.get_config_id();
-                if (record.get_algorithm() == "three_ds_decision_rule") {
-                    ::app::model::routing::RuleMigrationNotApplicable na;
-                    na.set_profile_id(profile_value);
+                if (record.algorithm == "three_ds_decision_rule") {
+                    ::app::model::routing::Routing na;
+                    na.profile_id = profile_value;
                     na.set_algorithm_id(
                         m_support.wrap<::app::model::routing::RoutingIdValue>(algorithm_id)
                     );
                     na.set_kind(::app::model::routing::RoutingAlgorithmKind::Single);
-                    na.set_reason("3DS decision rules are not migrated to the Decision Engine");
+                    na.reason = "3DS decision rules are not migrated to the Decision Engine";
                     not_applicable.push_back(std::move(na));
                     continue;
                 }
                 // Local in-process substitute for DE rule create (external infra).
                 m_support.add_de_rule_id(profile, algorithm_id);
-                ::app::model::routing::RuleMigrationResponse migrated;
-                migrated.set_profile_id(profile_value);
+                ::app::model::routing::Routing migrated;
+                migrated.profile_id = profile_value;
                 migrated.set_euclid_algorithm_id(
                     m_support.wrap<::app::model::routing::RoutingIdValue>(algorithm_id)
                 );

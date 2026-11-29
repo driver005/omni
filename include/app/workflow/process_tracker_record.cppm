@@ -220,15 +220,15 @@ suite<"app_workflow_process_tracker_record"> process_tracker_record_suite = []
     "stores tracker fields and reports its table"_test = []
     {
         ProcessTrackerRecord record{};
-        record.set_name("api_key_expiry");
+        record.name = "api_key_expiry";
         record.set_payload("key_1");
-        record.set_status("PENDING");
+        record.status = "PENDING";
         record.set_attempts(0);
         record.set_max_attempts(3);
 
-        expect(record.get_name() == "api_key_expiry");
+        expect(record.name == "api_key_expiry");
         expect(record.get_payload() == "key_1");
-        expect(record.get_status() == "PENDING");
+        expect(record.status == "PENDING");
         expect(record.get_attempts() == 0);
         expect(record.get_max_attempts() == 3);
         expect(serde::Serializable<ProcessTrackerRecord>::table_name() == "process_trackers");

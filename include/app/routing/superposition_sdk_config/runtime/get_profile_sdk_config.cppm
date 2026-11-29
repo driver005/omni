@@ -27,10 +27,10 @@ public:
     // ───────────────────────── Core: get_profile_sdk_config ─────────────────────────
     // Upstream core::get_superposition_sdk_config profile path (core:152-345).
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::superposition_sdk_config::SuperPositionConfigResponse>
+        ::app::dto::superposition_sdk_config::SuperpositionSdkConfig>
     get_profile_sdk_config(const ::core::behavior::CallContext& ctx) const
     {
-        using Response = ::app::dto::superposition_sdk_config::SuperPositionConfigResponse;
+        using Response = ::app::dto::superposition_sdk_config::SuperpositionSdkConfig;
         const auto& profile_id = ctx.profile_id;
         const auto provider_merchant_id = ctx.headers.contains("x-provider-merchant-id")
                                               ? ctx.headers.at("x-provider-merchant-id")
@@ -61,14 +61,12 @@ public:
         );
 
         Response response{};
-        response.set_raw_configs(m_support.resolve_raw_config(filter.key));
-        response.set_context_used(filter.value);
-        response.set_payment_methods(
-            std::vector<::app::dto::superposition_sdk_config::SdkPaymentMethod>{payment_methods}
-        );
-        response.set_account_config(
-            m_support.build_account_config(*profile, profile_id, merchant_id, ctx)
-        );
+        response.raw_configs = m_support.resolve_raw_config(filter.key);
+        response.context_used = filter.value;
+        response.payment_methods =
+            std::vector<::app::dto::superposition_sdk_config::SdkPaymentMethod>{payment_methods};
+        response.account_config =
+            m_support.build_account_config(*profile, profile_id, merchant_id, ctx);
 
         m_context.logger().record_flow("GetSuperpositionSdkConfig");
         m_context.logger().counter("get_profile_superposition_sdk_config").increment();

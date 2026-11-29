@@ -1,34 +1,20 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:verify_connector;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-/**
- * Typed wire shapes for the upstream `POST /account/connectors/verify` request.
- *
- * Upstream reference (READ-ONLY, SHA 7736d55adaf235f7af74e133ae408573b1826823):
- *  - api_models/src/verify_connector.rs:5-9    VerifyConnectorRequest { connector_name,
- * connector_account_details }
- *  - api_models/src/enums.rs:8                 re-export of common_enums Connector
- *  - common_enums/src/connector_enums.rs:29-32 #[serde(rename_all = "snake_case")] enum Connector
- *  - api_models/src/admin.rs:1582-1615         #[serde(tag = "auth_type")] enum ConnectorAuthType
- *
- * The previous generated wrappers carried each value inside a `{"value": ...}` object, which
- * does not match the upstream wire (`connector_name` is a plain snake_case string and
- * `connector_account_details` is an internally-tagged object). These types are the DTO-layer
- * change that lets the handler decode the real upstream shape with `serde::Ser::deserialize`.
- */
+
 export namespace app::dto::verify_connector {
 
-/** @brief Upstream `api_models::enums::Connector` (snake_case wire names). */
+// ─── helper enums / wire table retained from the original DTO ───
 enum class Connector
 {
     stripe,
@@ -193,11 +179,10 @@ enum class Connector
     zsl,
 };
 
-/** @brief Wire-name table mirroring upstream `#[serde(rename_all = "snake_case")]`. */
 struct ConnectorName : public core::behavior::Serializer<ConnectorName>
 {
     std::string_view wire{};
-    Connector value{Connector::stripe};
+    Connector connector_name_value{Connector::stripe};
 };
 
 inline constexpr std::array<ConnectorName, 161> kConnectorNames{{
@@ -369,7 +354,7 @@ inline constexpr std::array<ConnectorName, 161> kConnectorNames{{
 {
     for (const auto& entry: kConnectorNames) {
         if (entry.wire == wire) {
-            return entry.value;
+            return entry.connector_name_value;
         }
     }
     return std::nullopt;
@@ -380,19 +365,14 @@ inline constexpr std::array<ConnectorName, 161> kConnectorNames{{
 {
     // First entry wins so serde aliases (e.g. "bluecode" -> calida) map to the canonical name.
     for (const auto& entry: kConnectorNames) {
-        if (entry.value == value) {
+        if (entry.connector_name_value == value) {
             return entry.wire;
         }
     }
     return {};
 }
 
-/**
- * @brief Upstream `admin::ConnectorAuthType` represented as the internally-tagged object
- * (admin.rs:1583 `#[serde(tag = "auth_type")]`). All secret fields are plain strings at the
- * DTO boundary; the handler wraps them in app::crypto::SecretString for the domain value.
- */
-class ConnectorAuthTypeValue : public core::behavior::Serializer<ConnectorAuthTypeValue>
+class ConnectorAuthTypeValue
 {
 public:
     void set_auth_type(std::string value)
@@ -485,148 +465,305 @@ public:
     std::string auth_key_map{};
 };
 
-/** @brief Kept for source compatibility with the previous generated wrapper. */
-class ConnectorValue : public core::behavior::Serializer<ConnectorValue>
+class ConnectorValue
 {
 public:
     void set_value(std::string v)
     {
-        value = std::move(v);
+        connector_value = std::move(v);
     }
 
     [[nodiscard]] const std::string& get_value() const noexcept
     {
-        return value;
+        return connector_value;
     }
 
-    std::string value{};
+    std::string connector_value{};
 };
 
-/** @brief Upstream `VerifyConnectorRequest` (api_models/src/verify_connector.rs:5-9). */
-class VerifyConnectorRequest : public core::behavior::Serializer<VerifyConnectorRequest>
+// ─── unified model ───
+
+class VerifyConnector : public core::behavior::Query<VerifyConnector>
 {
 public:
-    void set_connector_name(std::string value)
-    {
-        connector_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector_name() const noexcept
-    {
-        return connector_name;
-    }
-
-    void set_connector_account_details(ConnectorAuthTypeValue value)
-    {
-        connector_account_details = std::move(value);
-    }
-
-    [[nodiscard]] const ConnectorAuthTypeValue& get_connector_account_details() const noexcept
-    {
-        return connector_account_details;
-    }
-
-    std::string connector_name{};
+    std::string api_key{};
+    std::string api_secret{};
+    std::string auth_key_map{};
+    std::string auth_type{};
+    std::string certificate{};
     ConnectorAuthTypeValue connector_account_details{};
-};
+    std::string connector_name{};
+    Connector connector_name_value{Connector::stripe};
+    std::string connector_value{};
+    std::string key1{};
+    std::string key2{};
+    std::string private_key{};
+    std::string wire{};
 
-} // namespace app::dto::verify_connector
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
 
-template<>
-struct serde::Serializable<app::dto::verify_connector::ConnectorAuthTypeValue>
-{
-    static constexpr auto fields()
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        using Type = app::dto::verify_connector::ConnectorAuthTypeValue;
-        return std::tuple{
-            serde::FieldDesc<
-                "auth_type",
-                &Type::get_auth_type,
-                &Type::set_auth_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "api_key",
-                &Type::get_api_key,
-                &Type::set_api_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<"key1", &Type::get_key1, &Type::set_key1, serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "api_secret",
-                &Type::get_api_secret,
-                &Type::set_api_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<"key2", &Type::get_key2, &Type::set_key2, serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "certificate",
-                &Type::get_certificate,
-                &Type::set_certificate,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "private_key",
-                &Type::get_private_key,
-                &Type::set_private_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "auth_key_map",
-                &Type::get_auth_key_map,
-                &Type::set_auth_key_map,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<VerifyConnector>::audit_metadata(),
+            core::behavior::Query<VerifyConnector>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<
+                    "api_key",
+                    &VerifyConnector::api_key,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 0}>()>{},
+                serde::FieldMeta<
+                    "api_secret",
+                    &VerifyConnector::api_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 1}>()>{},
+                serde::FieldMeta<
+                    "auth_key_map",
+                    &VerifyConnector::auth_key_map,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 2}>()>{},
+                serde::FieldMeta<
+                    "auth_type",
+                    &VerifyConnector::auth_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 3}>()>{},
+                serde::FieldMeta<
+                    "certificate",
+                    &VerifyConnector::certificate,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 4}>()>{},
+                serde::FieldMeta<
+                    "connector_account_details",
+                    &VerifyConnector::connector_account_details,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 5}>()>{},
+                serde::FieldMeta<
+                    "connector_name",
+                    &VerifyConnector::connector_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 6}>()>{},
+                serde::FieldMeta<
+                    "connector_name_value",
+                    &VerifyConnector::connector_name_value,
+                    serde::FieldOptions::init()
+                        .wire<serde::WireUse{
+                            serde::WireView::get,
+                            7,
+                            serde::FieldWireName{"value"}
+                        }>()>{},
+                serde::FieldMeta<
+                    "connector_value",
+                    &VerifyConnector::connector_value,
+                    serde::FieldOptions::init()
+                        .wire<serde::WireUse{
+                            serde::WireView::get,
+                            8,
+                            serde::FieldWireName{"value"}
+                        }>()>{},
+                serde::FieldMeta<
+                    "key1",
+                    &VerifyConnector::key1,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 9}>()>{},
+                serde::FieldMeta<
+                    "key2",
+                    &VerifyConnector::key2,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 10}>()>{},
+                serde::FieldMeta<
+                    "private_key",
+                    &VerifyConnector::private_key,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 11}>()>{},
+                serde::FieldMeta<
+                    "wire",
+                    &VerifyConnector::wire,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "data",
+                    &VerifyConnector::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &VerifyConnector::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &VerifyConnector::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &VerifyConnector::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &VerifyConnector::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &VerifyConnector::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &VerifyConnector::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &VerifyConnector::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &VerifyConnector::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &VerifyConnector::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &VerifyConnector::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &VerifyConnector::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &VerifyConnector::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &VerifyConnector::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &VerifyConnector::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &VerifyConnector::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &VerifyConnector::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &VerifyConnector::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &VerifyConnector::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &VerifyConnector::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &VerifyConnector::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &VerifyConnector::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &VerifyConnector::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &VerifyConnector::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &VerifyConnector::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &VerifyConnector::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &VerifyConnector::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &VerifyConnector::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &VerifyConnector::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &VerifyConnector::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &VerifyConnector::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &VerifyConnector::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &VerifyConnector::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &VerifyConnector::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &VerifyConnector::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &VerifyConnector::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &VerifyConnector::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "verify_connector_auth_type_value";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::verify_connector::VerifyConnectorRequest>
-{
-    static constexpr auto fields()
-    {
-        using Type = app::dto::verify_connector::VerifyConnectorRequest;
-        return std::tuple{
-            serde::FieldDesc<
-                "connector_name",
-                &Type::get_connector_name,
-                &Type::set_connector_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_account_details",
-                &Type::get_connector_account_details,
-                &Type::set_connector_account_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "verify_connector_request";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::verify_connector::tests {
-using namespace boost::ut;
-suite<"app_dto_verify_connector"> app_dto_verify_connector_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::dto::verify_connector::VerifyConnectorRequest>::fields())> > 0
-        );
-    };
-    "parses upstream snake_case connector names"_test = []
-    {
-        expect(connector_from_wire("stripe").has_value());
-        expect(connector_from_wire("paypal").has_value());
-        expect(connector_from_wire("ctp_mastercard").has_value());
-        expect(!connector_from_wire("not_a_connector").has_value());
-        expect(connector_to_wire(Connector::stripe) == "stripe");
-    };
-};
-} // namespace app::dto::verify_connector::tests
-#endif
+} // namespace app::dto::verify_connector

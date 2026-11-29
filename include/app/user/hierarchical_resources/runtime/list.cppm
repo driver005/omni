@@ -37,10 +37,9 @@ public:
     }
 
     /** @brief core:728-820 list_hierarchical_resources. */
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::ListHierarchicalResourcesResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     list(
-        const ::app::dto::hierarchical_resources::ListHierarchicalResourcesRequest& request,
+        const ::app::dto::hierarchical_resources::HierarchicalResources& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -50,11 +49,11 @@ public:
         // core:750-775 — effective id resolves only when BOTH scope_type and
         // scope_id are present; otherwise it is None.
         std::string effective_resource_id{};
-        if (request.get_scope_type().has_value() && request.get_scope_id().has_value() &&
-            !request.get_scope_id()->empty()) {
+        if (request.scope_type.has_value() && request.scope_id.has_value() &&
+            !request.scope_id->empty()) {
             const auto account = m_support.fetch_requestor_account(
-                request.get_scope_type()->get_value(),
-                *request.get_scope_id(),
+                request.scope_type->get_value(),
+                *request.scope_id,
                 ctx_string(ctx, "merchant_id")
             );
             if (!account) {
@@ -63,17 +62,17 @@ public:
             effective_resource_id = m_support.resolve_apple_pay_certificate_data(*account);
         }
 
-        const auto resource_type = request.get_resource_type().get_value();
+        const auto resource_type = request.resource_type.value;
         std::vector<::app::dto::hierarchical_resources::HierarchicalResourceSummary> summaries{};
         for (const auto& record: m_context.repository().list_hierarchical_resources()) {
-            if (record.get_resource_type() != resource_type) {
+            if (record.resource_type != resource_type) {
                 continue;
             }
             if (!ctx_string(ctx, "organization_id").empty() &&
-                record.get_scope_id() != ctx_string(ctx, "organization_id")) {
+                record.scope_id != ctx_string(ctx, "organization_id")) {
                 continue;
             }
-            const auto payload = m_support.decode_resource_data(record.get_data());
+            const auto payload = m_support.decode_resource_data(record.data);
             if (!m_support.hierarchical_resource_is_linkable(payload)) {
                 continue;
             }
@@ -85,17 +84,16 @@ public:
             const auto certificate_data =
                 m_support.parse_apple_pay_certificate_payload(payload.data);
             ::app::dto::hierarchical_resources::HierarchicalResourceSummary summary;
-            summary.set_id(m_support.resource_id_value(record.get_resource_id()));
-            summary.set_display_schema(serde::RawJson{m_support.display_schema()});
-            summary.set_display_data(serde::RawJson{m_support.display_data(certificate_data)});
-            summary.set_created_at(m_support.datetime_value(record.get_created_at()));
-            summary.set_is_linked(
-                !effective_resource_id.empty() && effective_resource_id == record.get_resource_id()
-            );
+            summary.id = m_support.resource_id_value(record.get_resource_id());
+            summary.display_schema = serde::RawJson{m_support.display_schema(});
+            summary.display_data = serde::RawJson{m_support.display_data(certificate_data});
+            summary.created_at = m_support.datetime_value(record.created_at);
+            summary.is_linked =
+                !effective_resource_id.empty(&&effective_resource_id == record.get_resource_id());
             summaries.emplace_back(std::move(summary));
         }
-        ::app::dto::hierarchical_resources::ListHierarchicalResourcesResponse response;
-        response.set_resources(std::move(summaries));
+        ::app::dto::hierarchical_resources::HierarchicalResources response;
+        response.resources = std::move(summaries);
         return std::move(response);
     }
 

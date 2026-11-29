@@ -16,8 +16,8 @@ export namespace core::cache::reflect {
 class KeyBuilder
 {
 public:
-    template<ReflectedCacheEntity E, typename Entity>
-    [[nodiscard]] std::string build(const Entity& entity)
+    template<ReflectedCacheEntity E, typename UserRole>
+    [[nodiscard]] std::string build(const UserRole& entity)
     {
         std::string out{std::string{CacheEntityMeta<E>::prefix} + ":v1"};
         append_keys<E>(entity, out);
@@ -34,8 +34,8 @@ public:
     }
 
 private:
-    template<ReflectedCacheEntity E, typename Entity>
-    void append_keys(const Entity& entity, std::string& out)
+    template<ReflectedCacheEntity E, typename UserRole>
+    void append_keys(const UserRole& entity, std::string& out)
     {
         [&]<std::size_t... I>(std::index_sequence<I...>)
         {

@@ -33,22 +33,22 @@ public:
         std::vector<std::pair<std::string, std::string>> scopes;
         std::map<std::string, std::size_t> in_scope_counts;
         for (const auto& record: m_context.repository().list_routing_configs()) {
-            if (record.get_profile_id().empty()) {
+            if (record.profile_id.empty()) {
                 continue;
             }
             bool seen = false;
             for (const auto& scope: scopes) {
-                if (scope.first == record.get_profile_id()) {
+                if (scope.first == record.profile_id) {
                     seen = true;
                     break;
                 }
             }
             if (!seen) {
-                scopes.emplace_back(record.get_profile_id(), record.get_merchant_id());
+                scopes.emplace_back(record.profile_id, record.merchant_id);
             }
-            if (record.get_algorithm() != "default" && record.get_algorithm() != "decision" &&
-                record.get_algorithm() != "surcharge" && record.get_algorithm() != "volume_split") {
-                ++in_scope_counts[record.get_profile_id()];
+            if (record.algorithm != "default" && record.algorithm != "decision" &&
+                record.algorithm != "surcharge" && record.algorithm != "volume_split") {
+                ++in_scope_counts[record.profile_id];
             }
         }
         std::ranges::sort(
@@ -66,23 +66,21 @@ public:
                         std::min<std::size_t>(limit, static_cast<std::size_t>(scopes.end() - begin))
                     );
 
-        ::app::model::routing::RoutingMigrationStatusResponse response;
-        response.set_limit(limit);
+        ::app::model::routing::Routing response;
+        response.limit = limit;
         response.set_offset(offset);
         response.set_has_more(static_cast<std::size_t>(end - begin) >= limit);
-        ::app::model::routing::RoutingMigrationPageTotals totals;
+        ::app::model::routing::Routing totals;
         totals.set_profiles(static_cast<std::size_t>(end - begin));
 
-        std::vector<::app::model::routing::RoutingMigrationProfileStatus> profiles;
+        std::vector<::app::model::routing::Routing> profiles;
         for (auto it = begin; it != end; ++it) {
             const auto& profile = it->first;
             const auto hs_count = static_cast<std::int64_t>(in_scope_counts[profile]);
             const auto de = m_support.de_rule_ids(profile);
-            ::app::model::routing::RoutingMigrationProfileStatus status;
-            status.set_profile_id(m_support.wrap<::app::model::routing::ProfileIdValue>(profile));
-            status.set_merchant_id(
-                m_support.wrap<::app::model::routing::MerchantIdValue>(it->second)
-            );
+            ::app::model::routing::Routing status;
+            status.profile_id = m_support.wrap<::app::model::routing::ProfileIdValue>(profile);
+            status.merchant_id = m_support.wrap<::app::model::routing::ApiKeys>(it->second);
             status.set_rules_hyperswitch(hs_count);
             status.set_rules_decision_engine(static_cast<std::int64_t>(de.size()));
             const auto source =
@@ -115,7 +113,7 @@ public:
                     totals.set_migrated(totals.get_migrated() + 1);
                     break;
                 case ::app::model::routing::RoutingMigrationState::Enabled:
-                    totals.set_enabled(totals.get_enabled() + 1);
+                    totals.enabled = totals.enabled + 1;
                     break;
                 case ::app::model::routing::RoutingMigrationState::EnabledWithoutRules:
                     totals.set_enabled_without_rules(totals.get_enabled_without_rules() + 1);

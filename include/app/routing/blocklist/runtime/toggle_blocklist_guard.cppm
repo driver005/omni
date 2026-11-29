@@ -36,7 +36,7 @@ public:
     }
 
     // utils.rs:76-118. Merchant-wide, no profile.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::ToggleBlocklistResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     toggle_blocklist_guard(const ::core::behavior::CallContext& ctx) const
     {
         const bool status = m_support.query_value(ctx, "status").value_or("false") == "true";
@@ -44,7 +44,7 @@ public:
         const auto key = "guard_blocklist_for_" + ctx.merchant_id;
         m_context.config_store().put("configs", key, status ? "true" : "false");
 
-        ::app::model::blocklist::ToggleBlocklistResponse response;
+        ::app::model::blocklist::Blocklist response;
         response.set_blocklist_guard_status(status ? "enabled" : "disabled");
         m_support.emit("blocklist.guard.toggled", response);
         m_support.track("toggle_blocklist_guard");

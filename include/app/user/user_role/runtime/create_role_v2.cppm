@@ -71,9 +71,9 @@ public:
         if (const auto err = role_tables::validate_role_groups(*groups, product_type)) {
             return std::unexpected{*err};
         }
-        const auto role_entity = m_support.normalize_entity(request.get_entity_type()).empty()
+        const auto role_entity = m_support.normalize_entity(request.entity_type).empty()
                                      ? std::string{"merchant"}
-                                     : m_support.normalize_entity(request.get_entity_type());
+                                     : m_support.normalize_entity(request.entity_type);
         if (const auto err = m_support.validate_role_name(
                 role_tables::lowercased(request.get_role_name()),
                 identity_from_context(ctx),
@@ -83,21 +83,17 @@ public:
         }
 
         ::app::store::roles::RoleRecord record{};
-        record.set_role_id(m_context.ids().payment_id("role_"));
+        record.role_id = m_context.ids(.payment_id("role_"));
         record.set_role_name(role_tables::lowercased(request.get_role_name()));
-        record.set_entity_type(role_entity);
-        record.set_merchant_id(
-            role_entity == "merchant" || role_entity == "profile"
-                ? identity_from_context(ctx).merchant_id
-                : std::string{}
-        );
-        record.set_organization_id(identity_from_context(ctx).org_id);
-        record.set_profile_id(
-            role_entity == "profile" ? identity_from_context(ctx).profile_id : std::string{}
-        );
+        record.entity_type = role_entity;
+        record.merchant_id = role_entity == "merchant" || role_entity == "profile"
+            ? identity_from_context(ctx.merchant_id : std::string{});
+        record.organization_id = identity_from_context(ctx.org_id);
+        record.profile_id =
+            role_entity == "profile" ? identity_from_context(ctx.profile_id : std::string{});
         record.set_is_internal(0);
-        record.set_status("active");
-        record.set_created_at(m_support.now_string());
+        record.status = "active";
+        record.created_at = m_support.now_string();
         const auto saved = m_context.repository().create_role(std::move(record));
         if (!saved) {
             return std::unexpected{saved.error()};
@@ -110,7 +106,7 @@ public:
         );
 
         RoleInfoWithParentsWire response{};
-        response.set_role_id(saved->get_role_id());
+        response.role_id = saved->get_role_id();
         response.set_role_name(saved->get_role_name());
         response.set_role_scope(request.get_role_scope());
         response.set_parent_groups(

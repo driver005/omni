@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:client_secret_runtime_common;
 
 import std;
@@ -39,8 +42,8 @@ public:
     // make_client_secret — helpers.rs:4694-4732.
     [[nodiscard]] std::optional<core::error::AppError> make_client_secret(
         const std::string& merchant_id,
-        const ::app::dto::client_secret::ResourceId& resource_id,
-        ::app::dto::client_secret::ClientSecretResponse& out
+        const ::app::dto::client_secret::ClientSecret& resource_id,
+        ::app::dto::client_secret::ClientSecret& out
     ) const
     {
         // match &resource_id { Customer(global_customer_id) =>
@@ -49,7 +52,7 @@ public:
         // Local substitute: resolve the global id through the key store, then the customer
         // repository. Upstream message is "Customer does not exist in our records"
         // (core/errors/transformers.rs:31-36).
-        std::string resolved = resource_id.get_customer_id();
+        std::string resolved = uuids::to_string(resource_id.customer_id);
         if (const auto mapped = m_context.key_store().get("customer-global-id", resolved)) {
             resolved = mapped->value();
         }
@@ -62,12 +65,12 @@ public:
 
         // create_client_secret(state, account_id, Customer(global_customer_id))
         // helpers.rs:4720-4727 — any store failure is wrapped as InternalServerError.
-        ::app::dto::client_secret::ClientSecretType record{};
+        ::app::dto::client_secret::ClientSecret record{};
         if (auto err = create_client_secret(merchant_id, resource_id, record)) {
             return err;
         }
 
-        // ClientSecretResponse::foreign_try_from(record) — helpers.rs:4729-4731,
+        // Subscription::foreign_try_from(record) — helpers.rs:4729-4731,
         // types/storage/client_secret.rs:11-31.
         out = foreign_try_from(record);
         return std::nullopt;
@@ -76,8 +79,8 @@ public:
     // create_client_secret — helpers.rs:4735-4758.
     [[nodiscard]] std::optional<core::error::AppError> create_client_secret(
         const std::string& merchant_id,
-        const ::app::dto::client_secret::ResourceId& resource_id,
-        ::app::dto::client_secret::ClientSecretType& out
+        const ::app::dto::client_secret::ClientSecret& resource_id,
+        ::app::dto::client_secret::ClientSecret& out
     ) const
     {
         // ClientSecretId::generate() -> "csi_" + 20 alphanumeric chars.
@@ -109,9 +112,9 @@ public:
         const std::string& id,
         const std::string& merchant_id,
         const std::string& secret,
-        const ::app::dto::client_secret::ResourceId& resource_id,
+        const ::app::dto::client_secret::ClientSecret& resource_id,
         std::int64_t validity_hours,
-        ::app::dto::client_secret::ClientSecretType& out
+        ::app::dto::client_secret::ClientSecret& out
     ) const
     {
         // created_at = date_time::now(); expires = created_at + validity.hours()
@@ -119,13 +122,13 @@ public:
         const auto created = std::chrono::system_clock::now();
         const auto expires = created + std::chrono::hours{validity_hours};
 
-        ::app::dto::client_secret::ClientSecretType record{};
-        record.set_id(id);
-        record.set_merchant_id(merchant_id);
-        record.set_resource_id(resource_id);
-        record.set_created_at(primitive_datetime(created));
-        record.set_expires(primitive_datetime(expires));
-        record.set_secret(secret);
+        ::app::dto::client_secret::ClientSecret record{};
+        record.id = uuids::uuid::from_string(id).value_or(uuids::uuid{});
+        record.merchant_id = uuids::uuid::from_string(merchant_id).value_or(uuids::uuid{});
+        record.resource_id = resource_id.resource_id;
+        record.created_at = primitive_datetime(created);
+        record.expires = primitive_datetime(expires);
+        record.secret = secret;
 
         // id_key = new.id.generate_redis_key() -> "cs_<id>"
         // secret_key = created.generate_secret_key() -> "cs_<secret>" (raw secret, verbatim)
@@ -164,7 +167,7 @@ public:
     // delete_client_secret — helpers.rs:4761-4782.
     [[nodiscard]] std::optional<core::error::AppError> delete_client_secret(
         const std::string& client_secret_id,
-        ::app::dto::client_secret::ClientSecretResponse& out
+        ::app::dto::client_secret::ClientSecret& out
     ) const
     {
         // db.delete_client_secret(&id): ValueNotFound -> GenericNotFoundError{
@@ -177,39 +180,39 @@ public:
 
         // redis_id_key = record.id.generate_redis_key(); secret_key = record.generate_secret_key()
         // delete both (db/client_secret.rs:126-149).
-        m_context.cache().erase(record_key(record->get_id()));
-        m_context.cache().erase(secret_key_from_secret(record->get_secret()));
+        m_context.cache().erase(record_key(uuids::to_string(record->id)));
+        m_context.cache().erase(secret_key_from_secret(record->secret));
 
         out = foreign_try_from(*record);
         return std::nullopt;
     }
 
     // Store::get_client_secret — db/client_secret.rs:108-118.
-    [[nodiscard]] std::optional<::app::dto::client_secret::ClientSecretType>
+    [[nodiscard]] std::optional<::app::dto::client_secret::ClientSecret>
     get_client_secret(std::string_view key) const
     {
         const auto cached = m_context.cache().get(record_key(key));
         if (!cached.hit) {
             return std::nullopt;
         }
-        const auto decoded = serde::Ser::deserialize<::app::dto::client_secret::ClientSecretType>(
+        const auto decoded = serde::Ser::deserialize<::app::dto::client_secret::ClientSecret>(
             "application/json",
             cached.value_or<std::string>(std::string{})
         );
-        return decoded ? std::optional<::app::dto::client_secret::ClientSecretType>{*decoded}
+        return decoded ? std::optional<::app::dto::client_secret::ClientSecret>{*decoded}
                        : std::nullopt;
     }
 
-    // ClientSecretResponse::foreign_try_from — types/storage/client_secret.rs:11-31.
-    [[nodiscard]] ::app::dto::client_secret::ClientSecretResponse
-    foreign_try_from(const ::app::dto::client_secret::ClientSecretType& record) const
+    // Subscription::foreign_try_from — types/storage/client_secret.rs:11-31.
+    [[nodiscard]] ::app::dto::client_secret::ClientSecret
+    foreign_try_from(const ::app::dto::client_secret::ClientSecret& record) const
     {
-        ::app::dto::client_secret::ClientSecretResponse response{};
-        response.set_id(record.get_id());
-        response.set_resource_id(record.get_resource_id());
-        response.set_created_at(record.get_created_at());
-        response.set_expires(record.get_expires());
-        response.set_secret(record.get_secret());
+        ::app::dto::client_secret::ClientSecret response{};
+        response.id = record.id;
+        response.resource_id = record.resource_id;
+        response.created_at = record.created_at;
+        response.expires = record.expires;
+        response.secret = record.secret;
         return response;
     }
 

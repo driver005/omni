@@ -72,12 +72,12 @@ suite<"app_locking_api_lock"> api_lock_suite = []
     "carries key, owner and expiry window"_test = []
     {
         ApiLock lock{};
-        lock.set_key("payment:1");
+        lock.key = "payment:1";
         lock.set_owner("handler");
         lock.set_acquired_at(100);
         lock.set_expires_at(130);
 
-        expect(lock.get_key() == "payment:1");
+        expect(lock.key == "payment:1");
         expect(lock.get_owner() == "handler");
         expect(lock.get_acquired_at() == 100);
         expect(lock.get_expires_at() == 130);

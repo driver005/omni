@@ -24,7 +24,7 @@ public:
     }
 
     // core/card_issuer.rs:84-119 `list_card_issuers`.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuerListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuer>
     list(const core::behavior::CallContext& ctx) const
     {
         (void)ctx;
@@ -57,17 +57,21 @@ public:
                     "Invalid value provided: issuer_name"
                 )};
             }
-            issuers.push_back(m_support.response_from(record));
+            const auto row = m_support.response_from(record);
+            ::app::dto::card_issuer::CardIssuerResponse item{};
+            item.id = row.id;
+            item.issuer_name = row.issuer_name;
+            issuers.push_back(std::move(item));
         }
 
-        ::app::dto::card_issuer::CardIssuerListResponse response;
-        response.set_issuers(std::move(issuers));
+        ::app::dto::card_issuer::CardIssuer response;
+        response.issuers = std::move(issuers);
 
         // `#[instrument(skip_all, fields(flow = Flow::ListCardIssuers))]` substitute.
         m_context.logger().record_flow("ListCardIssuers");
         m_context.logger().counter("CARD_ISSUERS_LISTED").increment();
 
-        return ::app::dto::card_issuer::CardIssuerListResponse{std::move(response)};
+        return ::app::dto::card_issuer::CardIssuer{std::move(response)};
     }
 
 private:

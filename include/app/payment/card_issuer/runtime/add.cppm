@@ -29,7 +29,7 @@ public:
     add(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = CardIssuerAddData{dto, ctx};
-        const std::string issuer_name = input.request.get_issuer_name().get_value();
+        const std::string issuer_name = input.request.issuer_name;
         // CardIssuerName nutype validation (common_utils/new_type.rs:21-24):
         // serde rejects an empty or >255-char name with a 422 on the request path.
         if (const auto invalid = m_support.validate_issuer_name(issuer_name)) {

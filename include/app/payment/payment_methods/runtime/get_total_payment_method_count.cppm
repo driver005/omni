@@ -36,8 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::TotalPaymentMethodCountResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     get_total_payment_method_count(const core::behavior::CallContext& ctx) const
     {
         const auto input = GetTotalPaymentMethodCountData{ctx};
@@ -45,17 +44,17 @@ public:
         m_context.logger().counter("PAYMENT_METHOD_GET_TOTAL_PAYMENT_METHOD_COUNT").increment();
         std::int64_t count{0};
         for (const auto& record: m_context.repository().list_payment_methods()) {
-            if (!input.customer_id.empty() && record.get_customer_id() != input.customer_id) {
+            if (!input.customer_id.empty() && record.customer_id != input.customer_id) {
                 continue;
             }
-            if (!input.merchant_id.empty() && record.get_merchant_id() != input.merchant_id) {
+            if (!input.merchant_id.empty() && record.merchant_id != input.merchant_id) {
                 continue;
             }
             ++count;
         }
-        ::app::model::payment_methods::TotalPaymentMethodCountResponse response{};
-        response.set_total_count(count);
-        return ::app::model::payment_methods::TotalPaymentMethodCountResponse{std::move(response)};
+        ::app::model::payment_methods::PaymentMethods response{};
+        response.total_count = count;
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

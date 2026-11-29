@@ -28,7 +28,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> get_action_url(
-        const ::app::dto::connector_onboarding::ActionUrlRequest& request,
+        const ::app::dto::connector_onboarding::ConnectorOnboarding& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -36,7 +36,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> sync_onboarding_status(
-        const ::app::dto::connector_onboarding::OnboardingSyncRequest& request,
+        const ::app::dto::connector_onboarding::ConnectorOnboarding& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -44,7 +44,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> reset_tracking_id(
-        const ::app::dto::connector_onboarding::ResetTrackingIdRequest& request,
+        const ::app::dto::connector_onboarding::ConnectorOnboarding& request,
         const core::behavior::CallContext& ctx
     ) const
     {

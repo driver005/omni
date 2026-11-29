@@ -28,28 +28,27 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardInfoResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardsInfo>
     card_iin_info(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_card_iin_info.card_iin_info(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardInfoResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardsInfo>
     create(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_create.create(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardInfoResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardsInfo>
     update(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_update.update(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::model::cards_info::CardInfoMigrationResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::cards_info::CardsInfo>>
     migrate(const core::behavior::CallContext& ctx) const
     {
         return m_migrate.migrate(ctx);

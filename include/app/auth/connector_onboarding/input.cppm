@@ -38,7 +38,7 @@ public:
     // The runtime returns AppError (no HTTP types). Errors whose wire status differs
     // from the status derived from their AppErrorKind carry the upstream variant name
     // in kind_name; translate that name back to the status override here so the handler
-    // can write status_override.value_or(error.get_status()).
+    // can write status_override.value_or(error.status).
     [[nodiscard]] std::optional<interfaces::io::types::Status>
     status_override_for(std::string_view kind_name) const noexcept
     {

@@ -76,7 +76,7 @@ public:
             return;
         }
         // profiles.rs:471-476 — list_profile(merchant,
-        // auth.profile.map(|p| vec![p.get_id().clone()])).
+        // auth.profile.map(|p| vec![p.id.clone()])).
         auto ctx = m_support.context(req);
         ctx.claims.insert_or_assign(
             "merchant_id",

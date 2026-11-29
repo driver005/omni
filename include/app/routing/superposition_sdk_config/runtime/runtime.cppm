@@ -24,14 +24,14 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::superposition_sdk_config::SuperPositionConfigResponse>
+        ::app::dto::superposition_sdk_config::SuperpositionSdkConfig>
     get_sdk_config(const ::core::behavior::CallContext& ctx) const
     {
         return m_get_sdk_config.get_sdk_config(ctx);
     }
 
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::superposition_sdk_config::SuperPositionConfigResponse>
+        ::app::dto::superposition_sdk_config::SuperpositionSdkConfig>
     get_profile_sdk_config(const ::core::behavior::CallContext& ctx) const
     {
         return m_get_profile_sdk_config.get_profile_sdk_config(ctx);

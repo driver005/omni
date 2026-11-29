@@ -662,16 +662,14 @@ public:
     {
         CustomerAggregate aggregate{};
         aggregate.record = record;
-        const auto extensions = extensions_for(record.get_customer_id());
+        const auto extensions = extensions_for(record.customer_id);
         if (!extensions.empty()) {
             aggregate.extension = extensions.front();
         } else {
-            aggregate.extension.set_customer_id(record.get_customer_id());
-            aggregate.extension.set_version(
-                record.get_customer_id().starts_with("cus_") ? "v1" : "v2"
-            );
+            aggregate.extension.customer_id = record.customer_id;
+            aggregate.extension.set_version(record.customer_id.starts_with("cus_") ? "v1" : "v2");
         }
-        aggregate.addresses = addresses_for(record.get_customer_id());
+        aggregate.addresses = addresses_for(record.customer_id);
         return aggregate;
     }
 
@@ -688,7 +686,7 @@ public:
         }
         for (const auto& extension:
              query_by<CustomerExtensionRecord>("merchant_reference_id", reference)) {
-            if (auto found = repository.find_customer_by_string(extension.get_customer_id())) {
+            if (auto found = repository.find_customer_by_string(extension.customer_id)) {
                 if (merchant_id.empty() || found->get_merchant_id() == merchant_id) {
                     return load_aggregate(*found);
                 }
@@ -745,8 +743,8 @@ public:
         record.set_line3(encrypt_pii(input.line3.value_or("")));
         record.set_zip(encrypt_pii(input.zip.value_or("")));
         record.set_state(encrypt_pii(input.state.value_or("")));
-        record.set_first_name(encrypt_pii(input.first_name.value_or("")));
-        record.set_last_name(encrypt_pii(input.last_name.value_or("")));
+        record.first_name = encrypt_pii(input.first_name.value_or(""));
+        record.last_name = encrypt_pii(input.last_name.value_or(""));
         record.set_origin_zip(input.origin_zip.value_or(""));
         return record;
     }
@@ -755,13 +753,13 @@ public:
     {
         const auto saved = repository.save_customer(aggregate.record);
         aggregate.record = saved;
-        aggregate.extension.set_customer_id(saved.get_customer_id());
+        aggregate.extension.customer_id = saved.customer_id;
         if (aggregate.extension.get_global_id().empty()) {
-            aggregate.extension.set_global_id(saved.get_customer_id());
+            aggregate.extension.set_global_id(saved.customer_id);
         }
         (void)m_context.database().insert(aggregate.extension);
         for (auto& address: aggregate.addresses) {
-            address.set_customer_id(saved.get_customer_id());
+            address.customer_id = saved.customer_id;
             (void)m_context.database().insert(address);
         }
     }
@@ -772,29 +770,29 @@ public:
     ) const
     {
         (void)repository.update_customer(aggregate.record);
-        if (aggregate.extension.get_id() != 0) {
+        if (aggregate.extension.id != 0) {
             (void)m_context.database().update_where_column(
                 aggregate.extension,
                 "id",
                 core::db::Compare::EQ,
-                core::db::DbValue{aggregate.extension.get_id()}
+                core::db::DbValue{aggregate.extension.id}
             );
         } else {
             auto extension = aggregate.extension;
-            extension.set_id(0);
+            extension.id = 0;
             (void)m_context.database().insert(extension);
         }
         for (const auto& address: aggregate.addresses) {
-            if (address.get_id() != 0) {
+            if (address.id != 0) {
                 (void)m_context.database().update_where_column(
                     address,
                     "id",
                     core::db::Compare::EQ,
-                    core::db::DbValue{address.get_id()}
+                    core::db::DbValue{address.id}
                 );
             } else {
                 auto copy = address;
-                copy.set_id(0);
+                copy.id = 0;
                 (void)m_context.database().insert(copy);
             }
         }
@@ -807,24 +805,24 @@ public:
         std::string_view kind
     ) const
     {
-        for (const auto& existing: addresses_for(aggregate.record.get_customer_id())) {
+        for (const auto& existing: addresses_for(aggregate.record.customer_id)) {
             if (existing.get_address_kind() != kind) {
                 continue;
             }
             auto updated = to_address_record(input, kind);
-            updated.set_id(existing.get_id());
+            updated.id = existing.id;
             updated.set_address_id(existing.get_address_id());
-            updated.set_customer_id(existing.get_customer_id());
+            updated.customer_id = existing.customer_id;
             (void)m_context.database().update_where_column(
                 updated,
                 "id",
                 core::db::Compare::EQ,
-                core::db::DbValue{updated.get_id()}
+                core::db::DbValue{updated.id}
             );
             return;
         }
         auto created = to_address_record(input, kind);
-        created.set_customer_id(aggregate.record.get_customer_id());
+        created.customer_id = aggregate.record.customer_id;
         (void)m_context.database().insert(created);
     }
 
@@ -847,8 +845,8 @@ public:
         out["line3"] = serde::Value{decrypt_pii(address.get_line3())};
         out["zip"] = serde::Value{decrypt_pii(address.get_zip())};
         out["state"] = serde::Value{decrypt_pii(address.get_state())};
-        out["first_name"] = serde::Value{decrypt_pii(address.get_first_name())};
-        out["last_name"] = serde::Value{decrypt_pii(address.get_last_name())};
+        out["first_name"] = serde::Value{decrypt_pii(address.first_name)};
+        out["last_name"] = serde::Value{decrypt_pii(address.last_name)};
         out["origin_zip"] = serde::Value{address.get_origin_zip()};
         return serde::Value{std::move(out)};
     }
@@ -884,39 +882,35 @@ public:
     ) const
     {
         serde::Value::Object out{};
-        const std::string& customer_id = aggregate.record.get_customer_id();
+        const std::string& customer_id = aggregate.record.customer_id;
         const auto tax = aggregate.extension.get_tax_registration_id().empty()
                              ? std::optional<std::string>{}
                              : std::optional<std::string>{
                                    decrypt_pii(aggregate.extension.get_tax_registration_id())
                                };
-        const auto metadata = aggregate.record.get_metadata().empty()
+        const auto metadata = aggregate.record.metadata.empty()
                                   ? std::optional<std::string>{}
-                                  : std::optional<std::string>{aggregate.record.get_metadata()};
+                                  : std::optional<std::string>{aggregate.record.metadata};
         const auto country =
             aggregate.extension.get_phone_country_code().empty()
                 ? std::optional<std::string>{}
                 : std::optional<std::string>{aggregate.extension.get_phone_country_code()};
-        const auto description =
-            aggregate.record.get_description().empty()
-                ? std::optional<std::string>{}
-                : std::optional<std::string>{aggregate.record.get_description()};
+        const auto description = aggregate.record.description.empty()
+                                     ? std::optional<std::string>{}
+                                     : std::optional<std::string>{aggregate.record.description};
         const auto pm =
             aggregate.extension.get_default_payment_method_id().empty()
                 ? std::optional<std::string>{}
                 : std::optional<std::string>{aggregate.extension.get_default_payment_method_id()};
-        const auto name =
-            aggregate.record.get_name().empty()
-                ? std::optional<std::string>{}
-                : std::optional<std::string>{decrypt_pii(aggregate.record.get_name())};
-        const auto email =
-            aggregate.record.get_email().empty()
-                ? std::optional<std::string>{}
-                : std::optional<std::string>{decrypt_pii(aggregate.record.get_email())};
-        const auto phone =
-            aggregate.record.get_phone().empty()
-                ? std::optional<std::string>{}
-                : std::optional<std::string>{decrypt_pii(aggregate.record.get_phone())};
+        const auto name = aggregate.record.name.empty()
+                              ? std::optional<std::string>{}
+                              : std::optional<std::string>{decrypt_pii(aggregate.record.name)};
+        const auto email = aggregate.record.email.empty()
+                               ? std::optional<std::string>{}
+                               : std::optional<std::string>{decrypt_pii(aggregate.record.email)};
+        const auto phone = aggregate.record.phone.empty()
+                               ? std::optional<std::string>{}
+                               : std::optional<std::string>{decrypt_pii(aggregate.record.phone)};
 
         if (version == ApiVersion::V1) {
             out["customer_id"] = serde::Value{customer_id};
@@ -927,7 +921,7 @@ public:
             out["description"] = description ? serde::Value{*description} : serde::Value{};
             const auto address = find_address(aggregate, "v1");
             out["address"] = address ? address_document(*address) : serde::Value{};
-            out["created_at"] = serde::Value{aggregate.record.get_created_at()};
+            out["created_at"] = serde::Value{aggregate.record.created_at};
             out["metadata"] = metadata ? json_document(*metadata) : serde::Value{};
             out["default_payment_method_id"] = pm ? serde::Value{*pm} : serde::Value{};
             out["tax_registration_id"] = tax ? serde::Value{*tax} : serde::Value{};
@@ -955,7 +949,7 @@ public:
             out["default_billing_address"] = billing ? address_document(*billing) : serde::Value{};
             out["default_shipping_address"] =
                 shipping ? address_document(*shipping) : serde::Value{};
-            out["created_at"] = serde::Value{aggregate.record.get_created_at()};
+            out["created_at"] = serde::Value{aggregate.record.created_at};
             out["metadata"] = metadata ? json_document(*metadata) : serde::Value{};
             out["default_payment_method_id"] = pm ? serde::Value{*pm} : serde::Value{};
             out["tax_registration_id"] = tax ? serde::Value{*tax} : serde::Value{};
@@ -1004,7 +998,7 @@ public:
     }
 
     [[nodiscard]] std::optional<std::pair<std::string, std::string>>
-    parse_time_range(const ::app::model::customers::CustomerTimeRange& range) const
+    parse_time_range(const ::app::model::customers::Customers& range) const
     {
         if (range.get_start_time().empty()) {
             return std::nullopt;
@@ -1015,10 +1009,8 @@ public:
         };
     }
 
-    [[nodiscard]] bool within_range(
-        std::string_view created_at,
-        const ::app::model::customers::CustomerTimeRange& range
-    ) const
+    [[nodiscard]] bool
+    within_range(std::string_view created_at, const ::app::model::customers::Customers& range) const
     {
         const auto bounds = parse_time_range(range);
         if (!bounds) {
@@ -1035,33 +1027,31 @@ public:
 
     // ───────────────────────── Migration row helpers ─────────────────────────
 
-    [[nodiscard]] ::app::model::customers::CustomerGlobalIdMigrationRowResult migration_result(
+    [[nodiscard]] ::app::model::customers::Customers migration_result(
         const MigrationRow& row,
         std::string status,
         std::optional<std::string> new_id,
         std::string message
     ) const
     {
-        ::app::model::customers::CustomerGlobalIdMigrationRowResult result{};
+        ::app::model::customers::Customers result{};
         result.set_row_number(row.row_number);
-        result.set_merchant_id(row.merchant_id);
-        result.set_customer_id(row.customer_id);
-        result.set_status(std::move(status));
+        result.merchant_id = row.merchant_id;
+        result.customer_id = row.customer_id;
+        result.status = std::move(status);
         result.set_old_id(row.old_id);
         result.set_new_id(std::move(new_id));
-        result.set_message(std::move(message));
+        result.message = std::move(message);
         return result;
     }
 
-    [[nodiscard]] ::app::model::customers::CustomerGlobalIdMigrationRowResult
-    build_migration_result(
-        const ::app::model::customers::CustomerGlobalIdMigrationRowResult& row
-    ) const
+    [[nodiscard]] ::app::model::customers::Customers
+    build_migration_result(const ::app::model::customers::Customers& row) const
     {
         return row;
     }
 
-    [[nodiscard]] ::app::model::customers::CustomerGlobalIdMigrationRowResult
+    [[nodiscard]] ::app::model::customers::Customers
     process_fetched_row(::app::store::AppRepository& repository, MigrationRow row) const
     {
         auto aggregate = find_by_reference(repository, row.customer_id, row.merchant_id);
@@ -1102,20 +1092,17 @@ public:
         return migration_result(row, status, new_id, "Customer id updated successfully");
     }
 
-    [[nodiscard]] serde::Value migration_row_document(
-        const ::app::model::customers::CustomerGlobalIdMigrationRowResult& row
-    ) const
+    [[nodiscard]] serde::Value
+    migration_row_document(const ::app::model::customers::Customers& row) const
     {
         serde::Value::Object out{};
         out["row_number"] = serde::Value{static_cast<std::int64_t>(row.get_row_number())};
-        out["merchant_id"] =
-            row.get_merchant_id() ? serde::Value{*row.get_merchant_id()} : serde::Value{};
-        out["customer_id"] =
-            row.get_customer_id() ? serde::Value{*row.get_customer_id()} : serde::Value{};
-        out["status"] = serde::Value{row.get_status()};
+        out["merchant_id"] = row.merchant_id ? serde::Value{*row.merchant_id} : serde::Value{};
+        out["customer_id"] = row.customer_id ? serde::Value{*row.customer_id} : serde::Value{};
+        out["status"] = serde::Value{row.status};
         out["old_id"] = row.get_old_id() ? serde::Value{*row.get_old_id()} : serde::Value{};
         out["new_id"] = row.get_new_id() ? serde::Value{*row.get_new_id()} : serde::Value{};
-        out["message"] = serde::Value{row.get_message()};
+        out["message"] = serde::Value{row.message};
         return serde::Value{std::move(out)};
     }
 

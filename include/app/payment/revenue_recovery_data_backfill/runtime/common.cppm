@@ -233,8 +233,8 @@ class RevenueRecoveryRuntimeSupport
 public:
     using BackfillRequest =
         ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest;
-    using CardData = ::app::dto::revenue_recovery_data_backfill::ComprehensiveCardData;
-    using UpdateRequest = ::app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest;
+    using CardData = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
+    using UpdateRequest = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
 
     explicit RevenueRecoveryRuntimeSupport(::app::context::AppContext& context) noexcept :
         m_context{context}
@@ -441,32 +441,29 @@ public:
     {
         using TokenRecord = ::app::store::revenue_recovery_tokens::RevenueRecoveryTokenRecord;
         auto repository = m_context.repository();
-        const auto& token = record.get_token();
+        const auto& token = record.token;
 
         TokenRecord token_record{};
         if (token && !token->empty()) {
             token_record =
                 repository.find_revenue_recovery_token_by_string(*token).value_or(TokenRecord{});
         }
-        token_record.set_token(token.value_or(""));
-        token_record.set_merchant_id(record.get_customer_id_resp());
-        token_record.set_payment_id(record.get_connector_payment_id().value_or(""));
-        token_record.set_status("active");
+        token_record.token = token.value_or("");
+        token_record.merchant_id = record.customer_id_resp;
+        token_record.set_payment_id(record.connector_payment_id.value_or(""));
+        token_record.status = "active";
         token_record.set_payload(card_json);
         token_record.set_expires_at(
             cutoff_datetime ? cutoff_datetime->storage_string() : std::string{}
         );
-        if (token_record.get_created_at().empty()) {
-            token_record.set_created_at(
-                std::to_string(
-                    std::chrono::duration_cast<std::chrono::seconds>(
-                        std::chrono::system_clock::now().time_since_epoch()
-                    )
-                        .count()
+        if (token_record.created_at.empty()) {
+            token_record.created_at = std::to_string(
+                std::chrono::duration_cast<std::chrono::seconds>(
+                    std::chrono::system_clock::now(.time_since_epoch()).count()
                 )
             );
         }
-        if (token_record.get_id() == 0) {
+        if (token_record.id == 0) {
             (void)repository.save_revenue_recovery_token(token_record);
         } else {
             (void)repository.update_revenue_recovery_token(token_record);
@@ -484,12 +481,12 @@ public:
         const auto card_data = build_comprehensive_card_data(record);
         const auto card_json = serde::Ser::encode_json(card_data);
 
-        const auto& token = record.get_token();
+        const auto& token = record.token;
         if (token && !token->empty()) {
             // core:301-319: update_redis_token_with_comprehensive_card_data; a missing
             // token is a failed record (BackfillError::RedisError).
             if (!update_redis_token_with_comprehensive_card_data(
-                    record.get_customer_id_resp(),
+                    record.customer_id_resp,
                     *token,
                     card_data,
                     cutoff_datetime
@@ -500,10 +497,10 @@ public:
             persist_token(record, card_json, cutoff_datetime);
             // Stand-in for the status lock created by the upstream recovery flow; also
             // preserves the key contract consumed by revenue_recovery_redis.cppm.
-            if (const auto& payment_id = record.get_connector_payment_id();
+            if (const auto& payment_id = record.connector_payment_id;
                 payment_id && !payment_id->empty()) {
                 (void)m_context.locks().acquire(
-                    status_lock_key(record.get_customer_id_resp()),
+                    status_lock_key(record.customer_id_resp),
                     lock_ttl_seconds(),
                     *payment_id
                 );
@@ -544,25 +541,25 @@ public:
         }
 
         // core:1172-1192: only overwrite fields that are present.
-        if (card_data.get_card_type()) {
-            status->payment_processor_token_details.card_type = *card_data.get_card_type();
+        if (card_data.card_type) {
+            status->payment_processor_token_details.card_type = *card_data.card_type;
         }
-        if (card_data.get_card_exp_month()) {
-            status->payment_processor_token_details.expiry_month = *card_data.get_card_exp_month();
+        if (card_data.card_exp_month) {
+            status->payment_processor_token_details.expiry_month = *card_data.card_exp_month;
         }
-        if (card_data.get_card_exp_year()) {
-            status->payment_processor_token_details.expiry_year = *card_data.get_card_exp_year();
+        if (card_data.card_exp_year) {
+            status->payment_processor_token_details.expiry_year = *card_data.card_exp_year;
         }
-        if (card_data.get_card_network()) {
+        if (card_data.card_network) {
             status->payment_processor_token_details.card_network =
-                card_data.get_card_network()->get_value();
+                card_data.card_network->get_value();
         }
-        if (card_data.get_card_issuer()) {
-            status->payment_processor_token_details.card_issuer = *card_data.get_card_issuer();
+        if (card_data.card_issuer) {
+            status->payment_processor_token_details.card_issuer = *card_data.card_issuer;
         }
         // core:1193-1197: a complete replacement when history was provided.
-        if (card_data.get_daily_retry_history()) {
-            status->daily_retry_history = *card_data.get_daily_retry_history();
+        if (card_data.daily_retry_history) {
+            status->daily_retry_history = *card_data.daily_retry_history;
         }
         // core:1199-1219: clear scheduled_at strictly older than the cutoff.
         if (status->scheduled_at) {
@@ -575,13 +572,13 @@ public:
         status->modified_at =
             backfill_support::PrimitiveDateTime::now().storage_string(); // core:1221
         // core:1223-1240: extend an existing history, never create one.
-        if (card_data.get_account_update_history() && status->account_update_history) {
-            const auto& incoming = *card_data.get_account_update_history();
+        if (card_data.account_update_history && status->account_update_history) {
+            const auto& incoming = *card_data.account_update_history;
             auto& existing = *status->account_update_history;
             existing.insert(existing.end(), incoming.begin(), incoming.end());
         }
-        if (card_data.get_is_active()) {
-            status->is_active = *card_data.get_is_active(); // core:1242-1245
+        if (card_data.is_active) {
+            status->is_active = *card_data.is_active; // core:1242-1245
         }
 
         it->second = encode_token_status(*status);
@@ -595,7 +592,7 @@ public:
     [[nodiscard]] CardData build_comprehensive_card_data(const BackfillRequest& record) const
     {
         CardData card_data{};
-        if (const auto& payment_method = record.get_payment_method_sub_type()) {
+        if (const auto& payment_method = record.payment_method_sub_type) {
             const auto& value = payment_method->get_value();
             std::string lowered{};
             lowered.reserve(value.size());
@@ -603,41 +600,39 @@ public:
                 lowered.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(ch))));
             }
             if (lowered == "credit") {
-                card_data.set_card_type(std::string{"credit"});
+                card_data.card_type = std::string{"credit"};
             } else if (lowered == "debit") {
-                card_data.set_card_type(std::string{"debit"});
+                card_data.card_type = std::string{"debit"};
             } else if (lowered == "card") {
-                card_data.set_card_type(std::string{"card"});
+                card_data.card_type = std::string{"card"};
             } else {
-                card_data.set_card_type(std::string{"card"}); // default for all other subtypes
+                card_data.card_type = std::string{"card"}; // default for all other subtypes
             }
         }
 
         std::string month{};
         std::string year{};
-        if (!parse_expiration_date(record.get_exp_date(), month, year)) {
+        if (!parse_expiration_date(record.exp_date, month, year)) {
             // build_comprehensive_card_data error -> process_payment_method_record fallback.
             CardData fallback{};
-            fallback.set_card_type(std::string{"card"});
+            fallback.card_type = std::string{"card"};
             return fallback;
         }
         if (!month.empty() && !year.empty()) {
-            card_data.set_card_exp_month(month);
-            card_data.set_card_exp_year(year);
+            card_data.card_exp_month = month;
+            card_data.card_exp_year = year;
         }
 
-        card_data.set_card_network(record.get_card_network());
-        if (const auto& issuer = record.get_clean_bank_name(); issuer && !issuer->empty()) {
-            card_data.set_card_issuer(*issuer);
+        card_data.card_network = record.card_network;
+        if (const auto& issuer = record.clean_bank_name; issuer && !issuer->empty()) {
+            card_data.card_issuer = *issuer;
         }
-        if (const auto& country = record.get_country_name(); country && !country->empty()) {
-            card_data.set_card_issuing_country(*country);
+        if (const auto& country = record.country_name; country && !country->empty()) {
+            card_data.card_issuing_country = *country;
         }
-        card_data.set_is_active(record.get_is_active());
-        card_data.set_account_update_history(record.get_account_update_history());
-        card_data.set_daily_retry_history(
-            parse_daily_retry_history(record.get_daily_retry_history())
-        );
+        card_data.is_active = record.is_active;
+        card_data.account_update_history = record.account_update_history;
+        card_data.daily_retry_history = parse_daily_retry_history(record.daily_retry_history);
         return card_data;
     }
 

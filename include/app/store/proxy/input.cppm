@@ -206,7 +206,7 @@ public:
         core::error::AppError result{};
         result.set_kind(kind);
         result.set_kind_name(std::string{code});
-        result.set_message(std::move(message));
+        result.message = std::move(message);
         return result;
     }
 };

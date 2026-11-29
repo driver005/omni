@@ -224,7 +224,7 @@ public:
             return;
         }
         auto parsed =
-            core::behavior::Serializer<::app::model::payment_methods::PaymentMethodUpdate>::pass(
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
                 req,
                 sink
             );
@@ -296,7 +296,7 @@ public:
             return;
         }
         auto parsed =
-            core::behavior::Serializer<::app::model::payment_methods::PaymentMethodCreate>::pass(
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
                 req,
                 sink
             );
@@ -358,7 +358,7 @@ public:
             return;
         }
         auto parsed =
-            core::behavior::Serializer<::app::model::payment_methods::DefaultPaymentMethod>::pass(
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
                 req,
                 sink
             );

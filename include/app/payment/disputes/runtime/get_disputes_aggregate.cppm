@@ -37,7 +37,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputesAggregateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_disputes_aggregate(const core::behavior::CallContext& ctx) const
     {
         const auto input = GetDisputesAggregateData{ctx};
@@ -47,7 +47,7 @@ public:
         if (!result) {
             return std::unexpected{result.error()};
         }
-        return ::app::model::disputes::DisputesAggregateResponse{*result};
+        return ::app::model::disputes::Disputes{*result};
     }
 
 private:

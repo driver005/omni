@@ -37,7 +37,7 @@ public:
     }
 
     // ───────────────────────── Core: fulfill ─────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutCreateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     fulfill(const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsFulfillData{ctx};
@@ -63,31 +63,31 @@ public:
             };
         }
         auto record = *found;
-        if (!m_support.is_fulfill_allowed(record.get_status())) {
+        if (!m_support.is_fulfill_allowed(record.status)) {
             return std::unexpected{m_support.make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 std::format(
                     "Payout {:?} cannot be fulfilled for status {}",
-                    record.get_payout_id(),
-                    m_support.normalize_status(record.get_status())
+                    record.payout_id,
+                    m_support.normalize_status(record.status)
                 )
             )};
         }
 
         auto fulfill_request = ::app::connector::ConnectorRequestBuilder{}
                                    .operation("payout_fulfill")
-                                   .merchant_id(record.get_merchant_id())
-                                   .amount(record.get_amount())
-                                   .currency(record.get_currency())
-                                   .resource_id(record.get_payout_id())();
-        auto connector = m_context.connector_router().select(record.get_merchant_id());
+                                   .merchant_id(record.merchant_id)
+                                   .amount(record.amount)
+                                   .currency(record.currency)
+                                   .resource_id(record.payout_id)();
+        auto connector = m_context.connector_router().select(record.merchant_id);
         if (connector) {
             const auto outcome = m_support.invoke_connector(*connector, "capture", fulfill_request);
             if (outcome.error) {
-                record.set_status(std::string{kFailed});
+                record.status = std::string{kFailed};
                 m_context.repository().update_payout(record);
                 m_support.update_latest_attempt(
-                    record.get_payout_id(),
+                    record.payout_id,
                     kFailed,
                     "CONNECTOR_ERROR",
                     outcome.error->get_message()
@@ -95,18 +95,18 @@ public:
                 m_support.emit_payout_webhook("failed", record);
                 return std::unexpected{*outcome.error};
             }
-            record.set_connector(std::string{connector->name()});
+            record.connector = std::string{connector->name(});
         } else {
             m_context.logger().counter("payouts_connector_unavailable").increment();
         }
-        record.set_status(std::string{kSuccess});
+        record.status = std::string{kSuccess};
         m_context.repository().update_payout(record);
-        m_support.update_latest_attempt(record.get_payout_id(), kSuccess, {}, {});
+        m_support.update_latest_attempt(record.payout_id, kSuccess, {}, {});
         m_support.emit_payout_webhook("fulfilled", record);
 
         auto response = m_support.response_from_record(record);
         m_support.enrich_response(response, record, false);
-        return ::app::model::payouts::PayoutCreateResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

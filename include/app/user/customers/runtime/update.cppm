@@ -63,8 +63,8 @@ private:
         // (core/customers.rs:1385-1424).
         if (ctx_version(ctx) == ApiVersion::V1 &&
             !m_support.is_global_customer_id_format(ctx_string(ctx, "id")) &&
-            !existing->record.get_customer_id().empty() &&
-            existing->record.get_customer_id() != ctx_string(ctx, "id")) {
+            !existing->record.customer_id.empty() &&
+            existing->record.customer_id != ctx_string(ctx, "id")) {
             return std::unexpected{
                 m_support.upstream_error("InvalidRequestData", "customer id mismatch")
             };
@@ -74,19 +74,19 @@ private:
         // (core/customers.rs:1426-1684) — only fields present in the request are applied.
         const CustomerUpdateDto& effective = request;
         if (request.name) {
-            existing->record.set_name(m_support.encrypt_pii(*request.name));
+            existing->record.name = m_support.encrypt_pii(*request.name);
         }
         if (request.email) {
-            existing->record.set_email(m_support.encrypt_pii(*request.email));
+            existing->record.email = m_support.encrypt_pii(*request.email);
         }
         if (request.phone) {
-            existing->record.set_phone(m_support.encrypt_pii(*request.phone));
+            existing->record.phone = m_support.encrypt_pii(*request.phone);
         }
         if (request.description) {
-            existing->record.set_description(*request.description);
+            existing->record.description = *request.description;
         }
         if (request.metadata_raw) {
-            existing->record.set_metadata(*request.metadata_raw);
+            existing->record.metadata = *request.metadata_raw;
         }
         if (request.phone_country_code) {
             existing->extension.set_phone_country_code(*request.phone_country_code);

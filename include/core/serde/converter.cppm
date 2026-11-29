@@ -1346,6 +1346,20 @@ struct Reflector<T>
     }
 };
 
+namespace internal {
+
+    /**
+     * @brief serde-owned models must be decoded through Reflector<T>, never by rfl's raw
+     *        aggregate binding. A derived model with data-carrying bases cannot be aggregate-bound.
+     */
+    template<serde::ISerializable T>
+    constexpr bool has_fields()
+    {
+        return false;
+    }
+
+} // namespace internal
+
 } // namespace rfl
 
 export namespace simdjson {

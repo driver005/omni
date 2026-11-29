@@ -75,9 +75,9 @@ public:
         m_context.logger().record_flow("generate_recovery_codes");
         m_context.logger().counter("user.generate_recovery_codes").increment();
 
-        using Response = ::app::model::user::RecoveryCodes;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_recovery_codes(recovery_codes);
+        response.recovery_codes = recovery_codes;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

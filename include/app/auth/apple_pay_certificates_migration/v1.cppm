@@ -68,10 +68,9 @@ public:
         // ApiEventMetric on the request type (api_models/apple_pay_certificates_migration.rs:12).
         m_context.logger().counter("api_event.APPLE_PAY_CERTIFICATES_MIGRATION").increment();
 
-        // web::Json<ApplePayCertificatesMigrationRequest> (routes:13-15). Vec<MerchantId>
+        // web::Json<ApplePayCertificatesMigrationRequest> (routes:13-15). Vec<Admin>
         // is a plain JSON string array. No generic-tree / wrapper fallback.
-        using Dto =
-            ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigrationRequest;
+        using Dto = ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigration;
         auto parsed = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!parsed) {
             return;

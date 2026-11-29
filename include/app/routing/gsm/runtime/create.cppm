@@ -27,20 +27,16 @@ public:
     // ── Core: create ───────────────────────────────────────────────────────
     // Upstream gsm_rule.foreign_into() then add_gsm_rule (core/gsm.rs:14-24,
     // transformers.rs:2055-2078).
-    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::GsmResponse>
-    create(const ::app::dto::gsm::GsmCreateRequest& in, const ::core::behavior::CallContext&) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::Gsm>
+    create(const ::app::dto::gsm::Gsm& in, const ::core::behavior::CallContext&) const
     {
         if (const auto error = m_support.validate_create(in)) {
             return std::unexpected{*error};
         }
 
-        const auto key = m_support.rule_key(
-            in.get_connector(),
-            in.get_flow(),
-            in.get_sub_flow(),
-            in.get_code(),
-            in.get_message()
-        );
+        const auto key =
+            m_support
+                .rule_key(in.connector.value_or(""), in.flow, in.sub_flow, in.code, in.message);
         const auto domain = m_support.gateway_map_from_create(in);
 
         auto repo = m_context.repository();
@@ -58,7 +54,7 @@ public:
             return std::unexpected{created.error()};
         }
 
-        // Domain record -> GsmResponse via foreign_into (transformers.rs:2155-2186).
+        // Domain record -> Gsm via foreign_into (transformers.rs:2155-2186).
         const auto persisted = m_support.domain_from_record(*created);
         const auto response = m_support.response_from_domain(persisted ? *persisted : domain);
 

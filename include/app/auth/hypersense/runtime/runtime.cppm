@@ -26,14 +26,14 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::external_service_auth::ExternalTokenResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::external_service_auth::ExternalServiceAuth>
     get_token(const core::behavior::CallContext& ctx) const
     {
         return m_token.get_token(ctx);
     }
 
     [[nodiscard]] core::behavior::Outcome<HypersenseVerifyResponse> verify_token(
-        const ::app::dto::external_service_auth::ExternalVerifyTokenRequest& request,
+        const ::app::dto::external_service_auth::ExternalServiceAuth& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -41,7 +41,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<void> signout_token(
-        const ::app::dto::external_service_auth::ExternalSignoutTokenRequest& request,
+        const ::app::dto::external_service_auth::ExternalServiceAuth& request,
         const core::behavior::CallContext& ctx
     ) const
     {

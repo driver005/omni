@@ -32,9 +32,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    payments_approve(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_approve(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -57,7 +56,7 @@ public:
                 "routing decision rejected"
             )};
         }
-        return ::app::model::payments::PaymentsResponse{m_support.payment_response(pipeline)};
+        return ::app::model::payments::Payments{m_support.payment_response(pipeline)};
     }
 
 private:

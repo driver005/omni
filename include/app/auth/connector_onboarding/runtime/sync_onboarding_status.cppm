@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:connector_onboarding_runtime_sync_onboarding_status;
 
 import std;
@@ -41,30 +44,31 @@ public:
 
     // Upstream core::sync_onboarding_status (core/connector_onboarding.rs:60-120).
     [[nodiscard]] core::behavior::Outcome<serde::Value> sync_onboarding_status(
-        const ::app::dto::connector_onboarding::OnboardingSyncRequest& request,
+        const ::app::dto::connector_onboarding::ConnectorOnboarding& request,
         const core::behavior::CallContext& ctx
     ) const
     {
         // The profile used for the ownership check is the request body's profile_id
         // (utils/connector_onboarding.rs:71), not a query/auth fallback.
         if (const auto guard = m_support.check_if_connector_exists(
-                request.get_connector_id(),
+                request.connector_id,
                 detail::effective_merchant_id(ctx),
-                std::optional<std::string>{request.get_profile_id()}
+                uuids::to_string(request.profile_id)
             )) {
             return std::unexpected{*guard};
         }
         const auto conf = m_support.connector_onboarding_conf();
-        const auto enabled = m_support.is_enabled(request.get_connector(), conf);
+        const auto enabled = m_support.is_enabled(request.connector.value_or(""), conf);
         auto tracking = m_support.get_tracking_id_from_configs(
-            request.get_connector_id(),
-            request.get_connector()
+            request.connector_id,
+            request.connector.value_or("")
         );
         if (!tracking) {
             return std::unexpected{std::move(tracking.error())};
         }
-        if (!enabled.has_value() || !*enabled || !m_support.is_paypal(request.get_connector())) {
-            return std::unexpected{m_support.flow_not_supported(request.get_connector())};
+        if (!enabled.has_value() || !*enabled ||
+            !m_support.is_paypal(request.connector.value_or(""))) {
+            return std::unexpected{m_support.flow_not_supported(request.connector.value_or(""))};
         }
 
         auto status = m_support.sync_merchant_onboarding_status(
@@ -79,13 +83,13 @@ public:
         if (status->success) {
             // Upstream core:87-110: on Success build SignatureKey auth from the config
             // client_secret/client_id + PayPal payer_id, call update_mca, and return
-            // OnboardingStatus::PayPal::ConnectorIntegrated(MerchantConnectorResponse).
+            // OnboardingStatus::PayPal::ConnectorIntegrated(Admin).
             const ConnectorAuth
                 auth_details{"SignatureKey", conf.client_secret, conf.client_id, status->payer_id};
             auto mca = m_support.update_mca(
                 detail::effective_merchant_id(ctx),
-                request.get_profile_id(),
-                request.get_connector_id(),
+                uuids::to_string(request.profile_id),
+                request.connector_id,
                 auth_details
             );
             if (!mca) {

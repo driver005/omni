@@ -110,23 +110,23 @@ public:
     }
 
     /** @brief Exact limit/skip parse of the original list handler. */
-    [[nodiscard]] ::app::dto::api_keys::ListApiKeyConstraints
+    [[nodiscard]] ::app::dto::api_keys::ApiKeys
     parse_constraints(interfaces::io::IRequest& req) const
     {
         const auto query = ::app::http::RequestQuery{}(req);
-        ::app::dto::api_keys::ListApiKeyConstraints constraints;
+        ::app::dto::api_keys::ApiKeys constraints;
         if (const auto raw = query.get("limit")) {
             std::int64_t limit{};
             const auto converted = std::from_chars(raw->data(), raw->data() + raw->size(), limit);
             if (converted.ec == std::errc{} && converted.ptr == raw->data() + raw->size()) {
-                constraints.set_limit(limit);
+                constraints.limit = limit;
             }
         }
         if (const auto raw = query.get("skip")) {
             std::int64_t skip{};
             const auto converted = std::from_chars(raw->data(), raw->data() + raw->size(), skip);
             if (converted.ec == std::errc{} && converted.ptr == raw->data() + raw->size()) {
-                constraints.set_skip(skip);
+                constraints.skip = skip;
             }
         }
         return constraints;

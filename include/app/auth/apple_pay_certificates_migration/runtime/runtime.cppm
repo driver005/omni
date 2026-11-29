@@ -23,10 +23,9 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigrationResponse>
+        ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigration>
     migrate(
-        const ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigrationRequest&
-            request,
+        const ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigration& request,
         const core::behavior::CallContext& ctx
     ) const
     {

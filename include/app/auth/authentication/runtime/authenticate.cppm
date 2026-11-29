@@ -39,10 +39,8 @@ public:
 
     // ───────────────────────── Core: authenticate ─────────────────────────
     // unified_authentication_service.rs:1354-1518 authentication_authenticate_core.
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::authentication::AuthenticationAuthenticateResponse>
-    authenticate(
-        const ::app::dto::authentication::AuthenticationAuthenticateRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::Authentication> authenticate(
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {

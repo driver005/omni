@@ -256,7 +256,7 @@ public:
             return true;
         }
         for (const auto& account: repository.list_merchant_accounts()) {
-            if (account.get_default_profile() == profile_id) {
+            if (account.default_profile == profile_id) {
                 return true;
             }
         }
@@ -333,9 +333,9 @@ public:
                 if (!networks.empty()) {
                     networks.push_back(',');
                 }
-                networks.append(config.get_network());
+                networks.append(config.network);
                 save_value(
-                    config_key(acquirer_id, config.get_network()),
+                    config_key(acquirer_id, config.network),
                     serde::Ser::encode_json(config)
                 );
             }
@@ -392,16 +392,16 @@ public:
 
     /** @brief core:40-52 — build the incoming AcquirerConfig on create. */
     [[nodiscard]] AcquirerConfig
-    config_from_create(const ::app::dto::profile_acquirer::ProfileAcquirerCreate& in) const
+    config_from_create(const ::app::dto::profile_acquirer::ProfileAcquirer& in) const
     {
         AcquirerConfig out{};
-        out.set_acquirer_assigned_merchant_id(in.get_acquirer_assigned_merchant_id());
-        out.set_merchant_name(in.get_merchant_name());
-        out.set_network(in.get_network().get_value());
-        out.set_acquirer_bin(in.get_acquirer_bin());
-        out.set_acquirer_ica(in.get_acquirer_ica());
-        out.set_acquirer_fraud_rate(in.get_acquirer_fraud_rate());
-        out.set_acquirer_country_code(normalize_country(in.get_acquirer_country_code()));
+        out.acquirer_assigned_merchant_id = in.acquirer_assigned_merchant_id;
+        out.merchant_name = in.merchant_name;
+        out.network = in.network.value;
+        out.acquirer_bin = in.acquirer_bin;
+        out.acquirer_ica = in.acquirer_ica;
+        out.acquirer_fraud_rate = in.acquirer_fraud_rate;
+        out.acquirer_country_code = normalize_country(in.acquirer_country_code);
         return out;
     }
 
@@ -431,7 +431,7 @@ public:
         AcquirerConfigBucket& config_map,
         std::string_view profile_acquirer_id,
         const std::string& target_network,
-        const ::app::dto::profile_acquirer::ProfileAcquirerUpdate& request,
+        const ::app::dto::profile_acquirer::ProfileAcquirer& request,
         bool default_bucket_changed
     ) const
     {
@@ -445,7 +445,7 @@ public:
         // existing_pos = bucket.iter().position(|cfg| cfg.network == target_network)
         std::size_t existing_pos{bucket.size()};
         for (std::size_t i{0}; i < bucket.size(); ++i) {
-            if (bucket[i].get_network() == target_network) {
+            if (bucket[i].network == target_network) {
                 existing_pos = i;
                 break;
             }
@@ -454,38 +454,27 @@ public:
 
         // base = existing.clone().unwrap_or(default with network = target_network)
         AcquirerConfig base{};
-        base.set_network(target_network);
+        base.network = target_network;
         if (has_existing) {
             base = bucket[existing_pos];
         }
 
         // request_acquirer_country_code normalized (core:268-272).
-        const auto request_country = normalize_country(request.get_acquirer_country_code());
+        const auto request_country = normalize_country(request.acquirer_country_code);
 
         // upserted = request.or(base) for every field (core:274-285).
         AcquirerConfig upserted{};
-        upserted.set_network(base.get_network());
-        upserted.set_acquirer_assigned_merchant_id(
-            request.get_acquirer_assigned_merchant_id()
-                ? request.get_acquirer_assigned_merchant_id()
-                : base.get_acquirer_assigned_merchant_id()
-        );
-        upserted.set_merchant_name(
-            request.get_merchant_name() ? request.get_merchant_name() : base.get_merchant_name()
-        );
-        upserted.set_acquirer_bin(
-            request.get_acquirer_bin() ? request.get_acquirer_bin() : base.get_acquirer_bin()
-        );
-        upserted.set_acquirer_ica(
-            request.get_acquirer_ica() ? request.get_acquirer_ica() : base.get_acquirer_ica()
-        );
-        upserted.set_acquirer_fraud_rate(
-            request.get_acquirer_fraud_rate() ? request.get_acquirer_fraud_rate()
-                                              : base.get_acquirer_fraud_rate()
-        );
-        upserted.set_acquirer_country_code(
-            request_country ? request_country : base.get_acquirer_country_code()
-        );
+        upserted.network = base.network;
+        upserted.acquirer_assigned_merchant_id = request.acquirer_assigned_merchant_id
+                                                     ? request.acquirer_assigned_merchant_id
+                                                     : base.acquirer_assigned_merchant_id;
+        upserted.merchant_name = request.merchant_name ? request.merchant_name : base.merchant_name;
+        upserted.acquirer_bin = request.acquirer_bin ? request.acquirer_bin : base.acquirer_bin;
+        upserted.acquirer_ica = request.acquirer_ica ? request.acquirer_ica : base.acquirer_ica;
+        upserted.acquirer_fraud_rate =
+            request.acquirer_fraud_rate ? request.acquirer_fraud_rate : base.acquirer_fraud_rate;
+        upserted.acquirer_country_code =
+            request_country ? request_country : base.acquirer_country_code;
 
         // Duplicate check: identical existing config and no default change (core:287-300).
         if (has_existing && config_equal(bucket[existing_pos], upserted) &&
@@ -514,13 +503,11 @@ public:
     /** @brief Field-wise PartialEq mirror of common_types::domain::AcquirerConfig. */
     [[nodiscard]] bool config_equal(const AcquirerConfig& lhs, const AcquirerConfig& rhs) const
     {
-        return lhs.get_acquirer_assigned_merchant_id() == rhs.get_acquirer_assigned_merchant_id() &&
-               lhs.get_merchant_name() == rhs.get_merchant_name() &&
-               lhs.get_network() == rhs.get_network() &&
-               lhs.get_acquirer_bin() == rhs.get_acquirer_bin() &&
-               lhs.get_acquirer_ica() == rhs.get_acquirer_ica() &&
-               lhs.get_acquirer_fraud_rate() == rhs.get_acquirer_fraud_rate() &&
-               lhs.get_acquirer_country_code() == rhs.get_acquirer_country_code();
+        return lhs.acquirer_assigned_merchant_id == rhs.acquirer_assigned_merchant_id &&
+               lhs.merchant_name == rhs.merchant_name && lhs.network == rhs.network &&
+               lhs.acquirer_bin == rhs.acquirer_bin && lhs.acquirer_ica == rhs.acquirer_ica &&
+               lhs.acquirer_fraud_rate == rhs.acquirer_fraud_rate &&
+               lhs.acquirer_country_code == rhs.acquirer_country_code;
     }
 
     /** @brief core:81-92 / 195-205 — find the stored config for a network. */
@@ -538,39 +525,39 @@ public:
             return nullptr;
         }
         for (const auto& config: it->second) {
-            if (config.get_network() == network) {
+            if (config.network == network) {
                 return &config;
             }
         }
         return nullptr;
     }
 
-    /** @brief api_models/profile_acquirer.rs:108-138 — ProfileAcquirerResponse::from. */
-    [[nodiscard]] ::app::dto::profile_acquirer::ProfileAcquirerResponse build_response(
+    /** @brief api_models/profile_acquirer.rs:108-138 — ProfileAcquirer::from. */
+    [[nodiscard]] ::app::dto::profile_acquirer::ProfileAcquirer build_response(
         std::string_view acquirer_id,
         std::string_view profile_id,
         const AcquirerConfig* config,
         bool is_default
     ) const
     {
-        ::app::dto::profile_acquirer::ProfileAcquirerResponse response;
+        ::app::dto::profile_acquirer::ProfileAcquirer response;
         ::app::dto::profile_acquirer::ProfileAcquirerIdValue acquirer_id_value;
-        acquirer_id_value.set_value(std::string{acquirer_id});
-        response.set_profile_acquirer_id(acquirer_id_value);
+        acquirer_id_value.value = std::string{acquirer_id};
+        response.profile_acquirer_id = acquirer_id_value;
         ::app::dto::profile_acquirer::ProfileIdValue profile_id_value;
-        profile_id_value.set_value(std::string{profile_id});
-        response.set_profile_id(profile_id_value);
-        response.set_is_default(is_default);
+        profile_id_value.value = std::string{profile_id};
+        response.profile_id = profile_id_value;
+        response.is_default = is_default;
         if (config != nullptr) {
-            response.set_acquirer_assigned_merchant_id(config->get_acquirer_assigned_merchant_id());
-            response.set_merchant_name(config->get_merchant_name());
+            response.acquirer_assigned_merchant_id = config->get_acquirer_assigned_merchant_id();
+            response.merchant_name = config->get_merchant_name();
             ::app::dto::profile_acquirer::CardNetworkValue network;
-            network.set_value(config->get_network());
-            response.set_network(network);
-            response.set_acquirer_bin(config->get_acquirer_bin());
-            response.set_acquirer_ica(config->get_acquirer_ica());
-            response.set_acquirer_fraud_rate(config->get_acquirer_fraud_rate());
-            response.set_acquirer_country_code(config->get_acquirer_country_code());
+            network.value = config->get_network();
+            response.network = network;
+            response.acquirer_bin = config->get_acquirer_bin();
+            response.acquirer_ica = config->get_acquirer_ica();
+            response.acquirer_fraud_rate = config->get_acquirer_fraud_rate();
+            response.acquirer_country_code = config->get_acquirer_country_code();
         }
         return response;
     }

@@ -37,8 +37,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodSessionResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_method_session_confirm(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodSessionConfirmData{dto, ctx};
@@ -75,39 +74,33 @@ public:
 
         std::string vault{};
         if (storage == "vault") {
-            const auto vault_response = m_support.call_connector(
-                input.session.get_merchant_id(),
-                "vault",
-                input.session_id,
-                payload
-            );
-            vault = vault_response.get_reference_id();
+            const auto vault_response =
+                m_support
+                    .call_connector(input.session.merchant_id, "vault", input.session_id, payload);
+            vault = vault_response.reference_id;
         }
-        const auto zero_auth = m_support.call_connector(
-            input.session.get_merchant_id(),
-            "zero_auth",
-            input.session_id,
-            payload
-        );
-        if (zero_auth.get_status().empty() && vault.empty()) {
+        const auto zero_auth =
+            m_support
+                .call_connector(input.session.merchant_id, "zero_auth", input.session_id, payload);
+        if (zero_auth.status.empty() && vault.empty()) {
             const auto token_response = m_support.call_connector(
-                input.session.get_merchant_id(),
+                input.session.merchant_id,
                 "tokenize",
                 input.session_id,
                 payload
             );
-            vault = token_response.get_reference_id();
+            vault = token_response.reference_id;
         } else if (vault.empty()) {
-            vault = zero_auth.get_reference_id();
+            vault = zero_auth.reference_id;
         }
         if (vault.empty()) {
             vault = m_support.issued_token(input.session_id);
         }
         const std::string payment_method_id = m_support.global_id("pm_", input.session_id);
-        ::app::store::payment_methods::PaymentMethodRecord record{};
+        ::app::store::payment_methods::PaymentMethods record{};
         record.set_payment_method_id(payment_method_id);
-        record.set_merchant_id(input.session.get_merchant_id());
-        record.set_type(parsed.get_payment_method_type().get_value());
+        record.merchant_id = input.session.merchant_id;
+        record.set_type(parsed.payment_method_type.value);
         if (parsed.get_payment_method_subtype()) {
             record.set_type(parsed.get_payment_method_subtype()->get_value());
         }
@@ -129,8 +122,8 @@ public:
         }
         record.set_last4(last4);
         record.set_vault_id(vault);
-        record.set_status("active");
-        record.set_created_at(m_support.now_value());
+        record.status = "active";
+        record.created_at = m_support.now_value();
         auto repository = m_context.repository();
         auto stored_pm = repository.create_payment_method(std::move(record));
         if (!stored_pm) {
@@ -166,22 +159,22 @@ public:
             core::cache::Ttl{}.seconds(1'800)
         );
         auto session = input.session;
-        session.set_status("confirmed");
+        session.status = "confirmed";
         repository.update_payment_method_session(session);
         m_support.publish_pm_event("payment_method_session.confirm", payment_method_id);
         m_context.logger().record_flow("payment_method_session_confirm");
         m_context.logger().counter("PAYMENT_METHOD_PAYMENT_METHOD_SESSION_CONFIRM").increment();
-        ::app::model::payment_methods::PaymentMethodSessionResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         ::app::model::payment_methods::GlobalPaymentMethodSessionIdValue id{};
-        id.set_value(input.session_id);
-        response.set_id(std::move(id));
-        ::app::model::payment_methods::PrimitiveDateTimeValue expires_at{};
-        expires_at.set_value(session.get_expires_at());
+        id.value = input.session_id;
+        response.id = std::move(id);
+        ::app::model::payment_methods::ApiKeys expires_at{};
+        expires_at.value = session.get_expires_at();
         response.set_expires_at(std::move(expires_at));
         ::app::model::payment_methods::StorageTypeValue storage_value{};
-        storage_value.set_value(storage);
+        storage_value.value = storage;
         response.set_storage_type(std::move(storage_value));
-        return ::app::model::payment_methods::PaymentMethodSessionResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

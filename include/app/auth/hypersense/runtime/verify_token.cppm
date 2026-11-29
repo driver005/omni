@@ -40,7 +40,7 @@ public:
     // routes/hypersense.rs:75 -> core/external_service_auth.rs:73-102.
     // NoAuth: the payload token is the only credential.
     [[nodiscard]] core::behavior::Outcome<HypersenseVerifyResponse> verify_token(
-        const ::app::dto::external_service_auth::ExternalVerifyTokenRequest& request,
+        const ::app::dto::external_service_auth::ExternalServiceAuth& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -50,7 +50,7 @@ public:
 
         // core/external_service_auth.rs:73-75 — decode_jwt::<ExternalToken> ->
         // Unauthorized.
-        const auto claims = m_support.decode_jwt_external(request.get_token());
+        const auto claims = m_support.decode_jwt_external(request.token);
         if (!claims) {
             return std::unexpected{
                 m_support.make_error(core::error::AppErrorKind::UNAUTHORIZED, "Unauthorized")

@@ -221,12 +221,12 @@ suite<"app_store_payout_record"> payout_record_suite = []
     {
         PayoutRecord record{};
         record.set_payout_id("po_test");
-        record.set_merchant_id("merchant_test");
-        record.set_amount(15'000);
+        record.merchant_id = "merchant_test";
+        record.amount = 15'000;
 
         expect(record.get_payout_id() == "po_test");
-        expect(record.get_merchant_id() == "merchant_test");
-        expect(record.get_amount() == 15'000);
+        expect(record.merchant_id == "merchant_test");
+        expect(record.amount == 15'000);
         expect(serde::Serializable<PayoutRecord>::table_name() == "payouts");
     };
 };

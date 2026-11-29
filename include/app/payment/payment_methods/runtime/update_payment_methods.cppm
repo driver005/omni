@@ -36,8 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodRecordUpdateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     update_payment_methods(const core::behavior::CallContext& ctx) const
     {
         const auto input = UpdatePaymentMethodsData{ctx};
@@ -49,24 +48,22 @@ public:
             if (!record) {
                 continue;
             }
-            if (update.get_status()) {
-                record->set_status(update.get_status()->get_value());
+            if (update.status) {
+                record->set_status(update.status->get_value());
             }
             repository.update_payment_method(*record);
         }
         const auto& first = input.rows.front();
-        ::app::model::payment_methods::PaymentMethodRecordUpdateResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         response.set_payment_method_id(first.get_payment_method_id());
         ::app::model::payment_methods::PaymentMethodStatusValue status{};
-        status.set_value(first.get_status() ? first.get_status()->get_value() : "active");
-        response.set_status(std::move(status));
+        status.value = first.status ? first.status->get_value( : "active");
+        response.status = std::move(status);
         if (first.get_network_transaction_id()) {
             response.set_network_transaction_id(*first.get_network_transaction_id());
         }
         response.set_updated_payment_method_data(true);
-        return ::app::model::payment_methods::PaymentMethodRecordUpdateResponse{
-            std::move(response)
-        };
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

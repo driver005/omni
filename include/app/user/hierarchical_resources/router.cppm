@@ -48,13 +48,12 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         // Upstream: web::Json<GenerateHierarchicalResourceRequest> is decoded by the
         // framework before the handler (routes:77); a bad body is a 400.
-        auto parsed =
-            core::behavior::Serializer<::app::dto::hierarchical_resources::
-                                           GenerateHierarchicalResourceRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<
+            ::app::dto::hierarchical_resources::HierarchicalResources>::pass(req, sink);
         if (!parsed) {
             return;
         }
-        const auto resource_type = parsed->get_resource_type().get_value();
+        const auto resource_type = parsed->resource_type.value;
         if (!m_input_support.valid_resource_type(resource_type)) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
@@ -116,7 +115,7 @@ public:
     )
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
-        // web::Path<ResourceId> is extracted by the framework (routes:117); the
+        // web::Path<Subscription> is extracted by the framework (routes:117); the
         // local extractor validates the same alphanumeric/length shape.
         const auto resource_id =
             m_input_support.resource_id_from_path(req, "apple_pay_certificate");
@@ -132,11 +131,11 @@ public:
         // routes:48-71 — content-type aware body parse: JSON object or raw DER
         // bytes that are base64-encoded into the request's `certificate` field.
         auto parsed = core::behavior::Serializer<
-            ::app::dto::hierarchical_resources::ListHierarchicalResourcesRequest>::pass(req, sink);
+            ::app::dto::hierarchical_resources::HierarchicalResources>::pass(req, sink);
         if (!parsed) {
             return;
         }
-        const auto resource_type = parsed->get_resource_type().get_value();
+        const auto resource_type = parsed->resource_type.value;
         if (!m_input_support.valid_resource_type(resource_type)) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
@@ -188,11 +187,11 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         auto parsed = core::behavior::Serializer<
-            ::app::dto::hierarchical_resources::ListHierarchicalResourcesRequest>::pass(req, sink);
+            ::app::dto::hierarchical_resources::HierarchicalResources>::pass(req, sink);
         if (!parsed) {
             return;
         }
-        const auto resource_type = parsed->get_resource_type().get_value();
+        const auto resource_type = parsed->resource_type.value;
         if (!m_input_support.valid_resource_type(resource_type)) {
             core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
@@ -250,12 +249,12 @@ public:
         }
 
         auto parsed = core::behavior::Serializer<
-            ::app::dto::hierarchical_resources::LinkHierarchicalResourceRequest>::pass(req, sink);
+            ::app::dto::hierarchical_resources::HierarchicalResources>::pass(req, sink);
         if (!parsed) {
             return;
         }
-        const auto requestor_type = parsed->get_requestor_type().get_value();
-        const auto& requestor_id = parsed->get_requestor_id();
+        const auto requestor_type = parsed->requestor_type.value;
+        const auto& requestor_id = parsed->requestor_id;
         if (!m_input_support.valid_requestor_type(requestor_type) || requestor_id.empty()) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,

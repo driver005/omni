@@ -29,7 +29,7 @@ public:
 
     template<class Dto>
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     backfill(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_backfill.backfill(dto, ctx);
@@ -37,7 +37,7 @@ public:
 
     template<class Dto>
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     retry_stats_migration(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_retry_stats_migration.retry_stats_migration(dto, ctx);
@@ -45,7 +45,7 @@ public:
 
     template<class Dto>
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     update_redis_data(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_update_redis_data.update_redis_data(dto, ctx);
@@ -53,7 +53,7 @@ public:
 
     template<class Dto>
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::UnlockStatusResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     unlock_status(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_unlock_status.unlock_status(dto, ctx);

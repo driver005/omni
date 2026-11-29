@@ -48,7 +48,7 @@ public:
 
         if (const auto auth =
                 m_request_support.authorize(req, "frm_fulfillment", spec_for("frm_fulfillment"))) {
-            res.set_status(auth->get_status());
+            res.status = auth->get_status();
             res.set_body(serde::Ser::serialize("application/json", *auth));
             send();
             return;

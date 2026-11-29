@@ -83,13 +83,13 @@ public:
         if (scope.profile_id.empty()) {
             return std::nullopt;
         }
-        if (record.get_profile_id().empty()) {
+        if (record.profile_id.empty()) {
             return core::error::AppErrorBuilder{}(
                 Kind::PRECONDITION_FAILED,
                 "Couldn't find profile_id in record for authentication"
             );
         }
-        if (scope.profile_id != record.get_profile_id()) {
+        if (scope.profile_id != record.profile_id) {
             return core::error::AppErrorBuilder{}(
                 Kind::PRECONDITION_FAILED,
                 "Profile id authentication failed. Please use the correct JWT token"
@@ -136,18 +136,18 @@ public:
     {
         // Local mirror of `validate_amount_against_intent_state_metadata`: disputed
         // amount (dispute_lost statuses only) + refunded amount > captured amount.
-        const auto intent = db.find_payment_by_string(dispute.get_payment_id());
+        const auto intent = db.find_payment_by_string(dispute.payment_id);
         if (!intent) {
             return false;
         }
         std::int64_t captured = intent->get_amount();
         std::int64_t refunded = 0;
         for (const auto& refund:
-             m_context.refunds().find_refunds_by_payment_id(dispute.get_payment_id())) {
+             m_context.refunds().find_refunds_by_payment_id(dispute.payment_id)) {
             refunded += refund.amount;
         }
-        if (m_input.canonical_status(dispute.get_status()) == "dispute_lost") {
-            refunded += dispute.get_amount();
+        if (m_input.canonical_status(dispute.status) == "dispute_lost") {
+            refunded += dispute.amount;
         }
         return refunded > captured;
     }
@@ -157,10 +157,10 @@ public:
         const ::app::store::merchant_connectors::MerchantConnectorRecord& mca
     ) const
     {
-        if (scope.profile_id.empty() || mca.get_profile_id().empty()) {
+        if (scope.profile_id.empty() || mca.profile_id.empty()) {
             return std::nullopt;
         }
-        if (scope.profile_id != mca.get_profile_id()) {
+        if (scope.profile_id != mca.profile_id) {
             return core::error::AppErrorBuilder{}(
                 Kind::PRECONDITION_FAILED,
                 "Profile id authentication failed. Please use the correct JWT token"
@@ -171,7 +171,7 @@ public:
 
     /** @brief core/disputes/transformers.rs:16-159 `get_evidence_request_data`. */
     [[nodiscard]] std::string get_evidence_request_data(
-        const ::app::model::disputes::SubmitEvidenceRequest& req,
+        const ::app::model::disputes::Disputes& req,
         const Record& dispute
     ) const
     {
@@ -190,40 +190,40 @@ public:
         };
         std::string out = std::format(
             "\"dispute_id\":\"{}\",\"dispute_status\":\"{}\",\"connector_dispute_id\":\"{}\"",
-            dispute.get_dispute_id(),
-            m_input.canonical_status(dispute.get_status()),
-            connector_dispute_id_of(dispute.get_dispute_id())
+            dispute.dispute_id,
+            m_input.canonical_status(dispute.status),
+            connector_dispute_id_of(dispute.dispute_id)
         );
-        field("access_activity_log", req.get_access_activity_log(), out);
-        field("billing_address", req.get_billing_address(), out);
-        field("cancellation_policy", req.get_cancellation_policy(), out);
-        field("cancellation_policy_disclosure", req.get_cancellation_policy_disclosure(), out);
-        field("cancellation_rebuttal", req.get_cancellation_rebuttal(), out);
-        field("customer_communication", req.get_customer_communication(), out);
-        field("customer_email_address", req.get_customer_email_address(), out);
-        field("customer_name", req.get_customer_name(), out);
-        field("customer_purchase_ip", req.get_customer_purchase_ip(), out);
-        field("customer_signature", req.get_customer_signature(), out);
-        field("product_description", req.get_product_description(), out);
-        field("receipt", req.get_receipt(), out);
-        field("refund_policy", req.get_refund_policy(), out);
-        field("refund_policy_disclosure", req.get_refund_policy_disclosure(), out);
-        field("refund_refusal_explanation", req.get_refund_refusal_explanation(), out);
-        field("service_date", req.get_service_date(), out);
-        field("service_documentation", req.get_service_documentation(), out);
-        field("shipping_address", req.get_shipping_address(), out);
-        field("shipping_carrier", req.get_shipping_carrier(), out);
-        field("shipping_date", req.get_shipping_date(), out);
-        field("shipping_documentation", req.get_shipping_documentation(), out);
-        field("shipping_tracking_number", req.get_shipping_tracking_number(), out);
+        field("access_activity_log", req.access_activity_log, out);
+        field("billing_address", req.billing_address, out);
+        field("cancellation_policy", req.cancellation_policy, out);
+        field("cancellation_policy_disclosure", req.cancellation_policy_disclosure, out);
+        field("cancellation_rebuttal", req.cancellation_rebuttal, out);
+        field("customer_communication", req.customer_communication, out);
+        field("customer_email_address", req.customer_email_address, out);
+        field("customer_name", req.customer_name, out);
+        field("customer_purchase_ip", req.customer_purchase_ip, out);
+        field("customer_signature", req.customer_signature, out);
+        field("product_description", req.product_description, out);
+        field("receipt", req.receipt, out);
+        field("refund_policy", req.refund_policy, out);
+        field("refund_policy_disclosure", req.refund_policy_disclosure, out);
+        field("refund_refusal_explanation", req.refund_refusal_explanation, out);
+        field("service_date", req.service_date, out);
+        field("service_documentation", req.service_documentation, out);
+        field("shipping_address", req.shipping_address, out);
+        field("shipping_carrier", req.shipping_carrier, out);
+        field("shipping_date", req.shipping_date, out);
+        field("shipping_documentation", req.shipping_documentation, out);
+        field("shipping_tracking_number", req.shipping_tracking_number, out);
         field(
             "invoice_showing_distinct_transactions",
-            req.get_invoice_showing_distinct_transactions(),
+            req.invoice_showing_distinct_transactions,
             out
         );
-        field("recurring_transaction_agreement", req.get_recurring_transaction_agreement(), out);
-        field("uncategorized_file", req.get_uncategorized_file(), out);
-        field("uncategorized_text", req.get_uncategorized_text(), out);
+        field("recurring_transaction_agreement", req.recurring_transaction_agreement, out);
+        field("uncategorized_file", req.uncategorized_file, out);
+        field("uncategorized_text", req.uncategorized_text, out);
         return "{" + out + "}";
     }
 
@@ -238,39 +238,39 @@ public:
 
     // ── core/disputes/transformers.rs:162-398  evidence transforms ─────────────
 
-    [[nodiscard]] std::vector<::app::model::disputes::DisputeEvidenceBlock> update_dispute_evidence(
-        std::vector<::app::model::disputes::DisputeEvidenceBlock> evidence,
+    [[nodiscard]] std::vector<::app::model::disputes::Disputes> update_dispute_evidence(
+        std::vector<::app::model::disputes::Disputes> evidence,
         ::app::model::disputes::EvidenceType type,
         std::string_view file_id
     ) const
     {
         for (auto& block: evidence) {
-            if (block.get_evidence_type() == type) {
-                auto metadata = block.get_file_metadata_response();
+            if (block.evidence_type == type) {
+                auto metadata = block.file_metadata_response;
                 metadata.set_file_id(std::string{file_id});
                 metadata.set_available(true);
-                block.set_file_metadata_response(metadata);
+                block.file_metadata_response = metadata;
                 return evidence;
             }
         }
-        ::app::model::disputes::DisputeEvidenceBlock block{};
-        block.set_evidence_type(type);
+        ::app::model::disputes::Disputes block{};
+        block.evidence_type = type;
         ::app::model::disputes::FileMetadataResponseValue metadata{};
         metadata.set_file_id(std::string{file_id});
         metadata.set_available(true);
-        block.set_file_metadata_response(metadata);
+        block.file_metadata_response = metadata;
         evidence.push_back(block);
         return evidence;
     }
 
-    [[nodiscard]] std::vector<::app::model::disputes::DisputeEvidenceBlock> delete_evidence_file(
-        std::vector<::app::model::disputes::DisputeEvidenceBlock> evidence,
+    [[nodiscard]] std::vector<::app::model::disputes::Disputes> delete_evidence_file(
+        std::vector<::app::model::disputes::Disputes> evidence,
         ::app::model::disputes::EvidenceType type
     ) const
     {
-        std::vector<::app::model::disputes::DisputeEvidenceBlock> kept{};
+        std::vector<::app::model::disputes::Disputes> kept{};
         for (const auto& block: evidence) {
-            if (block.get_evidence_type() != type) {
+            if (block.evidence_type != type) {
                 kept.push_back(block);
             }
         }
@@ -278,10 +278,10 @@ public:
     }
 
     /** @brief transformers.rs:211-232 + 282-398 `get_dispute_evidence_vec`. */
-    [[nodiscard]] std::vector<::app::model::disputes::DisputeEvidenceBlock>
+    [[nodiscard]] std::vector<::app::model::disputes::Disputes>
     get_dispute_evidence_vec(std::string_view dispute_id) const
     {
-        std::vector<::app::model::disputes::DisputeEvidenceBlock> result{};
+        std::vector<::app::model::disputes::Disputes> result{};
         const auto stored = m_context.config_store().get_value("dispute_evidence", dispute_id);
         if (!stored || stored->empty()) {
             return result;
@@ -291,8 +291,8 @@ public:
             if (fields.size() < 2) {
                 continue;
             }
-            ::app::model::disputes::DisputeEvidenceBlock block{};
-            block.set_evidence_type(evidence_type_from(fields[0]));
+            ::app::model::disputes::Disputes block{};
+            block.evidence_type = evidence_type_from(fields[0]);
             ::app::model::disputes::FileMetadataResponseValue metadata{};
             metadata.set_file_id(fields[1]);
             if (fields.size() > 2) {
@@ -303,27 +303,27 @@ public:
             }
             metadata.set_file_size(0);
             metadata.set_available(true);
-            block.set_file_metadata_response(metadata);
+            block.file_metadata_response = metadata;
             result.push_back(block);
         }
         return result;
     }
 
     [[nodiscard]] std::string
-    encode_evidence(const std::vector<::app::model::disputes::DisputeEvidenceBlock>& blocks) const
+    encode_evidence(const std::vector<::app::model::disputes::Disputes>& blocks) const
     {
         std::string out{};
         for (const auto& block: blocks) {
             if (!out.empty()) {
                 out.push_back(';');
             }
-            out += evidence_type_name(block.get_evidence_type());
+            out += evidence_type_name(block.evidence_type);
             out.push_back('|');
-            out += block.get_file_metadata_response().get_file_id();
+            out += block.file_metadata_response.get_file_id();
             out.push_back('|');
-            out += block.get_file_metadata_response().get_file_name().value_or(std::string{});
+            out += block.file_metadata_response.get_file_name().value_or(std::string{});
             out.push_back('|');
-            out += block.get_file_metadata_response().get_file_type();
+            out += block.file_metadata_response.get_file_type();
         }
         return out;
     }
@@ -407,7 +407,7 @@ public:
                 "{{\"connector\":\"{}\",\"dispute_payload\":\"{}\",\"merchant_id\":\"{}\","
                 "\"processor_merchant_id\":\"{}\"}}",
                 connector_name,
-                dispute.get_dispute_id(),
+                dispute.dispute_id,
                 scope.merchant_id,
                 scope.merchant_id
             ),
@@ -469,28 +469,26 @@ public:
     {
         ::app::connector::ConnectorRequest request{};
         request.set_operation(std::string{operation});
-        request.set_merchant_id(
-            scope.merchant_id.empty() ? record.get_merchant_id() : scope.merchant_id
-        );
+        request.merchant_id = scope.merchant_id.empty(? record.merchant_id : scope.merchant_id);
         request.set_resource_id(std::string{dispute_id});
         request.set_raw_payload(std::string{raw_payload});
-        if (!record.get_currency().empty()) {
-            request.set_currency(record.get_currency());
+        if (!record.currency.empty()) {
+            request.currency = record.currency;
         }
-        if (record.get_amount() > 0) {
-            request.set_amount(record.get_amount());
+        if (record.amount > 0) {
+            request.amount = record.amount;
         }
 
         auto connector = m_context.connector_router().select_for(request);
         if (!connector) {
-            connector = m_context.connector_router().select(request.get_merchant_id());
+            connector = m_context.connector_router().select(request.merchant_id);
         }
         if (!connector) {
             m_context.logger().counter("disputes_connector_unavailable").increment();
             return {};
         }
         const std::string name{connector->name()};
-        record.set_connector(name);
+        record.connector = name;
         if (m_context.config_store().is_killed(name)) {
             m_context.logger().counter("disputes_connector_killed").increment();
         }
@@ -511,12 +509,12 @@ public:
             response = connector->verify(request);
         }
 
-        if (!response.get_status().empty()) {
-            if (!response.get_reference_id().empty()) {
-                store_connector_dispute_id(dispute_id, response.get_reference_id());
+        if (!response.status.empty()) {
+            if (!response.reference_id.empty()) {
+                store_connector_dispute_id(dispute_id, response.reference_id);
             }
             m_context.config_store()
-                .put("dispute_connector_status", std::string{dispute_id}, response.get_status());
+                .put("dispute_connector_status", std::string{dispute_id}, response.status);
         } else {
             m_context.logger().counter("disputes_connector_no_status").increment();
         }
@@ -534,10 +532,7 @@ public:
         std::string_view flow
     ) const
     {
-        store_connector_dispute_id(
-            dispute.get_dispute_id(),
-            connector_dispute_id_of(dispute.get_dispute_id())
-        );
+        store_connector_dispute_id(dispute.dispute_id, connector_dispute_id_of(dispute.dispute_id));
         notify_dispute(dispute, flow);
     }
 
@@ -546,102 +541,99 @@ public:
         const std::string payload = std::format(
             "{{\"dispute_id\":\"{}\",\"payment_id\":\"{}\",\"merchant_id\":\"{}\",\"status\":\"{}"
             "\",\"flow\":\"{}\"}}",
-            record.get_dispute_id(),
-            record.get_payment_id(),
-            record.get_merchant_id(),
-            m_input.canonical_status(record.get_status()),
+            record.dispute_id,
+            record.payment_id,
+            record.merchant_id,
+            m_input.canonical_status(record.status),
             flow
         );
-        const std::string topic =
-            std::string{"dispute."} + m_input.canonical_status(record.get_status());
+        const std::string topic = std::string{"dispute."} + m_input.canonical_status(record.status);
         const std::string event_id = m_context.events().publish(topic, payload);
         const std::string endpoint =
             m_context.config_store()
-                .get_value("dispute_webhook_endpoint", record.get_merchant_id())
-                .value_or(std::string{"local://dispute-webhook/"} + record.get_merchant_id());
+                .get_value("dispute_webhook_endpoint", record.merchant_id)
+                .value_or(std::string{"local://dispute-webhook/"} + record.merchant_id);
         m_context.webhook_delivery().enqueue(event_id, endpoint);
         m_context.logger().counter("disputes_webhook_notified").increment();
     }
 
     // ── DTO conversion ────────────────────────────────────────────────────────
 
-    [[nodiscard]] ::app::model::disputes::DisputeResponse to_response(const Record& record) const
+    [[nodiscard]] ::app::model::disputes::Disputes to_response(const Record& record) const
     {
         using namespace ::app::model::disputes;
-        DisputeResponse response{};
-        response.set_dispute_id(record.get_dispute_id());
+        Disputes response{};
+        response.dispute_id = record.dispute_id;
         PaymentIdValue payment{};
-        payment.set_value(record.get_payment_id());
-        response.set_payment_id(payment);
-        response.set_attempt_id(attempt_id_for(record.get_payment_id()));
+        payment.value = record.payment_id;
+        response.payment_id = payment;
+        response.attempt_id = attempt_id_for(record.payment_id);
         StringMinorUnitValue amount{};
-        amount.set_value(std::to_string(record.get_amount()));
-        response.set_amount(amount);
-        CurrencyValue currency{};
-        currency.set_value(record.get_currency());
-        response.set_currency(currency);
+        amount.value = std::to_string(record.amount);
+        response.amount = amount;
+        OfferEngine currency{};
+        currency.value = record.currency;
+        response.currency = currency;
         DisputeStageValue stage{};
-        stage.set_value(m_input.canonical_stage(record.get_stage()));
-        response.set_dispute_stage(stage);
+        stage.value = m_input.canonical_stage(record.get_stage());
+        response.dispute_stage = stage;
         DisputeStatusValue status{};
-        status.set_value(m_input.canonical_status(record.get_status()));
-        response.set_dispute_status(status);
-        response.set_connector(record.get_connector());
-        response.set_connector_status(
-            m_context.config_store()
-                .get_value("dispute_connector_status", record.get_dispute_id())
+        status.value = m_input.canonical_status(record.status);
+        response.dispute_status = status;
+        response.connector = record.connector;
+        response.connector_status = m_context.config_store(
+                .get_value("dispute_connector_status", record.dispute_id)
                 .value_or(std::string{})
         );
-        response.set_connector_dispute_id(connector_dispute_id_of(record.get_dispute_id()));
-        PrimitiveDateTimeValue created{};
-        created.set_value(record.get_created_at());
-        response.set_created_at(created);
-        if (!record.get_profile_id().empty()) {
+        response.connector_dispute_id = connector_dispute_id_of(record.dispute_id);
+        ApiKeys created{};
+        created.value = record.created_at;
+        response.created_at = created;
+        if (!record.profile_id.empty()) {
             ProfileIdValue profile{};
-            profile.set_value(record.get_profile_id());
-            response.set_profile_id(profile);
+            profile.value = record.profile_id;
+            response.profile_id = profile;
         }
         if (const auto mca_id = m_context.config_store().get_value(
                 "dispute_merchant_connector_id",
-                record.get_dispute_id()
+                record.dispute_id
             )) {
             MerchantConnectorAccountIdValue mca{};
-            mca.set_value(*mca_id);
-            response.set_merchant_connector_id(mca);
+            mca.value = *mca_id;
+            response.merchant_connector_id = mca;
         }
-        response.set_is_already_refunded(false);
+        response.is_already_refunded = false;
         return response;
     }
 
-    [[nodiscard]] ::app::model::disputes::PlatformDisputeListItem
-    to_platform_item(const Record& record) const
+    [[nodiscard]] ::app::model::disputes::Disputes to_platform_item(const Record& record) const
     {
         using namespace ::app::model::disputes;
-        PlatformDisputeListItem item{};
-        item.set_dispute_id(record.get_dispute_id());
+        Disputes item{};
+        item.dispute_id = record.dispute_id;
         PaymentIdValue payment{};
-        payment.set_value(record.get_payment_id());
-        item.set_payment_id(payment);
-        MerchantIdValue merchant{};
-        merchant.set_value(record.get_merchant_id());
-        item.set_merchant_id(merchant);
+        payment.value = record.payment_id;
+        item.payment_id = payment;
+        ApiKeys merchant{};
+        merchant.value = record.merchant_id;
+        item.merchant_id = merchant;
         StringMinorUnitValue amount{};
-        amount.set_value(std::to_string(record.get_amount()));
-        item.set_amount(amount);
-        CurrencyValue currency{};
-        currency.set_value(record.get_currency());
-        item.set_currency(currency);
+        amount.value = std::to_string(record.amount);
+        item.amount = amount;
+        OfferEngine currency{};
+        currency.value = record.currency;
+        item.currency = currency;
         DisputeStageValue stage{};
-        stage.set_value(m_input.canonical_stage(record.get_stage()));
-        item.set_dispute_stage(stage);
+        stage.value = m_input.canonical_stage(record.get_stage());
+        item.dispute_stage = stage;
         DisputeStatusValue status{};
-        status.set_value(m_input.canonical_status(record.get_status()));
-        item.set_dispute_status(status);
-        item.set_connector(record.get_connector());
-        item.set_attempt_id(attempt_id_for(record.get_payment_id()));
-        PrimitiveDateTimeValue created{};
-        created.set_value(record.get_created_at());
-        item.set_created_at(created);
+        status.value = m_input.canonical_status(record.status);
+        item.dispute_status = status;
+        item.connector = record.connector;
+        item.attempt_id = attempt_id_for(record.payment_id);
+        ApiKeys created{};
+        created.value = record.created_at;
+        item.created_at = created;
         return item;
     }
 
@@ -651,35 +643,34 @@ public:
             return {};
         }
         for (const auto& attempt: m_context.repository().list_payment_attempts()) {
-            if (attempt.get_payment_id() == payment_id) {
-                return attempt.get_attempt_id();
+            if (attempt.payment_id == payment_id) {
+                return attempt.attempt_id;
             }
         }
         return {};
     }
 
-    [[nodiscard]] ::app::model::disputes::DisputeListGetConstraints platform_as_list_constraints(
-        const ::app::model::disputes::PlatformDisputeListConstraints& c
-    ) const
+    [[nodiscard]] ::app::model::disputes::Disputes
+    platform_as_list_constraints(const ::app::model::disputes::Disputes& c) const
     {
-        ::app::model::disputes::DisputeListGetConstraints out{};
-        out.set_dispute_id(c.get_dispute_id());
-        out.set_payment_id(c.get_payment_id());
-        out.set_limit(c.get_limit());
-        out.set_offset(c.get_offset());
-        out.set_profile_id(c.get_profile_id());
-        out.set_dispute_status(c.get_dispute_status());
-        out.set_dispute_stage(c.get_dispute_stage());
-        out.set_reason(c.get_reason());
-        out.set_connector(c.get_connector());
-        out.set_time_range(c.get_time_range());
+        ::app::model::disputes::Disputes out{};
+        out.dispute_id = c.dispute_id;
+        out.payment_id = c.payment_id;
+        out.limit = c.limit;
+        out.offset = c.offset;
+        out.profile_id = c.profile_id;
+        out.dispute_status = c.dispute_status;
+        out.dispute_stage = c.dispute_stage;
+        out.reason = c.reason;
+        out.connector = c.connector;
+        out.time_range = c.time_range;
         return out;
     }
 
     /** @brief `find_disputes_by_constraints` over the local store's query API. */
     [[nodiscard]] std::vector<Record> find_disputes_by_constraints(
         const DisputeScope& scope,
-        const ::app::model::disputes::DisputeListGetConstraints& constraints,
+        const ::app::model::disputes::Disputes& constraints,
         const std::optional<std::vector<std::string>>& profile_id_list,
         bool platform,
         bool paginate = true,
@@ -711,40 +702,38 @@ public:
                 }
             );
         }
-        if (constraints.get_dispute_id().has_value() && !constraints.get_dispute_id()->empty()) {
+        if (constraints.dispute_id.has_value() && !constraints.dispute_id->empty()) {
             spec.predicates.push_back(
                 core::db::Predicate{
                     .column = "dispute_id",
                     .comparison = core::db::Compare::EQ,
-                    .value = core::db::DbValue{*constraints.get_dispute_id()}
+                    .value = core::db::DbValue{*constraints.dispute_id}
                 }
             );
         }
-        if (constraints.get_payment_id().has_value() &&
-            !constraints.get_payment_id()->get_value().empty()) {
+        if (constraints.payment_id.has_value() && !constraints.payment_id->get_value().empty()) {
             spec.predicates.push_back(
                 core::db::Predicate{
                     .column = "payment_id",
                     .comparison = core::db::Compare::EQ,
-                    .value = core::db::DbValue{constraints.get_payment_id()->get_value()}
+                    .value = core::db::DbValue{constraints.payment_id->get_value()}
                 }
             );
         }
-        if (constraints.get_reason().has_value() && !constraints.get_reason()->empty()) {
+        if (constraints.reason.has_value() && !constraints.reason->empty()) {
             spec.predicates.push_back(
                 core::db::Predicate{
                     .column = "reason",
                     .comparison = core::db::Compare::EQ,
-                    .value = core::db::DbValue{*constraints.get_reason()}
+                    .value = core::db::DbValue{*constraints.reason}
                 }
             );
         }
         if (paginate) {
-            if (const std::size_t limit = to_size(constraints.get_limit().get_value(), 10);
-                limit > 0) {
+            if (const std::size_t limit = to_size(constraints.limit.value, 10); limit > 0) {
                 spec.limit_count = limit;
             }
-            spec.offset_count = to_size(constraints.get_offset().get_value(), 0);
+            spec.offset_count = to_size(constraints.offset.value, 0);
         }
         std::vector<Record> records = m_context.database().template collect<Record>(spec);
 
@@ -753,24 +742,20 @@ public:
         std::vector<Record> filtered{};
         for (const auto& record: records) {
             if (profile_id_list.has_value() && !profile_id_list->empty() &&
-                !record.get_profile_id().empty() &&
-                std::find(
-                    profile_id_list->begin(),
-                    profile_id_list->end(),
-                    record.get_profile_id()
-                ) == profile_id_list->end()) {
+                !record.profile_id.empty() &&
+                std::find(profile_id_list->begin(), profile_id_list->end(), record.profile_id) ==
+                    profile_id_list->end()) {
                 continue;
             }
-            if (constraints.get_profile_id().has_value() &&
-                !constraints.get_profile_id()->get_value().empty() &&
-                record.get_profile_id() != constraints.get_profile_id()->get_value()) {
+            if (constraints.profile_id.has_value() &&
+                !constraints.profile_id->get_value().empty() &&
+                record.profile_id != constraints.profile_id->get_value()) {
                 continue;
             }
-            if (constraints.get_dispute_status().has_value() &&
-                !constraints.get_dispute_status()->empty()) {
+            if (constraints.dispute_status.has_value() && !constraints.dispute_status->empty()) {
                 bool hit{false};
-                for (const auto& s: *constraints.get_dispute_status()) {
-                    if (m_input.canonical_status(record.get_status()) == s.get_value()) {
+                for (const auto& s: *constraints.dispute_status) {
+                    if (m_input.canonical_status(record.status) == s.value) {
                         hit = true;
                         break;
                     }
@@ -779,11 +764,10 @@ public:
                     continue;
                 }
             }
-            if (constraints.get_dispute_stage().has_value() &&
-                !constraints.get_dispute_stage()->empty()) {
+            if (constraints.dispute_stage.has_value() && !constraints.dispute_stage->empty()) {
                 bool hit{false};
-                for (const auto& s: *constraints.get_dispute_stage()) {
-                    if (m_input.canonical_stage(record.get_stage()) == s.get_value()) {
+                for (const auto& s: *constraints.dispute_stage) {
+                    if (m_input.canonical_stage(record.get_stage()) == s.value) {
                         hit = true;
                         break;
                     }
@@ -792,10 +776,10 @@ public:
                     continue;
                 }
             }
-            if (constraints.get_connector().has_value() && !constraints.get_connector()->empty()) {
+            if (constraints.connector.has_value() && !constraints.connector->empty()) {
                 bool hit{false};
-                for (const auto& c: *constraints.get_connector()) {
-                    if (record.get_connector() == c) {
+                for (const auto& c: *constraints.connector) {
+                    if (record.connector == c) {
                         hit = true;
                         break;
                     }
@@ -804,9 +788,9 @@ public:
                     continue;
                 }
             }
-            if (constraints.get_time_range().has_value()) {
-                const auto& start = constraints.get_time_range()->get_value();
-                if (!start.empty() && record.get_created_at() < start) {
+            if (constraints.time_range.has_value()) {
+                const auto& start = constraints.time_range->get_value();
+                if (!start.empty() && record.created_at < start) {
                     continue;
                 }
             }
@@ -931,137 +915,137 @@ public:
             .value_or(std::string{});
     }
 
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::DisputeResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::Disputes>>
     retrieve_disputes_list(
         const DisputeScope& scope,
-        const ::app::model::disputes::DisputeListGetConstraints& constraints,
+        const ::app::model::disputes::Disputes& constraints,
         const std::optional<std::vector<std::string>>& profile_id_list
     ) const
     {
         // core/disputes.rs:191-201 — constraints conversion + find_disputes_by_constraints.
         const auto records =
             find_disputes_by_constraints(scope, constraints, profile_id_list, false);
-        std::vector<::app::model::disputes::DisputeResponse> result{};
+        std::vector<::app::model::disputes::Disputes> result{};
         result.reserve(records.size());
         for (const auto& record: records) {
             auto response = to_response(record);
             // core/disputes.rs:206-227 — per-dispute is_already_refunded.
-            response.set_is_already_refunded(is_already_refunded(m_context.repository(), record));
+            response.is_already_refunded = is_already_refunded(m_context.repository(, record));
             result.push_back(std::move(response));
         }
         return result;
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputeListFilters>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_filters_for_disputes(
         const DisputeScope& scope,
         const std::optional<std::vector<std::string>>& profile_id_list
     ) const
     {
-        ::app::model::disputes::DisputeListFilters filters{};
+        ::app::model::disputes::Disputes filters{};
         std::unordered_map<
             std::string,
             std::vector<::app::model::disputes::MerchantConnectorInfoValue>>
             map{};
         for (const auto& mca: m_context.repository().list_merchant_connectors()) {
             if (profile_id_list.has_value() && !profile_id_list->empty() &&
-                !mca.get_profile_id().empty() &&
-                std::find(profile_id_list->begin(), profile_id_list->end(), mca.get_profile_id()) ==
+                !mca.profile_id.empty() &&
+                std::find(profile_id_list->begin(), profile_id_list->end(), mca.profile_id) ==
                     profile_id_list->end()) {
                 continue;
             }
-            if (mca.get_connector_label().empty()) {
+            if (mca.connector_label.empty()) {
                 continue;
             } // upstream filter_map(connector_label)
             ::app::model::disputes::MerchantConnectorInfoValue info{};
-            info.set_value(mca.get_connector_name());
-            map[mca.get_connector_name()].push_back(info);
+            info.value = mca.connector_name;
+            map[mca.connector_name].push_back(info);
         }
-        filters.set_connector(map);
+        filters.connector = map;
         // Upstream static enum iterators — always present, even on an empty DB.
-        std::vector<::app::model::disputes::CurrencyValue> currencies{};
+        std::vector<::app::model::disputes::OfferEngine> currencies{};
         for (auto c: kCurrencies) {
-            ::app::model::disputes::CurrencyValue v{};
-            v.set_value(std::string{c});
+            ::app::model::disputes::OfferEngine v{};
+            v.value = std::string{c};
             currencies.push_back(v);
         }
         std::vector<::app::model::disputes::DisputeStatusValue> statuses{};
         for (auto s: kStatuses) {
             ::app::model::disputes::DisputeStatusValue v{};
-            v.set_value(std::string{s});
+            v.value = std::string{s};
             statuses.push_back(v);
         }
         std::vector<::app::model::disputes::DisputeStageValue> stages{};
         for (auto s: kStages) {
             ::app::model::disputes::DisputeStageValue v{};
-            v.set_value(std::string{s});
+            v.value = std::string{s};
             stages.push_back(v);
         }
-        filters.set_currency(currencies);
-        filters.set_dispute_status(statuses);
-        filters.set_dispute_stage(stages);
+        filters.currency = currencies;
+        filters.dispute_status = statuses;
+        filters.dispute_stage = stages;
         (void)scope;
         return filters;
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::PlatformDisputeListFilters>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_platform_disputes_filters(const DisputeScope& scope) const
     {
-        ::app::model::disputes::PlatformDisputeListFilters filters{};
+        ::app::model::disputes::Disputes filters{};
         std::unordered_map<
             std::string,
             std::vector<::app::model::disputes::MerchantConnectorInfoValue>>
             map{};
         // Upstream iterates connected merchant accounts of the organization.
         for (const auto& account: m_context.repository().list_merchant_accounts()) {
-            if (account.get_merchant_account_type() != "connected") {
+            if (account.merchant_account_type != "connected") {
                 continue;
             }
-            if (!scope.org_id.empty() && !account.get_organization_id().empty() &&
-                account.get_organization_id() != scope.org_id) {
+            if (!scope.org_id.empty() && !account.organization_id.empty() &&
+                account.organization_id != scope.org_id) {
                 continue;
             }
             for (const auto& mca: m_context.repository().list_merchant_connectors()) {
-                if (mca.get_merchant_id() != account.get_merchant_id()) {
+                if (mca.merchant_id != account.merchant_id) {
                     continue;
                 }
-                if (mca.get_connector_label().empty()) {
+                if (mca.connector_label.empty()) {
                     continue;
                 }
                 ::app::model::disputes::MerchantConnectorInfoValue info{};
-                info.set_value(mca.get_connector_name());
-                map[mca.get_connector_name()].push_back(info);
+                info.value = mca.connector_name;
+                map[mca.connector_name].push_back(info);
             }
         }
-        filters.set_connector(map);
-        std::vector<::app::model::disputes::CurrencyValue> currencies{};
+        filters.connector = map;
+        std::vector<::app::model::disputes::OfferEngine> currencies{};
         for (auto c: kCurrencies) {
-            ::app::model::disputes::CurrencyValue v{};
-            v.set_value(std::string{c});
+            ::app::model::disputes::OfferEngine v{};
+            v.value = std::string{c};
             currencies.push_back(v);
         }
         std::vector<::app::model::disputes::DisputeStatusValue> statuses{};
         for (auto s: kStatuses) {
             ::app::model::disputes::DisputeStatusValue v{};
-            v.set_value(std::string{s});
+            v.value = std::string{s};
             statuses.push_back(v);
         }
         std::vector<::app::model::disputes::DisputeStageValue> stages{};
         for (auto s: kStages) {
             ::app::model::disputes::DisputeStageValue v{};
-            v.set_value(std::string{s});
+            v.value = std::string{s};
             stages.push_back(v);
         }
-        filters.set_currency(currencies);
-        filters.set_dispute_status(statuses);
-        filters.set_dispute_stage(stages);
+        filters.currency = currencies;
+        filters.dispute_status = statuses;
+        filters.dispute_stage = stages;
         return filters;
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputesAggregateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_aggregates_for_disputes(
         const DisputeScope& scope,
-        const ::app::model::disputes::TimeRange& time_range,
+        const ::app::model::disputes::Disputes& time_range,
         const std::optional<std::vector<std::string>>& profile_id_list
     ) const
     {
@@ -1069,36 +1053,33 @@ public:
         // (the local store has no GROUP BY primitive).
         std::unordered_map<std::string, std::int64_t> counts{};
         for (const auto& record: m_context.repository().list_disputes()) {
-            if (!scope.merchant_id.empty() && !record.get_merchant_id().empty() &&
-                record.get_merchant_id() != scope.merchant_id) {
+            if (!scope.merchant_id.empty() && !record.merchant_id.empty() &&
+                record.merchant_id != scope.merchant_id) {
                 continue;
             }
             if (profile_id_list.has_value() && !profile_id_list->empty() &&
-                !record.get_profile_id().empty() &&
-                std::find(
-                    profile_id_list->begin(),
-                    profile_id_list->end(),
-                    record.get_profile_id()
-                ) == profile_id_list->end()) {
+                !record.profile_id.empty() &&
+                std::find(profile_id_list->begin(), profile_id_list->end(), record.profile_id) ==
+                    profile_id_list->end()) {
                 continue;
             }
-            const std::string created = record.get_created_at();
-            if (time_range.get_start_time().has_value() && !time_range.get_start_time()->empty() &&
-                created < *time_range.get_start_time()) {
+            const std::string created = record.created_at;
+            if (time_range.start_time.has_value() && !time_range.start_time->empty() &&
+                created < *time_range.start_time) {
                 continue;
             }
-            if (time_range.get_end_time().has_value() && !time_range.get_end_time()->empty() &&
-                created > *time_range.get_end_time()) {
+            if (time_range.end_time.has_value() && !time_range.end_time->empty() &&
+                created > *time_range.end_time) {
                 continue;
             }
-            ++counts[m_input.canonical_status(record.get_status())];
+            ++counts[m_input.canonical_status(record.status)];
         }
         // core/disputes.rs:944-946 — ensure every DisputeStatus is present.
         for (auto status: kStatuses) {
             counts.try_emplace(std::string{status}, 0);
         }
-        ::app::model::disputes::DisputesAggregateResponse response{};
-        response.set_status_with_count(counts);
+        ::app::model::disputes::Disputes response{};
+        response.status_with_count = counts;
         return response;
     }
 

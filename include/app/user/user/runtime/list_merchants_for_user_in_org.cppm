@@ -51,25 +51,25 @@ public:
         m_context.logger().record_flow("list_merchants_for_user_in_org");
         m_context.logger().counter("user.list_merchants_for_user_in_org").increment();
 
-        using Response = std::vector<::app::model::user::UserMerchantAccountResponse>;
+        using Response = std::vector<::app::model::user::User>;
         Response response{};
         for (const auto& merchant: m_context.repository().list_merchant_accounts()) {
-            if (!org_id.empty() && merchant.get_organization_id() != org_id) {
+            if (!org_id.empty() && merchant.organization_id != org_id) {
                 continue;
             }
-            ::app::model::user::UserMerchantAccountResponse item{};
-            ::app::model::user::MerchantIdValue id{};
-            id.set_value(merchant.get_merchant_id());
+            ::app::model::user::User item{};
+            ::app::model::user::ApiKeys id{};
+            id.value = merchant.merchant_id;
             ::app::model::user::OptionalEncryptableNameValue name{};
-            name.set_value(merchant.get_merchant_name());
+            name.value = merchant.merchant_name;
             ::app::model::user::MerchantAccountTypeValue type{};
-            type.set_value(merchant.get_merchant_account_type());
+            type.value = merchant.merchant_account_type;
             ::app::model::user::ApiVersionValue version{};
-            version.set_value("V2");
-            item.set_merchant_id(id);
-            item.set_merchant_name(name);
-            item.set_merchant_account_type(type);
-            item.set_version(version);
+            version.value = "V2";
+            item.merchant_id = id;
+            item.merchant_name = name;
+            item.merchant_account_type = type;
+            item.version = version;
             response.push_back(std::move(item));
         }
         auto document = ResponseDocument::from(response);

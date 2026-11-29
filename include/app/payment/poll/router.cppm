@@ -86,7 +86,7 @@ public:
             return;
         }
 
-        // routes/poll.rs:31,34-36 — web::Path<String> -> PollId.
+        // routes/poll.rs:31,34-36 — web::Path<String> -> Poll.
         const auto poll_id = m_input_support.poll_id_from_path(req);
         if (!poll_id.has_value()) {
             const auto& error = poll_id.error();

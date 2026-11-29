@@ -5,7 +5,7 @@ import core_serde;
 
 export namespace app::handlers::feature_matrix {
 
-// The removed FeatureMatrixFetchResult reused FeatureMatrixListResponse's
+// The removed FeatureMatrixFetchResult reused FeatureMatrix's
 // FieldDesc tuple. This constant captures that exact wire field list.
 template<class T>
 [[nodiscard]] consteval auto wire_fields()

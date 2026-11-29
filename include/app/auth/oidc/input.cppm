@@ -37,10 +37,10 @@ public:
     }
 
     /** @brief web::Query<OidcAuthorizeQuery>: query only, space-separated scope. */
-    [[nodiscard]] std::optional<::app::dto::oidc::OidcAuthorizeQuery>
+    [[nodiscard]] std::optional<::app::dto::oidc::Oidc>
     parse_authorize_query(interfaces::io::IRequest& req) const
     {
-        using Input = ::app::dto::oidc::OidcAuthorizeQuery;
+        using Input = ::app::dto::oidc::Oidc;
         const auto query = ::app::http::RequestQuery{}(req);
         if (query.get("response_type").value_or("") != "code") {
             return std::nullopt;
@@ -83,17 +83,17 @@ public:
         }
 
         Input payload{};
-        payload.set_response_type(::app::dto::oidc::ResponseType::Code);
-        payload.set_client_id(*client_id);
-        payload.set_redirect_uri(*redirect_uri);
-        payload.set_scope(std::move(scopes));
-        payload.set_state(*state);
-        payload.set_nonce(*nonce);
+        payload.response_type = ::app::dto::oidc::ResponseType::Code;
+        payload.client_id = *client_id;
+        payload.redirect_uri = *redirect_uri;
+        payload.scope = std::move(scopes);
+        payload.state = *state;
+        payload.nonce = *nonce;
         return payload;
     }
 
     /** @brief web::Form<OidcTokenRequest>: form-encoded only. */
-    [[nodiscard]] std::optional<::app::dto::oidc::OidcTokenRequest>
+    [[nodiscard]] std::optional<::app::dto::oidc::Oidc>
     parse_token_request(interfaces::io::IRequest& req) const
     {
         const auto content_type = ::app::http::HeaderReader{}.get(req, "content-type");
@@ -110,10 +110,10 @@ public:
         if (!code || !redirect_uri) {
             return std::nullopt;
         }
-        ::app::dto::oidc::OidcTokenRequest request{};
-        request.set_grant_type(::app::dto::oidc::GrantType::AuthorizationCode);
-        request.set_code(*code);
-        request.set_redirect_uri(*redirect_uri);
+        ::app::dto::oidc::Oidc request{};
+        request.grant_type = ::app::dto::oidc::GrantType::AuthorizationCode;
+        request.code = *code;
+        request.redirect_uri = *redirect_uri;
         return request;
     }
 

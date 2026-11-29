@@ -29,9 +29,8 @@ public:
         return m_connectivity_check.connectivity_check(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::offer_engine::BrowseOffersResponse>
-    browse_offers(
-        const ::app::dto::offer_engine::BrowseOffersRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::offer_engine::OfferEngine> browse_offers(
+        const ::app::dto::offer_engine::OfferEngine& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {

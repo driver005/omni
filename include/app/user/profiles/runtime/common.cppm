@@ -31,8 +31,8 @@ public:
 
     using Response = ProfileWireResponse;
     using ListResult = core::behavior::Outcome<std::vector<Response>>;
-    using CreateDto = ::app::dto::admin::ProfileCreate;
-    using UpdateDto = ::app::dto::admin::ProfileUpdate;
+    using CreateDto = ::app::dto::admin::Admin;
+    using UpdateDto = ::app::dto::admin::Admin;
 
     // core/admin.rs:4122-4150 — list_profile.
     [[nodiscard]] ListResult list_profile(
@@ -61,31 +61,28 @@ public:
     create_domain_model_from_request(std::string_view merchant_id, const CreateDto& request) const
     {
         // core/admin.rs:3583-3589 + helpers.rs:8425,8549.
-        if (const auto error = validate_session_expiry(request.get_session_expiry())) {
+        if (const auto error = validate_session_expiry(request.session_expiry)) {
             return std::unexpected(*error);
         }
         if (const auto error =
-                validate_intent_fulfillment_expiry(request.get_intent_fulfillment_time())) {
+                validate_intent_fulfillment_expiry(request.intent_fulfillment_time)) {
             return std::unexpected(*error);
         }
         // core/admin.rs:3591-3599 — static routing algorithm parse.
-        if (request.get_routing_algorithm()) {
-            if (const auto error =
-                    validate_static_routing_algorithm(*request.get_routing_algorithm())) {
+        if (request.routing_algorithm) {
+            if (const auto error = validate_static_routing_algorithm(*request.routing_algorithm)) {
                 return std::unexpected(*error);
             }
         }
         // core/admin.rs:3607-3621 — outbound destination validation.
-        if (request.get_webhook_details() && request.get_webhook_details()->get_webhook_url()) {
-            if (const auto error = validate_webhook_destination(
-                    *request.get_webhook_details()->get_webhook_url()
-                )) {
+        if (request.webhook_details && request.webhook_details->get_webhook_url()) {
+            if (const auto error =
+                    validate_webhook_destination(*request.webhook_details->get_webhook_url())) {
                 return std::unexpected(*error);
             }
         }
         // core/admin.rs:3698-3704 — merchant country code validation.
-        if (request.get_merchant_country_code() &&
-            request.get_merchant_country_code()->get_value().empty()) {
+        if (request.merchant_country_code && request.merchant_country_code->get_value().empty()) {
             return std::unexpected(make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "Invalid merchant country code"
@@ -97,120 +94,109 @@ public:
         Response domain;
         const std::string profile_id = m_context.ids().payment_id("profile_");
         // Plain id strings on the profile-owned wire type — upstream emits
-        // id_type::MerchantId/ProfileId as plain strings (`admin.rs:2841,2845`).
-        domain.set_profile_id(profile_id);
-        domain.set_merchant_id(account ? account->get_merchant_id() : std::string{merchant_id});
+        // id_type::Admin/ProfileId as plain strings (`admin.rs:2841,2845`).
+        domain.profile_id = profile_id;
+        domain.merchant_id = account ? account->get_merchant_id( : std::string{merchant_id});
 
         // core/admin.rs:3603 — profile_name defaults to "default".
-        domain.set_profile_name(request.get_profile_name().value_or("default"));
+        domain.profile_name = request.profile_name.value_or("default");
         // core/admin.rs:3712-3723 — account fallbacks.
-        domain.set_return_url(
-            request.get_return_url()
-                ? std::optional<std::string>{request.get_return_url()->get_value()}
+        domain.return_url = 
+            request.return_url
+                ? std::optional<std::string>{request.return_url->get_value(}
                 : std::optional<std::string>{account ? account->get_return_url() : std::string{}}
         );
-        domain.set_enable_payment_response_hash(request.get_enable_payment_response_hash().value_or(
-            account ? account->get_enable_payment_response_hash() : false
+        domain.enable_payment_response_hash = request.enable_payment_response_hash.value_or(
+            account ? account->get_enable_payment_response_hash( : false
         ));
         // core/admin.rs:3625-3628 — hash key fallback + 64-char secure random.
-        std::string hash_key = request.get_payment_response_hash_key().value_or(
+        std::string hash_key = request.payment_response_hash_key.value_or(
             account && !account->get_payment_response_hash_key().empty()
                 ? account->get_payment_response_hash_key()
                 : random_secure_string(64)
         );
-        domain.set_payment_response_hash_key(hash_key);
-        domain.set_redirect_to_merchant_with_http_post(
-            request.get_redirect_to_merchant_with_http_post().value_or(
-                account ? account->get_redirect_to_merchant_with_http_post() : false
+        domain.payment_response_hash_key = hash_key;
+        domain.redirect_to_merchant_with_http_post = 
+            request.redirect_to_merchant_with_http_post.value_or(
+                account ? account->get_redirect_to_merchant_with_http_post( : false
             )
         );
-        if (request.get_webhook_details()) {
-            domain.set_webhook_details(to_webhook_response(*request.get_webhook_details()));
+        if (request.webhook_details) {
+            domain.webhook_details = to_webhook_response(*request.webhook_details);
         }
-        domain.set_metadata(request.get_metadata());
+        domain.metadata = request.metadata;
         // core/admin.rs:3725 — routing_algorithm is intentionally not stored directly.
-        domain.set_routing_algorithm(std::nullopt);
-        domain.set_intent_fulfillment_time(
+        domain.routing_algorithm = std::nullopt;
+        domain.intent_fulfillment_time = 
             std::optional<std::int64_t>{
-                static_cast<std::int64_t>(request.get_intent_fulfillment_time().value_or(900))
+                static_cast<std::int64_t>(request.intent_fulfillment_time.value_or(900)
             }
         );
-        domain.set_frm_routing_algorithm(request.get_frm_routing_algorithm());
-        domain.set_payout_routing_algorithm(request.get_payout_routing_algorithm());
-        domain.set_applepay_verified_domains(request.get_applepay_verified_domains());
-        domain.set_session_expiry(
+        domain.frm_routing_algorithm = request.frm_routing_algorithm;
+        domain.payout_routing_algorithm = request.payout_routing_algorithm;
+        domain.applepay_verified_domains = request.applepay_verified_domains;
+        domain.session_expiry = 
             std::optional<std::int64_t>{
-                static_cast<std::int64_t>(request.get_session_expiry().value_or(900))
+                static_cast<std::int64_t>(request.session_expiry.value_or(900)
             }
         );
-        domain.set_payment_link_config(request.get_payment_link_config());
-        domain.set_authentication_connector_details(request.get_authentication_connector_details());
+        domain.payment_link_config = request.payment_link_config;
+        domain.authentication_connector_details = request.authentication_connector_details;
         // core/admin.rs:3754-3762 — defaults true/false/false.
-        domain.set_use_billing_as_payment_method_billing(
-            request.get_use_billing_as_payment_method_billing().value_or(true)
-        );
-        domain.set_collect_shipping_details_from_wallet_connector(
-            request.get_collect_shipping_details_from_wallet_connector().value_or(false)
-        );
-        domain.set_collect_billing_details_from_wallet_connector(
-            request.get_collect_billing_details_from_wallet_connector().value_or(false)
-        );
+        domain.use_billing_as_payment_method_billing =
+            request.use_billing_as_payment_method_billing.value_or(true);
+        domain.collect_shipping_details_from_wallet_connector =
+            request.collect_shipping_details_from_wallet_connector.value_or(false);
+        domain.collect_billing_details_from_wallet_connector =
+            request.collect_billing_details_from_wallet_connector.value_or(false);
         // core/admin.rs:3751 — created as None; toggled by the dedicated route.
-        domain.set_is_connector_agnostic_mit_enabled(
-            request.get_is_connector_agnostic_mit_enabled()
-        );
-        domain.set_payout_link_config(request.get_payout_link_config());
-        if (request.get_outgoing_webhook_custom_http_headers()) {
+        domain.is_connector_agnostic_mit_enabled = request.is_connector_agnostic_mit_enabled;
+        domain.payout_link_config = request.payout_link_config;
+        if (request.outgoing_webhook_custom_http_headers) {
             ::app::dto::admin::MaskedHeaders headers;
-            headers.set_value(*request.get_outgoing_webhook_custom_http_headers());
-            domain.set_outgoing_webhook_custom_http_headers(headers);
+            headers.value = *request.outgoing_webhook_custom_http_headers;
+            domain.outgoing_webhook_custom_http_headers = headers;
         }
-        domain.set_tax_connector_id(request.get_tax_connector_id());
-        domain.set_is_tax_connector_enabled(request.get_is_tax_connector_enabled());
-        domain.set_is_network_tokenization_enabled(request.get_is_network_tokenization_enabled());
-        domain.set_is_auto_retries_enabled(request.get_is_auto_retries_enabled().value_or(false));
-        if (request.get_max_auto_retries_enabled()) {
-            domain.set_max_auto_retries_enabled(
+        domain.tax_connector_id = request.tax_connector_id;
+        domain.is_tax_connector_enabled = request.is_tax_connector_enabled;
+        domain.is_network_tokenization_enabled = request.is_network_tokenization_enabled;
+        domain.is_auto_retries_enabled = request.is_auto_retries_enabled.value_or(false);
+        if (request.max_auto_retries_enabled) {
+            domain.max_auto_retries_enabled = 
                 std::optional<std::int16_t>{
-                    static_cast<std::int16_t>(*request.get_max_auto_retries_enabled())
+                    static_cast<std::int16_t>(*request.max_auto_retries_enabled
                 }
             );
         }
-        domain.set_always_request_extended_authorization(
-            request.get_always_request_extended_authorization()
-        );
-        domain.set_is_click_to_pay_enabled(request.get_is_click_to_pay_enabled());
-        domain.set_authentication_product_ids(request.get_authentication_product_ids());
-        domain.set_card_testing_guard_config(request.get_card_testing_guard_config());
-        domain.set_is_clear_pan_retries_enabled(
-            request.get_is_clear_pan_retries_enabled().value_or(false)
-        );
-        domain.set_force_3ds_challenge(request.get_force_3ds_challenge().value_or(false));
-        domain.set_is_debit_routing_enabled(request.get_is_debit_routing_enabled().value_or(false));
-        domain.set_merchant_business_country(request.get_merchant_business_country());
-        domain.set_is_iframe_redirection_enabled(request.get_is_iframe_redirection_enabled());
-        domain.set_is_pre_network_tokenization_enabled(
-            request.get_is_pre_network_tokenization_enabled().value_or(false)
-        );
-        domain.set_merchant_category_code(request.get_merchant_category_code());
-        domain.set_merchant_country_code(request.get_merchant_country_code());
-        domain.set_dispute_polling_interval(request.get_dispute_polling_interval());
-        domain.set_is_manual_retry_enabled(request.get_is_manual_retry_enabled());
-        domain.set_auto_fallback_capture_method(request.get_auto_fallback_capture_method());
-        domain.set_always_enable_overcapture(request.get_always_enable_overcapture());
-        domain.set_is_external_vault_enabled(request.get_is_external_vault_enabled());
-        domain.set_external_vault_connector_details(request.get_external_vault_connector_details());
-        domain.set_billing_processor_id(request.get_billing_processor_id());
-        domain.set_surcharge_connector_details(request.get_surcharge_connector_details());
-        domain.set_is_l2_l3_enabled(request.get_is_l2_l3_enabled().value_or(false));
-        domain.set_network_tokenization_credentials(request.get_network_tokenization_credentials());
-        domain.set_payment_method_blocking(request.get_payment_method_blocking());
-        domain.set_always_collect_billing_details_from_wallet_connector(
-            request.get_always_collect_billing_details_from_wallet_connector()
-        );
-        domain.set_always_collect_shipping_details_from_wallet_connector(
-            request.get_always_collect_shipping_details_from_wallet_connector()
-        );
+        domain.always_request_extended_authorization =
+            request.always_request_extended_authorization;
+        domain.is_click_to_pay_enabled = request.is_click_to_pay_enabled;
+        domain.authentication_product_ids = request.authentication_product_ids;
+        domain.card_testing_guard_config = request.card_testing_guard_config;
+        domain.is_clear_pan_retries_enabled = request.is_clear_pan_retries_enabled.value_or(false);
+        domain.force_3ds_challenge = request.force_3ds_challenge.value_or(false);
+        domain.is_debit_routing_enabled = request.is_debit_routing_enabled.value_or(false);
+        domain.merchant_business_country = request.merchant_business_country;
+        domain.is_iframe_redirection_enabled = request.is_iframe_redirection_enabled;
+        domain.is_pre_network_tokenization_enabled =
+            request.is_pre_network_tokenization_enabled.value_or(false);
+        domain.merchant_category_code = request.merchant_category_code;
+        domain.merchant_country_code = request.merchant_country_code;
+        domain.dispute_polling_interval = request.dispute_polling_interval;
+        domain.is_manual_retry_enabled = request.is_manual_retry_enabled;
+        domain.auto_fallback_capture_method = request.auto_fallback_capture_method;
+        domain.always_enable_overcapture = request.always_enable_overcapture;
+        domain.is_external_vault_enabled = request.is_external_vault_enabled;
+        domain.external_vault_connector_details = request.external_vault_connector_details;
+        domain.billing_processor_id = request.billing_processor_id;
+        domain.surcharge_connector_details = request.surcharge_connector_details;
+        domain.is_l2_l3_enabled = request.is_l2_l3_enabled.value_or(false);
+        domain.network_tokenization_credentials = request.network_tokenization_credentials;
+        domain.payment_method_blocking = request.payment_method_blocking;
+        domain.always_collect_billing_details_from_wallet_connector =
+            request.always_collect_billing_details_from_wallet_connector;
+        domain.always_collect_shipping_details_from_wallet_connector =
+            request.always_collect_shipping_details_from_wallet_connector;
 
         return domain;
     }
@@ -223,44 +209,40 @@ public:
     get_update_profile_object(const Response& stored, const UpdateDto& request) const
     {
         // core/admin.rs:4218-4224.
-        if (const auto error = validate_session_expiry(request.get_session_expiry())) {
+        if (const auto error = validate_session_expiry(request.session_expiry)) {
             return std::unexpected(*error);
         }
         if (const auto error =
-                validate_intent_fulfillment_expiry(request.get_intent_fulfillment_time())) {
+                validate_intent_fulfillment_expiry(request.intent_fulfillment_time)) {
             return std::unexpected(*error);
         }
         // core/admin.rs:4226-4240 — outbound destination validation.
-        if (request.get_webhook_details() && request.get_webhook_details()->get_webhook_url()) {
-            if (const auto error = validate_webhook_destination(
-                    *request.get_webhook_details()->get_webhook_url()
-                )) {
+        if (request.webhook_details && request.webhook_details->get_webhook_url()) {
+            if (const auto error =
+                    validate_webhook_destination(*request.webhook_details->get_webhook_url())) {
                 return std::unexpected(*error);
             }
         }
         // core/admin.rs:4259-4267 — static routing algorithm parse.
-        if (request.get_routing_algorithm()) {
-            if (const auto error =
-                    validate_static_routing_algorithm(*request.get_routing_algorithm())) {
+        if (request.routing_algorithm) {
+            if (const auto error = validate_static_routing_algorithm(*request.routing_algorithm)) {
                 return std::unexpected(*error);
             }
         }
         // core/admin.rs:4269-4277, :4315-4323 — payment/payout link config validate.
-        if (request.get_payment_link_config()) {
-            if (const auto error =
-                    validate_payment_link_config(*request.get_payment_link_config())) {
+        if (request.payment_link_config) {
+            if (const auto error = validate_payment_link_config(*request.payment_link_config)) {
                 return std::unexpected(*error);
             }
         }
-        if (request.get_payout_link_config()) {
+        if (request.payout_link_config) {
             if (const auto error =
-                    validate_payout_link_config(request.get_payout_link_config()->get_config())) {
+                    validate_payout_link_config(request.payout_link_config->get_config())) {
                 return std::unexpected(*error);
             }
         }
         // core/admin.rs:4385-4391 — merchant country code validation.
-        if (request.get_merchant_country_code() &&
-            request.get_merchant_country_code()->get_value().empty()) {
+        if (request.merchant_country_code && request.merchant_country_code->get_value().empty()) {
             return std::unexpected(make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "Invalid merchant country code"
@@ -270,12 +252,12 @@ public:
         Response merged = stored;
         apply_update_fields(merged, request);
         // core/admin.rs:4242-4257 — webhook-details merge (v1).
-        if (request.get_webhook_details()) {
+        if (request.webhook_details) {
             auto base = to_webhook_request(
-                merged.get_webhook_details().value_or(::app::dto::admin::WebhookDetailsResponse{})
+                merged.webhook_details.value_or(::app::dto::admin::WebhookDetailsResponse{})
             );
-            overlay_webhook(base, *request.get_webhook_details());
-            merged.set_webhook_details(to_webhook_response(base));
+            overlay_webhook(base, *request.webhook_details);
+            merged.webhook_details = to_webhook_response(base);
         }
         return merged;
     }
@@ -284,188 +266,174 @@ public:
     // semantics — core/admin.rs:4393-4469).
     void apply_update_fields(Response& target, const UpdateDto& u) const
     {
-        if (u.get_profile_name()) {
-            target.set_profile_name(*u.get_profile_name());
+        if (u.profile_name) {
+            target.profile_name = *u.profile_name;
         }
-        if (u.get_return_url()) {
-            target.set_return_url(u.get_return_url()->get_value());
+        if (u.return_url) {
+            target.return_url = u.return_url->get_value();
         }
-        if (u.get_enable_payment_response_hash()) {
-            target.set_enable_payment_response_hash(*u.get_enable_payment_response_hash());
+        if (u.enable_payment_response_hash) {
+            target.enable_payment_response_hash = *u.enable_payment_response_hash;
         }
-        if (u.get_payment_response_hash_key()) {
-            target.set_payment_response_hash_key(*u.get_payment_response_hash_key());
+        if (u.payment_response_hash_key) {
+            target.payment_response_hash_key = *u.payment_response_hash_key;
         }
-        if (u.get_redirect_to_merchant_with_http_post()) {
-            target.set_redirect_to_merchant_with_http_post(
-                *u.get_redirect_to_merchant_with_http_post()
-            );
+        if (u.redirect_to_merchant_with_http_post) {
+            target.redirect_to_merchant_with_http_post = *u.redirect_to_merchant_with_http_post;
         }
-        if (u.get_metadata()) {
-            target.set_metadata(*u.get_metadata());
+        if (u.metadata) {
+            target.metadata = *u.metadata;
         }
-        if (u.get_routing_algorithm()) {
-            target.set_routing_algorithm(*u.get_routing_algorithm());
+        if (u.routing_algorithm) {
+            target.routing_algorithm = *u.routing_algorithm;
         }
-        if (u.get_intent_fulfillment_time()) {
-            target.set_intent_fulfillment_time(
+        if (u.intent_fulfillment_time) {
+            target.intent_fulfillment_time = 
                 std::optional<std::int64_t>{
-                    static_cast<std::int64_t>(*u.get_intent_fulfillment_time())
+                    static_cast<std::int64_t>(*u.intent_fulfillment_time
                 }
             );
         }
-        if (u.get_frm_routing_algorithm()) {
-            target.set_frm_routing_algorithm(*u.get_frm_routing_algorithm());
+        if (u.frm_routing_algorithm) {
+            target.frm_routing_algorithm = *u.frm_routing_algorithm;
         }
-        if (u.get_payout_routing_algorithm()) {
-            target.set_payout_routing_algorithm(*u.get_payout_routing_algorithm());
+        if (u.payout_routing_algorithm) {
+            target.payout_routing_algorithm = *u.payout_routing_algorithm;
         }
-        if (u.get_applepay_verified_domains()) {
-            target.set_applepay_verified_domains(*u.get_applepay_verified_domains());
+        if (u.applepay_verified_domains) {
+            target.applepay_verified_domains = *u.applepay_verified_domains;
         }
-        if (u.get_session_expiry()) {
-            target.set_session_expiry(
-                std::optional<std::int64_t>{static_cast<std::int64_t>(*u.get_session_expiry())}
+        if (u.session_expiry) {
+            target.session_expiry = 
+                std::optional<std::int64_t>{static_cast<std::int64_t>(*u.session_expiry}
             );
         }
-        if (u.get_payment_link_config()) {
-            target.set_payment_link_config(*u.get_payment_link_config());
+        if (u.payment_link_config) {
+            target.payment_link_config = *u.payment_link_config;
         }
-        if (u.get_authentication_connector_details()) {
-            target.set_authentication_connector_details(*u.get_authentication_connector_details());
+        if (u.authentication_connector_details) {
+            target.authentication_connector_details = *u.authentication_connector_details;
         }
-        if (u.get_extended_card_info_config()) {
-            target.set_extended_card_info_config(*u.get_extended_card_info_config());
+        if (u.extended_card_info_config) {
+            target.extended_card_info_config = *u.extended_card_info_config;
         }
-        if (u.get_use_billing_as_payment_method_billing()) {
-            target.set_use_billing_as_payment_method_billing(
-                *u.get_use_billing_as_payment_method_billing()
-            );
+        if (u.use_billing_as_payment_method_billing) {
+            target.use_billing_as_payment_method_billing = *u.use_billing_as_payment_method_billing;
         }
-        if (u.get_collect_shipping_details_from_wallet_connector()) {
-            target.set_collect_shipping_details_from_wallet_connector(
-                *u.get_collect_shipping_details_from_wallet_connector()
-            );
+        if (u.collect_shipping_details_from_wallet_connector) {
+            target.collect_shipping_details_from_wallet_connector =
+                *u.collect_shipping_details_from_wallet_connector;
         }
-        if (u.get_collect_billing_details_from_wallet_connector()) {
-            target.set_collect_billing_details_from_wallet_connector(
-                *u.get_collect_billing_details_from_wallet_connector()
-            );
+        if (u.collect_billing_details_from_wallet_connector) {
+            target.collect_billing_details_from_wallet_connector =
+                *u.collect_billing_details_from_wallet_connector;
         }
-        if (u.get_always_collect_shipping_details_from_wallet_connector()) {
-            target.set_always_collect_shipping_details_from_wallet_connector(
-                *u.get_always_collect_shipping_details_from_wallet_connector()
-            );
+        if (u.always_collect_shipping_details_from_wallet_connector) {
+            target.always_collect_shipping_details_from_wallet_connector =
+                *u.always_collect_shipping_details_from_wallet_connector;
         }
-        if (u.get_always_collect_billing_details_from_wallet_connector()) {
-            target.set_always_collect_billing_details_from_wallet_connector(
-                *u.get_always_collect_billing_details_from_wallet_connector()
-            );
+        if (u.always_collect_billing_details_from_wallet_connector) {
+            target.always_collect_billing_details_from_wallet_connector =
+                *u.always_collect_billing_details_from_wallet_connector;
         }
-        if (u.get_always_request_extended_authorization()) {
-            target.set_always_request_extended_authorization(
-                *u.get_always_request_extended_authorization()
-            );
+        if (u.always_request_extended_authorization) {
+            target.always_request_extended_authorization = *u.always_request_extended_authorization;
         }
-        if (u.get_is_connector_agnostic_mit_enabled()) {
-            target.set_is_connector_agnostic_mit_enabled(
-                *u.get_is_connector_agnostic_mit_enabled()
-            );
+        if (u.is_connector_agnostic_mit_enabled) {
+            target.is_connector_agnostic_mit_enabled = *u.is_connector_agnostic_mit_enabled;
         }
-        if (u.get_payout_link_config()) {
-            target.set_payout_link_config(*u.get_payout_link_config());
+        if (u.payout_link_config) {
+            target.payout_link_config = *u.payout_link_config;
         }
-        if (u.get_outgoing_webhook_custom_http_headers()) {
+        if (u.outgoing_webhook_custom_http_headers) {
             ::app::dto::admin::MaskedHeaders headers;
-            headers.set_value(*u.get_outgoing_webhook_custom_http_headers());
-            target.set_outgoing_webhook_custom_http_headers(headers);
+            headers.value = *u.outgoing_webhook_custom_http_headers;
+            target.outgoing_webhook_custom_http_headers = headers;
         }
-        if (u.get_tax_connector_id()) {
-            target.set_tax_connector_id(*u.get_tax_connector_id());
+        if (u.tax_connector_id) {
+            target.tax_connector_id = *u.tax_connector_id;
         }
-        if (u.get_is_tax_connector_enabled()) {
-            target.set_is_tax_connector_enabled(*u.get_is_tax_connector_enabled());
+        if (u.is_tax_connector_enabled) {
+            target.is_tax_connector_enabled = *u.is_tax_connector_enabled;
         }
-        if (u.get_is_network_tokenization_enabled()) {
-            target.set_is_network_tokenization_enabled(*u.get_is_network_tokenization_enabled());
+        if (u.is_network_tokenization_enabled) {
+            target.is_network_tokenization_enabled = *u.is_network_tokenization_enabled;
         }
-        if (u.get_is_auto_retries_enabled()) {
-            target.set_is_auto_retries_enabled(*u.get_is_auto_retries_enabled());
+        if (u.is_auto_retries_enabled) {
+            target.is_auto_retries_enabled = *u.is_auto_retries_enabled;
         }
-        if (u.get_max_auto_retries_enabled()) {
-            target.set_max_auto_retries_enabled(
+        if (u.max_auto_retries_enabled) {
+            target.max_auto_retries_enabled = 
                 std::optional<std::int16_t>{
-                    static_cast<std::int16_t>(*u.get_max_auto_retries_enabled())
+                    static_cast<std::int16_t>(*u.max_auto_retries_enabled
                 }
             );
         }
-        if (u.get_is_click_to_pay_enabled()) {
-            target.set_is_click_to_pay_enabled(*u.get_is_click_to_pay_enabled());
+        if (u.is_click_to_pay_enabled) {
+            target.is_click_to_pay_enabled = *u.is_click_to_pay_enabled;
         }
-        if (u.get_authentication_product_ids()) {
-            target.set_authentication_product_ids(*u.get_authentication_product_ids());
+        if (u.authentication_product_ids) {
+            target.authentication_product_ids = *u.authentication_product_ids;
         }
-        if (u.get_card_testing_guard_config()) {
-            target.set_card_testing_guard_config(*u.get_card_testing_guard_config());
+        if (u.card_testing_guard_config) {
+            target.card_testing_guard_config = *u.card_testing_guard_config;
         }
-        if (u.get_is_clear_pan_retries_enabled()) {
-            target.set_is_clear_pan_retries_enabled(*u.get_is_clear_pan_retries_enabled());
+        if (u.is_clear_pan_retries_enabled) {
+            target.is_clear_pan_retries_enabled = *u.is_clear_pan_retries_enabled;
         }
-        if (u.get_force_3ds_challenge()) {
-            target.set_force_3ds_challenge(*u.get_force_3ds_challenge());
+        if (u.force_3ds_challenge) {
+            target.force_3ds_challenge = *u.force_3ds_challenge;
         }
-        if (u.get_is_debit_routing_enabled()) {
-            target.set_is_debit_routing_enabled(*u.get_is_debit_routing_enabled());
+        if (u.is_debit_routing_enabled) {
+            target.is_debit_routing_enabled = *u.is_debit_routing_enabled;
         }
-        if (u.get_merchant_business_country()) {
-            target.set_merchant_business_country(*u.get_merchant_business_country());
+        if (u.merchant_business_country) {
+            target.merchant_business_country = *u.merchant_business_country;
         }
-        if (u.get_is_iframe_redirection_enabled()) {
-            target.set_is_iframe_redirection_enabled(*u.get_is_iframe_redirection_enabled());
+        if (u.is_iframe_redirection_enabled) {
+            target.is_iframe_redirection_enabled = *u.is_iframe_redirection_enabled;
         }
-        if (u.get_is_pre_network_tokenization_enabled()) {
-            target.set_is_pre_network_tokenization_enabled(
-                *u.get_is_pre_network_tokenization_enabled()
-            );
+        if (u.is_pre_network_tokenization_enabled) {
+            target.is_pre_network_tokenization_enabled = *u.is_pre_network_tokenization_enabled;
         }
-        if (u.get_merchant_category_code()) {
-            target.set_merchant_category_code(*u.get_merchant_category_code());
+        if (u.merchant_category_code) {
+            target.merchant_category_code = *u.merchant_category_code;
         }
-        if (u.get_merchant_country_code()) {
-            target.set_merchant_country_code(*u.get_merchant_country_code());
+        if (u.merchant_country_code) {
+            target.merchant_country_code = *u.merchant_country_code;
         }
-        if (u.get_dispute_polling_interval()) {
-            target.set_dispute_polling_interval(*u.get_dispute_polling_interval());
+        if (u.dispute_polling_interval) {
+            target.dispute_polling_interval = *u.dispute_polling_interval;
         }
-        if (u.get_is_manual_retry_enabled()) {
-            target.set_is_manual_retry_enabled(*u.get_is_manual_retry_enabled());
+        if (u.is_manual_retry_enabled) {
+            target.is_manual_retry_enabled = *u.is_manual_retry_enabled;
         }
-        if (u.get_auto_fallback_capture_method()) {
-            target.set_auto_fallback_capture_method(*u.get_auto_fallback_capture_method());
+        if (u.auto_fallback_capture_method) {
+            target.auto_fallback_capture_method = *u.auto_fallback_capture_method;
         }
-        if (u.get_always_enable_overcapture()) {
-            target.set_always_enable_overcapture(*u.get_always_enable_overcapture());
+        if (u.always_enable_overcapture) {
+            target.always_enable_overcapture = *u.always_enable_overcapture;
         }
-        if (u.get_is_external_vault_enabled()) {
-            target.set_is_external_vault_enabled(*u.get_is_external_vault_enabled());
+        if (u.is_external_vault_enabled) {
+            target.is_external_vault_enabled = *u.is_external_vault_enabled;
         }
-        if (u.get_external_vault_connector_details()) {
-            target.set_external_vault_connector_details(*u.get_external_vault_connector_details());
+        if (u.external_vault_connector_details) {
+            target.external_vault_connector_details = *u.external_vault_connector_details;
         }
-        if (u.get_billing_processor_id()) {
-            target.set_billing_processor_id(*u.get_billing_processor_id());
+        if (u.billing_processor_id) {
+            target.billing_processor_id = *u.billing_processor_id;
         }
-        if (u.get_surcharge_connector_details()) {
-            target.set_surcharge_connector_details(*u.get_surcharge_connector_details());
+        if (u.surcharge_connector_details) {
+            target.surcharge_connector_details = *u.surcharge_connector_details;
         }
-        if (u.get_is_l2_l3_enabled()) {
-            target.set_is_l2_l3_enabled(*u.get_is_l2_l3_enabled());
+        if (u.is_l2_l3_enabled) {
+            target.is_l2_l3_enabled = *u.is_l2_l3_enabled;
         }
-        if (u.get_network_tokenization_credentials()) {
-            target.set_network_tokenization_credentials(*u.get_network_tokenization_credentials());
+        if (u.network_tokenization_credentials) {
+            target.network_tokenization_credentials = *u.network_tokenization_credentials;
         }
-        if (u.get_payment_method_blocking()) {
-            target.set_payment_method_blocking(*u.get_payment_method_blocking());
+        if (u.payment_method_blocking) {
+            target.payment_method_blocking = *u.payment_method_blocking;
         }
     }
 
@@ -524,14 +492,14 @@ public:
     [[nodiscard]] std::optional<core::error::AppError>
     validate_payment_link_config(const ::app::dto::admin::BusinessPaymentLinkConfig& config) const
     {
-        if (config.get_domain_name() && !validate_strict_domain(*config.get_domain_name())) {
+        if (config.domain_name && !validate_strict_domain(*config.domain_name)) {
             return make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "Invalid host domain name received in payment_link_config"
             );
         }
-        if (config.get_allowed_domains()) {
-            for (const auto& domain: *config.get_allowed_domains()) {
+        if (config.allowed_domains) {
+            for (const auto& domain: *config.allowed_domains) {
                 if (!validate_wildcard_domain(domain)) {
                     return make_error(
                         core::error::AppErrorKind::INVALID_REQUEST,
@@ -548,13 +516,13 @@ public:
     [[nodiscard]] std::optional<core::error::AppError>
     validate_payout_link_config(const ::app::dto::admin::BusinessGenericLinkConfig& config) const
     {
-        if (config.get_domain_name() && !validate_strict_domain(*config.get_domain_name())) {
+        if (config.domain_name && !validate_strict_domain(*config.domain_name)) {
             return make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "Invalid host domain name received in payout_link_config"
             );
         }
-        for (const auto& domain: config.get_allowed_domains()) {
+        for (const auto& domain: config.allowed_domains) {
             if (!validate_wildcard_domain(domain)) {
                 return make_error(
                     core::error::AppErrorKind::INVALID_REQUEST,
@@ -630,7 +598,7 @@ public:
             R"({{"amount":"0","currency":"USD","payment_method":"card","country":"","connector":"{}"}})",
             enabled ? "decision_engine" : "local"
         );
-        if (m_context.decision_engine().evaluate(program, context_json).get_action() == "reject") {
+        if (m_context.decision_engine().evaluate(program, context_json).action == "reject") {
             return true;
         }
         return m_context.repository()
@@ -665,19 +633,19 @@ public:
     {
         auto repository = m_context.repository();
         ::app::store::profiles::ProfileRecord record{};
-        record.set_profile_id(std::string{profile_id});
-        record.set_merchant_id(std::string{merchant_id});
-        record.set_profile_name(std::string{profile_name});
+        record.profile_id = std::string{profile_id};
+        record.merchant_id = std::string{merchant_id};
+        record.profile_name = std::string{profile_name};
         record.set_type("business");
-        record.set_status("active");
-        record.set_created_at(now_iso_utc());
+        record.status = "active";
+        record.created_at = now_iso_utc();
         if (!repository.create_profile(std::move(record))) {
             return make_error(
                 core::error::AppErrorKind::ALREADY_EXISTS,
                 std::format("Business Profile with the profile_id {} already exists", profile_id)
             );
         }
-        repository.set_config(payload_config_key(profile_id), serde::Ser::encode_json(domain));
+        repository.config = payload_config_key(profile_id, serde::Ser::encode_json(domain));
         // Existence marker consumed by profile_acquirer.cppm:267.
         m_context.cache().put(
             std::string{"profiles.profile.payload:"} + std::string{profile_id},
@@ -740,11 +708,11 @@ public:
         if (!merchant_id.empty()) {
             record->set_merchant_id(std::string{merchant_id});
         }
-        record->set_profile_name(domain.get_profile_name());
+        record->set_profile_name(domain.profile_name);
         if (!repository.update_profile(*record)) {
             return false;
         }
-        repository.set_config(payload_config_key(profile_id), serde::Ser::encode_json(domain));
+        repository.config = payload_config_key(profile_id, serde::Ser::encode_json(domain));
         m_context.cache().put(
             std::string{"profiles.profile.payload:"} + std::string{profile_id},
             core::cache::to_cache_value(std::string{"1"})
@@ -786,10 +754,10 @@ public:
     {
         std::vector<Response> out{};
         for (const auto& record: m_context.repository().list_profiles()) {
-            if (!merchant_id.empty() && record.get_merchant_id() != merchant_id) {
+            if (!merchant_id.empty() && record.merchant_id != merchant_id) {
                 continue;
             }
-            if (const auto profile = deserialize_profile(record.get_profile_id())) {
+            if (const auto profile = deserialize_profile(record.profile_id)) {
                 out.push_back(*profile);
             }
         }
@@ -806,7 +774,7 @@ public:
         }
         std::vector<Response> out{};
         for (auto& profile: profiles) {
-            const auto& id = profile.get_profile_id();
+            const auto& id = profile.profile_id;
             if (std::find(ids->begin(), ids->end(), id) != ids->end()) {
                 out.push_back(std::move(profile));
             }
@@ -911,44 +879,44 @@ public:
         const ::app::dto::admin::WebhookDetailsRequest& incoming
     ) const
     {
-        if (incoming.get_webhook_version()) {
-            base.set_webhook_version(incoming.get_webhook_version());
+        if (incoming.webhook_version) {
+            base.webhook_version = incoming.webhook_version;
         }
-        if (incoming.get_webhook_username()) {
-            base.set_webhook_username(incoming.get_webhook_username());
+        if (incoming.webhook_username) {
+            base.webhook_username = incoming.webhook_username;
         }
-        if (incoming.get_webhook_password()) {
-            base.set_webhook_password(incoming.get_webhook_password());
+        if (incoming.webhook_password) {
+            base.webhook_password = incoming.webhook_password;
         }
-        if (incoming.get_webhook_url()) {
-            base.set_webhook_url(incoming.get_webhook_url());
+        if (incoming.webhook_url) {
+            base.webhook_url = incoming.webhook_url;
         }
-        if (incoming.get_payment_created_enabled()) {
-            base.set_payment_created_enabled(incoming.get_payment_created_enabled());
+        if (incoming.payment_created_enabled) {
+            base.payment_created_enabled = incoming.payment_created_enabled;
         }
-        if (incoming.get_payment_succeeded_enabled()) {
-            base.set_payment_succeeded_enabled(incoming.get_payment_succeeded_enabled());
+        if (incoming.payment_succeeded_enabled) {
+            base.payment_succeeded_enabled = incoming.payment_succeeded_enabled;
         }
-        if (incoming.get_payment_failed_enabled()) {
-            base.set_payment_failed_enabled(incoming.get_payment_failed_enabled());
+        if (incoming.payment_failed_enabled) {
+            base.payment_failed_enabled = incoming.payment_failed_enabled;
         }
-        if (incoming.get_payment_statuses_enabled()) {
-            base.set_payment_statuses_enabled(incoming.get_payment_statuses_enabled());
+        if (incoming.payment_statuses_enabled) {
+            base.payment_statuses_enabled = incoming.payment_statuses_enabled;
         }
-        if (incoming.get_refund_statuses_enabled()) {
-            base.set_refund_statuses_enabled(incoming.get_refund_statuses_enabled());
+        if (incoming.refund_statuses_enabled) {
+            base.refund_statuses_enabled = incoming.refund_statuses_enabled;
         }
-        if (incoming.get_payout_statuses_enabled()) {
-            base.set_payout_statuses_enabled(incoming.get_payout_statuses_enabled());
+        if (incoming.payout_statuses_enabled) {
+            base.payout_statuses_enabled = incoming.payout_statuses_enabled;
         }
-        if (incoming.get_dispute_statuses_enabled()) {
-            base.set_dispute_statuses_enabled(incoming.get_dispute_statuses_enabled());
+        if (incoming.dispute_statuses_enabled) {
+            base.dispute_statuses_enabled = incoming.dispute_statuses_enabled;
         }
-        if (incoming.get_mandate_statuses_enabled()) {
-            base.set_mandate_statuses_enabled(incoming.get_mandate_statuses_enabled());
+        if (incoming.mandate_statuses_enabled) {
+            base.mandate_statuses_enabled = incoming.mandate_statuses_enabled;
         }
-        if (incoming.get_invoice_statuses_enabled()) {
-            base.set_invoice_statuses_enabled(incoming.get_invoice_statuses_enabled());
+        if (incoming.invoice_statuses_enabled) {
+            base.invoice_statuses_enabled = incoming.invoice_statuses_enabled;
         }
     }
 

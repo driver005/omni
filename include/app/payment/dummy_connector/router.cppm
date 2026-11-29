@@ -36,7 +36,7 @@ public:
                 spec_for("dummy_connector_authorize_payment")
             )) {
             const auto& error = *auth_error;
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
@@ -45,7 +45,7 @@ public:
         auto result = m_runtime.authorize_payment(m_request_support.context(req));
         result.handle(sink);
         res.add_content_type("text/html");
-        res.set_status(interfaces::io::types::Status::OK);
+        res.status = interfaces::io::types::Status::OK;
         res.set_body(serialize_wire(*result));
         send();
     }
@@ -67,7 +67,7 @@ public:
                 spec_for("dummy_connector_complete_payment")
             )) {
             const auto& error = *auth_error;
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
@@ -80,7 +80,7 @@ public:
         if (!confirm_value || (*confirm_value != "true" && *confirm_value != "false")) {
             // web::Query<DummyConnectorPaymentCompleteBody> requires a bool.
             const auto error = m_input_support.dc_missing_field("confirm");
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
@@ -91,7 +91,7 @@ public:
         auto result = m_runtime.complete_payment(m_request_support.context(req));
         result.handle(sink);
         res.add_content_type("application/json");
-        res.set_status(interfaces::io::types::Status::FOUND);
+        res.status = interfaces::io::types::Status::FOUND;
         res.set_header(interfaces::io::types::Token::LOCATION, result->second);
         res.set_body(serialize_wire(result->first));
         send();
@@ -114,14 +114,14 @@ public:
                 spec_for("dummy_connector_payment")
             )) {
             const auto& error = *auth_error;
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
             return;
         }
         if (m_input_support.require_local_host(req)) {
-            res.set_status(interfaces::io::types::Status::NOT_FOUND);
+            res.status = interfaces::io::types::Status::NOT_FOUND;
             res.set_body(std::vector<std::byte>{});
             send();
             return;
@@ -131,7 +131,7 @@ public:
         auto parsed = m_input_support.parse_payment_request(req.body_as_string());
         if (!parsed) {
             const auto& error = parsed.error();
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
@@ -141,7 +141,7 @@ public:
         auto result = m_runtime.payment(dto, m_request_support.context(req));
         result.handle(sink);
         res.add_content_type("application/json");
-        res.set_status(interfaces::io::types::Status::OK);
+        res.status = interfaces::io::types::Status::OK;
         res.set_body(serialize_wire(*result));
         send();
     }
@@ -163,14 +163,14 @@ public:
                 spec_for("dummy_connector_payment_data")
             )) {
             const auto& error = *auth_error;
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
             return;
         }
         if (m_input_support.require_local_host(req)) {
-            res.set_status(interfaces::io::types::Status::NOT_FOUND);
+            res.status = interfaces::io::types::Status::NOT_FOUND;
             res.set_body(std::vector<std::byte>{});
             send();
             return;
@@ -183,7 +183,7 @@ public:
         auto result = m_runtime.payment_data(m_request_support.context(req));
         result.handle(sink);
         res.add_content_type("application/json");
-        res.set_status(interfaces::io::types::Status::OK);
+        res.status = interfaces::io::types::Status::OK;
         res.set_body(serialize_wire(*result));
         send();
     }
@@ -203,14 +203,14 @@ public:
                 m_request_support
                     .authorize(req, "dummy_connector_refund", spec_for("dummy_connector_refund"))) {
             const auto& error = *auth_error;
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
             return;
         }
         if (m_input_support.require_local_host(req)) {
-            res.set_status(interfaces::io::types::Status::NOT_FOUND);
+            res.status = interfaces::io::types::Status::NOT_FOUND;
             res.set_body(std::vector<std::byte>{});
             send();
             return;
@@ -221,7 +221,7 @@ public:
         const auto segments = ::app::http::RequestPath{}(req);
         if (segments.count() < 2) {
             const auto error = m_input_support.dc_missing_field("payment_id");
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
@@ -230,7 +230,7 @@ public:
         const std::string payment_id{segments.at(segments.count() - 2).value_or("")};
         if (payment_id.empty()) {
             const auto error = m_input_support.dc_missing_field("payment_id");
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
@@ -240,7 +240,7 @@ public:
         auto parsed = m_input_support.parse_refund_request(req.body_as_string());
         if (!parsed) {
             const auto& error = parsed.error();
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
@@ -249,7 +249,7 @@ public:
         auto result = m_runtime.refund(m_request_support.context(req));
         result.handle(sink);
         res.add_content_type("application/json");
-        res.set_status(interfaces::io::types::Status::OK);
+        res.status = interfaces::io::types::Status::OK;
         res.set_body(serialize_wire(*result));
         send();
     }
@@ -271,14 +271,14 @@ public:
                 spec_for("dummy_connector_refund_data")
             )) {
             const auto& error = *auth_error;
-            res.set_status(error.get_status());
+            res.status = error.status;
             res.add_content_type("application/json");
             res.set_body(serde::Ser::serialize("application/json", error));
             send();
             return;
         }
         if (m_input_support.require_local_host(req)) {
-            res.set_status(interfaces::io::types::Status::NOT_FOUND);
+            res.status = interfaces::io::types::Status::NOT_FOUND;
             res.set_body(std::vector<std::byte>{});
             send();
             return;
@@ -288,7 +288,7 @@ public:
         auto result = m_runtime.refund_data(m_request_support.context(req));
         result.handle(sink);
         res.add_content_type("application/json");
-        res.set_status(interfaces::io::types::Status::OK);
+        res.status = interfaces::io::types::Status::OK;
         res.set_body(serialize_wire(*result));
         send();
     }

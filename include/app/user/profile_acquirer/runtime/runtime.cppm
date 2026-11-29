@@ -23,18 +23,16 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::profile_acquirer::ProfileAcquirerResponse>
-    create(
-        const ::app::dto::profile_acquirer::ProfileAcquirerCreate& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::profile_acquirer::ProfileAcquirer> create(
+        const ::app::dto::profile_acquirer::ProfileAcquirer& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_create.create(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::profile_acquirer::ProfileAcquirerResponse>
-    update(
-        const ::app::dto::profile_acquirer::ProfileAcquirerUpdate& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::profile_acquirer::ProfileAcquirer> update(
+        const ::app::dto::profile_acquirer::ProfileAcquirer& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {

@@ -52,7 +52,7 @@ public:
         const auto rule = m_context.auth_rules().rule_for("execute_decision_rule");
         const auto auth_context = ::app::auth::AuthContextBuilder{}(req);
         auto denied = m_context.authorizer().authorize_route(auth_context, rule);
-        // Upstream passes auth.platform.get_processor().get_account().get_id() as the
+        // Upstream passes auth.platform.get_processor().get_account().id as the
         // processor merchant id (core:29-34); locally the authenticated AuthContext is
         // the single identity source used by authorization.
         return ExecuteDecisionRuleAuthorizedData{
@@ -67,13 +67,16 @@ private:
 
 struct ExecuteDecisionRuleData
 {
-    ::app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest request{};
+    ::app::dto::three_ds_decision_rule::ThreeDsDecisionRule request{};
     std::string processor_merchant_id{};
 
     template<class Dto>
     explicit ExecuteDecisionRuleData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{::app::payment::detail::as_dto<
-            ::app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest>(dto)},
+        request{
+            ::app::payment::detail::as_dto<::app::dto::three_ds_decision_rule::ThreeDsDecisionRule>(
+                dto
+            )
+        },
         processor_merchant_id{ctx.merchant_id}
     {
     }

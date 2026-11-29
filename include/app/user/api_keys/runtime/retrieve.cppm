@@ -38,7 +38,7 @@ public:
     }
 
     /** @brief core::api_keys::retrieve_api_key (261-275). */
-    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::RetrieveApiKeyResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::ApiKeys>
     retrieve(const ::core::behavior::CallContext& ctx) const
     {
         const auto key_id = ctx.path_segments.size() > 2 ? ctx.path_segments[2] : std::string{};

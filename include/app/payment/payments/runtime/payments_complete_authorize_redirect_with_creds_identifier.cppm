@@ -34,7 +34,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_complete_authorize_redirect_with_creds_identifier(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -47,8 +47,8 @@ public:
                                      .raw_payload(input.body)();
         if (auto connector = m_context.connector_router().select(input.merchant_id)) {
             const auto connector_response = connector->authorize(connector_request);
-            if (!connector_response.get_status().empty()) {
-                service_status = connector_response.get_reference_id();
+            if (!connector_response.status.empty()) {
+                service_status = connector_response.reference_id;
             }
         }
         if (const auto err = m_support.ensure_payment_exists(input)) {

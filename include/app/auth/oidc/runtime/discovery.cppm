@@ -34,7 +34,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::oidc::OidcDiscoveryResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::oidc::Oidc>
     discovery(const core::behavior::CallContext& /*ctx*/) const
     {
         m_context.logger().record_flow("oidc_discovery");
@@ -45,27 +45,27 @@ public:
         // user_utils::get_base_url(&state)). Config store supplies both values.
         const auto base = m_support.tenant_base_url();
         const auto control = m_support.control_center_url();
-        ::app::dto::oidc::OidcDiscoveryResponse document{};
-        document.set_issuer(base);
-        document.set_authorization_endpoint(control + "/oauth2/authorize");
-        document.set_token_endpoint(base + "/oauth2/token");
-        document.set_jwks_uri(base + "/oauth2/jwks");
-        document.set_response_types_supported({::app::dto::oidc::ResponseType::Code});
-        document.set_response_modes_supported({::app::dto::oidc::ResponseMode::Query});
-        document.set_subject_types_supported({::app::dto::oidc::SubjectType::Public});
-        document.set_id_token_signing_alg_values_supported(
-            {::app::dto::oidc::SigningAlgorithm::Rs256}
-        );
-        document.set_grant_types_supported({::app::dto::oidc::GrantType::AuthorizationCode});
-        document.set_scopes_supported({
+        ::app::dto::oidc::Oidc document{};
+        document.issuer = base;
+        document.authorization_endpoint = control + "/oauth2/authorize";
+        document.token_endpoint = base + "/oauth2/token";
+        document.jwks_uri = base + "/oauth2/jwks";
+        document.response_types_supported = {::app::dto::oidc::ResponseType::Code};
+        document.response_modes_supported = {::app::dto::oidc::ResponseMode::Query};
+        document.subject_types_supported = {::app::dto::oidc::SubjectType::Public};
+        document.id_token_signing_alg_values_supported = {
+            ::app::dto::oidc::SigningAlgorithm::Rs256
+        };
+        document.grant_types_supported = {::app::dto::oidc::GrantType::AuthorizationCode};
+        document.scopes_supported = {
             ::app::dto::oidc::Scope::Openid,
             ::app::dto::oidc::Scope::Email,
             ::app::dto::oidc::Scope::Profile,
-        });
-        document.set_token_endpoint_auth_methods_supported(
-            {::app::dto::oidc::TokenAuthMethod::ClientSecretBasic}
-        );
-        document.set_claims_supported({
+        };
+        document.token_endpoint_auth_methods_supported = {
+            ::app::dto::oidc::TokenAuthMethod::ClientSecretBasic
+        };
+        document.claims_supported = {
             ::app::dto::oidc::Claim::Aud,
             ::app::dto::oidc::Claim::Email,
             ::app::dto::oidc::Claim::EmailVerified,
@@ -74,10 +74,10 @@ public:
             ::app::dto::oidc::Claim::Iss,
             ::app::dto::oidc::Claim::Sub,
             ::app::dto::oidc::Claim::PreferredUsername,
-        });
-        document.set_claims_parameter_supported(false);
-        document.set_request_parameter_supported(false);
-        document.set_request_uri_parameter_supported(false);
+        };
+        document.claims_parameter_supported = false;
+        document.request_parameter_supported = false;
+        document.request_uri_parameter_supported = false;
         return document;
     }
 

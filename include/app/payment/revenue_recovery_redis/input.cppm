@@ -54,7 +54,7 @@ public:
         return connector_customer_id;
     }
 
-    // Upstream input: web::Query<GetRedisDataQuery>.key_type with enum
+    // Upstream input: web::Query<RevenueRecoveryDataBackfill>.key_type with enum
     // RedisKeyType { Status, Tokens } (api_models:204-213). serde rejects a
     // missing or unknown variant, so do the same instead of silently defaulting
     // to Status. Returns true for Tokens, false for Status.

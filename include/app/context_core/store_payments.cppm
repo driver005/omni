@@ -237,12 +237,12 @@ suite<"app_store_payment_intent_record"> payment_intent_record_suite = []
     {
         PaymentIntentRecord record{};
         record.set_payment_id("pi_test");
-        record.set_amount(4'200);
-        record.set_status("requires_capture");
+        record.amount = 4'200;
+        record.status = "requires_capture";
 
         expect(record.get_payment_id() == "pi_test");
-        expect(record.get_amount() == 4'200);
-        expect(record.get_status() == "requires_capture");
+        expect(record.amount == 4'200);
+        expect(record.status == "requires_capture");
         expect(serde::Serializable<PaymentIntentRecord>::table_name() == "payment_intents");
     };
 };

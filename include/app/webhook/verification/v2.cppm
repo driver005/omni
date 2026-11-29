@@ -104,7 +104,11 @@ public:
         ctx.merchant_id = *merchant_id;
         ctx.profile_id = auth.profile_id();
 
-        m_runtime.apple_pay_merchant_registration(*parsed, ctx).handle(sink);
+        handle_verification_outcome(
+            sink,
+            m_runtime.apple_pay_merchant_registration(*parsed, ctx),
+            apple_pay_merchant_registration_wire_fields()
+        );
     }
 
     /** @brief Route handler for upstream `retrieve_apple_pay_verified_domains`
@@ -150,7 +154,11 @@ public:
         ctx.profile_id = auth.profile_id();
         ctx.query["merchant_connector_account_id"] = query->second;
 
-        m_runtime.retrieve_apple_pay_verified_domains(ctx).handle(sink);
+        handle_verification_outcome(
+            sink,
+            m_runtime.retrieve_apple_pay_verified_domains(ctx),
+            retrieve_apple_pay_verified_domains_wire_fields()
+        );
     }
 
     void install_v2(core::router::RouterContext<>& router)

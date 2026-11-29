@@ -85,7 +85,7 @@ public:
                 continue;
             }
             MinimalRoleInfoWire item{};
-            item.set_role_id(role.role_id);
+            item.role_id = role.role_id;
             item.set_role_name(role.role_name);
             response.push_back(std::move(item));
         }

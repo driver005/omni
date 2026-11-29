@@ -19,7 +19,7 @@ using RoutingRecord =
     std::remove_cvref_t<decltype(*std::declval<::app::context::AppContext&>()
                                       .repository()
                                       .find_routing_config_by_string(std::string_view{}))>;
-using DictionaryRecord = ::app::model::routing::RoutingDictionaryRecord;
+using DictionaryRecord = ::app::model::routing::Routing;
 using Connectors = std::vector<::app::model::routing::RoutableConnectorChoice>;
 
 /**

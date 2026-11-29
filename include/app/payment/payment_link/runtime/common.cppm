@@ -43,7 +43,7 @@ inline constexpr std::string_view redirection_log_path = "logs/redirection";
 inline constexpr std::string_view default_unified_code = "UE_9000";
 inline constexpr std::string_view default_unified_message = "Something went wrong";
 
-/** @brief Full PaymentLinkConfig with upstream field defaults applied. */
+/** @brief Full Admin with upstream field defaults applied. */
 struct LinkConfig
 {
     std::string theme{default_background_color};
@@ -88,8 +88,8 @@ struct TimeWindow
 struct FormLinkData
 {
     bool is_status{false};
-    ::app::model::payments::PaymentLinkDetails details{};
-    ::app::model::payments::PaymentLinkStatusDetails status{};
+    ::app::model::payments::Payments details{};
+    ::app::model::payments::Payments status{};
     // Untagged PaymentLinkStatusWrap serializes its inner value: either the
     // IntentStatus string or "expired" (core:249-267, api_models:14014-14020).
     std::string status_inner{};
@@ -439,7 +439,7 @@ public:
         }
         config.client_secret =
             "cs_" + ::app::crypto::KeyedHasher{std::move(secret_key)}.hash_with_domain(
-                        ::app::crypto::HashDomain::ClientSecret,
+                        ::app::crypto::HashDomain::Subscription,
                         std::string{merchant_id} + ":" + std::string{payment_id}
                     );
         return config;
@@ -641,7 +641,7 @@ public:
      * not the local enum name. Override the typed document's `status` field.
      */
     [[nodiscard]] serde::Value status_details_document(
-        const ::app::model::payments::PaymentLinkStatusDetails& details,
+        const ::app::model::payments::Payments& details,
         std::string_view inner
     ) const
     {
@@ -658,7 +658,7 @@ public:
     }
 
     [[nodiscard]] std::string get_status_js_script(
-        const ::app::model::payments::PaymentLinkStatusDetails& details,
+        const ::app::model::payments::Payments& details,
         std::string_view inner
     ) const
     {
@@ -731,7 +731,7 @@ public:
     }
 
     [[nodiscard]] std::string
-    get_meta_tags_html(const ::app::model::payments::PaymentLinkDetails& details) const
+    get_meta_tags_html(const ::app::model::payments::Payments& details) const
     {
         const std::string description = details.get_merchant_description()
                                             ? *details.get_merchant_description()
@@ -739,7 +739,7 @@ public:
         return std::format(
             "<meta property=\"og:title\" content=\"Payment request from {}\"/>\n"
             "        <meta property=\"og:description\" content=\"{}\"/>",
-            html_escape(details.get_merchant_name()),
+            html_escape(details.merchant_name),
             html_escape(description)
         );
     }
@@ -768,7 +768,7 @@ public:
     {
         for (const auto& attempt: m_context.repository().list_payment_attempts()) {
             if (attempt.get_payment_id() == payment_id &&
-                (merchant_id.empty() || attempt.get_merchant_id() == merchant_id)) {
+                (merchant_id.empty() || attempt.merchant_id == merchant_id)) {
                 return attempt;
             }
         }
@@ -781,14 +781,14 @@ public:
      * `name|quantity|amount_minor|img`. Amounts are converted to major units,
      * product names capitalized, and a default image applied when absent.
      */
-    [[nodiscard]] std::optional<std::vector<::app::model::payments::OrderDetailsWithStringAmount>>
+    [[nodiscard]] std::optional<std::vector<::app::model::payments::Payments>>
     validate_order_details(std::string_view metadata, std::string_view currency) const
     {
         const std::string raw = metadata_value(metadata, "order_details");
         if (raw.empty()) {
             return std::nullopt;
         }
-        std::vector<::app::model::payments::OrderDetailsWithStringAmount> out{};
+        std::vector<::app::model::payments::Payments> out{};
         std::size_t begin{0};
         while (begin <= raw.size()) {
             std::size_t end = raw.find(';', begin);
@@ -810,7 +810,7 @@ public:
                 field_begin = bar + 1;
             }
             if (parts.size() >= 3) {
-                ::app::model::payments::OrderDetailsWithStringAmount order{};
+                ::app::model::payments::Payments order{};
                 order.set_product_name(capitalized(parts[0]));
                 order.set_quantity(
                     static_cast<std::uint16_t>(
@@ -818,10 +818,9 @@ public:
                     )
                 );
                 ::app::model::payments::StringMajorUnitValue amount{};
-                amount.set_value(
-                    major_unit_amount(static_cast<std::int64_t>(parse_size(parts[2])), currency)
-                );
-                order.set_amount(std::move(amount));
+                amount.value =
+                    major_unit_amount(static_cast<std::int64_t>(parse_size(parts[2]), currency));
+                order.amount = std::move(amount);
                 order.set_product_img_link(
                     parts.size() >= 4 && !parts[3].empty()
                         ? std::optional<std::string>{parts[3]}
@@ -906,38 +905,37 @@ public:
         if (terminal_intent || expired) {
             // core:246-307: status page with redirect=false.
             result.is_status = true;
-            ::app::model::payments::PaymentLinkStatusDetails& details = result.status;
+            ::app::model::payments::Payments& details = result.status;
             ::app::model::payments::StringMajorUnitValue amount_value{};
-            amount_value.set_value(amount);
-            details.set_amount(std::move(amount_value));
-            ::app::model::payments::CurrencyValue currency_value{};
-            currency_value.set_value(currency);
-            details.set_currency(std::move(currency_value));
+            amount_value.value = amount;
+            details.amount = std::move(amount_value);
+            ::app::model::payments::OfferEngine currency_value{};
+            currency_value.value = currency;
+            details.currency = std::move(currency_value);
             ::app::model::payments::PaymentIdValue id{};
-            id.set_value(std::string{payment_id});
+            id.value = std::string{payment_id};
             details.set_payment_id(std::move(id));
-            details.set_merchant_name(merchant_name);
+            details.merchant_name = merchant_name;
             details.set_merchant_logo(config.logo);
-            ::app::model::payments::PrimitiveDateTimeValue created{};
-            created.set_value(link ? link->get_created_at() : intent->get_created_at());
+            ::app::model::payments::ApiKeys created{};
+            created.value = link ? link->get_created_at( : intent->get_created_at());
             details.set_created(std::move(created));
             // core:249-267: terminal intent wins; otherwise an expired link.
-            details.set_status(
-                terminal_intent ? ::app::model::payments::PaymentLinkStatusWrap::IntentStatus
-                                : ::app::model::payments::PaymentLinkStatusWrap::PaymentLinkStatus
-            );
+            details.status = terminal_intent
+                                 ? ::app::model::payments::PaymentLinkStatusWrap::IntentStatus
+                                 : ::app::model::payments::PaymentLinkStatusWrap::PaymentLinkStatus;
             result.status_inner = terminal_intent ? intent->get_status() : std::string{"expired"};
             details.set_redirect(false);
-            details.set_theme(config.theme);
-            details.set_return_url(config.return_url);
+            details.theme = config.theme;
+            details.return_url = config.return_url;
             details.set_locale(config.locale);
             const auto attempt = find_attempt(payment_id, merchant_id);
             if (attempt) {
                 if (!attempt->get_error_code().empty()) {
-                    details.set_error_code(attempt->get_error_code());
+                    details.error_code = attempt->get_error_code();
                 }
                 if (!attempt->get_error_message().empty()) {
-                    details.set_error_message(attempt->get_error_message());
+                    details.error_message = attempt->get_error_message();
                 }
                 if (!attempt->get_error_code().empty()) {
                     details.set_unified_code(attempt->get_error_code());
@@ -948,63 +946,63 @@ public:
                 }
             }
             if (expired && !terminal_intent) {
-                details.set_error_code(std::string{"payment_link_expired"});
-                details.set_error_message(std::string{"This payment link has expired."});
+                details.error_code = std::string{"payment_link_expired"};
+                details.error_message = std::string{"This payment link has expired."};
             }
-            details.set_redirect_delay_seconds(config.redirect_delay_seconds);
+            details.redirect_delay_seconds = config.redirect_delay_seconds;
             return result;
         }
 
-        // core:309-353: PaymentLinkDetails.
-        ::app::model::payments::PaymentLinkDetails& details = result.details;
+        // core:309-353: Payments.
+        ::app::model::payments::Payments& details = result.details;
         ::app::model::payments::StringMajorUnitValue amount_value{};
-        amount_value.set_value(amount);
-        details.set_amount(std::move(amount_value));
-        ::app::model::payments::CurrencyValue currency_value{};
-        currency_value.set_value(currency);
-        details.set_currency(std::move(currency_value));
+        amount_value.value = amount;
+        details.amount = std::move(amount_value);
+        ::app::model::payments::OfferEngine currency_value{};
+        currency_value.value = currency;
+        details.currency = std::move(currency_value);
         details.set_pub_key(config.publishable_key);
-        details.set_client_secret(config.client_secret);
+        details.client_secret = config.client_secret;
         ::app::model::payments::PaymentIdValue id{};
-        id.set_value(std::string{payment_id});
+        id.value = std::string{payment_id};
         details.set_payment_id(std::move(id));
-        ::app::model::payments::PrimitiveDateTimeValue expiry{};
-        expiry.set_value(session_expiry);
-        details.set_session_expiry(std::move(expiry));
+        ::app::model::payments::ApiKeys expiry{};
+        expiry.value = session_expiry;
+        details.session_expiry = std::move(expiry);
         details.set_merchant_logo(config.logo);
-        details.set_return_url(config.return_url);
-        details.set_merchant_name(merchant_name);
+        details.return_url = config.return_url;
+        details.merchant_name = merchant_name;
         details.set_order_details(std::move(order_details));
         details.set_max_items_visible_after_collapse(3);
-        details.set_theme(config.theme);
+        details.theme = config.theme;
         if (!intent->get_description().empty() && !unsafe_text(intent->get_description())) {
             details.set_merchant_description(intent->get_description());
         }
-        details.set_sdk_layout(config.sdk_layout);
-        details.set_display_sdk_only(config.display_sdk_only);
-        details.set_hide_card_nickname_field(config.hide_card_nickname_field);
-        details.set_show_card_form_by_default(config.show_card_form_by_default);
+        details.sdk_layout = config.sdk_layout;
+        details.display_sdk_only = config.display_sdk_only;
+        details.hide_card_nickname_field = config.hide_card_nickname_field;
+        details.show_card_form_by_default = config.show_card_form_by_default;
         details.set_locale(config.locale);
-        details.set_branding_visibility(config.branding_visibility);
-        details.set_payment_button_text(config.payment_button_text);
-        details.set_skip_status_screen(config.skip_status_screen);
-        details.set_custom_message_for_card_terms(config.custom_message_for_card_terms);
-        details.set_payment_button_colour(config.payment_button_colour);
-        details.set_background_colour(config.background_colour);
-        details.set_payment_button_text_colour(config.payment_button_text_colour);
+        details.branding_visibility = config.branding_visibility;
+        details.payment_button_text = config.payment_button_text;
+        details.skip_status_screen = config.skip_status_screen;
+        details.custom_message_for_card_terms = config.custom_message_for_card_terms;
+        details.payment_button_colour = config.payment_button_colour;
+        details.background_colour = config.background_colour;
+        details.payment_button_text_colour = config.payment_button_text_colour;
         ::app::model::payments::IntentStatusValue status{};
-        status.set_value(intent->get_status());
-        details.set_status(std::move(status));
-        details.set_enable_button_only_on_form_ready(config.enable_button_only_on_form_ready);
-        details.set_payment_form_header_text(config.payment_form_header_text);
-        details.set_show_merchant_name(config.show_merchant_name);
-        details.set_payment_methods_separator_text(config.payment_methods_separator_text);
+        status.value = intent->get_status();
+        details.status = std::move(status);
+        details.enable_button_only_on_form_ready = config.enable_button_only_on_form_ready;
+        details.payment_form_header_text = config.payment_form_header_text;
+        details.show_merchant_name = config.show_merchant_name;
+        details.payment_methods_separator_text = config.payment_methods_separator_text;
         return result;
     }
 
     /** @brief get_payment_link_status() (core:892-1073) for the status route. */
     [[nodiscard]] core::behavior::Outcome<
-        std::tuple<::app::model::payments::PaymentLinkStatusDetails, std::string, std::string>>
+        std::tuple<::app::model::payments::Payments, std::string, std::string>>
     build_status_page_data(std::string_view merchant_id, std::string_view payment_id) const
     {
         auto intent = find_intent(payment_id);
@@ -1055,36 +1053,36 @@ public:
                                                 ? std::string{default_unified_message}
                                                 : attempt->get_error_message();
 
-        ::app::model::payments::PaymentLinkStatusDetails details{};
+        ::app::model::payments::Payments details{};
         ::app::model::payments::StringMajorUnitValue amount{};
-        amount.set_value(major_unit_amount(amount_minor, currency));
-        details.set_amount(std::move(amount));
-        ::app::model::payments::CurrencyValue currency_value{};
-        currency_value.set_value(currency);
-        details.set_currency(std::move(currency_value));
+        amount.value = major_unit_amount(amount_minor, currency);
+        details.amount = std::move(amount);
+        ::app::model::payments::OfferEngine currency_value{};
+        currency_value.value = currency;
+        details.currency = std::move(currency_value);
         ::app::model::payments::PaymentIdValue id{};
-        id.set_value(std::string{payment_id});
+        id.value = std::string{payment_id};
         details.set_payment_id(std::move(id));
-        details.set_merchant_name(capitalized(config.merchant_name));
+        details.merchant_name = capitalized(config.merchant_name);
         details.set_merchant_logo(config.logo);
-        ::app::model::payments::PrimitiveDateTimeValue created{};
-        created.set_value(link ? link->get_created_at() : intent->get_created_at());
+        ::app::model::payments::ApiKeys created{};
+        created.value = link ? link->get_created_at( : intent->get_created_at());
         details.set_created(std::move(created));
         // core:1041-1061: the status route always renders IntentStatus/redirect=true.
-        details.set_status(::app::model::payments::PaymentLinkStatusWrap::IntentStatus);
+        details.status = ::app::model::payments::PaymentLinkStatusWrap::IntentStatus;
         details.set_redirect(true);
         if (!attempt->get_error_code().empty()) {
-            details.set_error_code(attempt->get_error_code());
+            details.error_code = attempt->get_error_code();
         }
         if (!attempt->get_error_message().empty()) {
-            details.set_error_message(attempt->get_error_message());
+            details.error_message = attempt->get_error_message();
         }
-        details.set_theme(config.theme);
-        details.set_return_url(config.return_url);
+        details.theme = config.theme;
+        details.return_url = config.return_url;
         details.set_locale(config.locale);
         details.set_unified_code(unified_code);
         details.set_unified_message(unified_message);
-        details.set_redirect_delay_seconds(config.redirect_delay_seconds);
+        details.redirect_delay_seconds = config.redirect_delay_seconds;
 
         return std::tuple{std::move(details), get_css_script(config), intent->get_status()};
     }
@@ -1127,7 +1125,7 @@ public:
 
     /** @brief payment_link::PaymentLinkStatusData (types.rs:20-24). */
     [[nodiscard]] serde::Value status_page_data_document(
-        const ::app::model::payments::PaymentLinkStatusDetails& details,
+        const ::app::model::payments::Payments& details,
         std::string_view css,
         std::string_view status_inner
     ) const
@@ -1140,11 +1138,11 @@ public:
     }
 
     /**
-     * @brief SecurePaymentLinkDetails wire shape (api_models; core:399-421).
+     * @brief Payments wire shape (api_models; core:399-421).
      * Built as a typed document; the caller encodes it into the secure js script.
      */
     [[nodiscard]] serde::Value secure_payment_link_details_document(
-        const ::app::model::payments::PaymentLinkDetails& d,
+        const ::app::model::payments::Payments& d,
         const LinkConfig& config
     ) const
     {
@@ -1301,8 +1299,7 @@ public:
             const bool matches_payment = record.get_link_id() == payment_id ||
                                          (!record.get_url().empty() &&
                                           record.get_url().find(payment_id) != std::string::npos);
-            if (matches_payment &&
-                (merchant_id.empty() || record.get_merchant_id() == merchant_id)) {
+            if (matches_payment && (merchant_id.empty() || record.merchant_id == merchant_id)) {
                 return record;
             }
         }
@@ -1324,98 +1321,98 @@ public:
         return std::nullopt;
     }
 
-    [[nodiscard]] ::app::model::payments::RetrievePaymentLinkResponse response_from_link(
+    [[nodiscard]] ::app::model::payments::Payments response_from_link(
         const ::app::store::payment_links::PaymentLinkRecord& record,
         const LinkConfig& config
     ) const
     {
-        using Response = ::app::model::payments::RetrievePaymentLinkResponse;
+        using Response = ::app::model::payments::Payments;
         Response item{};
         item.set_payment_link_id(record.get_link_id());
         ::app::model::payments::PaymentIdValue payment{};
-        payment.set_value(record.get_link_id());
+        payment.value = record.get_link_id();
         item.set_payment_id(std::move(payment));
-        ::app::model::payments::MerchantIdValue merchant{};
-        merchant.set_value(record.get_merchant_id());
-        item.set_merchant_id(std::move(merchant));
-        ::app::model::payments::MerchantIdValue processor{};
-        processor.set_value(record.get_merchant_id());
+        ::app::model::payments::ApiKeys merchant{};
+        merchant.value = record.merchant_id;
+        item.merchant_id = std::move(merchant);
+        ::app::model::payments::ApiKeys processor{};
+        processor.value = record.merchant_id;
         item.set_processor_merchant_id(std::move(processor));
-        if (!record.get_profile_id().empty()) {
+        if (!record.profile_id.empty()) {
             ::app::model::payments::ProfileIdValue profile{};
-            profile.set_value(record.get_profile_id());
-            item.set_profile_id(std::move(profile));
+            profile.value = record.profile_id;
+            item.profile_id = std::move(profile);
         }
         item.set_link_to_pay(
             record.get_url().empty() ? std::format(
                                            "https://{}/{}/{}",
                                            config.domain,
-                                           record.get_merchant_id(),
+                                           record.merchant_id,
                                            record.get_link_id()
                                        )
                                      : record.get_url()
         );
-        ::app::model::payments::MinorUnitValue amount{};
-        amount.set_value(major_unit_amount(record.get_amount(), record.get_currency()));
-        item.set_amount(std::move(amount));
-        ::app::model::payments::PrimitiveDateTimeValue created{};
-        created.set_value(record.get_created_at());
-        item.set_created_at(std::move(created));
+        ::app::model::payments::SurchargeDecisionConfigs amount{};
+        amount.value = major_unit_amount(record.get_amount(, record.currency));
+        item.amount = std::move(amount);
+        ::app::model::payments::ApiKeys created{};
+        created.value = record.created_at;
+        item.created_at = std::move(created);
         if (!record.get_expires_at().empty()) {
-            ::app::model::payments::PrimitiveDateTimeValue expiry{};
-            expiry.set_value(record.get_expires_at());
+            ::app::model::payments::ApiKeys expiry{};
+            expiry.value = record.get_expires_at();
             item.set_expiry(std::move(expiry));
         }
-        if (!record.get_currency().empty()) {
-            ::app::model::payments::CurrencyValue currency{};
-            currency.set_value(record.get_currency());
-            item.set_currency(std::move(currency));
+        if (!record.currency.empty()) {
+            ::app::model::payments::OfferEngine currency{};
+            currency.value = record.currency;
+            item.currency = std::move(currency);
         }
-        item.set_status(
-            is_expired(record.get_expires_at()) ? ::app::model::payments::PaymentLinkStatus::Expired
-                                                : ::app::model::payments::PaymentLinkStatus::Active
+        item.status = is_expired(
+            record.get_expires_at() ? ::app::model::payments::PaymentLinkStatus::Expired
+                                    : ::app::model::payments::PaymentLinkStatus::Active
         );
-        item.set_secure_link("s/" + record.get_merchant_id() + "/" + record.get_link_id());
+        item.set_secure_link("s/" + record.merchant_id + "/" + record.get_link_id());
         return item;
     }
 
-    [[nodiscard]] ::app::model::payments::RetrievePaymentLinkResponse response_from_intent(
+    [[nodiscard]] ::app::model::payments::Payments response_from_intent(
         const ::app::store::payments::PaymentIntentRecord& record,
         const LinkConfig& config
     ) const
     {
-        using Response = ::app::model::payments::RetrievePaymentLinkResponse;
+        using Response = ::app::model::payments::Payments;
         Response item{};
         item.set_payment_link_id(record.get_payment_id());
         ::app::model::payments::PaymentIdValue payment{};
-        payment.set_value(record.get_payment_id());
+        payment.value = record.get_payment_id();
         item.set_payment_id(std::move(payment));
-        ::app::model::payments::MerchantIdValue merchant{};
-        merchant.set_value(record.get_merchant_id());
-        item.set_merchant_id(std::move(merchant));
+        ::app::model::payments::ApiKeys merchant{};
+        merchant.value = record.merchant_id;
+        item.merchant_id = std::move(merchant);
         item.set_link_to_pay(
             std::format(
                 "https://{}/{}/{}",
                 config.domain,
-                record.get_merchant_id(),
+                record.merchant_id,
                 record.get_payment_id()
             )
         );
-        ::app::model::payments::MinorUnitValue amount{};
-        amount.set_value(major_unit_amount(record.get_amount(), record.get_currency()));
-        item.set_amount(std::move(amount));
-        ::app::model::payments::PrimitiveDateTimeValue created{};
-        created.set_value(record.get_created_at());
-        item.set_created_at(std::move(created));
-        if (!record.get_currency().empty()) {
-            ::app::model::payments::CurrencyValue currency{};
-            currency.set_value(record.get_currency());
-            item.set_currency(std::move(currency));
+        ::app::model::payments::SurchargeDecisionConfigs amount{};
+        amount.value = major_unit_amount(record.get_amount(, record.currency));
+        item.amount = std::move(amount);
+        ::app::model::payments::ApiKeys created{};
+        created.value = record.created_at;
+        item.created_at = std::move(created);
+        if (!record.currency.empty()) {
+            ::app::model::payments::OfferEngine currency{};
+            currency.value = record.currency;
+            item.currency = std::move(currency);
         }
-        if (!record.get_description().empty() && !unsafe_text(record.get_description())) {
-            item.set_description(record.get_description());
+        if (!record.description.empty() && !unsafe_text(record.description)) {
+            item.description = record.description;
         }
-        item.set_status(::app::model::payments::PaymentLinkStatus::Active);
+        item.status = ::app::model::payments::PaymentLinkStatus::Active;
         return item;
     }
 
@@ -1425,12 +1422,12 @@ public:
      * remain a documented fallback for links not mirrored into that table.
      */
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentLinkListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     build_list_response(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentLinkListData{dto, ctx};
-        std::size_t limit = parse_size(input.request.get_limit().get_value());
-        std::size_t offset = parse_size(input.request.get_offset().get_value());
+        std::size_t limit = parse_size(input.request.limit.value);
+        std::size_t offset = parse_size(input.request.get_offset().value);
         if (input.query_limit) {
             limit = parse_size(*input.query_limit);
         }
@@ -1442,8 +1439,8 @@ public:
         }
 
         std::optional<std::string> raw_range =
-            input.request.get_time_range()
-                ? std::optional<std::string>{input.request.get_time_range()->get_value()}
+            input.request.time_range
+                ? std::optional<std::string>{input.request.time_range->get_value()}
                 : std::nullopt;
         if (input.query_time_range) {
             raw_range = *input.query_time_range;
@@ -1462,24 +1459,24 @@ public:
             profile_filter = input.auth_profile_id;
         }
 
-        using Response = ::app::model::payments::RetrievePaymentLinkResponse;
+        using Response = ::app::model::payments::Payments;
         std::vector<Response> matched{};
         const auto links = m_context.repository().list_payment_links();
         const bool use_link_table = !links.empty();
         if (use_link_table) {
             for (const auto& record: links) {
-                if (!merchant_filter.empty() && record.get_merchant_id() != merchant_filter) {
+                if (!merchant_filter.empty() && record.merchant_id != merchant_filter) {
                     continue;
                 }
-                if (!profile_filter.empty() && record.get_profile_id() != profile_filter) {
+                if (!profile_filter.empty() && record.profile_id != profile_filter) {
                     continue;
                 }
-                if (!within_range(record.get_created_at(), *window)) {
+                if (!within_range(record.created_at, *window)) {
                     continue;
                 }
                 const auto config = resolve_config(
-                    record.get_merchant_id(),
-                    record.get_profile_id(),
+                    record.merchant_id,
+                    record.profile_id,
                     record.get_link_id(),
                     std::string{}
                 );
@@ -1487,17 +1484,17 @@ public:
             }
         } else {
             for (const auto& record: m_context.repository().list_payments()) {
-                if (!merchant_filter.empty() && record.get_merchant_id() != merchant_filter) {
+                if (!merchant_filter.empty() && record.merchant_id != merchant_filter) {
                     continue;
                 }
-                if (!within_range(record.get_created_at(), *window)) {
+                if (!within_range(record.created_at, *window)) {
                     continue;
                 }
                 const auto config = resolve_config(
-                    record.get_merchant_id(),
+                    record.merchant_id,
                     std::string{},
                     record.get_payment_id(),
-                    record.get_metadata()
+                    record.metadata
                 );
                 matched.push_back(response_from_intent(record, config));
             }
@@ -1511,10 +1508,10 @@ public:
             data.push_back(std::move(matched[index]));
         }
 
-        ::app::model::payments::PaymentLinkListResponse response{};
+        ::app::model::payments::Payments response{};
         response.set_size(data.size());
-        response.set_total_count(total_count);
-        response.set_data(std::move(data));
+        response.total_count = total_count;
+        response.data = std::move(data);
         return response;
     }
 

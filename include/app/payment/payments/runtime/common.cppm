@@ -75,7 +75,7 @@ public:
     }
 
     [[nodiscard]] PaymentsRequestData request_data(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -239,7 +239,7 @@ public:
         if (!data.profile_id.empty()) {
             std::vector<::app::store::payments::PaymentIntentRecord> scoped{};
             for (const auto& record: records) {
-                const auto it = m_scope.lookup(record.get_merchant_id(), record.get_payment_id());
+                const auto it = m_scope.lookup(record.merchant_id, record.get_payment_id());
                 if (!it.has_value() || *it == data.profile_id) {
                     scoped.push_back(record);
                 }
@@ -398,9 +398,9 @@ public:
                 (void)error;
             }
         }
-        result.reference_id = connector_response.get_reference_id();
-        result.status = connector_response.get_status().empty() ? std::string{fallback_status}
-                                                                : connector_response.get_status();
+        result.reference_id = connector_response.reference_id;
+        result.status = connector_response.status.empty() ? std::string{fallback_status}
+                                                          : connector_response.status;
         if (connector_response.get_retryable()) {
             m_context.logger().counter("payments.connector_retryable").increment();
         }
@@ -417,19 +417,18 @@ public:
             record = *stored;
         } else {
             record.set_payment_id(id);
-            record.set_merchant_id(result.merchant_id);
+            record.merchant_id = result.merchant_id;
             record.set_merchant_reference_id(query(data, "merchant_reference_id"));
-            record.set_customer_id(query(data, "customer_id"));
-            record.set_amount(result.amount);
-            record.set_currency(result.currency);
-            record.set_created_at(now_string());
+            record.customer_id = query(data, "customer_id");
+            record.amount = result.amount;
+            record.currency = result.currency;
+            record.created_at = now_string();
         }
-        record.set_status(result.status);
+        record.status = result.status;
         record.set_updated_at(now_string());
         if (!data.profile_id.empty()) {
-            record.set_metadata(
-                std::format("{{\"profile_id\":{}}}", serde::Ser::encode_json(data.profile_id))
-            );
+            record.metadata =
+                std::format("{{\"profile_id\":{}}}", serde::Ser::encode_json(data.profile_id));
         }
         if (stored) {
             m_context.repository().update_payment(record);
@@ -441,13 +440,13 @@ public:
         ::app::store::payment_attempts::PaymentAttemptRecord attempt{};
         attempt.set_attempt_id(m_context.ids().uuid_v4());
         attempt.set_payment_id(id);
-        attempt.set_merchant_id(result.merchant_id);
-        attempt.set_connector(result.connector);
-        attempt.set_status(result.status);
-        attempt.set_amount(result.amount);
-        attempt.set_currency(result.currency);
-        attempt.set_error_code(result.reference_id);
-        attempt.set_created_at(now_string());
+        attempt.merchant_id = result.merchant_id;
+        attempt.connector = result.connector;
+        attempt.status = result.status;
+        attempt.amount = result.amount;
+        attempt.currency = result.currency;
+        attempt.error_code = result.reference_id;
+        attempt.created_at = now_string();
         m_context.repository().save_payment_attempt(std::move(attempt));
         m_context.logger().counter("payments.payment_attempt_persisted").increment();
 
@@ -481,116 +480,112 @@ public:
         return result;
     }
 
-    /**  Typed PaymentsResponse built from the persisted pipeline result. */
-    [[nodiscard]] ::app::model::payments::PaymentsResponse
+    /**  Typed Payments built from the persisted pipeline result. */
+    [[nodiscard]] ::app::model::payments::Payments
     payment_response(const PipelineResult& result) const
     {
         using namespace ::app::model::payments;
-        PaymentsResponse response{};
+        Payments response{};
         PaymentIdValue id{};
-        id.set_value(result.id);
+        id.value = result.id;
         response.set_payment_id(id);
-        MerchantIdValue merchant{};
-        merchant.set_value(result.merchant_id);
-        response.set_merchant_id(merchant);
+        ApiKeys merchant{};
+        merchant.value = result.merchant_id;
+        response.merchant_id = merchant;
         response.set_processor_merchant_id(merchant);
         IntentStatusValue status{};
-        status.set_value(
-            result.status.empty() ? std::string{"requires_payment_method"} : result.status
-        );
-        response.set_status(status);
-        MinorUnitValue amount{};
-        amount.set_value(std::to_string(result.amount));
-        response.set_amount(amount);
+        status.value =
+            result.status.empty(? std::string{"requires_payment_method"} : result.status);
+        response.status = status;
+        SurchargeDecisionConfigs amount{};
+        amount.value = std::to_string(result.amount);
+        response.amount = amount;
         response.set_net_amount(amount);
         response.set_amount_capturable(amount);
-        response.set_currency(result.currency.empty() ? std::string{"USD"} : result.currency);
+        response.currency = result.currency.empty(? std::string{"USD"} : result.currency);
         if (!result.connector.empty()) {
-            response.set_connector(result.connector);
+            response.connector = result.connector;
         }
         return response;
     }
 
     /**  v2 intent wire shape: id/status/amount_details{...}/profile_id/... */
-    [[nodiscard]] ::app::model::payments::PaymentsIntentResponse
+    [[nodiscard]] ::app::model::payments::Payments
     v2_intent_response(const PipelineResult& result) const
     {
         using namespace ::app::model::payments;
-        PaymentsIntentResponse response{};
+        Payments response{};
         GlobalPaymentIdValue id{};
-        id.set_value(result.id);
-        response.set_id(id);
+        id.value = result.id;
+        response.id = id;
         IntentStatusValue status{};
-        status.set_value(
-            result.status.empty() ? std::string{"requires_payment_method"} : result.status
-        );
-        response.set_status(status);
-        AmountDetailsResponse amount_details{};
-        MinorUnitValue order_amount{};
-        order_amount.set_value(std::to_string(result.amount));
+        status.value =
+            result.status.empty(? std::string{"requires_payment_method"} : result.status);
+        response.status = status;
+        Payments amount_details{};
+        SurchargeDecisionConfigs order_amount{};
+        order_amount.value = std::to_string(result.amount);
         amount_details.set_order_amount(order_amount);
-        CurrencyValue currency{};
-        currency.set_value(result.currency.empty() ? std::string{"USD"} : result.currency);
-        amount_details.set_currency(currency);
+        OfferEngine currency{};
+        currency.value = result.currency.empty(? std::string{"USD"} : result.currency);
+        amount_details.currency = currency;
         TaxCalculationOverrideValue external_tax{};
-        external_tax.set_value("original");
+        external_tax.value = "original";
         amount_details.set_external_tax_calculation(external_tax);
         SurchargeCalculationOverrideValue surcharge{};
-        surcharge.set_value("original");
+        surcharge.value = "original";
         amount_details.set_surcharge_calculation(surcharge);
         response.set_amount_details(amount_details);
         ProfileIdValue profile{};
-        profile.set_value(result.merchant_id);
-        response.set_profile_id(profile);
+        profile.value = result.merchant_id;
+        response.profile_id = profile;
         CaptureMethodValue capture_method{};
-        capture_method.set_value("automatic");
-        response.set_capture_method(capture_method);
+        capture_method.value = "automatic";
+        response.capture_method = capture_method;
         FutureUsageValue future_usage{};
-        future_usage.set_value("off_session");
+        future_usage.value = "off_session";
         response.set_setup_future_usage(future_usage);
         MitExemptionRequestValue mit{};
-        mit.set_value("none");
+        mit.value = "none";
         response.set_apply_mit_exemption(mit);
         PresenceOfCustomerDuringPaymentValue present{};
-        present.set_value("present");
+        present.value = "present";
         response.set_customer_present(present);
         return response;
     }
 
     /**  Typed list envelope replacing the {"count","handler"} stub. */
-    [[nodiscard]] ::app::model::payments::PaymentListResponseV2 payment_list_response(
+    [[nodiscard]] ::app::model::payments::Payments payment_list_response(
         const std::vector<::app::store::payments::PaymentIntentRecord>& records
     ) const
     {
         using namespace ::app::model::payments;
-        PaymentListResponseV2 response{};
-        response.set_count(records.size());
-        response.set_total_count(static_cast<std::int64_t>(records.size()));
-        std::vector<PaymentsResponse> data{};
+        Payments response{};
+        response.count = records.size();
+        response.total_count = static_cast<std::int64_t>(records.size());
+        std::vector<Payments> data{};
         data.reserve(records.size());
         for (const auto& record: records) {
-            PaymentsResponse item{};
+            Payments item{};
             PaymentIdValue id{};
-            id.set_value(record.get_payment_id());
+            id.value = record.get_payment_id();
             item.set_payment_id(id);
-            MerchantIdValue merchant{};
-            merchant.set_value(record.get_merchant_id());
-            item.set_merchant_id(merchant);
+            ApiKeys merchant{};
+            merchant.value = record.merchant_id;
+            item.merchant_id = merchant;
             item.set_processor_merchant_id(merchant);
             IntentStatusValue status{};
-            status.set_value(record.get_status());
-            item.set_status(status);
-            MinorUnitValue amount{};
-            amount.set_value(std::to_string(record.get_amount()));
-            item.set_amount(amount);
+            status.value = record.status;
+            item.status = status;
+            SurchargeDecisionConfigs amount{};
+            amount.value = std::to_string(record.amount);
+            item.amount = amount;
             item.set_net_amount(amount);
             item.set_amount_capturable(amount);
-            item.set_currency(
-                record.get_currency().empty() ? std::string{"USD"} : record.get_currency()
-            );
+            item.currency = record.currency.empty(? std::string{"USD"} : record.currency);
             data.push_back(std::move(item));
         }
-        response.set_data(std::move(data));
+        response.data = std::move(data);
         return response;
     }
 
@@ -609,8 +604,8 @@ public:
         );
     }
 
-    /**  Typed PaymentsResponse built from the persisted record, never the body. */
-    [[nodiscard]] ::app::model::payments::PaymentsResponse
+    /**  Typed Payments built from the persisted record, never the body. */
+    [[nodiscard]] ::app::model::payments::Payments
     payment_response_view(const PaymentsRequestData& data) const
     {
         using namespace ::app::model::payments;
@@ -618,38 +613,36 @@ public:
         const std::string merchant = data.merchant_id;
         const auto stored = find_payment_record(data, id);
 
-        PaymentsResponse response{};
+        Payments response{};
         PaymentIdValue payment{};
-        payment.set_value(stored ? stored->get_payment_id() : id);
+        payment.value = stored ? stored->get_payment_id( : id);
         response.set_payment_id(payment);
-        MerchantIdValue merchant_value{};
-        merchant_value.set_value(stored ? stored->get_merchant_id() : merchant);
-        response.set_merchant_id(merchant_value);
+        ApiKeys merchant_value{};
+        merchant_value.value = stored ? stored->get_merchant_id( : merchant);
+        response.merchant_id = merchant_value;
         response.set_processor_merchant_id(merchant_value);
         IntentStatusValue status{};
-        status.set_value(
-            stored && !stored->get_status().empty() ? stored->get_status()
-                                                    : std::string{"requires_payment_method"}
-        );
-        response.set_status(status);
-        MinorUnitValue amount{};
-        amount.set_value(std::to_string(stored ? stored->get_amount() : 0));
-        response.set_amount(amount);
+        status.value = stored && !stored->get_status(
+                                         .empty() ? stored->get_status()
+                                                  : std::string{"requires_payment_method"}
+                                 );
+        response.status = status;
+        SurchargeDecisionConfigs amount{};
+        amount.value = std::to_string(stored ? stored->get_amount( : 0));
+        response.amount = amount;
         response.set_net_amount(amount);
         response.set_amount_capturable(amount);
-        response.set_currency(
-            stored && !stored->get_currency().empty() ? stored->get_currency() : std::string{"USD"}
-        );
+        response.currency =
+            stored && !stored->get_currency(.empty() ? stored->get_currency() : std::string{"USD"});
         return response;
     }
 
     /**  Local substitute for the two OpenSearch advanced-list routes. */
-    [[nodiscard]] std::optional<::app::model::payments::PaymentsAdvancedListResponse>
+    [[nodiscard]] std::optional<::app::model::payments::Payments>
     advanced_list_response(const PaymentsRequestData& data, bool profile_scoped) const
     {
         using namespace ::app::model::payments;
-        auto constraints =
-            serde::Ser::deserialize<PaymentsAdvancedListRequest>("application/json", data.body);
+        auto constraints = serde::Ser::deserialize<Payments>("application/json", data.body);
         if (!constraints) {
             return std::nullopt;
         }
@@ -665,7 +658,7 @@ public:
             const std::string effective = ctx_profile.empty() ? filter_profile : ctx_profile;
             std::vector<::app::store::payments::PaymentIntentRecord> scoped{};
             for (const auto& record: records) {
-                const auto it = m_scope.lookup(record.get_merchant_id(), record.get_payment_id());
+                const auto it = m_scope.lookup(record.merchant_id, record.get_payment_id());
                 if (!it.has_value() || *it == effective) {
                     scoped.push_back(record);
                 }
@@ -678,35 +671,35 @@ public:
         const std::string customer_filter = constraints->get_customer_id().value_or(std::string{});
         std::unordered_map<std::string, std::string> connector_by_payment{};
         for (const auto& attempt: m_context.repository().list_payment_attempts()) {
-            connector_by_payment[attempt.get_payment_id()] = attempt.get_connector();
+            connector_by_payment[attempt.get_payment_id()] = attempt.connector;
         }
         std::vector<::app::store::payments::PaymentIntentRecord> filtered{};
         for (const auto& record: records) {
             if (!id_filter.empty() && record.get_payment_id() != id_filter) {
                 continue;
             }
-            if (!customer_filter.empty() && record.get_customer_id() != customer_filter) {
+            if (!customer_filter.empty() && record.customer_id != customer_filter) {
                 continue;
             }
             if (!query_text.empty() &&
                 record.get_payment_id().find(query_text) == std::string::npos &&
                 record.get_merchant_reference_id().find(query_text) == std::string::npos &&
-                record.get_description().find(query_text) == std::string::npos) {
+                record.description.find(query_text) == std::string::npos) {
                 continue;
             }
-            if (!matches_string_list(constraints->get_status(), record.get_status()) ||
-                !matches_string_list(constraints->get_currency(), record.get_currency()) ||
+            if (!matches_string_list(constraints->get_status(), record.status) ||
+                !matches_string_list(constraints->get_currency(), record.currency) ||
                 !matches_string_list(
                     constraints->get_connector(),
                     connector_by_payment[record.get_payment_id()]
                 ) ||
                 !matches_string_list(
                     constraints->get_payment_method(),
-                    metadata_value(record.get_metadata(), "payment_method")
+                    metadata_value(record.metadata, "payment_method")
                 ) ||
                 !matches_string_list(
                     constraints->get_payment_method_type(),
-                    metadata_value(record.get_metadata(), "payment_method_type")
+                    metadata_value(record.metadata, "payment_method_type")
                 )) {
                 continue;
             }
@@ -719,8 +712,8 @@ public:
             filtered,
             [descending](const auto& lhs, const auto& rhs)
             {
-                return descending ? lhs.get_created_at() > rhs.get_created_at()
-                                  : lhs.get_created_at() < rhs.get_created_at();
+                return descending ? lhs.created_at > rhs.created_at
+                                  : lhs.created_at < rhs.created_at;
             }
         );
 
@@ -731,43 +724,41 @@ public:
         if (limit <= 0 || limit > 20) {
             limit = 10;
         }
-        std::vector<PaymentsResponse> responses{};
+        std::vector<Payments> responses{};
         for (std::int64_t i = offset; i < total && i - offset < limit; ++i) {
             const auto& record = filtered[static_cast<std::size_t>(i)];
-            PaymentsResponse item{};
+            Payments item{};
             PaymentIdValue id{};
-            id.set_value(record.get_payment_id());
+            id.value = record.get_payment_id();
             item.set_payment_id(id);
-            MerchantIdValue merchant{};
-            merchant.set_value(record.get_merchant_id());
-            item.set_merchant_id(merchant);
+            ApiKeys merchant{};
+            merchant.value = record.merchant_id;
+            item.merchant_id = merchant;
             item.set_processor_merchant_id(merchant);
             IntentStatusValue status{};
-            status.set_value(record.get_status());
-            item.set_status(status);
-            MinorUnitValue amount{};
-            amount.set_value(std::to_string(record.get_amount()));
-            item.set_amount(amount);
+            status.value = record.status;
+            item.status = status;
+            SurchargeDecisionConfigs amount{};
+            amount.value = std::to_string(record.amount);
+            item.amount = amount;
             item.set_net_amount(amount);
             item.set_amount_capturable(amount);
-            item.set_currency(
-                record.get_currency().empty() ? std::string{"USD"} : record.get_currency()
-            );
+            item.currency = record.currency.empty(? std::string{"USD"} : record.currency);
             responses.push_back(std::move(item));
         }
 
-        PaymentsAdvancedListResponse response{};
-        response.set_count(responses.size());
-        response.set_total_count(total);
-        response.set_data(std::move(responses));
+        Payments response{};
+        response.count = responses.size();
+        response.total_count = total;
+        response.data = std::move(responses);
         return response;
     }
 
     /**  Local substitute for list_payment_methods_for_payments_client. */
-    [[nodiscard]] std::optional<::app::model::payments::PaymentsClientMethodsResponse>
+    [[nodiscard]] std::optional<::app::model::payments::Payments>
     client_payment_methods_response(const PaymentsRequestData& data) const
     {
-        using ClientRequest = ::app::model::payment_methods::PaymentMethodListRequest;
+        using ClientRequest = ::app::model::payment_methods::PaymentMethods;
         std::string json{"{"};
         bool first{true};
         for (const std::string_view key:
@@ -815,7 +806,7 @@ public:
         std::string connector{};
         for (const auto& attempt: m_context.repository().list_payment_attempts()) {
             if (attempt.get_payment_id() == id) {
-                connector = attempt.get_connector();
+                connector = attempt.connector;
                 break;
             }
         }
@@ -826,8 +817,8 @@ public:
         const std::int64_t limit = request->get_limit().value_or(10);
 
         using namespace ::app::model::payments;
-        PaymentsClientMethodsResponse response{};
-        std::vector<PaymentsClientMethod> methods{};
+        Payments response{};
+        std::vector<Payments> methods{};
         std::size_t cursor = 0;
         while (cursor < enabled.size() && static_cast<std::int64_t>(methods.size()) < limit) {
             const auto comma = enabled.find(',', cursor);
@@ -839,17 +830,17 @@ public:
             if (name.empty()) {
                 continue;
             }
-            PaymentsClientMethod method{};
-            method.set_payment_method(name);
-            method.set_payment_method_type(name);
+            Payments method{};
+            method.payment_method = name;
+            method.payment_method_type = name;
             if (!connector.empty()) {
-                method.set_connector(connector);
+                method.connector = connector;
             }
-            method.set_enabled(true);
+            method.enabled = true;
             methods.push_back(std::move(method));
         }
-        response.set_count(methods.size());
-        response.set_data(std::move(methods));
+        response.count = methods.size();
+        response.data = std::move(methods);
         return response;
     }
 

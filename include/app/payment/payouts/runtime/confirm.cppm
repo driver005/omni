@@ -37,7 +37,7 @@ public:
     }
 
     // ───────────────────────── Core: confirm ─────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutCreateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     confirm(const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsConfirmData{ctx};
@@ -65,30 +65,30 @@ public:
         auto record = *found;
 
         // `validate_payout_status_against_not_allowed_statuses` (`core/payouts.rs:791-804`).
-        if (m_support.is_confirm_disallowed(record.get_status())) {
+        if (m_support.is_confirm_disallowed(record.status)) {
             return std::unexpected{m_support.make_error(
                 core::error::AppErrorKind::PRECONDITION_FAILED,
                 std::format(
                     "You cannot confirm this payout because it has status {}",
-                    m_support.normalize_status(record.get_status())
+                    m_support.normalize_status(record.status)
                 )
             )};
         }
 
         auto connector_request = ::app::connector::ConnectorRequestBuilder{}
                                      .operation("payout")
-                                     .merchant_id(record.get_merchant_id())
-                                     .amount(record.get_amount())
-                                     .currency(record.get_currency())
-                                     .resource_id(record.get_payout_id())
+                                     .merchant_id(record.merchant_id)
+                                     .amount(record.amount)
+                                     .currency(record.currency)
+                                     .resource_id(record.payout_id)
                                      .raw_payload(input.body)();
         auto choice = m_support.make_connector_decision(
             connector_request,
-            record.get_merchant_id(),
-            record.get_payout_id(),
-            record.get_amount(),
-            record.get_currency(),
-            record.get_payout_type(),
+            record.merchant_id,
+            record.payout_id,
+            record.amount,
+            record.currency,
+            record.payout_type,
             input.request.has_value()
                 ? m_support.first_requested_connector(input.request->connector)
                 : std::string{}
@@ -101,10 +101,10 @@ public:
                 m_support.invoke_connector(*choice.connector, "authorize", connector_request);
             if (outcome.error) {
                 // Connector failure keeps the payout in a failed state with mapped error metadata.
-                record.set_status(std::string{kFailed});
+                record.status = std::string{kFailed};
                 m_context.repository().update_payout(record);
                 m_support.update_latest_attempt(
-                    record.get_payout_id(),
+                    record.payout_id,
                     kFailed,
                     "CONNECTOR_ERROR",
                     outcome.error->get_message()
@@ -112,32 +112,30 @@ public:
                 m_support.emit_payout_webhook("failed", record);
                 return std::unexpected{*outcome.error};
             }
-            record.set_status(m_support.status_from_connector(
+            record.status = m_support.status_from_connector(
                 outcome.status,
-                input.request.has_value() && input.request->auto_fulfill.value_or(false)
-            ));
-            record.set_connector(std::string{choice.connector->name()});
+                input.request.has_value(&&input.request->auto_fulfill.value_or(false))
+            );
+            record.connector = std::string{choice.connector->name(});
         } else {
-            record.set_status(std::string{kRequiresConfirmation});
+            record.status = std::string{kRequiresConfirmation};
         }
-        record.set_metadata(m_support.merge_meta_payout_link(record.get_metadata(), "Submitted"));
+        record.metadata = m_support.merge_meta_payout_link(record.metadata, "Submitted");
         m_context.repository().update_payout(record);
-        m_support.update_latest_attempt(record.get_payout_id(), record.get_status(), {}, {});
+        m_support.update_latest_attempt(record.payout_id, record.status, {}, {});
         m_support.emit_payout_webhook("confirmed", record);
 
         auto response = m_support.response_from_record(record);
         m_support.enrich_response(response, record, false);
         if (input.request.has_value()) {
             if (input.request->merchant_order_reference_id) {
-                response.set_merchant_order_reference_id(
-                    *input.request->merchant_order_reference_id
-                );
+                response.merchant_order_reference_id = *input.request->merchant_order_reference_id;
             }
             if (input.request->description) {
-                response.set_description(*input.request->description);
+                response.description = *input.request->description;
             }
         }
-        return ::app::model::payouts::PayoutCreateResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

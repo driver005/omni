@@ -153,9 +153,9 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     confirm_intent_with_external_vault_proxy(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -165,81 +165,76 @@ public:
         );
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     get_filters_for_payments(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_get_filters_for_payments.get_filters_for_payments(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    get_payment_filters(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> get_payment_filters(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_get_payment_filters.get_payment_filters(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     get_payment_filters_profile(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_get_payment_filters_profile.get_payment_filters_profile(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsAggregateResponse>
-    get_payments_aggregates(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> get_payments_aggregates(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_get_payments_aggregates.get_payments_aggregates(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsAggregateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     get_payments_aggregates_profile(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_get_payments_aggregates_profile.get_payments_aggregates_profile(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    list_payment_attempts(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> list_payment_attempts(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_list_payment_attempts.list_payment_attempts(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    list_payment_methods(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> list_payment_methods(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_list_payment_methods.list_payment_methods(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    payment_confirm_intent(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payment_confirm_intent(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payment_confirm_intent.payment_confirm_intent(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payment_get_intent_using_merchant_reference_id(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -247,62 +242,58 @@ public:
             .payment_get_intent_using_merchant_reference_id(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentLinkResponse>
-    payment_link_create(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payment_link_create(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payment_link_create.payment_link_create(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    payment_status(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payment_status(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payment_status.payment_status(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    payments_apply_pm_data(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_apply_pm_data(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_apply_pm_data.payments_apply_pm_data(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    payments_approve(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_approve(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_approve.payments_approve(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse> payments_cancel(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_cancel(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_cancel.payments_cancel(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_cancel_post_capture(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_cancel_post_capture.payments_cancel_post_capture(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_cancel_post_capture_retrieve(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -312,18 +303,17 @@ public:
         );
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    payments_capture(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_capture(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_capture.payments_capture(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_complete_authorize(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -332,7 +322,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_complete_authorize_redirect(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -344,7 +334,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_complete_authorize_redirect_with_creds_identifier(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -352,71 +342,69 @@ public:
             .payments_complete_authorize_redirect_with_creds_identifier(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    payments_confirm(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_confirm(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_confirm.payments_confirm(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_connector_session(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_connector_session.payments_connector_session(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse> payments_create(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_create(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_create.payments_create(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_create_and_confirm_intent(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_create_and_confirm_intent.payments_create_and_confirm_intent(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsIntentResponse>
-    payments_create_intent(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_create_intent(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_create_intent.payments_create_intent(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_dynamic_tax_calculation(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_dynamic_tax_calculation.payments_dynamic_tax_calculation(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_extend_authorization(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_extend_authorization.payments_extend_authorization(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_external_authentication(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -425,79 +413,76 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_finish_redirection(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_finish_redirection.payments_finish_redirection(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    payments_get_intent(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_get_intent(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_get_intent.payments_get_intent(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_incremental_authorization(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_incremental_authorization.payments_incremental_authorization(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    payments_list(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_list(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_list.payments_list(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    payments_list_by_filter(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_list_by_filter(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_list_by_filter.payments_list_by_filter(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_list_for_platform(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_list_for_platform.payments_list_for_platform(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_list_for_platform_filters(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_list_for_platform_filters.payments_list_for_platform_filters(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_manual_status_update(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_manual_status_update.payments_manual_status_update(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_manual_status_update_eligible_statuses(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -505,18 +490,17 @@ public:
             .payments_manual_status_update_eligible_statuses(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    payments_manual_update(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_manual_update(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_manual_update.payments_manual_update(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_post_session_tokens(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -525,7 +509,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_redirect_response(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -534,7 +518,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_redirect_response_with_creds_identifier(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -542,26 +526,25 @@ public:
             .payments_redirect_response_with_creds_identifier(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse> payments_reject(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_reject(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_reject.payments_reject(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    payments_retrieve(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_retrieve(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_retrieve.payments_retrieve(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_retrieve_with_gateway_creds(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -573,7 +556,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_start(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -582,60 +565,59 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_start_redirection(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_start_redirection.payments_start_redirection(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_status_with_gateway_creds(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_status_with_gateway_creds.payments_status_with_gateway_creds(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_submit_eligibility(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_submit_eligibility.payments_submit_eligibility(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_submit_eligibility_check(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_submit_eligibility_check.payments_submit_eligibility_check(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse> payments_update(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_update(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_update.payments_update(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    payments_update_intent(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> payments_update_intent(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_payments_update_intent.payments_update_intent(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_update_metadata(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -644,79 +626,77 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     post_3ds_payments_authorize(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_post_3ds_payments_authorize.post_3ds_payments_authorize(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
-    profile_payments_list(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> profile_payments_list(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_profile_payments_list.profile_payments_list(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     profile_payments_list_by_filter(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_profile_payments_list_by_filter.profile_payments_list_by_filter(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
-    proxy_confirm_intent(
-        const ::app::model::payments::PaymentsRequest& dto,
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments> proxy_confirm_intent(
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_proxy_confirm_intent.proxy_confirm_intent(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     recovery_payments_create(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_recovery_payments_create.recovery_payments_create(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::ExtendedCardInfoResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     retrieve_extended_card_info(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_retrieve_extended_card_info.retrieve_extended_card_info(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     revenue_recovery_get_intent(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_revenue_recovery_get_intent.revenue_recovery_get_intent(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     revenue_recovery_invoices_list(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_revenue_recovery_invoices_list.revenue_recovery_invoices_list(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentListResponseV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     revenue_recovery_invoices_list_profile(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -726,18 +706,18 @@ public:
         );
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsAdvancedListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     get_payment_list_from_opensearch(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_get_payment_list_from_opensearch.get_payment_list_from_opensearch(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsAdvancedListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     get_profile_payment_list_from_opensearch(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -747,9 +727,9 @@ public:
         );
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsClientMethodsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     list_payment_methods_for_payments_client(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {

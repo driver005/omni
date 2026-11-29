@@ -5,7 +5,7 @@ import core_serde;
 
 export namespace app::handlers::gsm {
 
-// The removed Result wrappers reused GsmResponse / GsmDeleteResponse's FieldDesc
+// The removed Result wrappers reused Gsm / Gsm's FieldDesc
 // tuples. This constant captures those exact wire field lists.
 template<class T>
 [[nodiscard]] consteval auto wire_fields()

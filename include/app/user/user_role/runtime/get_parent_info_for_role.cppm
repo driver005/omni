@@ -50,7 +50,7 @@ public:
             };
         }
         RoleInfoWithParentsWire response{};
-        response.set_role_id(role->role_id);
+        response.role_id = role->role_id;
         response.set_parent_groups(
             role_tables::descriptions_for_groups(role->entity_type, role->permission_groups())
         );

@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_user:admin_runtime_connector_update;
 
 import std;
@@ -36,10 +39,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantConnectorResponse> update(
-        const ::app::dto::admin::MerchantConnectorUpdate& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
+    update(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
         auto found = m_context.repository().find_merchant_connector_by_string(
             ctx_string(ctx, "connector_id")
@@ -57,22 +58,22 @@ public:
             return std::unexpected{*duplicate};
         }
         auto record = std::move(*found);
-        if (request.get_connector_label().has_value()) {
-            record.set_connector_label(*request.get_connector_label());
+        if (request.connector_label.has_value()) {
+            record.set_connector_label(*request.connector_label);
         }
-        if (request.get_metadata().has_value()) {
-            record.set_metadata(request.get_metadata()->get_value());
+        if (request.metadata.has_value()) {
+            record.set_metadata(request.metadata->get_value());
         }
-        if (request.get_disabled().has_value()) {
-            record.set_disabled(*request.get_disabled());
+        if (request.disabled.has_value()) {
+            record.set_disabled(*request.disabled);
         }
-        if (request.get_status().has_value()) {
-            record.set_status(request.get_status()->get_value());
+        if (request.status.has_value()) {
+            record.set_status(request.status->get_value());
         }
-        if (request.get_connector_account_details().has_value()) {
+        if (request.connector_account_details.has_value()) {
             record.set_connector_account_details(
                 ::app::crypto::AesWrap{}.encrypt(
-                    request.get_connector_account_details()->get_value(),
+                    request.connector_account_details->get_value(),
                     m_support.connector_encryption_key(
                         record.get_merchant_id(),
                         ctx_string(ctx, "connector_id")
@@ -83,21 +84,26 @@ public:
         m_context.repository().update_merchant_connector(record);
         m_support.release_operation_lock("connector_update", ctx_string(ctx, "connector_id"));
 
-        ::app::dto::admin::MerchantConnectorResponse response;
-        response.set_connector_type(m_support.connector_type_value(record.get_connector_type()));
-        response.set_connector_name(m_support.connector_value(record.get_connector_name()));
-        response.set_connector_label(record.get_connector_label());
-        response.set_id(m_support.connector_account_id(record.get_merchant_connector_id()));
-        response.set_profile_id(m_support.profile_id(record.get_profile_id()));
-        response.set_connector_account_details(
-            m_support.secret_value(record.get_connector_account_details())
+        ::app::dto::admin::Admin response;
+        response.connector_type = m_support.connector_type_value(record.get_connector_type());
+        response.connector_name.set_value(
+            m_support.connector_value(record.get_connector_name()).get_value()
         );
-        response.set_disabled(record.get_disabled());
+        response.connector_label = record.get_connector_label();
+        response.id =
+            uuids::uuid::from_string(
+                m_support.connector_account_id(record.get_merchant_connector_id()).get_value()
+            )
+                .value_or(uuids::uuid{});
+        response.profile_id = m_support.profile_id(record.get_profile_id());
+        response.connector_account_details =
+            m_support.secret_value(record.get_connector_account_details());
+        response.disabled = record.get_disabled();
         if (!record.get_metadata().empty()) {
-            response.set_metadata(m_support.secret_value(record.get_metadata()));
+            response.metadata = m_support.secret_value(record.get_metadata());
         }
         if (!record.get_status().empty()) {
-            response.set_status(m_support.connector_status_value(record.get_status()));
+            response.status = m_support.connector_status_value(record.get_status());
         }
 
         m_context.logger().record_flow("connector_update");

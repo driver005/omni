@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> delete_sample_data(
-        const ::app::model::user::SampleDataRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -60,7 +60,7 @@ public:
         );
         m_context.repository().set_config(
             "user.sample_data.last_delete." + ctx.merchant_id,
-            std::to_string(request.get_record().value_or(0U))
+            std::to_string(request.record.value_or(0U))
         );
 
         m_context.logger().record_flow("delete_sample_data");

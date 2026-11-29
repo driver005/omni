@@ -27,32 +27,28 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::GenerateHierarchicalResourceResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     generate(const ::core::behavior::CallContext& ctx) const
     {
         return m_generate.generate(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::UploadCertificateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     upload(const ::core::behavior::CallContext& ctx) const
     {
         return m_upload.upload(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::ListHierarchicalResourcesResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     list(
-        const ::app::dto::hierarchical_resources::ListHierarchicalResourcesRequest& request,
+        const ::app::dto::hierarchical_resources::HierarchicalResources& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_list.list(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::LinkHierarchicalResourceResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     link(const ::core::behavior::CallContext& ctx) const
     {
         return m_link.link(ctx);

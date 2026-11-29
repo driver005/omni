@@ -1,14 +1,14 @@
 module;
+#define UUID_SYSTEM_GENERATOR
 #include <simdjson.h>
 #include <toml++/toml.hpp>
+#include <uuid.h>
 export module app_model:user;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 import app_connector;
 #ifdef CONGELADO_TEST
 import boost.ut;
@@ -16,7 +16,7 @@ import boost.ut;
 
 export namespace app::model::user {
 
-class AcceptInviteFromEmailRequest : public core::behavior::Serializer<AcceptInviteFromEmailRequest>
+class AcceptInviteFromEmailRequest
 {
 public:
     void set_token(std::string value)
@@ -38,7 +38,7 @@ enum class AcceptInviteResponse
     Status,
 };
 
-class ApiVersionValue : public core::behavior::Serializer<ApiVersionValue>
+class ApiVersionValue
 {
 public:
     void set_value(std::string v)
@@ -54,7 +54,7 @@ public:
     std::string value{};
 };
 
-class AuthIdAndThemeIdQueryParam : public core::behavior::Serializer<AuthIdAndThemeIdQueryParam>
+class AuthIdAndThemeIdQueryParam
 {
 public:
     void set_auth_id(std::optional<std::string> value)
@@ -81,7 +81,7 @@ public:
     std::optional<std::string> theme_id{};
 };
 
-class AuthSelectRequest : public core::behavior::Serializer<AuthSelectRequest>
+class AuthSelectRequest
 {
 public:
     void set_id(std::optional<std::string> value)
@@ -97,7 +97,7 @@ public:
     std::optional<std::string> id{};
 };
 
-class AuthorizeResponse : public core::behavior::Serializer<AuthorizeResponse>
+class AuthorizeResponse
 {
 public:
     void set_is_email_sent(bool value)
@@ -124,7 +124,7 @@ public:
     std::string user_id{};
 };
 
-class AuthorizeTokenRequest : public core::behavior::Serializer<AuthorizeTokenRequest>
+class AuthorizeTokenRequest
 {
 public:
     void set_token(std::string value)
@@ -151,7 +151,7 @@ public:
     std::string permission{};
 };
 
-class ChangePasswordRequest : public core::behavior::Serializer<ChangePasswordRequest>
+class ChangePasswordRequest
 {
 public:
     void set_new_password(std::string value)
@@ -178,7 +178,7 @@ public:
     std::string old_password{};
 };
 
-class EmailValue : public core::behavior::Serializer<EmailValue>
+class EmailValue
 {
 public:
     void set_value(std::string v)
@@ -194,7 +194,7 @@ public:
     std::string value{};
 };
 
-class EntityTypeValue : public core::behavior::Serializer<EntityTypeValue>
+class EntityTypeValue
 {
 public:
     void set_value(std::string v)
@@ -210,7 +210,7 @@ public:
     std::string value{};
 };
 
-class GetSsoAuthUrlRequest : public core::behavior::Serializer<GetSsoAuthUrlRequest>
+class GetSsoAuthUrlRequest
 {
 public:
     void set_id(std::string value)
@@ -226,8 +226,7 @@ public:
     std::string id{};
 };
 
-class GetUserAuthenticationMethodsRequest :
-    public core::behavior::Serializer<GetUserAuthenticationMethodsRequest>
+class GetUserAuthenticationMethodsRequest
 {
 public:
     void set_auth_id(std::optional<std::string> value)
@@ -260,7 +259,7 @@ enum class InvitationAcceptanceStatus
     SuccessfullyAccepted,
 };
 
-class IssueEmbeddedTokenResponse : public core::behavior::Serializer<IssueEmbeddedTokenResponse>
+class IssueEmbeddedTokenResponse
 {
 public:
     void set_token(std::string value)
@@ -276,7 +275,7 @@ public:
     std::string token{};
 };
 
-class ListUsersInternalRequest : public core::behavior::Serializer<ListUsersInternalRequest>
+class ListUsersInternalRequest
 {
 public:
     void set_user_ids(std::vector<std::string> value)
@@ -292,8 +291,7 @@ public:
     std::vector<std::string> user_ids{};
 };
 
-class MerchantAccountRequestTypeValue :
-    public core::behavior::Serializer<MerchantAccountRequestTypeValue>
+class MerchantAccountRequestTypeValue
 {
 public:
     void set_value(std::string v)
@@ -309,7 +307,7 @@ public:
     std::string value{};
 };
 
-class MerchantAccountTypeValue : public core::behavior::Serializer<MerchantAccountTypeValue>
+class MerchantAccountTypeValue
 {
 public:
     void set_value(std::string v)
@@ -325,7 +323,7 @@ public:
     std::string value{};
 };
 
-class MerchantIdValue : public core::behavior::Serializer<MerchantIdValue>
+class MerchantIdValue
 {
 public:
     void set_value(std::string v)
@@ -341,7 +339,7 @@ public:
     std::string value{};
 };
 
-class MerchantProductTypeValue : public core::behavior::Serializer<MerchantProductTypeValue>
+class MerchantProductTypeValue
 {
 public:
     void set_value(std::string v)
@@ -357,7 +355,7 @@ public:
     std::string value{};
 };
 
-class NameIdUnit : public core::behavior::Serializer<NameIdUnit>
+class NameIdUnit
 {
 public:
     void set_name(std::string value)
@@ -384,8 +382,7 @@ public:
     std::string id{};
 };
 
-class OfferEngineCredentialSourceValue :
-    public core::behavior::Serializer<OfferEngineCredentialSourceValue>
+class OfferEngineCredentialSourceValue
 {
 public:
     void set_value(std::string v)
@@ -401,7 +398,7 @@ public:
     std::string value{};
 };
 
-class OpenIdConnectPrivateConfig : public core::behavior::Serializer<OpenIdConnectPrivateConfig>
+class OpenIdConnectPrivateConfig
 {
 public:
     void set_base_url(std::string value)
@@ -455,7 +452,7 @@ enum class OpenIdProvider
     Okta,
 };
 
-class OptionalEncryptableNameValue : public core::behavior::Serializer<OptionalEncryptableNameValue>
+class OptionalEncryptableNameValue
 {
 public:
     void set_value(std::string v)
@@ -471,7 +468,7 @@ public:
     std::string value{};
 };
 
-class OrganizationIdValue : public core::behavior::Serializer<OrganizationIdValue>
+class OrganizationIdValue
 {
 public:
     void set_value(std::string v)
@@ -487,7 +484,7 @@ public:
     std::string value{};
 };
 
-class OrganizationTypeValue : public core::behavior::Serializer<OrganizationTypeValue>
+class OrganizationTypeValue
 {
 public:
     void set_value(std::string v)
@@ -503,7 +500,7 @@ public:
     std::string value{};
 };
 
-class OwnerValue : public core::behavior::Serializer<OwnerValue>
+class OwnerValue
 {
 public:
     void set_value(std::string v)
@@ -519,7 +516,7 @@ public:
     std::string value{};
 };
 
-class PlatformAccountCreateRequest : public core::behavior::Serializer<PlatformAccountCreateRequest>
+class PlatformAccountCreateRequest
 {
 public:
     void set_organization_name(std::string value)
@@ -535,7 +532,7 @@ public:
     std::string organization_name{};
 };
 
-class RecoveryCodes : public core::behavior::Serializer<RecoveryCodes>
+class RecoveryCodes
 {
 public:
     void set_recovery_codes(std::vector<std::string> value)
@@ -551,7 +548,7 @@ public:
     std::vector<std::string> recovery_codes{};
 };
 
-class ResetPasswordRequest : public core::behavior::Serializer<ResetPasswordRequest>
+class ResetPasswordRequest
 {
 public:
     void set_token(std::string value)
@@ -578,7 +575,7 @@ public:
     std::string password{};
 };
 
-class RotatePasswordRequest : public core::behavior::Serializer<RotatePasswordRequest>
+class RotatePasswordRequest
 {
 public:
     void set_password(std::string value)
@@ -594,7 +591,7 @@ public:
     std::string password{};
 };
 
-class SecretSerdeValueValue : public core::behavior::Serializer<SecretSerdeValueValue>
+class SecretSerdeValueValue
 {
 public:
     void set_value(std::string v)
@@ -610,7 +607,7 @@ public:
     std::string value{};
 };
 
-class SkipTwoFactorAuthQueryParam : public core::behavior::Serializer<SkipTwoFactorAuthQueryParam>
+class SkipTwoFactorAuthQueryParam
 {
 public:
     void set_skip_two_factor_auth(std::optional<bool> value)
@@ -626,7 +623,7 @@ public:
     std::optional<bool> skip_two_factor_auth{};
 };
 
-class SsoSignInRequest : public core::behavior::Serializer<SsoSignInRequest>
+class SsoSignInRequest
 {
 public:
     void set_state(std::string value)
@@ -653,7 +650,7 @@ public:
     std::string code{};
 };
 
-class TokenPurposeValue : public core::behavior::Serializer<TokenPurposeValue>
+class TokenPurposeValue
 {
 public:
     void set_value(std::string v)
@@ -669,7 +666,7 @@ public:
     std::string value{};
 };
 
-class TotpSecret : public core::behavior::Serializer<TotpSecret>
+class TotpSecret
 {
 public:
     void set_secret(std::string value)
@@ -696,7 +693,7 @@ public:
     std::string totp_url{};
 };
 
-class TwoFactorAuthAttempts : public core::behavior::Serializer<TwoFactorAuthAttempts>
+class TwoFactorAuthAttempts
 {
 public:
     void set_is_completed(bool value)
@@ -723,7 +720,7 @@ public:
     std::uint8_t remaining_attempts{};
 };
 
-class TwoFactorAuthStatusResponse : public core::behavior::Serializer<TwoFactorAuthStatusResponse>
+class TwoFactorAuthStatusResponse
 {
 public:
     void set_totp(bool value)
@@ -750,8 +747,7 @@ public:
     bool recovery_code{};
 };
 
-class UpdateUserAccountDetailsRequest :
-    public core::behavior::Serializer<UpdateUserAccountDetailsRequest>
+class UpdateUserAccountDetailsRequest
 {
 public:
     void set_name(std::optional<std::string> value)
@@ -773,7 +769,7 @@ enum class UpdateUserAuthenticationMethodRequest
     EmailDomain,
 };
 
-class UserAuthTypeValue : public core::behavior::Serializer<UserAuthTypeValue>
+class UserAuthTypeValue
 {
 public:
     void set_value(std::string v)
@@ -789,7 +785,7 @@ public:
     std::string value{};
 };
 
-class UserFromEmailRequest : public core::behavior::Serializer<UserFromEmailRequest>
+class UserFromEmailRequest
 {
 public:
     void set_token(std::string value)
@@ -805,7 +801,7 @@ public:
     std::string token{};
 };
 
-class UserKeyTransferRequest : public core::behavior::Serializer<UserKeyTransferRequest>
+class UserKeyTransferRequest
 {
 public:
     void set_from(std::uint32_t value)
@@ -832,7 +828,7 @@ public:
     std::uint32_t limit{};
 };
 
-class UserStatusValue : public core::behavior::Serializer<UserStatusValue>
+class UserStatusValue
 {
 public:
     void set_value(std::string v)
@@ -848,7 +844,7 @@ public:
     std::string value{};
 };
 
-class UserTransferKeyResponse : public core::behavior::Serializer<UserTransferKeyResponse>
+class UserTransferKeyResponse
 {
 public:
     void set_total_transferred(std::size_t value)
@@ -864,7 +860,7 @@ public:
     std::size_t total_transferred{};
 };
 
-class ValidateOnlyQueryParam : public core::behavior::Serializer<ValidateOnlyQueryParam>
+class ValidateOnlyQueryParam
 {
 public:
     void set_status_check(std::optional<bool> value)
@@ -880,7 +876,7 @@ public:
     std::optional<bool> status_check{};
 };
 
-class VerifyEmailRequest : public core::behavior::Serializer<VerifyEmailRequest>
+class VerifyEmailRequest
 {
 public:
     void set_token(std::string value)
@@ -896,7 +892,7 @@ public:
     std::string token{};
 };
 
-class VerifyRecoveryCodeRequest : public core::behavior::Serializer<VerifyRecoveryCodeRequest>
+class VerifyRecoveryCodeRequest
 {
 public:
     void set_recovery_code(std::string value)
@@ -912,7 +908,7 @@ public:
     std::string recovery_code{};
 };
 
-class VerifyTotpRequest : public core::behavior::Serializer<VerifyTotpRequest>
+class VerifyTotpRequest
 {
 public:
     void set_totp(std::string value)
@@ -928,7 +924,7 @@ public:
     std::string totp{};
 };
 
-class AuthMethodDetails : public core::behavior::Serializer<AuthMethodDetails>
+class AuthMethodDetails
 {
 public:
     void set_auth_type(UserAuthTypeValue value)
@@ -955,7 +951,7 @@ public:
     std::optional<OpenIdProvider> name{};
 };
 
-class BeginTotpResponse : public core::behavior::Serializer<BeginTotpResponse>
+class BeginTotpResponse
 {
 public:
     void set_secret(std::optional<TotpSecret> value)
@@ -971,7 +967,7 @@ public:
     std::optional<TotpSecret> secret{};
 };
 
-class ConnectAccountRequest : public core::behavior::Serializer<ConnectAccountRequest>
+class ConnectAccountRequest
 {
 public:
     void set_email(EmailValue value)
@@ -987,7 +983,7 @@ public:
     EmailValue email{};
 };
 
-class CreateInternalUserRequest : public core::behavior::Serializer<CreateInternalUserRequest>
+class CreateInternalUserRequest
 {
 public:
     void set_name(std::string value)
@@ -1036,7 +1032,7 @@ public:
     std::string role_id{};
 };
 
-class CreateTenantUserRequest : public core::behavior::Serializer<CreateTenantUserRequest>
+class CreateTenantUserRequest
 {
 public:
     void set_name(std::string value)
@@ -1074,8 +1070,7 @@ public:
     std::string password{};
 };
 
-class CreateUserAuthenticationMethodResponse :
-    public core::behavior::Serializer<CreateUserAuthenticationMethodResponse>
+class CreateUserAuthenticationMethodResponse
 {
 public:
     void set_id(std::string value)
@@ -1148,16 +1143,16 @@ public:
         return allow_signup;
     }
 
-    std::string id{};
     std::string auth_id{};
     std::string owner_id{};
     OwnerValue owner_type{};
     UserAuthTypeValue auth_type{};
     std::optional<std::string> email_domain{};
     bool allow_signup{};
+    std::string id{};
 };
 
-class EmbeddedTokenInfoResponse : public core::behavior::Serializer<EmbeddedTokenInfoResponse>
+class EmbeddedTokenInfoResponse
 {
 public:
     void set_org_id(OrganizationIdValue value)
@@ -1206,7 +1201,7 @@ public:
     ProfileIdValue profile_id{};
 };
 
-class ForgotPasswordRequest : public core::behavior::Serializer<ForgotPasswordRequest>
+class ForgotPasswordRequest
 {
 public:
     void set_email(EmailValue value)
@@ -1222,7 +1217,7 @@ public:
     EmailValue email{};
 };
 
-class GetUserDetailsResponse : public core::behavior::Serializer<GetUserDetailsResponse>
+class GetUserDetailsResponse
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -1382,8 +1377,7 @@ public:
     OfferEngineCredentialSourceValue offer_engine_credential_source{};
 };
 
-class GetUserInternalDetailsResponse :
-    public core::behavior::Serializer<GetUserInternalDetailsResponse>
+class GetUserInternalDetailsResponse
 {
 public:
     void set_user_id(std::string value)
@@ -1432,7 +1426,7 @@ public:
     bool is_active{};
 };
 
-class GetUserRoleDetailsRequest : public core::behavior::Serializer<GetUserRoleDetailsRequest>
+class GetUserRoleDetailsRequest
 {
 public:
     void set_email(EmailValue value)
@@ -1448,7 +1442,7 @@ public:
     EmailValue email{};
 };
 
-class GetUserRoleDetailsResponseV2 : public core::behavior::Serializer<GetUserRoleDetailsResponseV2>
+class GetUserRoleDetailsResponseV2
 {
 public:
     void set_role_id(std::string value)
@@ -1530,7 +1524,7 @@ public:
     std::string role_name{};
 };
 
-class InviteMultipleUserResponse : public core::behavior::Serializer<InviteMultipleUserResponse>
+class InviteMultipleUserResponse
 {
 public:
     void set_email(EmailValue value)
@@ -1579,7 +1573,7 @@ public:
     std::optional<std::string> error{};
 };
 
-class InviteUserRequest : public core::behavior::Serializer<InviteUserRequest>
+class InviteUserRequest
 {
 public:
     void set_email(EmailValue value)
@@ -1617,7 +1611,7 @@ public:
     std::string role_id{};
 };
 
-class ListMembersQueryParam : public core::behavior::Serializer<ListMembersQueryParam>
+class ListMembersQueryParam
 {
 public:
     void set_access_level(EntityTypeValue value)
@@ -1633,7 +1627,7 @@ public:
     EntityTypeValue access_level{};
 };
 
-class ListOrgsForUserResponse : public core::behavior::Serializer<ListOrgsForUserResponse>
+class ListOrgsForUserResponse
 {
 public:
     void set_org_id(OrganizationIdValue value)
@@ -1671,8 +1665,7 @@ public:
     OrganizationTypeValue org_type{};
 };
 
-class ListProfilesForUserInOrgAndMerchantAccountResponse :
-    public core::behavior::Serializer<ListProfilesForUserInOrgAndMerchantAccountResponse>
+class ListProfilesForUserInOrgAndMerchantAccountResponse
 {
 public:
     void set_profile_id(ProfileIdValue value)
@@ -1699,7 +1692,7 @@ public:
     std::string profile_name{};
 };
 
-class OpenIdConnect : public core::behavior::Serializer<OpenIdConnect>
+class OpenIdConnect
 {
 public:
     void set_name(OpenIdProvider value)
@@ -1759,7 +1752,7 @@ public:
     std::optional<std::string> private_key{};
 };
 
-class OpenIdConnectPublicConfig : public core::behavior::Serializer<OpenIdConnectPublicConfig>
+class OpenIdConnectPublicConfig
 {
 public:
     void set_name(OpenIdProvider value)
@@ -1775,8 +1768,7 @@ public:
     OpenIdProvider name{};
 };
 
-class PlatformAccountCreateResponse :
-    public core::behavior::Serializer<PlatformAccountCreateResponse>
+class PlatformAccountCreateResponse
 {
 public:
     void set_org_id(OrganizationIdValue value)
@@ -1836,7 +1828,7 @@ public:
     MerchantAccountTypeValue merchant_account_type{};
 };
 
-class ReInviteUserRequest : public core::behavior::Serializer<ReInviteUserRequest>
+class ReInviteUserRequest
 {
 public:
     void set_email(EmailValue value)
@@ -1852,7 +1844,7 @@ public:
     EmailValue email{};
 };
 
-class SendVerifyEmailRequest : public core::behavior::Serializer<SendVerifyEmailRequest>
+class SendVerifyEmailRequest
 {
 public:
     void set_email(EmailValue value)
@@ -1868,7 +1860,7 @@ public:
     EmailValue email{};
 };
 
-class SignUpRequest : public core::behavior::Serializer<SignUpRequest>
+class SignUpRequest
 {
 public:
     void set_email(EmailValue value)
@@ -1895,7 +1887,7 @@ public:
     std::string password{};
 };
 
-class SignUpWithMerchantIdRequest : public core::behavior::Serializer<SignUpWithMerchantIdRequest>
+class SignUpWithMerchantIdRequest
 {
 public:
     void set_name(std::string value)
@@ -1955,7 +1947,7 @@ public:
     std::optional<OrganizationTypeValue> organization_type{};
 };
 
-class SwitchMerchantRequest : public core::behavior::Serializer<SwitchMerchantRequest>
+class SwitchMerchantRequest
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -1971,7 +1963,7 @@ public:
     MerchantIdValue merchant_id{};
 };
 
-class SwitchOrganizationRequest : public core::behavior::Serializer<SwitchOrganizationRequest>
+class SwitchOrganizationRequest
 {
 public:
     void set_org_id(OrganizationIdValue value)
@@ -1987,7 +1979,7 @@ public:
     OrganizationIdValue org_id{};
 };
 
-class SwitchProfileRequest : public core::behavior::Serializer<SwitchProfileRequest>
+class SwitchProfileRequest
 {
 public:
     void set_profile_id(ProfileIdValue value)
@@ -2003,7 +1995,7 @@ public:
     ProfileIdValue profile_id{};
 };
 
-class TokenResponse : public core::behavior::Serializer<TokenResponse>
+class TokenResponse
 {
 public:
     void set_token(std::string value)
@@ -2030,8 +2022,7 @@ public:
     TokenPurposeValue token_type{};
 };
 
-class TwoFactorAuthStatusResponseWithAttempts :
-    public core::behavior::Serializer<TwoFactorAuthStatusResponseWithAttempts>
+class TwoFactorAuthStatusResponseWithAttempts
 {
 public:
     void set_totp(TwoFactorAuthAttempts value)
@@ -2058,7 +2049,7 @@ public:
     TwoFactorAuthAttempts recovery_code{};
 };
 
-class UserMerchantAccountResponse : public core::behavior::Serializer<UserMerchantAccountResponse>
+class UserMerchantAccountResponse
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -2118,7 +2109,7 @@ public:
     ApiVersionValue version{};
 };
 
-class UserMerchantCreate : public core::behavior::Serializer<UserMerchantCreate>
+class UserMerchantCreate
 {
 public:
     void set_company_name(std::string value)
@@ -2157,7 +2148,7 @@ public:
     std::optional<MerchantAccountRequestTypeValue> merchant_account_type{};
 };
 
-class UserMerchantDetailsResponse : public core::behavior::Serializer<UserMerchantDetailsResponse>
+class UserMerchantDetailsResponse
 {
 public:
     void set_product_type(std::optional<MerchantProductTypeValue> value)
@@ -2184,7 +2175,7 @@ public:
     MerchantAccountTypeValue merchant_account_type{};
 };
 
-class UserOrgMerchantCreateRequest : public core::behavior::Serializer<UserOrgMerchantCreateRequest>
+class UserOrgMerchantCreateRequest
 {
 public:
     void set_organization_name(std::string value)
@@ -2241,7 +2232,7 @@ enum class AuthConfig
     Password,
 };
 
-class ListUsersInternalResponse : public core::behavior::Serializer<ListUsersInternalResponse>
+class ListUsersInternalResponse
 {
 public:
     void set_users(std::vector<GetUserInternalDetailsResponse> value)
@@ -2257,7 +2248,7 @@ public:
     std::vector<GetUserInternalDetailsResponse> users{};
 };
 
-class TwoFactorStatus : public core::behavior::Serializer<TwoFactorStatus>
+class TwoFactorStatus
 {
 public:
     void set_status(std::optional<TwoFactorAuthStatusResponseWithAttempts> value)
@@ -2285,8 +2276,7 @@ public:
     bool is_skippable{};
 };
 
-class UserAuthenticationMethodResponse :
-    public core::behavior::Serializer<UserAuthenticationMethodResponse>
+class UserAuthenticationMethodResponse
 {
 public:
     void set_id(std::string value)
@@ -2329,14 +2319,13 @@ public:
         return allow_signup;
     }
 
-    std::string id{};
     std::string auth_id{};
     AuthMethodDetails auth_method{};
     bool allow_signup{};
+    std::string id{};
 };
 
-class CreateUserAuthenticationMethodRequest :
-    public core::behavior::Serializer<CreateUserAuthenticationMethodRequest>
+class CreateUserAuthenticationMethodRequest
 {
 public:
     void set_owner_id(std::string value)
@@ -2395,11 +2384,225 @@ public:
     bool allow_signup{};
     std::optional<std::string> email_domain{};
 };
+
+// ─── unified model ───
+
+class User : public core::behavior::Query<User>
+{
+public:
+    std::string token{};
+    std::string value{};
+    std::optional<uuids::uuid> auth_id{};
+    std::optional<std::string> theme_id{};
+    bool is_email_sent{};
+    std::string user_id{};
+    std::string permission{};
+    std::string new_password{};
+    std::string old_password{};
+    std::optional<std::string> email_domain{};
+    std::vector<std::string> user_ids{};
+    std::optional<SecretSerdeValueValue> name{};
+    std::string base_url{};
+    std::string client_id{};
+    std::string client_secret{};
+    std::optional<std::string> private_key{};
+    std::string organization_name{};
+    std::vector<std::string> recovery_codes{};
+    std::optional<std::string> password{};
+    std::optional<bool> skip_two_factor_auth{};
+    std::string state{};
+    std::string code{};
+    std::optional<SecretSerdeValueValue> secret{};
+    std::string totp_url{};
+    bool is_completed{};
+    std::uint8_t remaining_attempts{};
+    SecretSerdeValueValue totp{};
+    SecretSerdeValueValue recovery_code{};
+    std::uint32_t from{};
+    std::size_t total_transferred{};
+    std::optional<bool> status_check{};
+    std::vector<std::string> auth_type{};
+    EmailValue email{};
+    std::string role_id{};
+    std::string owner_id{};
+    OwnerValue owner_type{};
+    bool allow_signup{};
+    OrganizationIdValue org_id{};
+    MerchantIdValue merchant_id{};
+    ApiVersionValue merchant_account_version{};
+    std::optional<uuids::uuid> profile_id{};
+    std::optional<std::int64_t> verification_days_left{};
+    bool is_two_factor_auth_setup{};
+    std::optional<std::size_t> recovery_codes_left{};
+    EntityTypeValue entity_type{};
+    ApiVersionValue version{};
+    OfferEngineCredentialSourceValue offer_engine_credential_source{};
+    bool is_active{};
+    NameIdUnit org{};
+    std::optional<NameIdUnit> merchant{};
+    std::optional<NameIdUnit> profile{};
+    std::optional<UserStatusValue> status{};
+    std::string role_name{};
+    std::optional<std::string> error{};
+    EntityTypeValue access_level{};
+    std::optional<std::string> org_name{};
+    OrganizationTypeValue org_type{};
+    std::string profile_name{};
+    std::optional<MerchantAccountTypeValue> merchant_account_type{};
+    std::string company_name{};
+    std::optional<OrganizationTypeValue> organization_type{};
+    TokenPurposeValue token_type{};
+    SecretSerdeValueValue merchant_name{};
+    std::optional<MerchantProductTypeValue> product_type{};
+    std::optional<SecretSerdeValueValue> organization_details{};
+    std::optional<SecretSerdeValueValue> metadata{};
+    std::vector<GetUserInternalDetailsResponse> users{};
+    bool is_skippable{};
+    AuthMethodDetails auth_method{};
+    std::optional<std::size_t> record{};
+    std::optional<std::vector<std::string>> connector{};
+    std::optional<std::int64_t> min_amount{};
+    std::optional<std::int64_t> max_amount{};
+    std::optional<std::vector<std::string>> currency{};
+    std::optional<std::string> business_country{};
+    std::optional<std::string> business_label{};
+    UserAuthTypeValue type{};
+
+    /** @brief Reflection source; every entry names a plain public data member. */
+    [[nodiscard]] static constexpr auto field_metadata()
+    {
+        return std::tuple_cat(
+            core::behavior::Audit<User>::audit_metadata(),
+            core::behavior::Query<User>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"token", &User::token, serde::FieldOptions{}>{},
+                serde::FieldMeta<"value", &User::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<"auth_id", &User::auth_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"theme_id", &User::theme_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"is_email_sent", &User::is_email_sent, serde::FieldOptions{}>{},
+                serde::FieldMeta<"user_id", &User::user_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"permission", &User::permission, serde::FieldOptions{}>{},
+                serde::FieldMeta<"new_password", &User::new_password, serde::FieldOptions{}>{},
+                serde::FieldMeta<"old_password", &User::old_password, serde::FieldOptions{}>{},
+                serde::FieldMeta<"email_domain", &User::email_domain, serde::FieldOptions{}>{},
+                serde::FieldMeta<"user_ids", &User::user_ids, serde::FieldOptions{}>{},
+                serde::FieldMeta<"name", &User::name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"base_url", &User::base_url, serde::FieldOptions{}>{},
+                serde::FieldMeta<"client_id", &User::client_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"client_secret", &User::client_secret, serde::FieldOptions{}>{},
+                serde::FieldMeta<"private_key", &User::private_key, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "organization_name",
+                    &User::organization_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"recovery_codes", &User::recovery_codes, serde::FieldOptions{}>{},
+                serde::FieldMeta<"password", &User::password, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "skip_two_factor_auth",
+                    &User::skip_two_factor_auth,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"state", &User::state, serde::FieldOptions{}>{},
+                serde::FieldMeta<"code", &User::code, serde::FieldOptions{}>{},
+                serde::FieldMeta<"secret", &User::secret, serde::FieldOptions{}>{},
+                serde::FieldMeta<"totp_url", &User::totp_url, serde::FieldOptions{}>{},
+                serde::FieldMeta<"is_completed", &User::is_completed, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "remaining_attempts",
+                    &User::remaining_attempts,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"totp", &User::totp, serde::FieldOptions{}>{},
+                serde::FieldMeta<"recovery_code", &User::recovery_code, serde::FieldOptions{}>{},
+                serde::FieldMeta<"from", &User::from, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "total_transferred",
+                    &User::total_transferred,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"status_check", &User::status_check, serde::FieldOptions{}>{},
+                serde::FieldMeta<"auth_type", &User::auth_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"email", &User::email, serde::FieldOptions{}>{},
+                serde::FieldMeta<"role_id", &User::role_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"owner_id", &User::owner_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"owner_type", &User::owner_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"allow_signup", &User::allow_signup, serde::FieldOptions{}>{},
+                serde::FieldMeta<"org_id", &User::org_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"merchant_id", &User::merchant_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_account_version",
+                    &User::merchant_account_version,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"profile_id", &User::profile_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "verification_days_left",
+                    &User::verification_days_left,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_two_factor_auth_setup",
+                    &User::is_two_factor_auth_setup,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "recovery_codes_left",
+                    &User::recovery_codes_left,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"entity_type", &User::entity_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"version", &User::version, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "offer_engine_credential_source",
+                    &User::offer_engine_credential_source,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"is_active", &User::is_active, serde::FieldOptions{}>{},
+                serde::FieldMeta<"org", &User::org, serde::FieldOptions{}>{},
+                serde::FieldMeta<"merchant", &User::merchant, serde::FieldOptions{}>{},
+                serde::FieldMeta<"profile", &User::profile, serde::FieldOptions{}>{},
+                serde::FieldMeta<"status", &User::status, serde::FieldOptions{}>{},
+                serde::FieldMeta<"role_name", &User::role_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"error", &User::error, serde::FieldOptions{}>{},
+                serde::FieldMeta<"access_level", &User::access_level, serde::FieldOptions{}>{},
+                serde::FieldMeta<"org_name", &User::org_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"org_type", &User::org_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"profile_name", &User::profile_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_account_type",
+                    &User::merchant_account_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"company_name", &User::company_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "organization_type",
+                    &User::organization_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"token_type", &User::token_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"merchant_name", &User::merchant_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"product_type", &User::product_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "organization_details",
+                    &User::organization_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"metadata", &User::metadata, serde::FieldOptions{}>{},
+                serde::FieldMeta<"users", &User::users, serde::FieldOptions{}>{},
+                serde::FieldMeta<"is_skippable", &User::is_skippable, serde::FieldOptions{}>{},
+                serde::FieldMeta<"auth_method", &User::auth_method, serde::FieldOptions{}>{},
+                serde::FieldMeta<"record", &User::record, serde::FieldOptions{}>{},
+                serde::FieldMeta<"connector", &User::connector, serde::FieldOptions{}>{},
+                serde::FieldMeta<"min_amount", &User::min_amount, serde::FieldOptions{}>{},
+                serde::FieldMeta<"max_amount", &User::max_amount, serde::FieldOptions{}>{},
+                serde::FieldMeta<"currency", &User::currency, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"business_country", &User::business_country, serde::FieldOptions{}>{},
+                serde::FieldMeta<"business_label", &User::business_label, serde::FieldOptions{}>{},
+                serde::FieldMeta<"type", &User::type, serde::FieldOptions{}>{}
+            }
+        );
+    }
+
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
+    {
+        return "sign_up_with_merchant_id_request";
+    }
+};
+
 } // namespace app::model::user
 
-// The upstream API sends these single-field ID wrappers as bare JSON strings
-// ("email": "user@example.com"), not as {"value": ...} objects. Teach serde to
-// round-trip the wrapper as its scalar so the real Control Center payloads work.
 namespace serde {
 // These two single-field wrappers ride the upstream API as bare JSON strings
 // ("email": "user@example.com", "token_type": "SIGNIN"), not as {"value": ...}
@@ -2447,1959 +2650,3 @@ CONGELADO_SCALAR_WRAPPER_CONVERTER(app::model::user::OrganizationIdValue);
 CONGELADO_SCALAR_WRAPPER_CONVERTER(app::model::user::TokenPurposeValue);
 #undef CONGELADO_SCALAR_WRAPPER_CONVERTER
 } // namespace serde
-
-template<>
-struct serde::Serializable<app::model::user::SignUpWithMerchantIdRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::model::user::SignUpWithMerchantIdRequest::get_name,
-                &app::model::user::SignUpWithMerchantIdRequest::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::user::SignUpWithMerchantIdRequest::get_email,
-                &app::model::user::SignUpWithMerchantIdRequest::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "password",
-                &app::model::user::SignUpWithMerchantIdRequest::get_password,
-                &app::model::user::SignUpWithMerchantIdRequest::set_password,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "company_name",
-                &app::model::user::SignUpWithMerchantIdRequest::get_company_name,
-                &app::model::user::SignUpWithMerchantIdRequest::set_company_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "organization_type",
-                &app::model::user::SignUpWithMerchantIdRequest::get_organization_type,
-                &app::model::user::SignUpWithMerchantIdRequest::set_organization_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "sign_up_with_merchant_id_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::SignUpRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "email",
-                &app::model::user::SignUpRequest::get_email,
-                &app::model::user::SignUpRequest::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "password",
-                &app::model::user::SignUpRequest::get_password,
-                &app::model::user::SignUpRequest::set_password,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "sign_up_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ConnectAccountRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "email",
-            &app::model::user::ConnectAccountRequest::get_email,
-            &app::model::user::ConnectAccountRequest::set_email,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "connect_account_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::AuthorizeResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "is_email_sent",
-                &app::model::user::AuthorizeResponse::get_is_email_sent,
-                &app::model::user::AuthorizeResponse::set_is_email_sent,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "user_id",
-                &app::model::user::AuthorizeResponse::get_user_id,
-                &app::model::user::AuthorizeResponse::set_user_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "authorize_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ChangePasswordRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "new_password",
-                &app::model::user::ChangePasswordRequest::get_new_password,
-                &app::model::user::ChangePasswordRequest::set_new_password,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "old_password",
-                &app::model::user::ChangePasswordRequest::get_old_password,
-                &app::model::user::ChangePasswordRequest::set_old_password,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "change_password_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ForgotPasswordRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "email",
-            &app::model::user::ForgotPasswordRequest::get_email,
-            &app::model::user::ForgotPasswordRequest::set_email,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "forgot_password_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ResetPasswordRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "token",
-                &app::model::user::ResetPasswordRequest::get_token,
-                &app::model::user::ResetPasswordRequest::set_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "password",
-                &app::model::user::ResetPasswordRequest::get_password,
-                &app::model::user::ResetPasswordRequest::set_password,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "reset_password_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::RotatePasswordRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "password",
-            &app::model::user::RotatePasswordRequest::get_password,
-            &app::model::user::RotatePasswordRequest::set_password,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "rotate_password_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::InviteUserRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "email",
-                &app::model::user::InviteUserRequest::get_email,
-                &app::model::user::InviteUserRequest::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::user::InviteUserRequest::get_name,
-                &app::model::user::InviteUserRequest::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "role_id",
-                &app::model::user::InviteUserRequest::get_role_id,
-                &app::model::user::InviteUserRequest::set_role_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "invite_user_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::InviteMultipleUserResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "email",
-                &app::model::user::InviteMultipleUserResponse::get_email,
-                &app::model::user::InviteMultipleUserResponse::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_email_sent",
-                &app::model::user::InviteMultipleUserResponse::get_is_email_sent,
-                &app::model::user::InviteMultipleUserResponse::set_is_email_sent,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "password",
-                &app::model::user::InviteMultipleUserResponse::get_password,
-                &app::model::user::InviteMultipleUserResponse::set_password,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error",
-                &app::model::user::InviteMultipleUserResponse::get_error,
-                &app::model::user::InviteMultipleUserResponse::set_error,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "invite_multiple_user_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ReInviteUserRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "email",
-            &app::model::user::ReInviteUserRequest::get_email,
-            &app::model::user::ReInviteUserRequest::set_email,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "re_invite_user_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::AcceptInviteFromEmailRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "token",
-            &app::model::user::AcceptInviteFromEmailRequest::get_token,
-            &app::model::user::AcceptInviteFromEmailRequest::set_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "accept_invite_from_email_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ValidateOnlyQueryParam>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "status_check",
-            &app::model::user::ValidateOnlyQueryParam::get_status_check,
-            &app::model::user::ValidateOnlyQueryParam::set_status_check,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "validate_only_query_param";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::SwitchOrganizationRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "org_id",
-            &app::model::user::SwitchOrganizationRequest::get_org_id,
-            &app::model::user::SwitchOrganizationRequest::set_org_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "switch_organization_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::SwitchMerchantRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "merchant_id",
-            &app::model::user::SwitchMerchantRequest::get_merchant_id,
-            &app::model::user::SwitchMerchantRequest::set_merchant_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "switch_merchant_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::SwitchProfileRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "profile_id",
-            &app::model::user::SwitchProfileRequest::get_profile_id,
-            &app::model::user::SwitchProfileRequest::set_profile_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "switch_profile_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::CreateInternalUserRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::model::user::CreateInternalUserRequest::get_name,
-                &app::model::user::CreateInternalUserRequest::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::user::CreateInternalUserRequest::get_email,
-                &app::model::user::CreateInternalUserRequest::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "password",
-                &app::model::user::CreateInternalUserRequest::get_password,
-                &app::model::user::CreateInternalUserRequest::set_password,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "role_id",
-                &app::model::user::CreateInternalUserRequest::get_role_id,
-                &app::model::user::CreateInternalUserRequest::set_role_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "create_internal_user_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::CreateTenantUserRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::model::user::CreateTenantUserRequest::get_name,
-                &app::model::user::CreateTenantUserRequest::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::user::CreateTenantUserRequest::get_email,
-                &app::model::user::CreateTenantUserRequest::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "password",
-                &app::model::user::CreateTenantUserRequest::get_password,
-                &app::model::user::CreateTenantUserRequest::set_password,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "create_tenant_user_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UserOrgMerchantCreateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "organization_name",
-                &app::model::user::UserOrgMerchantCreateRequest::get_organization_name,
-                &app::model::user::UserOrgMerchantCreateRequest::set_organization_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "organization_details",
-                &app::model::user::UserOrgMerchantCreateRequest::get_organization_details,
-                &app::model::user::UserOrgMerchantCreateRequest::set_organization_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::user::UserOrgMerchantCreateRequest::get_metadata,
-                &app::model::user::UserOrgMerchantCreateRequest::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_name",
-                &app::model::user::UserOrgMerchantCreateRequest::get_merchant_name,
-                &app::model::user::UserOrgMerchantCreateRequest::set_merchant_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "user_org_merchant_create_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::PlatformAccountCreateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "organization_name",
-            &app::model::user::PlatformAccountCreateRequest::get_organization_name,
-            &app::model::user::PlatformAccountCreateRequest::set_organization_name,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "platform_account_create_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::PlatformAccountCreateResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "org_id",
-                &app::model::user::PlatformAccountCreateResponse::get_org_id,
-                &app::model::user::PlatformAccountCreateResponse::set_org_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "org_name",
-                &app::model::user::PlatformAccountCreateResponse::get_org_name,
-                &app::model::user::PlatformAccountCreateResponse::set_org_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "org_type",
-                &app::model::user::PlatformAccountCreateResponse::get_org_type,
-                &app::model::user::PlatformAccountCreateResponse::set_org_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::user::PlatformAccountCreateResponse::get_merchant_id,
-                &app::model::user::PlatformAccountCreateResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_account_type",
-                &app::model::user::PlatformAccountCreateResponse::get_merchant_account_type,
-                &app::model::user::PlatformAccountCreateResponse::set_merchant_account_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "platform_account_create_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UserMerchantCreate>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "company_name",
-                &app::model::user::UserMerchantCreate::get_company_name,
-                &app::model::user::UserMerchantCreate::set_company_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "product_type",
-                &app::model::user::UserMerchantCreate::get_product_type,
-                &app::model::user::UserMerchantCreate::set_product_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_account_type",
-                &app::model::user::UserMerchantCreate::get_merchant_account_type,
-                &app::model::user::UserMerchantCreate::set_merchant_account_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "user_merchant_create";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::GetUserDetailsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::user::GetUserDetailsResponse::get_merchant_id,
-                &app::model::user::GetUserDetailsResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::user::GetUserDetailsResponse::get_name,
-                &app::model::user::GetUserDetailsResponse::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::user::GetUserDetailsResponse::get_email,
-                &app::model::user::GetUserDetailsResponse::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "verification_days_left",
-                &app::model::user::GetUserDetailsResponse::get_verification_days_left,
-                &app::model::user::GetUserDetailsResponse::set_verification_days_left,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "role_id",
-                &app::model::user::GetUserDetailsResponse::get_role_id,
-                &app::model::user::GetUserDetailsResponse::set_role_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "user_id",
-                &app::model::user::GetUserDetailsResponse::get_user_id,
-                &app::model::user::GetUserDetailsResponse::set_user_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "org_id",
-                &app::model::user::GetUserDetailsResponse::get_org_id,
-                &app::model::user::GetUserDetailsResponse::set_org_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_two_factor_auth_setup",
-                &app::model::user::GetUserDetailsResponse::get_is_two_factor_auth_setup,
-                &app::model::user::GetUserDetailsResponse::set_is_two_factor_auth_setup,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recovery_codes_left",
-                &app::model::user::GetUserDetailsResponse::get_recovery_codes_left,
-                &app::model::user::GetUserDetailsResponse::set_recovery_codes_left,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::model::user::GetUserDetailsResponse::get_profile_id,
-                &app::model::user::GetUserDetailsResponse::set_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "entity_type",
-                &app::model::user::GetUserDetailsResponse::get_entity_type,
-                &app::model::user::GetUserDetailsResponse::set_entity_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "theme_id",
-                &app::model::user::GetUserDetailsResponse::get_theme_id,
-                &app::model::user::GetUserDetailsResponse::set_theme_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "version",
-                &app::model::user::GetUserDetailsResponse::get_version,
-                &app::model::user::GetUserDetailsResponse::set_version,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "offer_engine_credential_source",
-                &app::model::user::GetUserDetailsResponse::get_offer_engine_credential_source,
-                &app::model::user::GetUserDetailsResponse::set_offer_engine_credential_source,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_user_details_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::GetUserRoleDetailsRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "email",
-            &app::model::user::GetUserRoleDetailsRequest::get_email,
-            &app::model::user::GetUserRoleDetailsRequest::set_email,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_user_role_details_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::NameIdUnit>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::model::user::NameIdUnit::get_name,
-                &app::model::user::NameIdUnit::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "id",
-                &app::model::user::NameIdUnit::get_id,
-                &app::model::user::NameIdUnit::set_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "name_id_unit";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::GetUserRoleDetailsResponseV2>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "role_id",
-                &app::model::user::GetUserRoleDetailsResponseV2::get_role_id,
-                &app::model::user::GetUserRoleDetailsResponseV2::set_role_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "org",
-                &app::model::user::GetUserRoleDetailsResponseV2::get_org,
-                &app::model::user::GetUserRoleDetailsResponseV2::set_org,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant",
-                &app::model::user::GetUserRoleDetailsResponseV2::get_merchant,
-                &app::model::user::GetUserRoleDetailsResponseV2::set_merchant,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile",
-                &app::model::user::GetUserRoleDetailsResponseV2::get_profile,
-                &app::model::user::GetUserRoleDetailsResponseV2::set_profile,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::user::GetUserRoleDetailsResponseV2::get_status,
-                &app::model::user::GetUserRoleDetailsResponseV2::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "entity_type",
-                &app::model::user::GetUserRoleDetailsResponseV2::get_entity_type,
-                &app::model::user::GetUserRoleDetailsResponseV2::set_entity_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "role_name",
-                &app::model::user::GetUserRoleDetailsResponseV2::get_role_name,
-                &app::model::user::GetUserRoleDetailsResponseV2::set_role_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_user_role_details_response_v2";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::VerifyEmailRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "token",
-            &app::model::user::VerifyEmailRequest::get_token,
-            &app::model::user::VerifyEmailRequest::set_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "verify_email_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::SendVerifyEmailRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "email",
-            &app::model::user::SendVerifyEmailRequest::get_email,
-            &app::model::user::SendVerifyEmailRequest::set_email,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "send_verify_email_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UpdateUserAccountDetailsRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "name",
-            &app::model::user::UpdateUserAccountDetailsRequest::get_name,
-            &app::model::user::UpdateUserAccountDetailsRequest::set_name,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "update_user_account_details_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::SkipTwoFactorAuthQueryParam>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "skip_two_factor_auth",
-            &app::model::user::SkipTwoFactorAuthQueryParam::get_skip_two_factor_auth,
-            &app::model::user::SkipTwoFactorAuthQueryParam::set_skip_two_factor_auth,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "skip_two_factor_auth_query_param";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::TokenResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "token",
-                &app::model::user::TokenResponse::get_token,
-                &app::model::user::TokenResponse::set_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "token_type",
-                &app::model::user::TokenResponse::get_token_type,
-                &app::model::user::TokenResponse::set_token_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "token_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::TwoFactorAuthStatusResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "totp",
-                &app::model::user::TwoFactorAuthStatusResponse::get_totp,
-                &app::model::user::TwoFactorAuthStatusResponse::set_totp,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recovery_code",
-                &app::model::user::TwoFactorAuthStatusResponse::get_recovery_code,
-                &app::model::user::TwoFactorAuthStatusResponse::set_recovery_code,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "two_factor_auth_status_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::TwoFactorAuthAttempts>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "is_completed",
-                &app::model::user::TwoFactorAuthAttempts::get_is_completed,
-                &app::model::user::TwoFactorAuthAttempts::set_is_completed,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "remaining_attempts",
-                &app::model::user::TwoFactorAuthAttempts::get_remaining_attempts,
-                &app::model::user::TwoFactorAuthAttempts::set_remaining_attempts,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "two_factor_auth_attempts";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::TwoFactorAuthStatusResponseWithAttempts>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "totp",
-                &app::model::user::TwoFactorAuthStatusResponseWithAttempts::get_totp,
-                &app::model::user::TwoFactorAuthStatusResponseWithAttempts::set_totp,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recovery_code",
-                &app::model::user::TwoFactorAuthStatusResponseWithAttempts::get_recovery_code,
-                &app::model::user::TwoFactorAuthStatusResponseWithAttempts::set_recovery_code,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "two_factor_auth_status_response_with_attempts";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::TwoFactorStatus>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "status",
-                &app::model::user::TwoFactorStatus::get_status,
-                &app::model::user::TwoFactorStatus::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_skippable",
-                &app::model::user::TwoFactorStatus::get_is_skippable,
-                &app::model::user::TwoFactorStatus::set_is_skippable,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "two_factor_status";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UserFromEmailRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "token",
-            &app::model::user::UserFromEmailRequest::get_token,
-            &app::model::user::UserFromEmailRequest::set_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "user_from_email_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::TotpSecret>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "secret",
-                &app::model::user::TotpSecret::get_secret,
-                &app::model::user::TotpSecret::set_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "totp_url",
-                &app::model::user::TotpSecret::get_totp_url,
-                &app::model::user::TotpSecret::set_totp_url,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "totp_secret";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::BeginTotpResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "secret",
-            &app::model::user::BeginTotpResponse::get_secret,
-            &app::model::user::BeginTotpResponse::set_secret,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "begin_totp_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::VerifyTotpRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "totp",
-            &app::model::user::VerifyTotpRequest::get_totp,
-            &app::model::user::VerifyTotpRequest::set_totp,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "verify_totp_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::VerifyRecoveryCodeRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "recovery_code",
-            &app::model::user::VerifyRecoveryCodeRequest::get_recovery_code,
-            &app::model::user::VerifyRecoveryCodeRequest::set_recovery_code,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "verify_recovery_code_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::RecoveryCodes>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "recovery_codes",
-            &app::model::user::RecoveryCodes::get_recovery_codes,
-            &app::model::user::RecoveryCodes::set_recovery_codes,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "recovery_codes";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::OpenIdConnectPrivateConfig>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "base_url",
-                &app::model::user::OpenIdConnectPrivateConfig::get_base_url,
-                &app::model::user::OpenIdConnectPrivateConfig::set_base_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_id",
-                &app::model::user::OpenIdConnectPrivateConfig::get_client_id,
-                &app::model::user::OpenIdConnectPrivateConfig::set_client_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::user::OpenIdConnectPrivateConfig::get_client_secret,
-                &app::model::user::OpenIdConnectPrivateConfig::set_client_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "private_key",
-                &app::model::user::OpenIdConnectPrivateConfig::get_private_key,
-                &app::model::user::OpenIdConnectPrivateConfig::set_private_key,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "open_id_connect_private_config";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::OpenIdConnectPublicConfig>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "name",
-            &app::model::user::OpenIdConnectPublicConfig::get_name,
-            &app::model::user::OpenIdConnectPublicConfig::set_name,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "open_id_connect_public_config";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::OpenIdConnect>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::model::user::OpenIdConnect::get_name,
-                &app::model::user::OpenIdConnect::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "base_url",
-                &app::model::user::OpenIdConnect::get_base_url,
-                &app::model::user::OpenIdConnect::set_base_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_id",
-                &app::model::user::OpenIdConnect::get_client_id,
-                &app::model::user::OpenIdConnect::set_client_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::user::OpenIdConnect::get_client_secret,
-                &app::model::user::OpenIdConnect::set_client_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "private_key",
-                &app::model::user::OpenIdConnect::get_private_key,
-                &app::model::user::OpenIdConnect::set_private_key,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "open_id_connect";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::CreateUserAuthenticationMethodRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "owner_id",
-                &app::model::user::CreateUserAuthenticationMethodRequest::get_owner_id,
-                &app::model::user::CreateUserAuthenticationMethodRequest::set_owner_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "owner_type",
-                &app::model::user::CreateUserAuthenticationMethodRequest::get_owner_type,
-                &app::model::user::CreateUserAuthenticationMethodRequest::set_owner_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "auth_method",
-                &app::model::user::CreateUserAuthenticationMethodRequest::get_auth_method,
-                &app::model::user::CreateUserAuthenticationMethodRequest::set_auth_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "allow_signup",
-                &app::model::user::CreateUserAuthenticationMethodRequest::get_allow_signup,
-                &app::model::user::CreateUserAuthenticationMethodRequest::set_allow_signup,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email_domain",
-                &app::model::user::CreateUserAuthenticationMethodRequest::get_email_domain,
-                &app::model::user::CreateUserAuthenticationMethodRequest::set_email_domain,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "create_user_authentication_method_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::CreateUserAuthenticationMethodResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::user::CreateUserAuthenticationMethodResponse::get_id,
-                &app::model::user::CreateUserAuthenticationMethodResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "auth_id",
-                &app::model::user::CreateUserAuthenticationMethodResponse::get_auth_id,
-                &app::model::user::CreateUserAuthenticationMethodResponse::set_auth_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "owner_id",
-                &app::model::user::CreateUserAuthenticationMethodResponse::get_owner_id,
-                &app::model::user::CreateUserAuthenticationMethodResponse::set_owner_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "owner_type",
-                &app::model::user::CreateUserAuthenticationMethodResponse::get_owner_type,
-                &app::model::user::CreateUserAuthenticationMethodResponse::set_owner_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "auth_type",
-                &app::model::user::CreateUserAuthenticationMethodResponse::get_auth_type,
-                &app::model::user::CreateUserAuthenticationMethodResponse::set_auth_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email_domain",
-                &app::model::user::CreateUserAuthenticationMethodResponse::get_email_domain,
-                &app::model::user::CreateUserAuthenticationMethodResponse::set_email_domain,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "allow_signup",
-                &app::model::user::CreateUserAuthenticationMethodResponse::get_allow_signup,
-                &app::model::user::CreateUserAuthenticationMethodResponse::set_allow_signup,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "create_user_authentication_method_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::GetUserAuthenticationMethodsRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "auth_id",
-                &app::model::user::GetUserAuthenticationMethodsRequest::get_auth_id,
-                &app::model::user::GetUserAuthenticationMethodsRequest::set_auth_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email_domain",
-                &app::model::user::GetUserAuthenticationMethodsRequest::get_email_domain,
-                &app::model::user::GetUserAuthenticationMethodsRequest::set_email_domain,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_user_authentication_methods_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::AuthMethodDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "type",
-                &app::model::user::AuthMethodDetails::get_auth_type,
-                &app::model::user::AuthMethodDetails::set_auth_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::user::AuthMethodDetails::get_name,
-                &app::model::user::AuthMethodDetails::set_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "auth_method_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UserAuthenticationMethodResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::user::UserAuthenticationMethodResponse::get_id,
-                &app::model::user::UserAuthenticationMethodResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "auth_id",
-                &app::model::user::UserAuthenticationMethodResponse::get_auth_id,
-                &app::model::user::UserAuthenticationMethodResponse::set_auth_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "auth_method",
-                &app::model::user::UserAuthenticationMethodResponse::get_auth_method,
-                &app::model::user::UserAuthenticationMethodResponse::set_auth_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "allow_signup",
-                &app::model::user::UserAuthenticationMethodResponse::get_allow_signup,
-                &app::model::user::UserAuthenticationMethodResponse::set_allow_signup,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "user_authentication_method_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::GetSsoAuthUrlRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "id",
-            &app::model::user::GetSsoAuthUrlRequest::get_id,
-            &app::model::user::GetSsoAuthUrlRequest::set_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_sso_auth_url_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::SsoSignInRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "state",
-                &app::model::user::SsoSignInRequest::get_state,
-                &app::model::user::SsoSignInRequest::set_state,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "code",
-                &app::model::user::SsoSignInRequest::get_code,
-                &app::model::user::SsoSignInRequest::set_code,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "sso_sign_in_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::AuthIdAndThemeIdQueryParam>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "auth_id",
-                &app::model::user::AuthIdAndThemeIdQueryParam::get_auth_id,
-                &app::model::user::AuthIdAndThemeIdQueryParam::set_auth_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "theme_id",
-                &app::model::user::AuthIdAndThemeIdQueryParam::get_theme_id,
-                &app::model::user::AuthIdAndThemeIdQueryParam::set_theme_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "auth_id_and_theme_id_query_param";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::AuthSelectRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "id",
-            &app::model::user::AuthSelectRequest::get_id,
-            &app::model::user::AuthSelectRequest::set_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "auth_select_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UserKeyTransferRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "from",
-                &app::model::user::UserKeyTransferRequest::get_from,
-                &app::model::user::UserKeyTransferRequest::set_from,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::model::user::UserKeyTransferRequest::get_limit,
-                &app::model::user::UserKeyTransferRequest::set_limit,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "user_key_transfer_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ListUsersInternalRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "user_ids",
-            &app::model::user::ListUsersInternalRequest::get_user_ids,
-            &app::model::user::ListUsersInternalRequest::set_user_ids,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_users_internal_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ListMembersQueryParam>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "access_level",
-            &app::model::user::ListMembersQueryParam::get_access_level,
-            &app::model::user::ListMembersQueryParam::set_access_level,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_members_query_param";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UserTransferKeyResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "total_transferred",
-            &app::model::user::UserTransferKeyResponse::get_total_transferred,
-            &app::model::user::UserTransferKeyResponse::set_total_transferred,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "user_transfer_key_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ListOrgsForUserResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "org_id",
-                &app::model::user::ListOrgsForUserResponse::get_org_id,
-                &app::model::user::ListOrgsForUserResponse::set_org_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "org_name",
-                &app::model::user::ListOrgsForUserResponse::get_org_name,
-                &app::model::user::ListOrgsForUserResponse::set_org_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "org_type",
-                &app::model::user::ListOrgsForUserResponse::get_org_type,
-                &app::model::user::ListOrgsForUserResponse::set_org_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_orgs_for_user_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UserMerchantDetailsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "product_type",
-                &app::model::user::UserMerchantDetailsResponse::get_product_type,
-                &app::model::user::UserMerchantDetailsResponse::set_product_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_account_type",
-                &app::model::user::UserMerchantDetailsResponse::get_merchant_account_type,
-                &app::model::user::UserMerchantDetailsResponse::set_merchant_account_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "user_merchant_details_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::UserMerchantAccountResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::user::UserMerchantAccountResponse::get_merchant_id,
-                &app::model::user::UserMerchantAccountResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_name",
-                &app::model::user::UserMerchantAccountResponse::get_merchant_name,
-                &app::model::user::UserMerchantAccountResponse::set_merchant_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "product_type",
-                &app::model::user::UserMerchantAccountResponse::get_product_type,
-                &app::model::user::UserMerchantAccountResponse::set_product_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_account_type",
-                &app::model::user::UserMerchantAccountResponse::get_merchant_account_type,
-                &app::model::user::UserMerchantAccountResponse::set_merchant_account_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "version",
-                &app::model::user::UserMerchantAccountResponse::get_version,
-                &app::model::user::UserMerchantAccountResponse::set_version,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "user_merchant_account_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ListProfilesForUserInOrgAndMerchantAccountResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "profile_id",
-                &app::model::user::ListProfilesForUserInOrgAndMerchantAccountResponse::
-                    get_profile_id,
-                &app::model::user::ListProfilesForUserInOrgAndMerchantAccountResponse::
-                    set_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_name",
-                &app::model::user::ListProfilesForUserInOrgAndMerchantAccountResponse::
-                    get_profile_name,
-                &app::model::user::ListProfilesForUserInOrgAndMerchantAccountResponse::
-                    set_profile_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_profiles_for_user_in_org_and_merchant_account_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::IssueEmbeddedTokenResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "token",
-            &app::model::user::IssueEmbeddedTokenResponse::get_token,
-            &app::model::user::IssueEmbeddedTokenResponse::set_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "issue_embedded_token_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::EmbeddedTokenInfoResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "org_id",
-                &app::model::user::EmbeddedTokenInfoResponse::get_org_id,
-                &app::model::user::EmbeddedTokenInfoResponse::set_org_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::user::EmbeddedTokenInfoResponse::get_merchant_id,
-                &app::model::user::EmbeddedTokenInfoResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_account_version",
-                &app::model::user::EmbeddedTokenInfoResponse::get_merchant_account_version,
-                &app::model::user::EmbeddedTokenInfoResponse::set_merchant_account_version,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::model::user::EmbeddedTokenInfoResponse::get_profile_id,
-                &app::model::user::EmbeddedTokenInfoResponse::set_profile_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "embedded_token_info_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::GetUserInternalDetailsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "user_id",
-                &app::model::user::GetUserInternalDetailsResponse::get_user_id,
-                &app::model::user::GetUserInternalDetailsResponse::set_user_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::user::GetUserInternalDetailsResponse::get_name,
-                &app::model::user::GetUserInternalDetailsResponse::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::user::GetUserInternalDetailsResponse::get_email,
-                &app::model::user::GetUserInternalDetailsResponse::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_active",
-                &app::model::user::GetUserInternalDetailsResponse::get_is_active,
-                &app::model::user::GetUserInternalDetailsResponse::set_is_active,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_user_internal_details_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::ListUsersInternalResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "users",
-            &app::model::user::ListUsersInternalResponse::get_users,
-            &app::model::user::ListUsersInternalResponse::set_users,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_users_internal_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::user::AuthorizeTokenRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "token",
-                &app::model::user::AuthorizeTokenRequest::get_token,
-                &app::model::user::AuthorizeTokenRequest::set_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "permission",
-                &app::model::user::AuthorizeTokenRequest::get_permission,
-                &app::model::user::AuthorizeTokenRequest::set_permission,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "authorize_token_request";
-    }
-};
-
-export namespace app::model::user {
-
-// Upstream `SignInRequest` is a type alias of `SignUpRequest`
-// (api_models/src/user.rs:32).
-using SignInRequest = SignUpRequest;
-
-/** @brief api_models::user::sample_data::SampleDataRequest wire shape. */
-class SampleDataRequest : public core::behavior::Serializer<SampleDataRequest>
-{
-public:
-    void set_record(std::optional<std::size_t> value)
-    {
-        record = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::size_t>& get_record() const noexcept
-    {
-        return record;
-    }
-
-    void set_connector(std::optional<std::vector<std::string>> value)
-    {
-        connector = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::vector<std::string>>& get_connector() const noexcept
-    {
-        return connector;
-    }
-
-    void set_start_time(std::optional<std::string> value)
-    {
-        start_time = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_start_time() const noexcept
-    {
-        return start_time;
-    }
-
-    void set_end_time(std::optional<std::string> value)
-    {
-        end_time = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_end_time() const noexcept
-    {
-        return end_time;
-    }
-
-    void set_min_amount(std::optional<std::int64_t> value)
-    {
-        min_amount = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::int64_t>& get_min_amount() const noexcept
-    {
-        return min_amount;
-    }
-
-    void set_max_amount(std::optional<std::int64_t> value)
-    {
-        max_amount = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::int64_t>& get_max_amount() const noexcept
-    {
-        return max_amount;
-    }
-
-    void set_currency(std::optional<std::vector<std::string>> value)
-    {
-        currency = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::vector<std::string>>& get_currency() const noexcept
-    {
-        return currency;
-    }
-
-    void set_auth_type(std::optional<std::vector<std::string>> value)
-    {
-        auth_type = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::vector<std::string>>& get_auth_type() const noexcept
-    {
-        return auth_type;
-    }
-
-    void set_business_country(std::optional<std::string> value)
-    {
-        business_country = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_business_country() const noexcept
-    {
-        return business_country;
-    }
-
-    void set_business_label(std::optional<std::string> value)
-    {
-        business_label = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_business_label() const noexcept
-    {
-        return business_label;
-    }
-
-    void set_profile_id(std::optional<std::string> value)
-    {
-        profile_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_profile_id() const noexcept
-    {
-        return profile_id;
-    }
-
-    std::optional<std::size_t> record{};
-    std::optional<std::vector<std::string>> connector{};
-    std::optional<std::string> start_time{};
-    std::optional<std::string> end_time{};
-    std::optional<std::int64_t> min_amount{};
-    std::optional<std::int64_t> max_amount{};
-    std::optional<std::vector<std::string>> currency{};
-    std::optional<std::vector<std::string>> auth_type{};
-    std::optional<std::string> business_country{};
-    std::optional<std::string> business_label{};
-    std::optional<std::string> profile_id{};
-};
-
-} // namespace app::model::user
-
-template<>
-struct serde::Serializable<app::model::user::SampleDataRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "record",
-                &app::model::user::SampleDataRequest::get_record,
-                &app::model::user::SampleDataRequest::set_record,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector",
-                &app::model::user::SampleDataRequest::get_connector,
-                &app::model::user::SampleDataRequest::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "start_time",
-                &app::model::user::SampleDataRequest::get_start_time,
-                &app::model::user::SampleDataRequest::set_start_time,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "end_time",
-                &app::model::user::SampleDataRequest::get_end_time,
-                &app::model::user::SampleDataRequest::set_end_time,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "min_amount",
-                &app::model::user::SampleDataRequest::get_min_amount,
-                &app::model::user::SampleDataRequest::set_min_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "max_amount",
-                &app::model::user::SampleDataRequest::get_max_amount,
-                &app::model::user::SampleDataRequest::set_max_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::model::user::SampleDataRequest::get_currency,
-                &app::model::user::SampleDataRequest::set_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "auth_type",
-                &app::model::user::SampleDataRequest::get_auth_type,
-                &app::model::user::SampleDataRequest::set_auth_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "business_country",
-                &app::model::user::SampleDataRequest::get_business_country,
-                &app::model::user::SampleDataRequest::set_business_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "business_label",
-                &app::model::user::SampleDataRequest::get_business_label,
-                &app::model::user::SampleDataRequest::set_business_label,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::model::user::SampleDataRequest::get_profile_id,
-                &app::model::user::SampleDataRequest::set_profile_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "sample_data_request";
-    }
-};
-
-
-#ifdef CONGELADO_TEST
-namespace app::model::user::tests {
-using namespace boost::ut;
-suite<"app_model_user"> app_model_user_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::model::user::SignUpWithMerchantIdRequest>::fields())> >
-            0
-        );
-    };
-};
-} // namespace app::model::user::tests
-#endif

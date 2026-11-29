@@ -69,7 +69,7 @@ public:
         m_context.logger().record_flow("payments.payments_list");
         m_context.logger().counter("payments.payments_list").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.payments_list(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -92,7 +92,7 @@ public:
         m_context.logger().record_flow("payments.revenue_recovery_invoices_list");
         m_context.logger().counter("payments.revenue_recovery_invoices_list").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.revenue_recovery_invoices_list(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -115,7 +115,7 @@ public:
         m_context.logger().record_flow("payments.revenue_recovery_invoices_list_profile");
         m_context.logger().counter("payments.revenue_recovery_invoices_list_profile").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.revenue_recovery_invoices_list_profile(dto, m_request_support->context(req))
             .handle(sink);
     }

@@ -42,12 +42,12 @@ public:
      */
     template<class Dto>
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::UnlockStatusResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     unlock_status(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = UnlockStatusData{dto, ctx};
-        const auto& customer_id = input.parsed.get_connector_customer_id();
-        const auto& expected_owner = input.parsed.get_payment_intent_id().get_value();
+        const auto& customer_id = input.parsed.connector_customer_id;
+        const auto& expected_owner = input.parsed.payment_intent_id.value;
 
         backfill_support::LocalRedis redis{m_context.cache()};
         const auto native_key = redis.status_key(customer_id);
@@ -94,10 +94,10 @@ public:
             std::size_t{0}
         );
 
-        using Response = ::app::dto::revenue_recovery_data_backfill::UnlockStatusResponse;
+        using Response = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         Response response;
-        response.set_unlocked(true);
-        return ::app::dto::revenue_recovery_data_backfill::UnlockStatusResponse{
+        response.unlocked = true;
+        return ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill{
             std::move(response)
         };
     }

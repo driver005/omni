@@ -225,7 +225,7 @@ struct ScheduledUpdate
 
 struct RevenueRecoveryDataBackfillData
 {
-    ::app::dto::revenue_recovery_data_backfill::CsvParsingResult parsed{};
+    ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill parsed{};
     std::optional<backfill_support::PrimitiveDateTime> cutoff_datetime{};
 
     template<class Dto>
@@ -234,7 +234,7 @@ struct RevenueRecoveryDataBackfillData
         const core::behavior::CallContext& ctx
     ) :
         parsed{::app::payment::detail::as_dto<
-            ::app::dto::revenue_recovery_data_backfill::CsvParsingResult>(dto)},
+            ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>(dto)},
         cutoff_datetime{}
     {
     }
@@ -242,25 +242,25 @@ struct RevenueRecoveryDataBackfillData
 
 struct RetryStatsMigrationData
 {
-    ::app::dto::revenue_recovery_data_backfill::RetryStatsMigrationCsvResult parsed{};
+    ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill parsed{};
 
     template<class Dto>
     explicit RetryStatsMigrationData(const Dto& dto, const core::behavior::CallContext& ctx) :
         parsed{::app::payment::detail::as_dto<
-            ::app::dto::revenue_recovery_data_backfill::RetryStatsMigrationCsvResult>(dto)}
+            ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>(dto)}
     {
     }
 };
 
 struct UpdateRedisDataData
 {
-    ::app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest parsed{};
+    ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill parsed{};
     std::optional<ScheduledUpdate> scheduled_update{};
 
     template<class Dto>
     explicit UpdateRedisDataData(const Dto& dto, const core::behavior::CallContext& ctx) :
         parsed{::app::payment::detail::as_dto<
-            ::app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest>(dto)},
+            ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>(dto)},
         scheduled_update{}
     {
     }
@@ -268,12 +268,12 @@ struct UpdateRedisDataData
 
 struct UnlockStatusData
 {
-    ::app::dto::revenue_recovery_data_backfill::UnlockStatusRequest parsed{};
+    ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill parsed{};
 
     template<class Dto>
     explicit UnlockStatusData(const Dto& dto, const core::behavior::CallContext& ctx) :
         parsed{::app::payment::detail::as_dto<
-            ::app::dto::revenue_recovery_data_backfill::UnlockStatusRequest>(dto)}
+            ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>(dto)}
     {
     }
 };
@@ -377,12 +377,12 @@ public:
     }
 
     [[nodiscard]] std::expected<
-        ::app::dto::revenue_recovery_data_backfill::UnlockStatusRequest,
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill,
         core::error::AppError>
     status_request_from_path(interfaces::io::IRequest& req) const
     {
         const auto segments = ::app::http::RequestPath{}(req);
-        using Request = ::app::dto::revenue_recovery_data_backfill::UnlockStatusRequest;
+        using Request = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         Request parsed;
         if (segments.count() < 2) {
             return std::unexpected{core::error::AppErrorBuilder{}(
@@ -399,7 +399,7 @@ public:
         return parsed;
     }
 
-    [[nodiscard]] std::optional<::app::dto::revenue_recovery_data_backfill::CsvParsingResult>
+    [[nodiscard]] std::optional<::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     parse_backfill_csv(std::string_view csv, std::string& error) const
     {
         using namespace ::app::dto::revenue_recovery_data_backfill;
@@ -493,7 +493,7 @@ public:
     }
 
     [[nodiscard]] std::optional<
-        ::app::dto::revenue_recovery_data_backfill::RetryStatsMigrationCsvResult>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     parse_retry_stats_csv(std::string_view csv, std::string& error) const
     {
         using namespace ::app::dto::revenue_recovery_data_backfill;

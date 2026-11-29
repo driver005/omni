@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     internal_user_signup(
-        const ::app::model::user::CreateInternalUserRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -48,8 +48,8 @@ public:
 
 
         const auto internal_user_id = m_context.ids().uuid_v4();
-        const auto internal_email = request.get_email().get_value();
-        const ::app::crypto::SecretString internal_secret{request.get_password()};
+        const auto internal_email = request.email.value;
+        const ::app::crypto::SecretString internal_secret{request.password};
         const auto internal_hash =
             ::app::crypto::KeyedHasher{"user-password-pepper"}.hash(internal_secret.value());
         m_support.store_password(internal_email, internal_hash);

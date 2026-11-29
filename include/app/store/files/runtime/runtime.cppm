@@ -27,7 +27,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::files::CreateFileResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::files::Files>
     create(const CreateFileRequestData& request, const core::behavior::CallContext& ctx) const
     {
         return m_create.create(request, ctx);

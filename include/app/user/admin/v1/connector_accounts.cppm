@@ -41,13 +41,12 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto error = m_support.authorize(req, "connector_create", {})) {
-            sink.set_status(error->get_status());
+            sink.status = error->get_status();
             sink.set_body(serde::Ser::serialize("application/json", *error));
             sink.send();
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::dto::admin::MerchantConnectorCreate>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::admin::Admin>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -68,7 +67,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto error = m_support.authorize(req, "connector_retrieve", {})) {
-            sink.set_status(error->get_status());
+            sink.status = error->get_status();
             sink.set_body(serde::Ser::serialize("application/json", *error));
             sink.send();
             return;
@@ -100,7 +99,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto error = m_support.authorize(req, "connector_update", {})) {
-            sink.set_status(error->get_status());
+            sink.status = error->get_status();
             sink.set_body(serde::Ser::serialize("application/json", *error));
             sink.send();
             return;
@@ -115,8 +114,7 @@ public:
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::dto::admin::MerchantConnectorUpdate>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::admin::Admin>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -133,7 +131,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto error = m_support.authorize(req, "connector_delete", {})) {
-            sink.set_status(error->get_status());
+            sink.status = error->get_status();
             sink.set_body(serde::Ser::serialize("application/json", *error));
             sink.send();
             return;

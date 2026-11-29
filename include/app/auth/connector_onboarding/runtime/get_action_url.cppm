@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:connector_onboarding_runtime_get_action_url;
 
 import std;
@@ -39,32 +42,33 @@ public:
 
     // Upstream core::get_action_url (core/connector_onboarding.rs:20-58).
     [[nodiscard]] core::behavior::Outcome<serde::Value> get_action_url(
-        const ::app::dto::connector_onboarding::ActionUrlRequest& request,
+        const ::app::dto::connector_onboarding::ConnectorOnboarding& request,
         const core::behavior::CallContext& ctx
     ) const
     {
         if (const auto guard = m_support.check_if_connector_exists(
-                request.get_connector_id(),
+                request.connector_id,
                 detail::effective_merchant_id(ctx),
                 std::nullopt
             )) {
             return std::unexpected{*guard};
         }
         const auto conf = m_support.connector_onboarding_conf();
-        const auto enabled = m_support.is_enabled(request.get_connector(), conf);
+        const auto enabled = m_support.is_enabled(request.connector.value_or(""), conf);
         auto tracking = m_support.get_tracking_id_from_configs(
-            request.get_connector_id(),
-            request.get_connector()
+            request.connector_id,
+            request.connector.value_or("")
         );
         if (!tracking) {
             return std::unexpected{std::move(tracking.error())};
         }
-        if (!enabled.has_value() || !*enabled || !m_support.is_paypal(request.get_connector())) {
-            return std::unexpected{m_support.flow_not_supported(request.get_connector())};
+        if (!enabled.has_value() || !*enabled ||
+            !m_support.is_paypal(request.connector.value_or(""))) {
+            return std::unexpected{m_support.flow_not_supported(request.connector.value_or(""))};
         }
         auto action_url = m_support.get_action_url_from_paypal(
             *tracking,
-            request.get_return_url(),
+            request.return_url.value_or(""),
             detail::effective_merchant_id(ctx)
         );
         if (!action_url) {
@@ -72,8 +76,8 @@ public:
         }
 
         // ActionUrlResponse::PayPal externally-tagged lowercase envelope (api_models:12-16).
-        ::app::dto::connector_onboarding::PayPalActionUrlResponse inner{};
-        inner.set_action_url(*action_url);
+        ::app::dto::connector_onboarding::ConnectorOnboarding inner{};
+        inner.action_url = *action_url;
         serde::Value::Object envelope{};
         envelope["paypal"] = ResponseDocument::from(inner);
 

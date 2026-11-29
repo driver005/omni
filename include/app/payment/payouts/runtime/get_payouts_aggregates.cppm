@@ -37,11 +37,11 @@ public:
     }
 
     // ───────────────────────── Core: get_payouts_aggregates ─────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutsAggregateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     get_payouts_aggregates(const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsAggregatesData{ctx};
-        // Upstream input is `web::Query<TimeRange>` (`payouts.rs:708`); no body is read.
+        // Upstream input is `web::Query<Disputes>` (`payouts.rs:708`); no body is read.
         m_context.logger().record_flow("get_payouts_aggregates");
         m_context.logger().counter("payouts_aggregates_total").increment();
         if (const auto invalid = m_support.require_time_range(input.range)) {
@@ -49,7 +49,7 @@ public:
         }
 
         auto response = m_support.aggregate_response(m_support.scoped_records("", input.range));
-        return ::app::model::payouts::PayoutsAggregateResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

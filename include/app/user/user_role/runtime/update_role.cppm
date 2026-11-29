@@ -82,7 +82,7 @@ public:
             }
         }
         auto updated_groups = role->groups;
-        if (request.get_groups().has_value()) {
+        if (request.groups.has_value()) {
             std::string product_type{};
             if (role->entity_type == "merchant" || role->entity_type == "profile") {
                 const auto merchant = m_context.repository().find_merchant_account_by_string(
@@ -95,11 +95,10 @@ public:
                 }
                 product_type = m_support.merchant_product_type(*merchant);
             }
-            if (const auto err =
-                    role_tables::validate_role_groups(*request.get_groups(), product_type)) {
+            if (const auto err = role_tables::validate_role_groups(*request.groups, product_type)) {
                 return std::unexpected{*err};
             }
-            updated_groups = *request.get_groups();
+            updated_groups = *request.groups;
         }
         auto record = m_context.repository().find_role_by_string(ctx_string(ctx, "role_id"));
         if (!record) {
@@ -117,11 +116,11 @@ public:
         );
 
         RoleInfoWithGroupsWire response{};
-        response.set_role_id(role->role_id);
-        response.set_groups(role->permission_groups_from(updated_groups));
+        response.role_id = role->role_id;
+        response.groups = role->permission_groups_from(updated_groups);
         response.set_role_name(updated_name);
         response.set_role_scope(role->scope);
-        response.set_entity_type(role->entity_type);
+        response.entity_type = role->entity_type;
         m_support.blacklist("role", role->role_id);
         m_support.track_flow("update_role", "user_role.update_role");
         return std::move(response);

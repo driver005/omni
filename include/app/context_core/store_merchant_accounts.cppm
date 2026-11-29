@@ -9,7 +9,7 @@ import boost.ut;
 
 export namespace app::store::merchant_accounts {
 
-/** @brief Persisted merchant account mirror of the upstream MerchantAccount api model. */
+/** @brief Persisted merchant account mirror of the upstream OpenRouter api model. */
 class MerchantAccountRecord
 {
 public:
@@ -386,13 +386,13 @@ suite<"app_store_merchant_account_record"> merchant_account_record_suite = []
     "stores merchant account fields and reports its table"_test = []
     {
         MerchantAccountRecord record{};
-        record.set_merchant_id("merchant_test");
-        record.set_merchant_name("Merchant Test");
-        record.set_organization_id("org_test");
+        record.merchant_id = "merchant_test";
+        record.merchant_name = "Merchant Test";
+        record.organization_id = "org_test";
 
-        expect(record.get_merchant_id() == "merchant_test");
-        expect(record.get_merchant_name() == "Merchant Test");
-        expect(record.get_organization_id() == "org_test");
+        expect(record.merchant_id == "merchant_test");
+        expect(record.merchant_name == "Merchant Test");
+        expect(record.organization_id == "org_test");
         expect(serde::Serializable<MerchantAccountRecord>::table_name() == "merchant_accounts");
     };
 };

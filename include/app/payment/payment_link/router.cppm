@@ -50,9 +50,9 @@ public:
             return;
         }
 
-        // Upstream takes Query<RetrievePaymentLinkRequest> (client_secret) plus a
+        // Upstream takes Query<Payments> (client_secret) plus a
         // path id. The request type is a typed model, not the response type.
-        using Input = ::app::model::payments::RetrievePaymentLinkRequest;
+        using Input = ::app::model::payments::Payments;
         std::optional<Input> input{};
         const auto body = req.body_as_string();
         if (!body.empty()) {
@@ -190,7 +190,7 @@ public:
             return;
         }
 
-        using Input = ::app::model::payments::PaymentLinkListConstraints;
+        using Input = ::app::model::payments::Payments;
         const auto body = req.body_as_string();
         if (body.empty()) {
             const auto error = core::error::AppErrorBuilder{}(
@@ -234,7 +234,7 @@ public:
             return;
         }
 
-        using Input = ::app::model::payments::PaymentLinkListConstraints;
+        using Input = ::app::model::payments::Payments;
         const auto body = req.body_as_string();
         if (body.empty()) {
             const auto error = core::error::AppErrorBuilder{}(

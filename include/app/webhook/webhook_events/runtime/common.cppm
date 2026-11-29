@@ -26,7 +26,7 @@ export namespace app::handlers::webhook_events {
 using Record = ::app::store::webhook_events::WebhookEventRecord;
 using Constraints = ::app::dto::webhook_events::EventListConstraints;
 using InternalKind = ::app::dto::webhook_events::EventListConstraintsInternal;
-using EventListResult = ::app::dto::webhook_events::EventListResult;
+using EventListResult = ::app::dto::webhook_events::WebhookEvents;
 
 // Port of api_models::webhook_events::EventListConstraintsInternal.
 struct InternalConstraints
@@ -829,70 +829,70 @@ public:
         }
 
         ::app::dto::webhook_events::EventListItemResponse item;
-        item.set_event_id(record.get_event_id());
+        item.event_id = record.get_event_id();
 
         ::app::dto::webhook_events::MerchantIdValue merchant;
-        merchant.set_value(record.get_merchant_id());
-        item.set_merchant_id(std::move(merchant));
+        merchant.value = record.get_merchant_id();
+        item.merchant_id = std::move(merchant);
 
         ::app::dto::webhook_events::ProfileIdValue value;
-        value.set_value(profile);
-        item.set_profile_id(std::move(value));
+        value.value = profile;
+        item.profile_id = std::move(value);
 
-        item.set_object_id(object_id_of(payload));
+        item.object_id = object_id_of(payload);
 
         ::app::dto::webhook_events::EventTypeValue type;
-        type.set_value(record.get_event_type());
-        item.set_event_type(std::move(type));
+        type.value = record.get_event_type();
+        item.event_type = std::move(type);
 
         ::app::dto::webhook_events::EventClassValue event_class;
-        event_class.set_value(record.get_event_class());
-        item.set_event_class(std::move(event_class));
+        event_class.value = record.get_event_class();
+        item.event_class = std::move(event_class);
 
-        item.set_is_delivery_successful(delivery_success_of(record, payload, source));
+        item.is_delivery_successful = delivery_success_of(record, payload, source);
 
         ::app::dto::webhook_events::PrimitiveDateTimeValue created;
-        created.set_value(record.get_created_at());
-        item.set_created(std::move(created));
+        created.value = record.get_created_at();
+        item.created = std::move(created);
 
-        item.set_initial_attempt_id(initial_attempt_id_of(record, payload));
+        item.initial_attempt_id = initial_attempt_id_of(record, payload);
 
         const std::string processor = payload_field(payload, "processor_merchant_id");
         if (!processor.empty()) {
             ::app::dto::webhook_events::MerchantIdValue processor_value;
-            processor_value.set_value(processor);
-            item.set_processor_merchant_id(std::move(processor_value));
+            processor_value.value = processor;
+            item.processor_merchant_id = std::move(processor_value);
         }
         return item;
     }
 
     // The two initial-list routes wrap the core EventListResult in the upstream
     // TotalEventsResponse shape: events, total_count (in that order).
-    [[nodiscard]] static ::app::dto::webhook_events::TotalEventsResponse
-    to_total_events_response(::app::dto::webhook_events::EventListResult listed)
+    [[nodiscard]] static ::app::dto::webhook_events::WebhookEvents
+    to_total_events_response(::app::dto::webhook_events::WebhookEvents listed)
     {
-        ::app::dto::webhook_events::TotalEventsResponse response{};
-        response.set_total_count(listed.total_count);
-        response.set_events(std::move(listed.items));
+        ::app::dto::webhook_events::WebhookEvents response{};
+        response.total_count = listed.total_count;
+        response.events = std::move(listed.items);
         return response;
     }
 
     // Redact header values exactly like core/webhooks/utils.rs:576-588.
     // nullopt sensitive names => every value is redacted.
-    [[nodiscard]] ::app::dto::webhook_events::EventRetrieveResponse to_retrieve(
+    [[nodiscard]] ::app::dto::webhook_events::WebhookEvents to_retrieve(
         const ::app::dto::webhook_events::EventListItemResponse& item,
         const Record& record,
         std::string_view payload,
         const std::optional<std::vector<std::string>>& sensitive
     ) const
     {
-        ::app::dto::webhook_events::EventRetrieveResponse response;
-        response.set_event_information(item);
+        ::app::dto::webhook_events::WebhookEvents response;
+        response.event_information = item;
 
         ::app::dto::webhook_events::SecretStringValue body;
-        body.set_value(std::string{payload});
+        body.value = std::string{payload};
         ::app::dto::webhook_events::OutgoingWebhookRequestContent request;
-        request.set_body(std::move(body));
+        request.body = std::move(body);
 
         std::vector<std::pair<std::string, ::app::dto::webhook_events::SecretStringValue>>
             headers{};
@@ -900,22 +900,22 @@ public:
             const std::string lowered = to_lower(name);
             const bool redact = !sensitive || contains(*sensitive, lowered);
             ::app::dto::webhook_events::SecretStringValue masked;
-            masked.set_value(redact ? std::string{"*** ***"} : std::string{value});
+            masked.value = redact ? std::string{"*** ***"} : std::string{value};
             headers.emplace_back(name, std::move(masked));
         }
-        request.set_headers(std::move(headers));
-        response.set_request(std::move(request));
+        request.headers = std::move(headers);
+        response.request = std::move(request);
 
         ::app::dto::webhook_events::OutgoingWebhookResponseContent outgoing;
         ::app::dto::webhook_events::SecretStringValue response_body;
-        response_body.set_value(record.get_status());
-        outgoing.set_body(std::move(response_body));
-        response.set_response(std::move(outgoing));
+        response_body.value = record.get_status();
+        outgoing.body = std::move(response_body);
+        response.response = std::move(outgoing);
 
         ::app::dto::webhook_events::WebhookDeliveryAttemptValue attempt;
         const std::string stored_attempt = payload_field(payload, "delivery_attempt");
-        attempt.set_value(stored_attempt.empty() ? std::string{"initial_attempt"} : stored_attempt);
-        response.set_delivery_attempt(std::move(attempt));
+        attempt.value = stored_attempt.empty() ? std::string{"initial_attempt"} : stored_attempt;
+        response.delivery_attempt = std::move(attempt);
         return response;
     }
 

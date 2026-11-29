@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_payment:tokenization_runtime_create_token_vault_api;
 import core_behavior;
 
@@ -38,7 +41,7 @@ public:
 
     /** Port of core::tokenization::create_vault_token_core (core/tokenization.rs:34-96). */
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::dto::tokenization::GenericTokenizationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::tokenization::Tokenization>
     create_token_vault(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = CreateTokenVaultData{dto, ctx};
@@ -47,9 +50,9 @@ public:
 
         // core:44-49 — AddVaultRequest { entity_id, vault_id, data, ttl }.
         AddVaultRequestWire add_request{};
-        add_request.entity_id = input.request.get_customer_id();
+        add_request.entity_id = uuids::to_string(input.request.customer_id);
         add_request.vault_id = vault_id;
-        add_request.data = input.request.get_token_request();
+        add_request.data = input.request.token_request;
         add_request.ttl = m_support.vault_ttl_seconds();
 
         // core:54-61 — WriteMode::Insert + pm_vault::call_to_vault::<AddVault>.
@@ -63,8 +66,8 @@ public:
         ::app::store::tokenizations::TokenizationRecord record{};
         record.set_token_id(m_support.global_token_id(m_support.cell_id(input.merchant_id)));
         record.set_merchant_id(std::string{input.merchant_id});
-        record.set_customer_id(input.request.get_customer_id());
-        record.set_entity_id(input.request.get_customer_id());
+        record.set_customer_id(uuids::to_string(input.request.customer_id));
+        record.set_entity_id(uuids::to_string(input.request.customer_id));
         record.set_vault_id(stored->vault_id);       // core:74 locker_id = stored_resp.vault_id
         record.set_status(m_support.enabled_flag()); // core:77 TokenizationFlag::Enabled
         record.set_created_at(m_support.primitive_date_time_now()); // core:75-76
@@ -77,11 +80,11 @@ public:
 
         // core:89-94 — GenericTokenizationResponse { id, created_at, flag }.
         // Use the real typed DTO; its plain-string fields emit the exact upstream wire.
-        ::app::dto::tokenization::GenericTokenizationResponse response{};
-        response.set_id(inserted->get_token_id());
-        response.set_created_at(inserted->get_created_at());
-        response.set_flag(inserted->get_status());
-        return ::app::dto::tokenization::GenericTokenizationResponse{response};
+        ::app::dto::tokenization::Tokenization response{};
+        response.id = uuids::uuid::from_string(inserted->get_token_id()).value_or(uuids::uuid{});
+        response.created_at = inserted->get_created_at();
+        response.flag = inserted->get_status();
+        return ::app::dto::tokenization::Tokenization{response};
     }
 
 private:

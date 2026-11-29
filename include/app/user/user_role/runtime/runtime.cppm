@@ -131,7 +131,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<StatusOkWire> update_user_role(
-        const ::app::dto::user_role::UpdateUserRoleRequest& request,
+        const ::app::dto::user_role::UserRole& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -155,9 +155,8 @@ public:
         return m_accept_invitations_pre_auth.accept_invitations_pre_auth(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::user_role::DeleteUserRoleResponse>
-    delete_user_role(
-        const ::app::dto::user_role::DeleteUserRoleRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::user_role::UserRole> delete_user_role(
+        const ::app::dto::user_role::UserRole& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {

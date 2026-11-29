@@ -55,7 +55,7 @@ public:
         // The typed DTO's `ValidatingService` FieldConverter accepts the snake_case
         // wire value "offer_engine" and rejects anything else, matching upstream
         // `#[serde(rename_all = "snake_case")]` (api_models:18-29).
-        using Dto = ::app::dto::external_service_auth::ValidateTokenRequest;
+        using Dto = ::app::dto::external_service_auth::ExternalServiceAuth;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;

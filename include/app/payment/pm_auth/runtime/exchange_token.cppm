@@ -42,10 +42,10 @@ public:
     {
         const auto input = ExchangeTokenData{dto, ctx};
         const auto& request = input.request;
-        const std::string& public_token = request.get_public_token();
-        const std::string& payment_id = request.get_payment_id().get_value();
-        const std::string& payment_method = request.get_payment_method().get_value();
-        const std::string& payment_method_type = request.get_payment_method_type().get_value();
+        const std::string& public_token = request.public_token;
+        const std::string& payment_id = request.payment_id.value;
+        const std::string& payment_method = request.payment_method.value;
+        const std::string& payment_method_type = request.payment_method_type.value;
 
         // core/pm_auth.rs:105-110 applies to the settle/payment-confirm path; the exchange
         // path still verifies the stored intent state and client secret when present.
@@ -53,7 +53,7 @@ public:
         if (const auto intent_error = m_support.verify_payment_intent(
                 payment_id,
                 input.merchant_id,
-                request.get_client_secret().has_value(),
+                request.client_secret.has_value(),
                 payment_intent
             )) {
             return std::unexpected{*intent_error};
@@ -64,7 +64,7 @@ public:
             }
         }
         if (const auto secret_error =
-                m_support.verify_client_secret(payment_id, request.get_client_secret())) {
+                m_support.verify_client_secret(payment_id, request.client_secret.value_or(""))) {
             return std::unexpected{*secret_error};
         }
 
@@ -130,7 +130,7 @@ public:
                     m_support.connector_failure(bank_response, connector_name)) {
                 return std::unexpected{*connector_error};
             }
-            bank_raw = bank_response.get_raw_json().empty() ? bank_response.get_status()
+            bank_raw = bank_response.get_raw_json().empty() ? bank_response.status
                                                             : bank_response.get_raw_json();
         }
         if (access_token.empty()) {

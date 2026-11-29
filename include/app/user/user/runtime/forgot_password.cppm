@@ -39,14 +39,14 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> forgot_password(
-        const ::app::model::user::ForgotPasswordRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         std::string set_cookie{};
 
 
-        const auto email = request.get_email().get_value();
+        const auto email = request.email.value;
         const auto reset_payload = std::string{R"({"email":")"} + email + R"("})";
         const auto reset_token = m_support.user_signer().sign(reset_payload);
         m_context.cache().put(

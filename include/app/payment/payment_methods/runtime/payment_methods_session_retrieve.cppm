@@ -37,31 +37,30 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodSessionResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_methods_session_retrieve(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodsSessionRetrieveData{dto, ctx};
         const auto& record = input.record;
         m_context.logger().record_flow("payment_methods_session_retrieve");
         m_context.logger().counter("PAYMENT_METHOD_PAYMENT_METHODS_SESSION_RETRIEVE").increment();
-        ::app::model::payment_methods::PaymentMethodSessionResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         ::app::model::payment_methods::GlobalPaymentMethodSessionIdValue id{};
-        id.set_value(input.session_id);
-        response.set_id(std::move(id));
-        response.set_client_secret(m_support.decrypt_data(record.get_client_secret()));
-        ::app::model::payment_methods::PrimitiveDateTimeValue expires_at{};
-        expires_at.set_value(record.get_expires_at());
+        id.value = input.session_id;
+        response.id = std::move(id);
+        response.client_secret = m_support.decrypt_data(record.client_secret);
+        ::app::model::payment_methods::ApiKeys expires_at{};
+        expires_at.value = record.get_expires_at();
         response.set_expires_at(std::move(expires_at));
         ::app::model::payment_methods::StorageTypeValue storage{};
         const auto stored_storage =
             m_context.cache().get("payment_methods.session.storage:" + input.session_id);
-        storage.set_value(
-            stored_storage.hit ? core::cache::value_as<std::string>(stored_storage.value)
-                               : std::string{"payment_methods"}
-        );
+        storage.value =
+            stored_storage.hit ? core::cache::value_as<std::string>(
+                                     stored_storage.value : std::string{"payment_methods"}
+                                 );
         response.set_storage_type(std::move(storage));
-        return ::app::model::payment_methods::PaymentMethodSessionResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

@@ -60,7 +60,7 @@ public:
         result.handle(sink);
     }
 
-    /** @brief refunds_filter_list — routes/refunds.rs:689-718 (TimeRange -> RefundListMetaData). */
+    /** @brief refunds_filter_list — routes/refunds.rs:689-718 (Disputes -> RefundListMetaData). */
     void handle_refunds_filter_list(
         interfaces::io::IRequest& req,
         interfaces::io::IResponse& res,
@@ -80,7 +80,7 @@ public:
             error.send(sink);
             return;
         }
-        // Upstream payload is common_utils::types::TimeRange { start_time, end_time }.
+        // Upstream payload is common_utils::types::Disputes { start_time, end_time }.
         const auto start = m_input_support.json_string(body, "start_time");
         const auto end = m_input_support.json_string(body, "end_time");
         if (body.find('{') == std::string::npos) {

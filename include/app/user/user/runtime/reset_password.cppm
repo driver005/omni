@@ -39,26 +39,26 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> reset_password(
-        const ::app::model::user::ResetPasswordRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         std::string set_cookie{};
 
 
-        if (!m_support.user_signer().verify(request.get_token())) {
+        if (!m_support.user_signer().verify(request.token)) {
             return std::unexpected{m_support.wire_error(
                 "UR_04",
                 "Invalid or expired link",
                 core::error::AppErrorKind::UNAUTHORIZED
             )};
         }
-        const ::app::crypto::SecretString reset_secret{request.get_password()};
+        const ::app::crypto::SecretString reset_secret{request.password};
         const auto reset_hash =
             ::app::crypto::KeyedHasher{"user-password-pepper"}.hash(reset_secret.value());
         m_context.key_store().put(
             "user-password-reset",
-            request.get_token(),
+            request.token,
             "FNV1a",
             ::app::crypto::SecretString{reset_hash}
         );

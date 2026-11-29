@@ -40,14 +40,14 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     verify_email_request(
-        const ::app::model::user::SendVerifyEmailRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         std::string set_cookie{};
 
 
-        const auto email = request.get_email().get_value();
+        const auto email = request.email.value;
         const auto verify_payload = std::string{R"({"email":")"} + email + R"("})";
         const auto verify_token = m_support.user_signer().sign(verify_payload);
         m_context.cache().put(

@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_user:admin_runtime_connector_create;
 
 import std;
@@ -36,12 +39,10 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantConnectorResponse> create(
-        const ::app::dto::admin::MerchantConnectorCreate& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
+    create(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
-        const std::string connector_name{request.get_connector_name().get_value()};
+        const std::string connector_name{request.connector_name.get_value()};
         if (const auto invalid = m_support.validate_connector_create(
                 ctx_string(ctx, "merchant_id"),
                 connector_name
@@ -67,11 +68,10 @@ public:
             ::app::crypto::SecretString{m_context.ids().key_id()}
         );
 
-        const std::string connector_type{request.get_connector_type().get_value()};
+        const std::string connector_type{request.connector_type.get_value()};
         const std::string account_plaintext{
-            request.get_connector_account_details()
-                ? request.get_connector_account_details()->get_value()
-                : std::string{}
+            request.connector_account_details ? request.connector_account_details->get_value()
+                                              : std::string{}
         };
         const std::string account_ciphertext{::app::crypto::AesWrap{}.encrypt(
             account_plaintext,
@@ -83,38 +83,41 @@ public:
         record.set_merchant_id(std::string{ctx_string(ctx, "merchant_id")});
         record.set_connector_name(connector_name);
         record.set_connector_type(connector_type);
-        record.set_connector_label(request.get_connector_label().value_or(""));
-        record.set_profile_id(request.get_profile_id().get_value());
+        record.set_connector_label(request.connector_label.value_or(""));
+        record.set_profile_id(request.profile_id.get_value());
         record.set_connector_account_details(account_ciphertext);
-        record.set_metadata(
-            request.get_metadata() ? request.get_metadata()->get_value() : std::string{}
-        );
-        record.set_status(request.get_status() ? request.get_status()->get_value() : std::string{});
-        record.set_disabled(request.get_disabled().value_or(false));
+        record.set_metadata(request.metadata ? request.metadata->get_value() : std::string{});
+        record.set_status(request.status ? request.status->get_value() : std::string{});
+        record.set_disabled(request.disabled.value_or(false));
         const auto saved = m_context.repository().save_merchant_connector(std::move(record));
         m_support.release_operation_lock("connector_create", connector_id);
 
-        ::app::dto::admin::MerchantConnectorResponse response;
-        response.set_connector_type(m_support.connector_type_value(saved.get_connector_type()));
-        response.set_connector_name(m_support.connector_value(saved.get_connector_name()));
-        response.set_connector_label(saved.get_connector_label());
-        response.set_id(m_support.connector_account_id(saved.get_merchant_connector_id()));
-        response.set_profile_id(m_support.profile_id(saved.get_profile_id()));
-        response.set_connector_account_details(
-            m_support.secret_value(saved.get_connector_account_details())
+        ::app::dto::admin::Admin response;
+        response.connector_type = m_support.connector_type_value(saved.get_connector_type());
+        response.connector_name.set_value(
+            m_support.connector_value(saved.get_connector_name()).get_value()
         );
-        response.set_disabled(saved.get_disabled());
+        response.connector_label = saved.get_connector_label();
+        response.id =
+            uuids::uuid::from_string(
+                m_support.connector_account_id(saved.get_merchant_connector_id()).get_value()
+            )
+                .value_or(uuids::uuid{});
+        response.profile_id = m_support.profile_id(saved.get_profile_id());
+        response.connector_account_details =
+            m_support.secret_value(saved.get_connector_account_details());
+        response.disabled = saved.get_disabled();
         if (!saved.get_metadata().empty()) {
-            response.set_metadata(m_support.secret_value(saved.get_metadata()));
+            response.metadata = m_support.secret_value(saved.get_metadata());
         }
         if (!saved.get_status().empty()) {
-            response.set_status(m_support.connector_status_value(saved.get_status()));
+            response.status = m_support.connector_status_value(saved.get_status());
         }
-        if (request.get_connector_webhook_details().has_value()) {
-            response.set_connector_webhook_details(*request.get_connector_webhook_details());
+        if (request.connector_webhook_details.has_value()) {
+            response.connector_webhook_details = *request.connector_webhook_details;
         }
-        if (request.get_payment_methods_enabled().has_value()) {
-            response.set_payment_methods_enabled(*request.get_payment_methods_enabled());
+        if (!request.payment_methods_enabled.empty()) {
+            response.payment_methods_enabled = request.payment_methods_enabled;
         }
 
         m_context.logger().record_flow("connector_create");

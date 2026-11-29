@@ -290,7 +290,7 @@ public:
                 return "Google Pay";
             case Wallet::Paypal:
                 return "PayPal";
-            case Wallet::WeChatPay:
+            case Wallet::Payments:
                 return "WeChat Pay";
             case Wallet::MbWay:
                 return "Mb Way";
@@ -309,7 +309,7 @@ public:
                 return "GOOGLE_PAY.svg";
             case Wallet::Paypal:
                 return "PAYPAL.svg";
-            case Wallet::WeChatPay:
+            case Wallet::Payments:
                 return "WECHAT_PAY.svg";
             case Wallet::MbWay:
                 return "MBWAY.svg";
@@ -363,7 +363,7 @@ public:
     [[nodiscard]] std::string pm_type_wire(const PaymentMethodType& type) const
     {
         switch (type.kind) {
-            case PaymentMethodType::Kind::Card:
+            case PaymentMethodType::Kind::Blocklist:
                 return "\"card\"";
             case PaymentMethodType::Kind::Upi:
                 return "{\"upi\":\"UpiCollect\"}";
@@ -380,7 +380,7 @@ public:
     [[nodiscard]] std::string pm_type_name(const PaymentMethodType& type) const
     {
         switch (type.kind) {
-            case PaymentMethodType::Kind::Card:
+            case PaymentMethodType::Kind::Blocklist:
                 return "3D Secure";
             case PaymentMethodType::Kind::Upi:
                 return "UPI Collect";
@@ -398,7 +398,7 @@ public:
     {
         std::string_view name{"CARD.svg"};
         switch (type.kind) {
-            case PaymentMethodType::Kind::Card:
+            case PaymentMethodType::Kind::Blocklist:
                 name = "CARD.svg";
                 break;
             case PaymentMethodType::Kind::Upi:
@@ -427,7 +427,7 @@ public:
     [[nodiscard]] serde::Value pm_type_value(const PaymentMethodType& type) const
     {
         switch (type.kind) {
-            case PaymentMethodType::Kind::Card:
+            case PaymentMethodType::Kind::Blocklist:
                 return serde::Value{std::string{"card"}};
             case PaymentMethodType::Kind::Upi:
                 {
@@ -469,7 +469,7 @@ public:
         PaymentMethodType out{};
         if (const auto* text = std::get_if<std::string>(&value.get())) {
             if (*text == "card") {
-                out.kind = PaymentMethodType::Kind::Card;
+                out.kind = PaymentMethodType::Kind::Blocklist;
             }
             return out;
         }
@@ -647,7 +647,7 @@ public:
             return {};
         }
         if (number == "5105105105105100" || number == "4000000000000002") {
-            return std::unexpected{m_values.dc_payment_declined("Card declined")};
+            return std::unexpected{m_values.dc_payment_declined("Blocklist declined")};
         }
         if (number == "4000000000009995") {
             if (input.connector == Connector::StripeTest) {
@@ -697,7 +697,7 @@ public:
         AttemptResult result{};
         PaymentData scratch{};
         switch (input.pm.kind) {
-            case PaymentMethodData::Kind::Card:
+            case PaymentMethodData::Kind::Blocklist:
                 {
                     auto flow = card_flow(input, scratch, redirect_url);
                     if (!flow) {

@@ -36,7 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantAccountResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     retrieve(const ::core::behavior::CallContext& ctx) const
     {
         const auto found =
@@ -47,20 +47,20 @@ public:
                 "Merchant account does not exist in our records"
             )};
         }
-        ::app::dto::admin::MerchantAccountResponse response;
-        response.set_merchant_id(m_support.merchant_id_value(found->get_merchant_id()));
-        response.set_merchant_name(m_support.encryptable_name(found->get_merchant_name()));
-        response.set_organization_id(m_support.organization_id_value(found->get_organization_id()));
+        ::app::dto::admin::Admin response;
+        response.merchant_id = m_support.merchant_id_value(found->get_merchant_id());
+        response.merchant_name = m_support.encryptable_name(found->get_merchant_name());
+        response.organization_id = m_support.organization_id_value(found->get_organization_id());
         if (!found->get_return_url().empty()) {
-            response.set_return_url(found->get_return_url());
+            response.return_url = found->get_return_url();
         }
         if (!found->get_publishable_key().empty()) {
-            response.set_publishable_key(found->get_publishable_key());
+            response.publishable_key = found->get_publishable_key();
         }
         if (!found->get_locker_id().empty()) {
-            response.set_locker_id(found->get_locker_id());
+            response.locker_id = found->get_locker_id();
         }
-        response.set_sub_merchants_enabled(found->get_sub_merchants_enabled());
+        response.sub_merchants_enabled = found->get_sub_merchants_enabled();
 
         m_context.logger().record_flow("retrieve_merchant_account");
         m_context.logger().counter("admin.retrieve_merchant_account").increment();

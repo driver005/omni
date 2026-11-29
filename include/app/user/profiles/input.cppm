@@ -25,8 +25,8 @@ public:
     {
     }
 
-    using CreateDto = ::app::dto::admin::ProfileCreate;
-    using UpdateDto = ::app::dto::admin::ProfileUpdate;
+    using CreateDto = ::app::dto::admin::Admin;
+    using UpdateDto = ::app::dto::admin::Admin;
 
     // routes/profiles.rs:22-45 (create v1), :79-90 (create v2),
     // :235-259 (update v1), :314-325 (update v2) — WebhookDetailsRequest::validate
@@ -35,14 +35,13 @@ public:
     [[nodiscard]] std::optional<core::error::AppError>
     validate_profile_create_request(const CreateDto& request) const
     {
-        if (request.get_webhook_details()) {
-            if (const auto error = validate_webhook_details(*request.get_webhook_details())) {
+        if (request.webhook_details) {
+            if (const auto error = validate_webhook_details(*request.webhook_details)) {
                 return error;
             }
         }
-        if (request.get_payment_link_config()) {
-            if (const auto error =
-                    validate_payment_link_config(*request.get_payment_link_config())) {
+        if (request.payment_link_config) {
+            if (const auto error = validate_payment_link_config(*request.payment_link_config)) {
                 return error;
             }
         }
@@ -52,14 +51,13 @@ public:
     [[nodiscard]] std::optional<core::error::AppError>
     validate_profile_update_request(const UpdateDto& request) const
     {
-        if (request.get_webhook_details()) {
-            if (const auto error = validate_webhook_details(*request.get_webhook_details())) {
+        if (request.webhook_details) {
+            if (const auto error = validate_webhook_details(*request.webhook_details)) {
                 return error;
             }
         }
-        if (request.get_payment_link_config()) {
-            if (const auto error =
-                    validate_payment_link_config(*request.get_payment_link_config())) {
+        if (request.payment_link_config) {
+            if (const auto error = validate_payment_link_config(*request.payment_link_config)) {
                 return error;
             }
         }
@@ -91,9 +89,9 @@ public:
         }
         if (!route_merchant.empty()) {
             if (!auth.merchant_id().empty()) {
-                auth.set_merchant_id(route_merchant);
+                auth.merchant_id = route_merchant;
             } else if (auth.claim(::app::auth::kClaimConnectedMerchantId).has_value()) {
-                auth.set_merchant_id(route_merchant);
+                auth.merchant_id = route_merchant;
             }
         }
         return m_context.authorizer().authorize_route(auth, rule);
@@ -169,9 +167,9 @@ private:
     [[nodiscard]] std::optional<core::error::AppError>
     validate_webhook_details(const ::app::dto::admin::WebhookDetailsRequest& details) const
     {
-        if (details.get_webhook_url() && !details.get_webhook_url()->empty()) {
-            if (!details.get_webhook_url()->starts_with("http://") &&
-                !details.get_webhook_url()->starts_with("https://")) {
+        if (details.webhook_url && !details.webhook_url->empty()) {
+            if (!details.webhook_url->starts_with("http://") &&
+                !details.webhook_url->starts_with("https://")) {
                 return make_error(
                     core::error::AppErrorKind::INVALID_REQUEST,
                     "webhook_url is not valid"
@@ -186,14 +184,14 @@ private:
     [[nodiscard]] std::optional<core::error::AppError>
     validate_payment_link_config(const ::app::dto::admin::BusinessPaymentLinkConfig& config) const
     {
-        if (config.get_domain_name() && !validate_strict_domain(*config.get_domain_name())) {
+        if (config.domain_name && !validate_strict_domain(*config.domain_name)) {
             return make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "Invalid host domain name received in payment_link_config"
             );
         }
-        if (config.get_allowed_domains()) {
-            for (const auto& domain: *config.get_allowed_domains()) {
+        if (config.allowed_domains) {
+            for (const auto& domain: *config.allowed_domains) {
                 if (!validate_wildcard_domain(domain)) {
                     return make_error(
                         core::error::AppErrorKind::INVALID_REQUEST,

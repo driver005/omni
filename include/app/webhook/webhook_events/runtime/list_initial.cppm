@@ -38,8 +38,7 @@ public:
 
     // Upstream: POST /events/{merchant_id}
     // routes/webhook_events.rs:18-55 -> core list_initial_delivery_attempts.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::TotalEventsResponse>
-    list_initial(
+    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::WebhookEvents> list_initial(
         const ::app::dto::webhook_events::EventListConstraints& constraints,
         const ::core::behavior::CallContext& ctx
     ) const

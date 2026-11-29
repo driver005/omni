@@ -173,12 +173,12 @@ suite<"app_store_user_record"> user_record_suite = []
     {
         UserRecord record{};
         record.set_user_id("usr_test");
-        record.set_email("admin@example.com");
-        record.set_status("active");
+        record.email = "admin@example.com";
+        record.status = "active";
 
         expect(record.get_user_id() == "usr_test");
-        expect(record.get_email() == "admin@example.com");
-        expect(record.get_status() == "active");
+        expect(record.email == "admin@example.com");
+        expect(record.status == "active");
         expect(serde::Serializable<UserRecord>::table_name() == "users");
     };
 };

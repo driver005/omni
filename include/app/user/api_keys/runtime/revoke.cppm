@@ -38,7 +38,7 @@ public:
     }
 
     /** @brief core::api_keys::revoke_api_key (436-497). */
-    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::RevokeApiKeyResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::ApiKeys>
     revoke(const ::core::behavior::CallContext& ctx) const
     {
         const auto found = m_support.find_api_key(
@@ -50,7 +50,7 @@ public:
         }
 
         ::app::store::api_keys::ApiKeyRecord record = *found;
-        record.set_revoked(true);
+        record.revoked = true;
         if (!m_context.repository().update_api_key(record)) {
             return std::unexpected{m_support.api_key_not_found_error()};
         }
@@ -58,7 +58,7 @@ public:
         m_support.upsert_expiry_record(record, std::nullopt);
 
         // decision REVOKE (core/api_keys.rs:453-464).
-        m_support.revoke_api_key_decision(record.get_api_key());
+        m_support.revoke_api_key_decision(record.api_key);
 
         if constexpr (kEmail) {
             if (auto expiry_error = m_support.revoke_api_key_expiry_task(

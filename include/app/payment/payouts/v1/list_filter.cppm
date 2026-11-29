@@ -63,7 +63,7 @@ public:
         }
 
         const auto query = m_input_support.query(req);
-        auto constraints = serde::Ser::deserialize<::app::model::payouts::PayoutListConstraints>(
+        auto constraints = serde::Ser::deserialize<::app::model::payouts::Payouts>(
             "application/json",
             m_input_support.query_json(
                 query,
@@ -73,7 +73,7 @@ public:
         if (!constraints) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
-                "invalid PayoutListConstraints query"
+                "invalid Payouts query"
             );
             error.send(sink);
             return;
@@ -101,7 +101,7 @@ public:
         }
 
         const auto query = m_input_support.query(req);
-        auto constraints = serde::Ser::deserialize<::app::model::payouts::PayoutListConstraints>(
+        auto constraints = serde::Ser::deserialize<::app::model::payouts::Payouts>(
             "application/json",
             m_input_support.query_json(
                 query,
@@ -111,7 +111,7 @@ public:
         if (!constraints) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
-                "invalid PayoutListConstraints query"
+                "invalid Payouts query"
             );
             error.send(sink);
             return;
@@ -149,11 +149,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::model::payouts::PayoutListFilterConstraints>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::payouts::Payouts>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -197,11 +193,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::model::payouts::PayoutListFilterConstraints>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::payouts::Payouts>::pass(req, sink);
         if (!parsed) {
             return;
         }

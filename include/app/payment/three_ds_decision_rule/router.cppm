@@ -60,7 +60,7 @@ public:
         }
 
         auto parsed = core::behavior::Serializer<
-            ::app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest>::pass(req, sink);
+            ::app::dto::three_ds_decision_rule::ThreeDsDecisionRule>::pass(req, sink);
         if (!parsed) {
             return;
         }

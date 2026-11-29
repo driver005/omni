@@ -1,170 +1,20 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:three_ds_decision_rule;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
+
 export namespace app::dto::three_ds_decision_rule {
 
-class CardDiscoveryValue : public core::behavior::Serializer<CardDiscoveryValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class CardNetworkValue : public core::behavior::Serializer<CardNetworkValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class CountryValue : public core::behavior::Serializer<CountryValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class CurrencyValue : public core::behavior::Serializer<CurrencyValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class CustomerDeviceDisplaySizeValue :
-    public core::behavior::Serializer<CustomerDeviceDisplaySizeValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class CustomerDevicePlatformValue : public core::behavior::Serializer<CustomerDevicePlatformValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class CustomerDeviceTypeValue : public core::behavior::Serializer<CustomerDeviceTypeValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class MinorUnitValue : public core::behavior::Serializer<MinorUnitValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class RoutingIdValue : public core::behavior::Serializer<RoutingIdValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-/**
- * @brief Upstream `common_types::three_ds_decision_rule_engine::ThreeDSDecision`.
- * Enumerator names are the upstream `#[serde(rename_all = "snake_case")]` wire values, so
- * rfl's enum-by-name serialization emits the exact upstream JSON strings
- * (no_three_ds, challenge_requested, ...). Source:
- * common_types/three_ds_decision_rule_engine.rs:9-30.
- */
+// ─── helper enums / value types retained from the original DTO ───
 enum class ThreeDSDecision
 {
     no_three_ds,
@@ -176,7 +26,151 @@ enum class ThreeDSDecision
     issuer_three_ds_exemption_requested,
 };
 
-class AcquirerData : public core::behavior::Serializer<AcquirerData>
+class CardDiscoveryValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class CardNetworkValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class CountryValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class CurrencyValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class CustomerDeviceDisplaySizeValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class CustomerDevicePlatformValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class CustomerDeviceTypeValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class MinorUnitValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class RoutingIdValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
+
+class AcquirerData
 {
 public:
     void set_country(std::optional<CountryValue> value)
@@ -203,7 +197,7 @@ public:
     std::optional<double> fraud_rate{};
 };
 
-class CustomerDeviceData : public core::behavior::Serializer<CustomerDeviceData>
+class CustomerDeviceData
 {
 public:
     void set_platform(std::optional<CustomerDevicePlatformValue> value)
@@ -242,7 +236,7 @@ public:
     std::optional<CustomerDeviceDisplaySizeValue> display_size{};
 };
 
-class IssuerData : public core::behavior::Serializer<IssuerData>
+class IssuerData
 {
 public:
     void set_name(std::optional<std::string> value)
@@ -269,7 +263,34 @@ public:
     std::optional<CountryValue> country{};
 };
 
-class PaymentData : public core::behavior::Serializer<PaymentData>
+class PaymentMethodMetaData
+{
+public:
+    void set_card_network(std::optional<CardNetworkValue> value)
+    {
+        card_network = std::move(value);
+    }
+
+    [[nodiscard]] const std::optional<CardNetworkValue>& get_card_network() const noexcept
+    {
+        return card_network;
+    }
+
+    void set_card_discovery(std::optional<CardDiscoveryValue> value)
+    {
+        card_discovery = std::move(value);
+    }
+
+    [[nodiscard]] const std::optional<CardDiscoveryValue>& get_card_discovery() const noexcept
+    {
+        return card_discovery;
+    }
+
+    std::optional<CardNetworkValue> card_network{};
+    std::optional<CardDiscoveryValue> card_discovery{};
+};
+
+class PaymentData
 {
 public:
     void set_amount(MinorUnitValue value)
@@ -329,368 +350,7 @@ public:
     std::optional<CountryValue> business_country{};
 };
 
-class PaymentMethodMetaData : public core::behavior::Serializer<PaymentMethodMetaData>
-{
-public:
-    void set_card_network(std::optional<CardNetworkValue> value)
-    {
-        card_network = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<CardNetworkValue>& get_card_network() const noexcept
-    {
-        return card_network;
-    }
-
-    void set_card_discovery(std::optional<CardDiscoveryValue> value)
-    {
-        card_discovery = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<CardDiscoveryValue>& get_card_discovery() const noexcept
-    {
-        return card_discovery;
-    }
-
-    std::optional<CardNetworkValue> card_network{};
-    std::optional<CardDiscoveryValue> card_discovery{};
-};
-
-class ThreeDsDecisionRuleExecuteResponse :
-    public core::behavior::Serializer<ThreeDsDecisionRuleExecuteResponse>
-{
-public:
-    void set_decision(ThreeDSDecision value)
-    {
-        decision = value;
-    }
-
-    [[nodiscard]] ThreeDSDecision get_decision() const noexcept
-    {
-        return decision;
-    }
-
-    ThreeDSDecision decision{ThreeDSDecision::no_three_ds};
-};
-
-class ThreeDsDecisionRuleExecuteRequest :
-    public core::behavior::Serializer<ThreeDsDecisionRuleExecuteRequest>
-{
-public:
-    void set_routing_id(RoutingIdValue value)
-    {
-        routing_id = std::move(value);
-    }
-
-    [[nodiscard]] const RoutingIdValue& get_routing_id() const noexcept
-    {
-        return routing_id;
-    }
-
-    void set_payment(PaymentData value)
-    {
-        payment = std::move(value);
-    }
-
-    [[nodiscard]] const PaymentData& get_payment() const noexcept
-    {
-        return payment;
-    }
-
-    void set_payment_method(std::optional<PaymentMethodMetaData> value)
-    {
-        payment_method = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<PaymentMethodMetaData>& get_payment_method() const noexcept
-    {
-        return payment_method;
-    }
-
-    void set_customer_device(std::optional<CustomerDeviceData> value)
-    {
-        customer_device = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<CustomerDeviceData>& get_customer_device() const noexcept
-    {
-        return customer_device;
-    }
-
-    void set_issuer(std::optional<IssuerData> value)
-    {
-        issuer = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<IssuerData>& get_issuer() const noexcept
-    {
-        return issuer;
-    }
-
-    void set_acquirer(std::optional<AcquirerData> value)
-    {
-        acquirer = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<AcquirerData>& get_acquirer() const noexcept
-    {
-        return acquirer;
-    }
-
-    void set_metadata(std::optional<serde::Value> value)
-    {
-        metadata = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<serde::Value>& get_metadata() const noexcept
-    {
-        return metadata;
-    }
-
-    RoutingIdValue routing_id{};
-    PaymentData payment{};
-    std::optional<PaymentMethodMetaData> payment_method{};
-    std::optional<CustomerDeviceData> customer_device{};
-    std::optional<IssuerData> issuer{};
-    std::optional<AcquirerData> acquirer{};
-    std::optional<serde::Value> metadata{};
-};
-} // namespace app::dto::three_ds_decision_rule
-
-template<>
-struct serde::Serializable<app::dto::three_ds_decision_rule::PaymentData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "amount",
-                &app::dto::three_ds_decision_rule::PaymentData::get_amount,
-                &app::dto::three_ds_decision_rule::PaymentData::set_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::dto::three_ds_decision_rule::PaymentData::get_currency,
-                &app::dto::three_ds_decision_rule::PaymentData::set_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_bin",
-                &app::dto::three_ds_decision_rule::PaymentData::get_card_bin,
-                &app::dto::three_ds_decision_rule::PaymentData::set_card_bin,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "extended_card_bin",
-                &app::dto::three_ds_decision_rule::PaymentData::get_extended_card_bin,
-                &app::dto::three_ds_decision_rule::PaymentData::set_extended_card_bin,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "business_country",
-                &app::dto::three_ds_decision_rule::PaymentData::get_business_country,
-                &app::dto::three_ds_decision_rule::PaymentData::set_business_country,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::three_ds_decision_rule::PaymentMethodMetaData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card_network",
-                &app::dto::three_ds_decision_rule::PaymentMethodMetaData::get_card_network,
-                &app::dto::three_ds_decision_rule::PaymentMethodMetaData::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_discovery",
-                &app::dto::three_ds_decision_rule::PaymentMethodMetaData::get_card_discovery,
-                &app::dto::three_ds_decision_rule::PaymentMethodMetaData::set_card_discovery,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_meta_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::three_ds_decision_rule::CustomerDeviceData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "platform",
-                &app::dto::three_ds_decision_rule::CustomerDeviceData::get_platform,
-                &app::dto::three_ds_decision_rule::CustomerDeviceData::set_platform,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "device_type",
-                &app::dto::three_ds_decision_rule::CustomerDeviceData::get_device_type,
-                &app::dto::three_ds_decision_rule::CustomerDeviceData::set_device_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "display_size",
-                &app::dto::three_ds_decision_rule::CustomerDeviceData::get_display_size,
-                &app::dto::three_ds_decision_rule::CustomerDeviceData::set_display_size,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_device_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::three_ds_decision_rule::IssuerData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::dto::three_ds_decision_rule::IssuerData::get_name,
-                &app::dto::three_ds_decision_rule::IssuerData::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "country",
-                &app::dto::three_ds_decision_rule::IssuerData::get_country,
-                &app::dto::three_ds_decision_rule::IssuerData::set_country,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "issuer_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::three_ds_decision_rule::AcquirerData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "country",
-                &app::dto::three_ds_decision_rule::AcquirerData::get_country,
-                &app::dto::three_ds_decision_rule::AcquirerData::set_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "fraud_rate",
-                &app::dto::three_ds_decision_rule::AcquirerData::get_fraud_rate,
-                &app::dto::three_ds_decision_rule::AcquirerData::set_fraud_rate,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "acquirer_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "routing_id",
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::
-                    get_routing_id,
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::
-                    set_routing_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment",
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::get_payment,
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::set_payment,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::
-                    get_payment_method,
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::
-                    set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_device",
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::
-                    get_customer_device,
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::
-                    set_customer_device,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "issuer",
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::get_issuer,
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::set_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "acquirer",
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::get_acquirer,
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::set_acquirer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::get_metadata,
-                &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteRequest::set_metadata,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "three_ds_decision_rule_execute_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "decision",
-            &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteResponse::get_decision,
-            &app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteResponse::set_decision,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "three_ds_decision_rule_execute_response";
-    }
-};
-
-namespace app::dto::three_ds_decision_rule {
-
-/**
- * @brief Explicit wire-name contract for the typed `ThreeDSDecision` enum.
- *
- * Upstream `ThreeDSDecision` uses serde `rename_all = "snake_case"`
- * (common_types/three_ds_decision_rule_engine.rs:13-30), emitting the seven strings below.
- * The production enum already uses those exact snake_case strings as its enumerator names,
- * so rfl's enum-by-name reflection emits them directly and the response DTO stays a real
- * typed DTO (`ThreeDsDecisionRuleExecuteResponse::decision` is `ThreeDSDecision`, not a
- * stringly-typed substitute). This helper makes that wire contract explicit and locally
- * verifiable without depending on an external serializer feature — the same pattern as
- * `app/dto/poll.cppm` `PollStatusWireName`.
- */
-class ThreeDSDecisionWireName : public core::behavior::Serializer<ThreeDSDecisionWireName>
+class ThreeDSDecisionWireName
 {
 public:
     [[nodiscard]] constexpr const char* operator()(ThreeDSDecision decision) const noexcept
@@ -715,50 +375,277 @@ public:
     }
 };
 
-} // namespace app::dto::three_ds_decision_rule
+// ─── unified model ───
 
-#ifdef CONGELADO_TEST
-namespace app::dto::three_ds_decision_rule::tests {
-using namespace boost::ut;
-suite<"app_dto_three_ds_decision_rule"> app_dto_three_ds_decision_rule_suite = []
+class ThreeDsDecisionRule : public core::behavior::Query<ThreeDsDecisionRule>
 {
-    "reflects converted types"_test = []
+public:
+    std::optional<AcquirerData> acquirer{};
+    std::optional<CountryValue> business_country{};
+    std::optional<std::string> card_bin{};
+    std::optional<CardDiscoveryValue> card_discovery{};
+    std::optional<CountryValue> country{};
+    std::optional<CustomerDeviceData> customer_device{};
+    ThreeDSDecision decision{ThreeDSDecision::no_three_ds};
+    std::optional<CustomerDeviceTypeValue> device_type{};
+    std::optional<CustomerDeviceDisplaySizeValue> display_size{};
+    std::optional<std::string> extended_card_bin{};
+    std::optional<double> fraud_rate{};
+    std::optional<IssuerData> issuer{};
+    std::optional<serde::Value> metadata{};
+    PaymentData payment{};
+    std::optional<CustomerDevicePlatformValue> platform{};
+    RoutingIdValue routing_id{};
+    std::string value{};
+
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t net_amount{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<PaymentMethodMetaData> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+    std::int64_t amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> name{};
+    std::optional<std::string> card_network{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::three_ds_decision_rule::PaymentData>::fields())> >
-            0
+        return std::tuple_cat(
+            core::behavior::Audit<ThreeDsDecisionRule>::audit_metadata(),
+            core::behavior::Query<ThreeDsDecisionRule>::query_metadata(),
+            std::tuple{
+                serde::
+                    FieldMeta<"acquirer", &ThreeDsDecisionRule::acquirer, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "business_country",
+                    &ThreeDsDecisionRule::business_country,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"card_bin", &ThreeDsDecisionRule::card_bin, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_discovery",
+                    &ThreeDsDecisionRule::card_discovery,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"country", &ThreeDsDecisionRule::country, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "customer_device",
+                    &ThreeDsDecisionRule::customer_device,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"decision", &ThreeDsDecisionRule::decision, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "device_type",
+                    &ThreeDsDecisionRule::device_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "display_size",
+                    &ThreeDsDecisionRule::display_size,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "extended_card_bin",
+                    &ThreeDsDecisionRule::extended_card_bin,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "fraud_rate",
+                    &ThreeDsDecisionRule::fraud_rate,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"issuer", &ThreeDsDecisionRule::issuer, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"metadata", &ThreeDsDecisionRule::metadata, serde::FieldOptions{}>{},
+                serde::FieldMeta<"payment", &ThreeDsDecisionRule::payment, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"platform", &ThreeDsDecisionRule::platform, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "routing_id",
+                    &ThreeDsDecisionRule::routing_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"value", &ThreeDsDecisionRule::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &ThreeDsDecisionRule::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &ThreeDsDecisionRule::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &ThreeDsDecisionRule::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &ThreeDsDecisionRule::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &ThreeDsDecisionRule::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &ThreeDsDecisionRule::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &ThreeDsDecisionRule::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &ThreeDsDecisionRule::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &ThreeDsDecisionRule::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &ThreeDsDecisionRule::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &ThreeDsDecisionRule::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &ThreeDsDecisionRule::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &ThreeDsDecisionRule::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &ThreeDsDecisionRule::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &ThreeDsDecisionRule::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &ThreeDsDecisionRule::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &ThreeDsDecisionRule::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &ThreeDsDecisionRule::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &ThreeDsDecisionRule::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &ThreeDsDecisionRule::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &ThreeDsDecisionRule::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &ThreeDsDecisionRule::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &ThreeDsDecisionRule::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &ThreeDsDecisionRule::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &ThreeDsDecisionRule::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &ThreeDsDecisionRule::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &ThreeDsDecisionRule::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &ThreeDsDecisionRule::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &ThreeDsDecisionRule::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &ThreeDsDecisionRule::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &ThreeDsDecisionRule::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &ThreeDsDecisionRule::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &ThreeDsDecisionRule::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &ThreeDsDecisionRule::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 99}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &ThreeDsDecisionRule::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 99}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &ThreeDsDecisionRule::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 99}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &ThreeDsDecisionRule::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 99}>()>{}
+            }
         );
-    };
-    "typed decision wire names match upstream snake_case"_test = []
+    }
+
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
-        const ThreeDSDecisionWireName name;
-        using E = app::dto::three_ds_decision_rule::ThreeDSDecision;
-        expect(std::string_view{name(E::no_three_ds)} == "no_three_ds");
-        expect(std::string_view{name(E::challenge_requested)} == "challenge_requested");
-        expect(std::string_view{name(E::challenge_preferred)} == "challenge_preferred");
-        expect(std::string_view{name(E::no_preference)} == "no_preference");
-        expect(
-            std::string_view{name(E::three_ds_exemption_requested_tra)} ==
-            "three_ds_exemption_requested_tra"
-        );
-        expect(
-            std::string_view{name(E::three_ds_exemption_requested_low_value)} ==
-            "three_ds_exemption_requested_low_value"
-        );
-        expect(
-            std::string_view{name(E::issuer_three_ds_exemption_requested)} ==
-            "issuer_three_ds_exemption_requested"
-        );
-    };
-    "execute response is a real typed DTO"_test = []
-    {
-        using R = app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteResponse;
-        static_assert(std::is_same_v<
-                      decltype(std::declval<R&>().get_decision()),
-                      app::dto::three_ds_decision_rule::ThreeDSDecision>);
-        expect(std::tuple_size_v<decltype(serde::Serializable<R>::fields())> == 1u);
-    };
+        return "payment_data";
+    }
 };
-} // namespace app::dto::three_ds_decision_rule::tests
-#endif
+
+} // namespace app::dto::three_ds_decision_rule

@@ -37,7 +37,7 @@ public:
     }
 
     // utils.rs:377-430 (fingerprint) and :448-504 (BIN duplicate check).
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     add_entry(const EntryWire& entry, const ::core::behavior::CallContext& ctx) const
     {
         if (m_support.find_by_identity(
@@ -67,23 +67,19 @@ public:
         ));
 
         // transformers.rs:17-27 (ForeignFrom<storage::Blocklist>).
-        ::app::model::blocklist::BlocklistResponse response;
-        response.set_fingerprint_id(entry.data);
-        response.set_data_kind(
-            m_support.wrap<::app::model::blocklist::BlocklistDataKindValue>(entry.kind)
-        );
-        response.set_transaction_type(
+        ::app::model::blocklist::Blocklist response;
+        response.fingerprint_id = entry.data;
+        response.data_kind =
+            m_support.wrap<::app::model::blocklist::BlocklistDataKindValue>(entry.kind);
+        response.transaction_type =
             m_support.wrap<::app::model::blocklist::BlocklistTransactionTypeValue>(
                 entry.transaction_type
-            )
-        );
-        response.set_created_at(
-            m_support.wrap<::app::model::blocklist::PrimitiveDateTimeValue>(created)
-        );
-        if (!ctx.profile_id.empty()) {
-            response.set_profile_id(
-                m_support.wrap<::app::model::blocklist::ProfileIdValue>(ctx.profile_id)
             );
+        response.created_at =
+            m_support.wrap<::app::model::blocklist::PrimitiveDateTimeValue>(created).get_value();
+        if (!ctx.profile_id.empty()) {
+            response.profile_id =
+                m_support.wrap<::app::model::blocklist::ProfileIdValue>(ctx.profile_id);
         }
         m_support.emit("blocklist.entry.added", response);
         m_support.track("add_entry_to_blocklist");

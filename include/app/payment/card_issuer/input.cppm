@@ -79,11 +79,11 @@ private:
 
 struct CardIssuerAddData
 {
-    ::app::dto::card_issuer::CardIssuerRequest request{};
+    ::app::dto::card_issuer::CardIssuer request{};
 
     template<class Dto>
     explicit CardIssuerAddData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{::app::payment::detail::as_dto<::app::dto::card_issuer::CardIssuerRequest>(dto)}
+        request{::app::payment::detail::as_dto<::app::dto::card_issuer::CardIssuer>(dto)}
     {
     }
 };
@@ -91,14 +91,12 @@ struct CardIssuerAddData
 struct CardIssuerUpdateData
 {
     std::string id{};
-    ::app::dto::card_issuer::CardIssuerUpdateRequest request{};
+    ::app::dto::card_issuer::CardIssuer request{};
 
     template<class Dto>
     explicit CardIssuerUpdateData(const Dto& dto, const core::behavior::CallContext& ctx) :
         id{::app::payment::detail::last_path(ctx)},
-        request{
-            ::app::payment::detail::as_dto<::app::dto::card_issuer::CardIssuerUpdateRequest>(dto)
-        }
+        request{::app::payment::detail::as_dto<::app::dto::card_issuer::CardIssuer>(dto)}
     {
     }
 };

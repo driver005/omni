@@ -97,14 +97,14 @@ public:
             return false;
         }
         for (const auto& record: m_context.repository().list_customers()) {
-            if (record.get_customer_id() == customer_id) {
+            if (record.customer_id == customer_id) {
                 return true;
             }
         }
         return false;
     }
 
-    [[nodiscard]] std::optional<::app::store::payment_methods::PaymentMethodRecord>
+    [[nodiscard]] std::optional<::app::store::payment_methods::PaymentMethods>
     find_payment_method(std::string_view payment_method_id) const
     {
         return m_context.repository().find_payment_method_by_string(payment_method_id);
@@ -123,7 +123,7 @@ public:
             if (record.get_payment_id() != payment_id) {
                 continue;
             }
-            if (!merchant_id.empty() && record.get_merchant_id() != merchant_id) {
+            if (!merchant_id.empty() && record.merchant_id != merchant_id) {
                 return error(
                     core::error::AppErrorKind::FORBIDDEN,
                     "payment belongs to another merchant"
@@ -330,15 +330,13 @@ private:
 
 struct CreatePaymentMethodApiData
 {
-    ::app::model::payment_methods::PaymentMethodCreate request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string merchant_id{};
     std::string profile_id{};
 
     template<class Dto>
     explicit CreatePaymentMethodApiData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethodCreate>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         merchant_id{ctx.merchant_id},
         profile_id{ctx.profile_id}
     {
@@ -359,7 +357,7 @@ struct GetPmNtEligibilityApiData
 
 struct CreatePaymentMethodIntentApiData
 {
-    ::app::model::payment_methods::PaymentMethodIntentCreate request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string merchant_id{};
 
     template<class Dto>
@@ -367,8 +365,7 @@ struct CreatePaymentMethodIntentApiData
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        request{::app::payment::detail::as_dto<
-            ::app::model::payment_methods::PaymentMethodIntentCreate>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         merchant_id{ctx.merchant_id}
     {
     }
@@ -376,15 +373,13 @@ struct CreatePaymentMethodIntentApiData
 
 struct PaymentMethodUpdateApiData
 {
-    ::app::model::payment_methods::PaymentMethodUpdate request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string payment_method_id{};
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
 
     template<class Dto>
     explicit PaymentMethodUpdateApiData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethodUpdate>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         payment_method_id{::app::payment::detail::last_path(ctx)},
         record{}
     {
@@ -393,16 +388,14 @@ struct PaymentMethodUpdateApiData
 
 struct PaymentMethodRetrieveApiData
 {
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
     std::string payment_method_id{};
     std::string merchant_id{};
     bool force_sync{};
 
     template<class Dto>
     explicit PaymentMethodRetrieveApiData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        record{
-            ::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethodRecord>(dto)
-        },
+        record{::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethods>(dto)},
         payment_method_id{::app::payment::detail::last_path(ctx)},
         merchant_id{ctx.merchant_id},
         force_sync{}
@@ -412,14 +405,12 @@ struct PaymentMethodRetrieveApiData
 
 struct PaymentMethodDeleteApiData
 {
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
     std::string payment_method_id{};
 
     template<class Dto>
     explicit PaymentMethodDeleteApiData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        record{
-            ::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethodRecord>(dto)
-        },
+        record{::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethods>(dto)},
         payment_method_id{::app::payment::detail::last_path(ctx)}
     {
     }
@@ -427,14 +418,12 @@ struct PaymentMethodDeleteApiData
 
 struct MigratePaymentMethodApiData
 {
-    ::app::model::payment_methods::PaymentMethodMigrate request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string merchant_id{};
 
     template<class Dto>
     explicit MigratePaymentMethodApiData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethodMigrate>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         merchant_id{ctx.merchant_id}
     {
     }
@@ -442,7 +431,7 @@ struct MigratePaymentMethodApiData
 
 struct MigratePaymentMethodsData
 {
-    std::vector<::app::model::payment_methods::PaymentMethodMigrate> rows{};
+    std::vector<::app::model::payment_methods::PaymentMethods> rows{};
 
     explicit MigratePaymentMethodsData(const core::behavior::CallContext& ctx) :
         rows{}
@@ -452,7 +441,7 @@ struct MigratePaymentMethodsData
 
 struct UpdatePaymentMethodsData
 {
-    std::vector<::app::model::payment_methods::UpdatePaymentMethodRecord> rows{};
+    std::vector<::app::model::payment_methods::PaymentMethods> rows{};
 
     explicit UpdatePaymentMethodsData(const core::behavior::CallContext& ctx) :
         rows{}
@@ -472,15 +461,13 @@ struct PaymentMethodsBatchRetrieveApiData
 
 struct SavePaymentMethodApiData
 {
-    ::app::model::payment_methods::PaymentMethodCreate request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string payment_method_id{};
     std::string merchant_id{};
 
     template<class Dto>
     explicit SavePaymentMethodApiData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethodCreate>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         payment_method_id{::app::payment::detail::last_path(ctx)},
         merchant_id{ctx.merchant_id}
     {
@@ -529,14 +516,13 @@ struct ListCustomerPaymentMethodApiClientData
 
 struct InitiatePmCollectLinkFlowData
 {
-    ::app::model::payment_methods::PaymentMethodCollectLinkRequest request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string merchant_id{};
     std::string body{};
 
     template<class Dto>
     explicit InitiatePmCollectLinkFlowData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{::app::payment::detail::as_dto<
-            ::app::model::payment_methods::PaymentMethodCollectLinkRequest>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         merchant_id{ctx.merchant_id},
         body{::app::payment::detail::body_of(dto)}
     {
@@ -545,31 +531,27 @@ struct InitiatePmCollectLinkFlowData
 
 struct PaymentMethodRetrieveOlapApiData
 {
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
 
     template<class Dto>
     explicit PaymentMethodRetrieveOlapApiData(
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        record{
-            ::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethodRecord>(dto)
-        }
+        record{::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethods>(dto)}
     {
     }
 };
 
 struct GetPaymentMethodTokenDataData
 {
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
     std::string payment_method_id{};
     std::string token_type{};
 
     template<class Dto>
     explicit GetPaymentMethodTokenDataData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        record{
-            ::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethodRecord>(dto)
-        },
+        record{::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethods>(dto)},
         payment_method_id{::app::payment::detail::last_path(ctx)},
         token_type{::app::payment::detail::last_path(ctx)}
     {
@@ -616,19 +598,17 @@ struct ListCountriesCurrenciesForConnectorPaymentMethodData
 
 struct DefaultPaymentMethodSetApiData
 {
-    ::app::model::payment_methods::DefaultPaymentMethod request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string customer_id{};
     std::string payment_method_id{};
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
 
     template<class Dto>
     explicit DefaultPaymentMethodSetApiData(
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payment_methods::DefaultPaymentMethod>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         customer_id{::app::payment::detail::last_path(ctx)},
         payment_method_id{::app::payment::detail::last_path(ctx)},
         record{}
@@ -638,14 +618,12 @@ struct DefaultPaymentMethodSetApiData
 
 struct TokenizeCardApiData
 {
-    ::app::model::payment_methods::TokenizeCardRequest request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string merchant_id{};
 
     template<class Dto>
     explicit TokenizeCardApiData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payment_methods::TokenizeCardRequest>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         merchant_id{ctx.merchant_id}
     {
     }
@@ -653,14 +631,13 @@ struct TokenizeCardApiData
 
 struct TokenizeCardUsingPmApiData
 {
-    ::app::model::payment_methods::TokenizePaymentMethodRequest request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string payment_method_id{};
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
 
     template<class Dto>
     explicit TokenizeCardUsingPmApiData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{::app::payment::detail::as_dto<
-            ::app::model::payment_methods::TokenizePaymentMethodRequest>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         payment_method_id{::app::payment::detail::last_path(ctx)},
         record{}
     {
@@ -681,7 +658,7 @@ struct TokenizeCardBatchApiData
 
 struct PaymentMethodsSessionCreateData
 {
-    ::app::model::payment_methods::PaymentMethodSessionRequest request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string merchant_id{};
     std::string org_id{};
 
@@ -690,8 +667,7 @@ struct PaymentMethodsSessionCreateData
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        request{::app::payment::detail::as_dto<
-            ::app::model::payment_methods::PaymentMethodSessionRequest>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         merchant_id{ctx.merchant_id},
         org_id{ctx.org_id}
     {
@@ -700,7 +676,7 @@ struct PaymentMethodsSessionCreateData
 
 struct PaymentMethodsSessionUpdateData
 {
-    ::app::model::payment_methods::PaymentMethodsSessionUpdateRequest request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     std::string session_id{};
     ::app::store::payment_method_sessions::PaymentMethodSessionRecord record{};
 
@@ -709,8 +685,7 @@ struct PaymentMethodsSessionUpdateData
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        request{::app::payment::detail::as_dto<
-            ::app::model::payment_methods::PaymentMethodsSessionUpdateRequest>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         session_id{::app::payment::detail::last_path(ctx)},
         record{}
     {
@@ -755,7 +730,7 @@ struct PaymentMethodSessionListPaymentMethodsData
 
 struct PaymentMethodSessionConfirmData
 {
-    ::app::model::payment_methods::PaymentMethodSessionConfirmRequest request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     ::app::store::payment_method_sessions::PaymentMethodSessionRecord session{};
     std::string session_id{};
     std::string body{};
@@ -767,8 +742,7 @@ struct PaymentMethodSessionConfirmData
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        request{::app::payment::detail::as_dto<
-            ::app::model::payment_methods::PaymentMethodSessionConfirmRequest>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         session{},
         session_id{::app::payment::detail::last_path(ctx)},
         body{::app::payment::detail::body_of(dto)},
@@ -780,17 +754,16 @@ struct PaymentMethodSessionConfirmData
 
 struct PaymentMethodSessionUpdateSavedPaymentMethodData
 {
-    ::app::model::payment_methods::PaymentMethodSessionUpdateSavedPaymentMethod request{};
+    ::app::model::payment_methods::PaymentMethods request{};
     ::app::store::payment_method_sessions::PaymentMethodSessionRecord session{};
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
 
     template<class Dto>
     explicit PaymentMethodSessionUpdateSavedPaymentMethodData(
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        request{::app::payment::detail::as_dto<
-            ::app::model::payment_methods::PaymentMethodSessionUpdateSavedPaymentMethod>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payment_methods::PaymentMethods>(dto)},
         session{},
         record{}
     {
@@ -801,7 +774,7 @@ struct PaymentMethodSessionDeleteSavedPaymentMethodData
 {
     std::string token{};
     ::app::store::payment_method_sessions::PaymentMethodSessionRecord session{};
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
 
     template<class Dto>
     explicit PaymentMethodSessionDeleteSavedPaymentMethodData(
@@ -818,7 +791,7 @@ struct PaymentMethodSessionDeleteSavedPaymentMethodData
 
 struct NetworkTokenStatusCheckApiData
 {
-    ::app::store::payment_methods::PaymentMethodRecord record{};
+    ::app::store::payment_methods::PaymentMethods record{};
     std::string payment_method_id{};
 
     template<class Dto>
@@ -826,9 +799,7 @@ struct NetworkTokenStatusCheckApiData
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        record{
-            ::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethodRecord>(dto)
-        },
+        record{::app::payment::detail::as_dto<::app::store::payment_methods::PaymentMethods>(dto)},
         payment_method_id{::app::payment::detail::last_path(ctx)}
     {
     }
@@ -862,7 +833,7 @@ struct ListPaymentMethodsForPaymentsClientData
 
 struct ModularMigratePaymentMethodsData
 {
-    std::vector<::app::model::payment_methods::PaymentMethodMigrate> rows{};
+    std::vector<::app::model::payment_methods::PaymentMethods> rows{};
 
     explicit ModularMigratePaymentMethodsData(const core::behavior::CallContext& ctx) :
         rows{}

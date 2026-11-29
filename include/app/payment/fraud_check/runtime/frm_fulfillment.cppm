@@ -170,7 +170,7 @@ public:
             input.org_id,
             input.request.get_payment_id(),
             input.raw_payload,
-            connector_response.get_status()
+            connector_response.status
         );
 
         // 1304 ApplicationResponse::Json(fulfillment_response).

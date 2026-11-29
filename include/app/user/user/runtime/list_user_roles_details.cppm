@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     list_user_roles_details(
-        const ::app::model::user::GetUserRoleDetailsRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -48,10 +48,10 @@ public:
 
 
         // Port of core/user.rs:1901-2115: resolve the requested user by email and
-        // emit a Vec<GetUserRoleDetailsResponseV2> built from persisted user roles.
-        using Response = std::vector<::app::model::user::GetUserRoleDetailsResponseV2>;
+        // emit a Vec<User> built from persisted user roles.
+        using Response = std::vector<::app::model::user::User>;
         Response response{};
-        const auto email = request.get_email().get_value();
+        const auto email = request.email.value;
         std::string target_user{};
         const auto index = m_context.cache().get("user.email_index:" + email);
         if (index.hit) {
@@ -68,44 +68,42 @@ public:
         const auto merchant_id = ctx.merchant_id;
         const auto profile_id = ctx_auth(ctx).profile_id();
         for (const auto& role: m_context.repository().list_user_roles()) {
-            if (!target_user.empty() && role.get_user_id() != target_user) {
+            if (!target_user.empty() && role.user_id != target_user) {
                 continue;
             }
-            if (!org_id.empty() && role.get_organization_id() != org_id) {
+            if (!org_id.empty() && role.organization_id != org_id) {
                 continue;
             }
-            if (!merchant_id.empty() && role.get_merchant_id() != merchant_id) {
+            if (!merchant_id.empty() && role.merchant_id != merchant_id) {
                 continue;
             }
-            ::app::model::user::GetUserRoleDetailsResponseV2 item{};
-            item.set_role_id(role.get_role_id());
-            ::app::model::user::NameIdUnit org{};
-            org.set_name(role.get_organization_id());
-            org.set_id(role.get_organization_id());
-            item.set_org(org);
-            if (!role.get_merchant_id().empty()) {
-                ::app::model::user::NameIdUnit merchant{};
-                merchant.set_name(role.get_merchant_id());
-                merchant.set_id(role.get_merchant_id());
-                item.set_merchant(merchant);
+            ::app::model::user::User item{};
+            item.role_id = role.role_id;
+            ::app::model::user::User org{};
+            org.name = role.organization_id;
+            org.id = role.organization_id;
+            item.org = org;
+            if (!role.merchant_id.empty()) {
+                ::app::model::user::User merchant{};
+                merchant.name = role.merchant_id;
+                merchant.id = role.merchant_id;
+                item.merchant = merchant;
             }
-            if (!role.get_profile_id().empty()) {
-                ::app::model::user::NameIdUnit profile{};
-                profile.set_name(role.get_profile_id());
-                profile.set_id(role.get_profile_id());
-                item.set_profile(profile);
+            if (!role.profile_id.empty()) {
+                ::app::model::user::User profile{};
+                profile.name = role.profile_id;
+                profile.id = role.profile_id;
+                item.profile = profile;
             }
             ::app::model::user::UserStatusValue status{};
-            status.set_value(role.get_status());
-            item.set_status(status);
+            status.value = role.status;
+            item.status = status;
             ::app::model::user::EntityTypeValue entity{};
-            entity.set_value(
-                role.get_profile_id().empty()
-                    ? (role.get_merchant_id().empty() ? "organization" : "merchant")
-                    : "profile"
+            entity.value = role.profile_id.empty(
+                ? (role.merchant_id.empty() ? "organization" : "merchant") : "profile"
             );
-            item.set_entity_type(entity);
-            item.set_role_name(role.get_role_id());
+            item.entity_type = entity;
+            item.role_name = role.role_id;
             response.push_back(std::move(item));
         }
         (void)profile_id;

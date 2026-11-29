@@ -1,19 +1,19 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:webhook_events;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
 export namespace app::dto::webhook_events {
 
-class EventClassValue : public core::behavior::Serializer<EventClassValue>
+class EventClassValue
 {
 public:
     void set_value(std::string v)
@@ -36,7 +36,7 @@ enum class EventListConstraintsInternal
     EventIdFilter,
 };
 
-class EventRecipientValue : public core::behavior::Serializer<EventRecipientValue>
+class EventRecipientValue
 {
 public:
     void set_value(std::string v)
@@ -52,7 +52,7 @@ public:
     std::string value{};
 };
 
-class EventTypeValue : public core::behavior::Serializer<EventTypeValue>
+class EventTypeValue
 {
 public:
     void set_value(std::string v)
@@ -68,7 +68,7 @@ public:
     std::string value{};
 };
 
-class MerchantIdValue : public core::behavior::Serializer<MerchantIdValue>
+class MerchantIdValue
 {
 public:
     void set_value(std::string v)
@@ -84,7 +84,7 @@ public:
     std::string value{};
 };
 
-class PrimitiveDateTimeValue : public core::behavior::Serializer<PrimitiveDateTimeValue>
+class PrimitiveDateTimeValue
 {
 public:
     void set_value(std::string v)
@@ -100,7 +100,7 @@ public:
     std::string value{};
 };
 
-class ProfileIdValue : public core::behavior::Serializer<ProfileIdValue>
+class ProfileIdValue
 {
 public:
     void set_value(std::string v)
@@ -116,7 +116,7 @@ public:
     std::string value{};
 };
 
-class SecretStringValue : public core::behavior::Serializer<SecretStringValue>
+class SecretStringValue
 {
 public:
     void set_value(std::string v)
@@ -132,7 +132,7 @@ public:
     std::string value{};
 };
 
-class WebhookDeliveryAttemptValue : public core::behavior::Serializer<WebhookDeliveryAttemptValue>
+class WebhookDeliveryAttemptValue
 {
 public:
     void set_value(std::string v)
@@ -148,7 +148,7 @@ public:
     std::string value{};
 };
 
-class EventListConstraints : public core::behavior::Serializer<EventListConstraints>
+class EventListConstraints
 {
 public:
     void set_created_after(std::optional<PrimitiveDateTimeValue> value)
@@ -264,8 +264,6 @@ public:
 
     std::optional<PrimitiveDateTimeValue> created_after{};
     std::optional<PrimitiveDateTimeValue> created_before{};
-    std::optional<std::uint16_t> limit{};
-    std::optional<std::uint16_t> offset{};
     std::optional<std::string> object_id{};
     std::optional<std::string> event_id{};
     std::optional<ProfileIdValue> profile_id{};
@@ -273,9 +271,11 @@ public:
     std::optional<std::vector<EventTypeValue>> event_types{};
     std::optional<bool> is_delivered{};
     std::optional<EventRecipientValue> recipient{};
+    std::optional<std::uint16_t> limit{};
+    std::optional<std::uint16_t> offset{};
 };
 
-class EventListItemResponse : public core::behavior::Serializer<EventListItemResponse>
+class EventListItemResponse
 {
 public:
     void set_event_id(std::string value)
@@ -390,8 +390,7 @@ public:
     PrimitiveDateTimeValue created{};
 };
 
-class OutgoingWebhookRequestContent :
-    public core::behavior::Serializer<OutgoingWebhookRequestContent>
+class OutgoingWebhookRequestContent
 {
 public:
     void set_body(SecretStringValue value)
@@ -419,8 +418,7 @@ public:
     std::vector<std::pair<std::string, SecretStringValue>> headers{};
 };
 
-class OutgoingWebhookResponseContent :
-    public core::behavior::Serializer<OutgoingWebhookResponseContent>
+class OutgoingWebhookResponseContent
 {
 public:
     void set_body(std::optional<SecretStringValue> value)
@@ -470,573 +468,292 @@ public:
     std::optional<std::string> error_message{};
 };
 
-class WebhookDeliveryAttemptListRequestInternal :
-    public core::behavior::Serializer<WebhookDeliveryAttemptListRequestInternal>
+// Typed result of the upstream list_initial_delivery_attempts core function:
+// the page of typed EventListItemResponse rows and the separate COUNT. This is
+// the real return type used by the handler (no local ad-hoc placeholder).
+
+
+// ─── unified model ───
+class WebhookEvents : public core::behavior::Query<WebhookEvents>
 {
 public:
-    void set_merchant_id(MerchantIdValue value)
-    {
-        merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantIdValue& get_merchant_id() const noexcept
-    {
-        return merchant_id;
-    }
-
-    void set_initial_attempt_id(std::string value)
-    {
-        initial_attempt_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_initial_attempt_id() const noexcept
-    {
-        return initial_attempt_id;
-    }
-
+    std::string value{};
+    std::optional<PrimitiveDateTimeValue> created_after{};
+    std::optional<PrimitiveDateTimeValue> created_before{};
+    uuids::uuid object_id{};
+    uuids::uuid event_id{};
+    uuids::uuid profile_id{};
+    std::optional<std::vector<EventClassValue>> event_classes{};
+    std::optional<std::vector<EventTypeValue>> event_types{};
+    std::optional<bool> is_delivered{};
+    std::optional<EventRecipientValue> recipient{};
     MerchantIdValue merchant_id{};
+    EventTypeValue event_type{};
+    EventClassValue event_class{};
+    std::optional<bool> is_delivery_successful{};
     std::string initial_attempt_id{};
-};
-
-class WebhookDeliveryRetryRequestInternal :
-    public core::behavior::Serializer<WebhookDeliveryRetryRequestInternal>
-{
-public:
-    void set_merchant_id(MerchantIdValue value)
-    {
-        merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantIdValue& get_merchant_id() const noexcept
-    {
-        return merchant_id;
-    }
-
-    void set_event_id(std::string value)
-    {
-        event_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_event_id() const noexcept
-    {
-        return event_id;
-    }
-
-    MerchantIdValue merchant_id{};
-    std::string event_id{};
-};
-
-class EventListRequestInternal : public core::behavior::Serializer<EventListRequestInternal>
-{
-public:
-    void set_merchant_id(MerchantIdValue value)
-    {
-        merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantIdValue& get_merchant_id() const noexcept
-    {
-        return merchant_id;
-    }
-
-    void set_constraints(EventListConstraints value)
-    {
-        constraints = std::move(value);
-    }
-
-    [[nodiscard]] const EventListConstraints& get_constraints() const noexcept
-    {
-        return constraints;
-    }
-
-    MerchantIdValue merchant_id{};
+    std::optional<MerchantIdValue> processor_merchant_id{};
+    PrimitiveDateTimeValue created{};
+    std::optional<SecretStringValue> body{};
+    std::vector<std::pair<std::string, SecretStringValue>> headers{};
+    std::optional<std::uint16_t> status_code{};
+    std::optional<std::string> error_message{};
     EventListConstraints constraints{};
-};
-
-class EventRetrieveResponse : public core::behavior::Serializer<EventRetrieveResponse>
-{
-public:
-    void set_event_information(EventListItemResponse value)
-    {
-        event_information = std::move(value);
-    }
-
-    [[nodiscard]] const EventListItemResponse& get_event_information() const noexcept
-    {
-        return event_information;
-    }
-
-    void set_request(OutgoingWebhookRequestContent value)
-    {
-        request = std::move(value);
-    }
-
-    [[nodiscard]] const OutgoingWebhookRequestContent& get_request() const noexcept
-    {
-        return request;
-    }
-
-    void set_response(OutgoingWebhookResponseContent value)
-    {
-        response = std::move(value);
-    }
-
-    [[nodiscard]] const OutgoingWebhookResponseContent& get_response() const noexcept
-    {
-        return response;
-    }
-
-    void set_delivery_attempt(std::optional<WebhookDeliveryAttemptValue> value)
-    {
-        delivery_attempt = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<WebhookDeliveryAttemptValue>&
-    get_delivery_attempt() const noexcept
-    {
-        return delivery_attempt;
-    }
-
     EventListItemResponse event_information{};
     OutgoingWebhookRequestContent request{};
     OutgoingWebhookResponseContent response{};
     std::optional<WebhookDeliveryAttemptValue> delivery_attempt{};
-};
-
-class TotalEventsResponse : public core::behavior::Serializer<TotalEventsResponse>
-{
-public:
-    void set_events(std::vector<EventListItemResponse> value)
-    {
-        events = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<EventListItemResponse>& get_events() const noexcept
-    {
-        return events;
-    }
-
-    void set_total_count(std::int64_t value)
-    {
-        total_count = std::move(value);
-    }
-
-    [[nodiscard]] const std::int64_t& get_total_count() const noexcept
-    {
-        return total_count;
-    }
-
     std::vector<EventListItemResponse> events{};
-    std::int64_t total_count{};
-};
-
-// Typed result of the upstream list_initial_delivery_attempts core function:
-// the page of typed EventListItemResponse rows and the separate COUNT. This is
-// the real return type used by the handler (no local ad-hoc placeholder).
-class EventListResult : public core::behavior::Serializer<EventListResult>
-{
-public:
-    void set_items(std::vector<EventListItemResponse> value)
-    {
-        items = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<EventListItemResponse>& get_items() const noexcept
-    {
-        return items;
-    }
-
-    void set_total_count(std::int64_t value)
-    {
-        total_count = std::move(value);
-    }
-
-    [[nodiscard]] const std::int64_t& get_total_count() const noexcept
-    {
-        return total_count;
-    }
-
-    std::vector<EventListItemResponse> items{};
     std::int64_t total_count{0};
-};
-} // namespace app::dto::webhook_events
+    std::vector<EventListItemResponse> items{};
 
-template<>
-struct serde::Serializable<app::dto::webhook_events::EventListConstraints>
-{
-    static constexpr auto fields()
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::optional<bool> has_more{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "created_after",
-                &app::dto::webhook_events::EventListConstraints::get_created_after,
-                &app::dto::webhook_events::EventListConstraints::set_created_after,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_before",
-                &app::dto::webhook_events::EventListConstraints::get_created_before,
-                &app::dto::webhook_events::EventListConstraints::set_created_before,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::dto::webhook_events::EventListConstraints::get_limit,
-                &app::dto::webhook_events::EventListConstraints::set_limit,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "offset",
-                &app::dto::webhook_events::EventListConstraints::get_offset,
-                &app::dto::webhook_events::EventListConstraints::set_offset,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "object_id",
-                &app::dto::webhook_events::EventListConstraints::get_object_id,
-                &app::dto::webhook_events::EventListConstraints::set_object_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "event_id",
-                &app::dto::webhook_events::EventListConstraints::get_event_id,
-                &app::dto::webhook_events::EventListConstraints::set_event_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::dto::webhook_events::EventListConstraints::get_profile_id,
-                &app::dto::webhook_events::EventListConstraints::set_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "event_classes",
-                &app::dto::webhook_events::EventListConstraints::get_event_classes,
-                &app::dto::webhook_events::EventListConstraints::set_event_classes,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "event_types",
-                &app::dto::webhook_events::EventListConstraints::get_event_types,
-                &app::dto::webhook_events::EventListConstraints::set_event_types,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_delivered",
-                &app::dto::webhook_events::EventListConstraints::get_is_delivered,
-                &app::dto::webhook_events::EventListConstraints::set_is_delivered,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recipient",
-                &app::dto::webhook_events::EventListConstraints::get_recipient,
-                &app::dto::webhook_events::EventListConstraints::set_recipient,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<WebhookEvents>::audit_metadata(),
+            core::behavior::Query<WebhookEvents>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"value", &WebhookEvents::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "created_after",
+                    &WebhookEvents::created_after,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "created_before",
+                    &WebhookEvents::created_before,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"object_id", &WebhookEvents::object_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"event_id", &WebhookEvents::event_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"profile_id", &WebhookEvents::profile_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "event_classes",
+                    &WebhookEvents::event_classes,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"event_types", &WebhookEvents::event_types, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_delivered",
+                    &WebhookEvents::is_delivered,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"recipient", &WebhookEvents::recipient, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"merchant_id", &WebhookEvents::merchant_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"event_type", &WebhookEvents::event_type, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"event_class", &WebhookEvents::event_class, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_delivery_successful",
+                    &WebhookEvents::is_delivery_successful,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "initial_attempt_id",
+                    &WebhookEvents::initial_attempt_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "processor_merchant_id",
+                    &WebhookEvents::processor_merchant_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"created", &WebhookEvents::created, serde::FieldOptions{}>{},
+                serde::FieldMeta<"body", &WebhookEvents::body, serde::FieldOptions{}>{},
+                serde::FieldMeta<"headers", &WebhookEvents::headers, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"status_code", &WebhookEvents::status_code, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &WebhookEvents::error_message,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"constraints", &WebhookEvents::constraints, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "event_information",
+                    &WebhookEvents::event_information,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"request", &WebhookEvents::request, serde::FieldOptions{}>{},
+                serde::FieldMeta<"response", &WebhookEvents::response, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "delivery_attempt",
+                    &WebhookEvents::delivery_attempt,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"events", &WebhookEvents::events, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"total_count", &WebhookEvents::total_count, serde::FieldOptions{}>{},
+                serde::FieldMeta<"items", &WebhookEvents::items, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &WebhookEvents::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &WebhookEvents::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &WebhookEvents::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &WebhookEvents::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &WebhookEvents::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &WebhookEvents::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &WebhookEvents::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &WebhookEvents::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &WebhookEvents::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &WebhookEvents::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &WebhookEvents::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &WebhookEvents::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &WebhookEvents::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &WebhookEvents::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &WebhookEvents::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &WebhookEvents::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &WebhookEvents::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &WebhookEvents::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &WebhookEvents::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &WebhookEvents::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 50}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &WebhookEvents::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 51}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &WebhookEvents::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 52}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &WebhookEvents::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 53}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &WebhookEvents::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 54}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &WebhookEvents::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 55}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &WebhookEvents::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 56}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &WebhookEvents::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 57}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &WebhookEvents::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 58}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &WebhookEvents::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 59}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &WebhookEvents::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 60}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &WebhookEvents::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 61}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &WebhookEvents::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 62}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &WebhookEvents::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 63}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "event_list_constraints";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::webhook_events::EventListItemResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "event_id",
-                &app::dto::webhook_events::EventListItemResponse::get_event_id,
-                &app::dto::webhook_events::EventListItemResponse::set_event_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::dto::webhook_events::EventListItemResponse::get_merchant_id,
-                &app::dto::webhook_events::EventListItemResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::dto::webhook_events::EventListItemResponse::get_profile_id,
-                &app::dto::webhook_events::EventListItemResponse::set_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "object_id",
-                &app::dto::webhook_events::EventListItemResponse::get_object_id,
-                &app::dto::webhook_events::EventListItemResponse::set_object_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "event_type",
-                &app::dto::webhook_events::EventListItemResponse::get_event_type,
-                &app::dto::webhook_events::EventListItemResponse::set_event_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "event_class",
-                &app::dto::webhook_events::EventListItemResponse::get_event_class,
-                &app::dto::webhook_events::EventListItemResponse::set_event_class,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_delivery_successful",
-                &app::dto::webhook_events::EventListItemResponse::get_is_delivery_successful,
-                &app::dto::webhook_events::EventListItemResponse::set_is_delivery_successful,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "initial_attempt_id",
-                &app::dto::webhook_events::EventListItemResponse::get_initial_attempt_id,
-                &app::dto::webhook_events::EventListItemResponse::set_initial_attempt_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "processor_merchant_id",
-                &app::dto::webhook_events::EventListItemResponse::get_processor_merchant_id,
-                &app::dto::webhook_events::EventListItemResponse::set_processor_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::dto::webhook_events::EventListItemResponse::get_created,
-                &app::dto::webhook_events::EventListItemResponse::set_created,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "event_list_item_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhook_events::TotalEventsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "events",
-                &app::dto::webhook_events::TotalEventsResponse::get_events,
-                &app::dto::webhook_events::TotalEventsResponse::set_events,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_count",
-                &app::dto::webhook_events::TotalEventsResponse::get_total_count,
-                &app::dto::webhook_events::TotalEventsResponse::set_total_count,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "total_events_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhook_events::EventListResult>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "items",
-                &app::dto::webhook_events::EventListResult::get_items,
-                &app::dto::webhook_events::EventListResult::set_items,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_count",
-                &app::dto::webhook_events::EventListResult::get_total_count,
-                &app::dto::webhook_events::EventListResult::set_total_count,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "event_list_result";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhook_events::EventRetrieveResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "event_information",
-                &app::dto::webhook_events::EventRetrieveResponse::get_event_information,
-                &app::dto::webhook_events::EventRetrieveResponse::set_event_information,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "request",
-                &app::dto::webhook_events::EventRetrieveResponse::get_request,
-                &app::dto::webhook_events::EventRetrieveResponse::set_request,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "response",
-                &app::dto::webhook_events::EventRetrieveResponse::get_response,
-                &app::dto::webhook_events::EventRetrieveResponse::set_response,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "delivery_attempt",
-                &app::dto::webhook_events::EventRetrieveResponse::get_delivery_attempt,
-                &app::dto::webhook_events::EventRetrieveResponse::set_delivery_attempt,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "event_retrieve_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhook_events::OutgoingWebhookRequestContent>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "body",
-                &app::dto::webhook_events::OutgoingWebhookRequestContent::get_body,
-                &app::dto::webhook_events::OutgoingWebhookRequestContent::set_body,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "headers",
-                &app::dto::webhook_events::OutgoingWebhookRequestContent::get_headers,
-                &app::dto::webhook_events::OutgoingWebhookRequestContent::set_headers,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "outgoing_webhook_request_content";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhook_events::OutgoingWebhookResponseContent>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "body",
-                &app::dto::webhook_events::OutgoingWebhookResponseContent::get_body,
-                &app::dto::webhook_events::OutgoingWebhookResponseContent::set_body,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "headers",
-                &app::dto::webhook_events::OutgoingWebhookResponseContent::get_headers,
-                &app::dto::webhook_events::OutgoingWebhookResponseContent::set_headers,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status_code",
-                &app::dto::webhook_events::OutgoingWebhookResponseContent::get_status_code,
-                &app::dto::webhook_events::OutgoingWebhookResponseContent::set_status_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_message",
-                &app::dto::webhook_events::OutgoingWebhookResponseContent::get_error_message,
-                &app::dto::webhook_events::OutgoingWebhookResponseContent::set_error_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "outgoing_webhook_response_content";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhook_events::EventListRequestInternal>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::dto::webhook_events::EventListRequestInternal::get_merchant_id,
-                &app::dto::webhook_events::EventListRequestInternal::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "constraints",
-                &app::dto::webhook_events::EventListRequestInternal::get_constraints,
-                &app::dto::webhook_events::EventListRequestInternal::set_constraints,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "event_list_request_internal";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhook_events::WebhookDeliveryAttemptListRequestInternal>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::dto::webhook_events::WebhookDeliveryAttemptListRequestInternal::
-                    get_merchant_id,
-                &app::dto::webhook_events::WebhookDeliveryAttemptListRequestInternal::
-                    set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "initial_attempt_id",
-                &app::dto::webhook_events::WebhookDeliveryAttemptListRequestInternal::
-                    get_initial_attempt_id,
-                &app::dto::webhook_events::WebhookDeliveryAttemptListRequestInternal::
-                    set_initial_attempt_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "webhook_delivery_attempt_list_request_internal";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::webhook_events::WebhookDeliveryRetryRequestInternal>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::dto::webhook_events::WebhookDeliveryRetryRequestInternal::get_merchant_id,
-                &app::dto::webhook_events::WebhookDeliveryRetryRequestInternal::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "event_id",
-                &app::dto::webhook_events::WebhookDeliveryRetryRequestInternal::get_event_id,
-                &app::dto::webhook_events::WebhookDeliveryRetryRequestInternal::set_event_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "webhook_delivery_retry_request_internal";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::webhook_events::tests {
-using namespace boost::ut;
-suite<"app_dto_webhook_events"> app_dto_webhook_events_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::webhook_events::EventListConstraints>::fields())> >
-            0
-        );
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::webhook_events::EventListResult>::fields())> == 2
-        );
-    };
-};
-} // namespace app::dto::webhook_events::tests
-#endif
+} // namespace app::dto::webhook_events

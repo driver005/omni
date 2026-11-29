@@ -1,19 +1,19 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_model:customers;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
 export namespace app::model::customers {
 
-class AddressDetailsValue : public core::behavior::Serializer<AddressDetailsValue>
+class AddressDetailsValue
 {
 public:
     void set_value(std::string value)
@@ -29,7 +29,7 @@ public:
     std::string value{};
 };
 
-class CustomerIdValue : public core::behavior::Serializer<CustomerIdValue>
+class CustomerIdValue
 {
 public:
     void set_value(std::string value)
@@ -45,7 +45,7 @@ public:
     std::string value{};
 };
 
-class CustomerListLimitValue : public core::behavior::Serializer<CustomerListLimitValue>
+class CustomerListLimitValue
 {
 public:
     void set_value(std::string value)
@@ -61,7 +61,7 @@ public:
     std::string value{};
 };
 
-class DescriptionValue : public core::behavior::Serializer<DescriptionValue>
+class DescriptionValue
 {
 public:
     void set_value(std::string value)
@@ -77,7 +77,7 @@ public:
     std::string value{};
 };
 
-class DocumentKindValue : public core::behavior::Serializer<DocumentKindValue>
+class DocumentKindValue
 {
 public:
     void set_value(std::string value)
@@ -93,7 +93,7 @@ public:
     std::string value{};
 };
 
-class EmailValue : public core::behavior::Serializer<EmailValue>
+class EmailValue
 {
 public:
     void set_value(std::string value)
@@ -109,7 +109,7 @@ public:
     std::string value{};
 };
 
-class MerchantIdValue : public core::behavior::Serializer<MerchantIdValue>
+class MerchantIdValue
 {
 public:
     void set_value(std::string value)
@@ -125,8 +125,7 @@ public:
     std::string value{};
 };
 
-class OptionalEncryptableEmailValue :
-    public core::behavior::Serializer<OptionalEncryptableEmailValue>
+class OptionalEncryptableEmailValue
 {
 public:
     void set_value(std::string value)
@@ -142,7 +141,7 @@ public:
     std::string value{};
 };
 
-class OptionalEncryptableNameValue : public core::behavior::Serializer<OptionalEncryptableNameValue>
+class OptionalEncryptableNameValue
 {
 public:
     void set_value(std::string value)
@@ -158,8 +157,7 @@ public:
     std::string value{};
 };
 
-class OptionalEncryptablePhoneValue :
-    public core::behavior::Serializer<OptionalEncryptablePhoneValue>
+class OptionalEncryptablePhoneValue
 {
 public:
     void set_value(std::string value)
@@ -175,8 +173,7 @@ public:
     std::string value{};
 };
 
-class OptionalEncryptableSecretStringValue :
-    public core::behavior::Serializer<OptionalEncryptableSecretStringValue>
+class OptionalEncryptableSecretStringValue
 {
 public:
     void set_value(std::string value)
@@ -192,7 +189,7 @@ public:
     std::string value{};
 };
 
-class PrimitiveDateTimeValue : public core::behavior::Serializer<PrimitiveDateTimeValue>
+class PrimitiveDateTimeValue
 {
 public:
     void set_value(std::string value)
@@ -208,7 +205,7 @@ public:
     std::string value{};
 };
 
-class SecretSerdeValueValue : public core::behavior::Serializer<SecretSerdeValueValue>
+class SecretSerdeValueValue
 {
 public:
     void set_value(std::string value)
@@ -224,7 +221,7 @@ public:
     std::string value{};
 };
 
-class TimeRangeValue : public core::behavior::Serializer<TimeRangeValue>
+class TimeRangeValue
 {
 public:
     void set_value(std::string value)
@@ -240,7 +237,7 @@ public:
     std::string value{};
 };
 
-class CustomerDeleteResponse : public core::behavior::Serializer<CustomerDeleteResponse>
+class CustomerDeleteResponse
 {
 public:
     void set_customer_id(CustomerIdValue value)
@@ -289,7 +286,7 @@ public:
     bool payment_methods_deleted{};
 };
 
-class CustomerDocumentDetails : public core::behavior::Serializer<CustomerDocumentDetails>
+class CustomerDocumentDetails
 {
 public:
     void set_document_type(DocumentKindValue value)
@@ -316,7 +313,7 @@ public:
     std::string document_number{};
 };
 
-class CustomerListRequest : public core::behavior::Serializer<CustomerListRequest>
+class CustomerListRequest
 {
 public:
     void set_offset(std::optional<std::uint32_t> value)
@@ -349,13 +346,12 @@ public:
         return customer_id;
     }
 
-    std::optional<std::uint32_t> offset{};
-    std::optional<std::uint16_t> limit{};
     std::optional<CustomerIdValue> customer_id{};
+    std::optional<std::uint16_t> limit{};
+    std::optional<std::uint32_t> offset{};
 };
 
-class CustomerListRequestWithConstraints :
-    public core::behavior::Serializer<CustomerListRequestWithConstraints>
+class CustomerListRequestWithConstraints
 {
 public:
     void set_offset(std::optional<std::uint32_t> value)
@@ -398,13 +394,13 @@ public:
         return time_range;
     }
 
-    std::optional<std::uint32_t> offset{};
-    std::optional<CustomerListLimitValue> limit{};
     std::optional<CustomerIdValue> customer_id{};
+    std::optional<CustomerListLimitValue> limit{};
     std::optional<TimeRangeValue> time_range{};
+    std::optional<std::uint32_t> offset{};
 };
 
-class CustomerRequest : public core::behavior::Serializer<CustomerRequest>
+class CustomerRequest
 {
 public:
     void set_customer_id(std::optional<CustomerIdValue> value)
@@ -531,7 +527,7 @@ public:
     std::optional<CustomerDocumentDetails> document_details{};
 };
 
-class CustomerResponse : public core::behavior::Serializer<CustomerResponse>
+class CustomerResponse
 {
 public:
     void set_customer_id(CustomerIdValue value)
@@ -663,14 +659,14 @@ public:
     std::optional<std::string> phone_country_code{};
     std::optional<DescriptionValue> description{};
     std::optional<AddressDetailsValue> address{};
-    PrimitiveDateTimeValue created_at{};
     std::optional<SecretSerdeValueValue> metadata{};
     std::optional<std::string> default_payment_method_id{};
     OptionalEncryptableSecretStringValue tax_registration_id{};
     std::optional<CustomerDocumentDetails> document_details{};
+    PrimitiveDateTimeValue created_at{};
 };
 
-class CustomerUpdateRequest : public core::behavior::Serializer<CustomerUpdateRequest>
+class CustomerUpdateRequest
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -786,7 +782,7 @@ public:
     std::optional<CustomerDocumentDetails> document_details{};
 };
 
-class CustomerListResponse : public core::behavior::Serializer<CustomerListResponse>
+class CustomerListResponse
 {
 public:
     void set_data(std::vector<CustomerResponse> value)
@@ -813,8 +809,7 @@ public:
     std::size_t total_count{};
 };
 
-class CustomerUpdateRequestInternal :
-    public core::behavior::Serializer<CustomerUpdateRequestInternal>
+class CustomerUpdateRequestInternal
 {
 public:
     void set_customer_id(CustomerIdValue value)
@@ -851,7 +846,7 @@ public:
 // `serde::RawJson` is used for arbitrary JSON objects (metadata / connector ids).
 // ─────────────────────────────────────────────────────────────────────────────
 
-class CustomerDocumentDetailsWire : public core::behavior::Serializer<CustomerDocumentDetailsWire>
+class CustomerDocumentDetailsWire
 {
 public:
     void set_document_type(std::string value)
@@ -879,7 +874,7 @@ public:
 };
 
 /** @brief Upstream `api_models::payments::AddressDetails` (payments.rs:6837-6879). */
-class CustomerAddressDetails : public core::behavior::Serializer<CustomerAddressDetails>
+class CustomerAddressDetails
 {
 public:
     void set_city(std::optional<std::string> value)
@@ -996,7 +991,7 @@ public:
 
 /** @brief Upstream `common_utils::types::TimeRange` (types.rs:813-822); query keys are
  *  `start_time`/`end_time` with `startTime`/`endTime` aliases. */
-class CustomerTimeRange : public core::behavior::Serializer<CustomerTimeRange>
+class CustomerTimeRange
 {
 public:
     void set_start_time(std::string value)
@@ -1019,12 +1014,12 @@ public:
         return end_time;
     }
 
-    std::string start_time{};
     std::optional<std::string> end_time{};
+    std::string start_time{};
 };
 
 /** @brief Upstream `api_models::customers::CustomerRequest` (customers.rs:23-70 / 129-165). */
-class CustomerCreateRequestWire : public core::behavior::Serializer<CustomerCreateRequestWire>
+class CustomerCreateRequestWire
 {
 public:
     void set_customer_id(std::optional<std::string> value)
@@ -1198,7 +1193,7 @@ public:
 };
 
 /** @brief Upstream `api_models::customers::CustomerUpdateRequest` (customers.rs:366-456). */
-class CustomerUpdateRequestWire : public core::behavior::Serializer<CustomerUpdateRequestWire>
+class CustomerUpdateRequestWire
 {
 public:
     void set_name(std::optional<std::string> value)
@@ -1350,7 +1345,7 @@ public:
 };
 
 /** @brief Upstream `customers::CustomerListRequest` (customers.rs:74-84). */
-class CustomerListRequestWire : public core::behavior::Serializer<CustomerListRequestWire>
+class CustomerListRequestWire
 {
 public:
     void set_offset(std::optional<std::uint32_t> value)
@@ -1383,14 +1378,13 @@ public:
         return customer_id;
     }
 
-    std::optional<std::uint32_t> offset{};
-    std::optional<std::uint16_t> limit{};
     std::optional<std::string> customer_id{};
+    std::optional<std::uint16_t> limit{};
+    std::optional<std::uint32_t> offset{};
 };
 
 /** @brief Upstream `customers::CustomerListRequestWithConstraints` (customers.rs:87-99). */
-class CustomerListConstraintsRequestWire :
-    public core::behavior::Serializer<CustomerListConstraintsRequestWire>
+class CustomerListConstraintsRequestWire
 {
 public:
     void set_offset(std::optional<std::uint32_t> value)
@@ -1433,14 +1427,14 @@ public:
         return time_range;
     }
 
-    std::optional<std::uint32_t> offset{};
-    std::optional<std::string> limit{};
     std::optional<std::string> customer_id{};
     std::optional<CustomerTimeRange> time_range{};
+    std::optional<std::string> limit{};
+    std::optional<std::uint32_t> offset{};
 };
 
 /** @brief Upstream v1 `customers::CustomerResponse` (customers.rs:189-241). */
-class CustomerResponseV1Wire : public core::behavior::Serializer<CustomerResponseV1Wire>
+class CustomerResponseV1Wire
 {
 public:
     void set_customer_id(std::string value)
@@ -1571,15 +1565,15 @@ public:
     std::optional<std::string> phone_country_code{};
     std::optional<std::string> description{};
     std::optional<CustomerAddressDetails> address{};
-    std::string created_at{};
     std::optional<serde::RawJson> metadata{};
     std::optional<std::string> default_payment_method_id{};
     std::optional<std::string> tax_registration_id{};
     std::optional<CustomerDocumentDetailsWire> document_details{};
+    std::string created_at{};
 };
 
 /** @brief Upstream v2 `customers::CustomerResponse` (customers.rs:252-306). */
-class CustomerResponseV2Wire : public core::behavior::Serializer<CustomerResponseV2Wire>
+class CustomerResponseV2Wire
 {
 public:
     void set_id(std::string value)
@@ -1735,7 +1729,6 @@ public:
         return document_details;
     }
 
-    std::string id{};
     std::optional<std::string> merchant_reference_id{};
     std::optional<serde::RawJson> connector_customer_ids{};
     std::optional<std::string> name{};
@@ -1745,15 +1738,16 @@ public:
     std::optional<std::string> description{};
     std::optional<CustomerAddressDetails> default_billing_address{};
     std::optional<CustomerAddressDetails> default_shipping_address{};
-    std::string created_at{};
     std::optional<serde::RawJson> metadata{};
     std::optional<std::string> default_payment_method_id{};
     std::optional<std::string> tax_registration_id{};
     std::optional<CustomerDocumentDetailsWire> document_details{};
+    std::string created_at{};
+    std::string id{};
 };
 
 /** @brief Upstream v1 `CustomerDeleteResponse` (customers.rs:318-335). */
-class CustomerDeleteResponseV1Wire : public core::behavior::Serializer<CustomerDeleteResponseV1Wire>
+class CustomerDeleteResponseV1Wire
 {
 public:
     void set_customer_id(std::string value)
@@ -1803,7 +1797,7 @@ public:
 };
 
 /** @brief Upstream v2 `CustomerDeleteResponse` (customers.rs:339-360). */
-class CustomerDeleteResponseV2Wire : public core::behavior::Serializer<CustomerDeleteResponseV2Wire>
+class CustomerDeleteResponseV2Wire
 {
 public:
     void set_id(std::string value)
@@ -1856,14 +1850,14 @@ public:
         return payment_methods_deleted;
     }
 
-    std::string id{};
     std::optional<std::string> merchant_reference_id{};
     bool customer_deleted{};
     bool address_deleted{};
     bool payment_methods_deleted{};
+    std::string id{};
 };
 
-class CustomerListResponseV1Wire : public core::behavior::Serializer<CustomerListResponseV1Wire>
+class CustomerListResponseV1Wire
 {
 public:
     void set_data(std::vector<CustomerResponseV1Wire> value)
@@ -1890,7 +1884,7 @@ public:
     std::size_t total_count{};
 };
 
-class CustomerListResponseV2Wire : public core::behavior::Serializer<CustomerListResponseV2Wire>
+class CustomerListResponseV2Wire
 {
 public:
     void set_data(std::vector<CustomerResponseV2Wire> value)
@@ -1918,8 +1912,7 @@ public:
 };
 
 /** @brief Upstream `api_models::customers::migrate` DTOs (migrate.rs:5-37). */
-class CustomerGlobalIdMigrationRowResult :
-    public core::behavior::Serializer<CustomerGlobalIdMigrationRowResult>
+class CustomerGlobalIdMigrationRowResult
 {
 public:
     void set_row_number(std::size_t value)
@@ -2001,8 +1994,7 @@ public:
     std::string message{};
 };
 
-class CustomerGlobalIdMigrationResponse :
-    public core::behavior::Serializer<CustomerGlobalIdMigrationResponse>
+class CustomerGlobalIdMigrationResponse
 {
 public:
     void set_total_rows(std::size_t value)
@@ -2063,1137 +2055,158 @@ public:
     std::vector<CustomerGlobalIdMigrationRowResult> results{};
 };
 
-} // namespace app::model::customers
+// ─── unified model ───
 
-template<>
-struct serde::Serializable<app::model::customers::CustomerDocumentDetails>
+class Customers : public core::behavior::Query<Customers>
 {
-    static constexpr auto fields()
+public:
+    std::string value{};
+    std::optional<uuids::uuid> customer_id{};
+    bool customer_deleted{};
+    bool address_deleted{};
+    bool payment_methods_deleted{};
+    SecretSerdeValueValue document_type{};
+    std::string document_number{};
+    std::optional<uuids::uuid> merchant_id{};
+    std::optional<SecretSerdeValueValue> name{};
+    std::optional<SecretSerdeValueValue> email{};
+    std::optional<SecretSerdeValueValue> phone{};
+    std::optional<SecretSerdeValueValue> description{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<AddressDetailsValue> address{};
+    std::optional<SecretSerdeValueValue> metadata{};
+    std::optional<uuids::uuid> tax_registration_id{};
+    std::optional<CustomerDocumentDetails> document_details{};
+    std::optional<std::string> default_payment_method_id{};
+    std::vector<serde::Value> data{};
+    std::size_t total_count{};
+    CustomerUpdateRequest request{};
+    std::optional<std::string> city{};
+    std::optional<std::string> country{};
+    std::optional<std::string> line1{};
+    std::optional<std::string> line2{};
+    std::optional<std::string> line3{};
+    std::optional<std::string> zip{};
+    std::optional<std::string> state{};
+    std::optional<std::string> first_name{};
+    std::optional<std::string> last_name{};
+    std::optional<std::string> origin_zip{};
+    std::optional<std::string> merchant_reference_id{};
+    std::optional<CustomerAddressDetails> default_billing_address{};
+    std::optional<CustomerAddressDetails> default_shipping_address{};
+    std::optional<serde::RawJson> connector_customer_ids{};
+    std::size_t row_number{};
+    std::string status{};
+    std::optional<std::string> old_id{};
+    std::optional<std::string> new_id{};
+    std::string message{};
+    std::size_t total_rows{};
+    std::size_t updated_count{};
+    std::size_t skipped_count{};
+    std::size_t failed_count{};
+    std::vector<CustomerGlobalIdMigrationRowResult> results{};
+
+    /** @brief Reflection source; every entry names a plain public data member. */
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "document_type",
-                &app::model::customers::CustomerDocumentDetails::get_document_type,
-                &app::model::customers::CustomerDocumentDetails::set_document_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_number",
-                &app::model::customers::CustomerDocumentDetails::get_document_number,
-                &app::model::customers::CustomerDocumentDetails::set_document_number,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<Customers>::audit_metadata(),
+            core::behavior::Query<Customers>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"value", &Customers::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<"customer_id", &Customers::customer_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "customer_deleted",
+                    &Customers::customer_deleted,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "address_deleted",
+                    &Customers::address_deleted,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_methods_deleted",
+                    &Customers::payment_methods_deleted,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"document_type", &Customers::document_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "document_number",
+                    &Customers::document_number,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"merchant_id", &Customers::merchant_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"name", &Customers::name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"email", &Customers::email, serde::FieldOptions{}>{},
+                serde::FieldMeta<"phone", &Customers::phone, serde::FieldOptions{}>{},
+                serde::FieldMeta<"description", &Customers::description, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &Customers::phone_country_code,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"address", &Customers::address, serde::FieldOptions{}>{},
+                serde::FieldMeta<"metadata", &Customers::metadata, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "tax_registration_id",
+                    &Customers::tax_registration_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "document_details",
+                    &Customers::document_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "default_payment_method_id",
+                    &Customers::default_payment_method_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"data", &Customers::data, serde::FieldOptions{}>{},
+                serde::FieldMeta<"total_count", &Customers::total_count, serde::FieldOptions{}>{},
+                serde::FieldMeta<"request", &Customers::request, serde::FieldOptions{}>{},
+                serde::FieldMeta<"city", &Customers::city, serde::FieldOptions{}>{},
+                serde::FieldMeta<"country", &Customers::country, serde::FieldOptions{}>{},
+                serde::FieldMeta<"line1", &Customers::line1, serde::FieldOptions{}>{},
+                serde::FieldMeta<"line2", &Customers::line2, serde::FieldOptions{}>{},
+                serde::FieldMeta<"line3", &Customers::line3, serde::FieldOptions{}>{},
+                serde::FieldMeta<"zip", &Customers::zip, serde::FieldOptions{}>{},
+                serde::FieldMeta<"state", &Customers::state, serde::FieldOptions{}>{},
+                serde::FieldMeta<"first_name", &Customers::first_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"last_name", &Customers::last_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"origin_zip", &Customers::origin_zip, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &Customers::merchant_reference_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "default_billing_address",
+                    &Customers::default_billing_address,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "default_shipping_address",
+                    &Customers::default_shipping_address,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_customer_ids",
+                    &Customers::connector_customer_ids,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"row_number", &Customers::row_number, serde::FieldOptions{}>{},
+                serde::FieldMeta<"status", &Customers::status, serde::FieldOptions{}>{},
+                serde::FieldMeta<"old_id", &Customers::old_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"new_id", &Customers::new_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"message", &Customers::message, serde::FieldOptions{}>{},
+                serde::FieldMeta<"total_rows", &Customers::total_rows, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"updated_count", &Customers::updated_count, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"skipped_count", &Customers::skipped_count, serde::FieldOptions{}>{},
+                serde::FieldMeta<"failed_count", &Customers::failed_count, serde::FieldOptions{}>{},
+                serde::FieldMeta<"results", &Customers::results, serde::FieldOptions{}>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "customer_document_details";
     }
 };
 
-template<>
-struct serde::Serializable<app::model::customers::CustomerRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerRequest::get_customer_id,
-                &app::model::customers::CustomerRequest::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::customers::CustomerRequest::get_merchant_id,
-                &app::model::customers::CustomerRequest::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::customers::CustomerRequest::get_name,
-                &app::model::customers::CustomerRequest::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::customers::CustomerRequest::get_email,
-                &app::model::customers::CustomerRequest::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone",
-                &app::model::customers::CustomerRequest::get_phone,
-                &app::model::customers::CustomerRequest::set_phone,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::model::customers::CustomerRequest::get_description,
-                &app::model::customers::CustomerRequest::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone_country_code",
-                &app::model::customers::CustomerRequest::get_phone_country_code,
-                &app::model::customers::CustomerRequest::set_phone_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address",
-                &app::model::customers::CustomerRequest::get_address,
-                &app::model::customers::CustomerRequest::set_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::customers::CustomerRequest::get_metadata,
-                &app::model::customers::CustomerRequest::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_registration_id",
-                &app::model::customers::CustomerRequest::get_tax_registration_id,
-                &app::model::customers::CustomerRequest::set_tax_registration_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_details",
-                &app::model::customers::CustomerRequest::get_document_details,
-                &app::model::customers::CustomerRequest::set_document_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerListRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "offset",
-                &app::model::customers::CustomerListRequest::get_offset,
-                &app::model::customers::CustomerListRequest::set_offset,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::model::customers::CustomerListRequest::get_limit,
-                &app::model::customers::CustomerListRequest::set_limit,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerListRequest::get_customer_id,
-                &app::model::customers::CustomerListRequest::set_customer_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_list_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerListRequestWithConstraints>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "offset",
-                &app::model::customers::CustomerListRequestWithConstraints::get_offset,
-                &app::model::customers::CustomerListRequestWithConstraints::set_offset,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::model::customers::CustomerListRequestWithConstraints::get_limit,
-                &app::model::customers::CustomerListRequestWithConstraints::set_limit,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerListRequestWithConstraints::get_customer_id,
-                &app::model::customers::CustomerListRequestWithConstraints::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "time_range",
-                &app::model::customers::CustomerListRequestWithConstraints::get_time_range,
-                &app::model::customers::CustomerListRequestWithConstraints::set_time_range,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_list_request_with_constraints";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerResponse::get_customer_id,
-                &app::model::customers::CustomerResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::customers::CustomerResponse::get_name,
-                &app::model::customers::CustomerResponse::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::customers::CustomerResponse::get_email,
-                &app::model::customers::CustomerResponse::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone",
-                &app::model::customers::CustomerResponse::get_phone,
-                &app::model::customers::CustomerResponse::set_phone,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone_country_code",
-                &app::model::customers::CustomerResponse::get_phone_country_code,
-                &app::model::customers::CustomerResponse::set_phone_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::model::customers::CustomerResponse::get_description,
-                &app::model::customers::CustomerResponse::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address",
-                &app::model::customers::CustomerResponse::get_address,
-                &app::model::customers::CustomerResponse::set_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::model::customers::CustomerResponse::get_created_at,
-                &app::model::customers::CustomerResponse::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::customers::CustomerResponse::get_metadata,
-                &app::model::customers::CustomerResponse::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_payment_method_id",
-                &app::model::customers::CustomerResponse::get_default_payment_method_id,
-                &app::model::customers::CustomerResponse::set_default_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_registration_id",
-                &app::model::customers::CustomerResponse::get_tax_registration_id,
-                &app::model::customers::CustomerResponse::set_tax_registration_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_details",
-                &app::model::customers::CustomerResponse::get_document_details,
-                &app::model::customers::CustomerResponse::set_document_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerDeleteResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerDeleteResponse::get_customer_id,
-                &app::model::customers::CustomerDeleteResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_deleted",
-                &app::model::customers::CustomerDeleteResponse::get_customer_deleted,
-                &app::model::customers::CustomerDeleteResponse::set_customer_deleted,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address_deleted",
-                &app::model::customers::CustomerDeleteResponse::get_address_deleted,
-                &app::model::customers::CustomerDeleteResponse::set_address_deleted,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_methods_deleted",
-                &app::model::customers::CustomerDeleteResponse::get_payment_methods_deleted,
-                &app::model::customers::CustomerDeleteResponse::set_payment_methods_deleted,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_delete_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerUpdateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::customers::CustomerUpdateRequest::get_merchant_id,
-                &app::model::customers::CustomerUpdateRequest::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::customers::CustomerUpdateRequest::get_name,
-                &app::model::customers::CustomerUpdateRequest::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::customers::CustomerUpdateRequest::get_email,
-                &app::model::customers::CustomerUpdateRequest::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone",
-                &app::model::customers::CustomerUpdateRequest::get_phone,
-                &app::model::customers::CustomerUpdateRequest::set_phone,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::model::customers::CustomerUpdateRequest::get_description,
-                &app::model::customers::CustomerUpdateRequest::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone_country_code",
-                &app::model::customers::CustomerUpdateRequest::get_phone_country_code,
-                &app::model::customers::CustomerUpdateRequest::set_phone_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address",
-                &app::model::customers::CustomerUpdateRequest::get_address,
-                &app::model::customers::CustomerUpdateRequest::set_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::customers::CustomerUpdateRequest::get_metadata,
-                &app::model::customers::CustomerUpdateRequest::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_registration_id",
-                &app::model::customers::CustomerUpdateRequest::get_tax_registration_id,
-                &app::model::customers::CustomerUpdateRequest::set_tax_registration_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_details",
-                &app::model::customers::CustomerUpdateRequest::get_document_details,
-                &app::model::customers::CustomerUpdateRequest::set_document_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_update_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerUpdateRequestInternal>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerUpdateRequestInternal::get_customer_id,
-                &app::model::customers::CustomerUpdateRequestInternal::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "request",
-                &app::model::customers::CustomerUpdateRequestInternal::get_request,
-                &app::model::customers::CustomerUpdateRequestInternal::set_request,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_update_request_internal";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerListResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "data",
-                &app::model::customers::CustomerListResponse::get_data,
-                &app::model::customers::CustomerListResponse::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_count",
-                &app::model::customers::CustomerListResponse::get_total_count,
-                &app::model::customers::CustomerListResponse::set_total_count,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_list_response";
-    }
-};
-
-// ── serde for the upstream-faithful wire DTOs ──────────────────────────────────
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerDocumentDetailsWire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "document_type",
-                &app::model::customers::CustomerDocumentDetailsWire::get_document_type,
-                &app::model::customers::CustomerDocumentDetailsWire::set_document_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_number",
-                &app::model::customers::CustomerDocumentDetailsWire::get_document_number,
-                &app::model::customers::CustomerDocumentDetailsWire::set_document_number,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_document_details_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerAddressDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "city",
-                &app::model::customers::CustomerAddressDetails::get_city,
-                &app::model::customers::CustomerAddressDetails::set_city,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "country",
-                &app::model::customers::CustomerAddressDetails::get_country,
-                &app::model::customers::CustomerAddressDetails::set_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line1",
-                &app::model::customers::CustomerAddressDetails::get_line1,
-                &app::model::customers::CustomerAddressDetails::set_line1,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line2",
-                &app::model::customers::CustomerAddressDetails::get_line2,
-                &app::model::customers::CustomerAddressDetails::set_line2,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line3",
-                &app::model::customers::CustomerAddressDetails::get_line3,
-                &app::model::customers::CustomerAddressDetails::set_line3,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "zip",
-                &app::model::customers::CustomerAddressDetails::get_zip,
-                &app::model::customers::CustomerAddressDetails::set_zip,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "state",
-                &app::model::customers::CustomerAddressDetails::get_state,
-                &app::model::customers::CustomerAddressDetails::set_state,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "first_name",
-                &app::model::customers::CustomerAddressDetails::get_first_name,
-                &app::model::customers::CustomerAddressDetails::set_first_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_name",
-                &app::model::customers::CustomerAddressDetails::get_last_name,
-                &app::model::customers::CustomerAddressDetails::set_last_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "origin_zip",
-                &app::model::customers::CustomerAddressDetails::get_origin_zip,
-                &app::model::customers::CustomerAddressDetails::set_origin_zip,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_address_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerTimeRange>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "start_time",
-                &app::model::customers::CustomerTimeRange::get_start_time,
-                &app::model::customers::CustomerTimeRange::set_start_time,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "end_time",
-                &app::model::customers::CustomerTimeRange::get_end_time,
-                &app::model::customers::CustomerTimeRange::set_end_time,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_time_range";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerCreateRequestWire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerCreateRequestWire::get_customer_id,
-                &app::model::customers::CustomerCreateRequestWire::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_reference_id",
-                &app::model::customers::CustomerCreateRequestWire::get_merchant_reference_id,
-                &app::model::customers::CustomerCreateRequestWire::set_merchant_reference_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::customers::CustomerCreateRequestWire::get_name,
-                &app::model::customers::CustomerCreateRequestWire::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::customers::CustomerCreateRequestWire::get_email,
-                &app::model::customers::CustomerCreateRequestWire::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone",
-                &app::model::customers::CustomerCreateRequestWire::get_phone,
-                &app::model::customers::CustomerCreateRequestWire::set_phone,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::model::customers::CustomerCreateRequestWire::get_description,
-                &app::model::customers::CustomerCreateRequestWire::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone_country_code",
-                &app::model::customers::CustomerCreateRequestWire::get_phone_country_code,
-                &app::model::customers::CustomerCreateRequestWire::set_phone_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address",
-                &app::model::customers::CustomerCreateRequestWire::get_address,
-                &app::model::customers::CustomerCreateRequestWire::set_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_billing_address",
-                &app::model::customers::CustomerCreateRequestWire::get_default_billing_address,
-                &app::model::customers::CustomerCreateRequestWire::set_default_billing_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_shipping_address",
-                &app::model::customers::CustomerCreateRequestWire::get_default_shipping_address,
-                &app::model::customers::CustomerCreateRequestWire::set_default_shipping_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::customers::CustomerCreateRequestWire::get_metadata,
-                &app::model::customers::CustomerCreateRequestWire::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_registration_id",
-                &app::model::customers::CustomerCreateRequestWire::get_tax_registration_id,
-                &app::model::customers::CustomerCreateRequestWire::set_tax_registration_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_details",
-                &app::model::customers::CustomerCreateRequestWire::get_document_details,
-                &app::model::customers::CustomerCreateRequestWire::set_document_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_payment_method_id",
-                &app::model::customers::CustomerCreateRequestWire::get_default_payment_method_id,
-                &app::model::customers::CustomerCreateRequestWire::set_default_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::customers::CustomerCreateRequestWire::get_merchant_id,
-                &app::model::customers::CustomerCreateRequestWire::set_merchant_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_create_request_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerUpdateRequestWire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::model::customers::CustomerUpdateRequestWire::get_name,
-                &app::model::customers::CustomerUpdateRequestWire::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::customers::CustomerUpdateRequestWire::get_email,
-                &app::model::customers::CustomerUpdateRequestWire::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone",
-                &app::model::customers::CustomerUpdateRequestWire::get_phone,
-                &app::model::customers::CustomerUpdateRequestWire::set_phone,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::model::customers::CustomerUpdateRequestWire::get_description,
-                &app::model::customers::CustomerUpdateRequestWire::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone_country_code",
-                &app::model::customers::CustomerUpdateRequestWire::get_phone_country_code,
-                &app::model::customers::CustomerUpdateRequestWire::set_phone_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address",
-                &app::model::customers::CustomerUpdateRequestWire::get_address,
-                &app::model::customers::CustomerUpdateRequestWire::set_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_billing_address",
-                &app::model::customers::CustomerUpdateRequestWire::get_default_billing_address,
-                &app::model::customers::CustomerUpdateRequestWire::set_default_billing_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_shipping_address",
-                &app::model::customers::CustomerUpdateRequestWire::get_default_shipping_address,
-                &app::model::customers::CustomerUpdateRequestWire::set_default_shipping_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::customers::CustomerUpdateRequestWire::get_metadata,
-                &app::model::customers::CustomerUpdateRequestWire::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_registration_id",
-                &app::model::customers::CustomerUpdateRequestWire::get_tax_registration_id,
-                &app::model::customers::CustomerUpdateRequestWire::set_tax_registration_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_details",
-                &app::model::customers::CustomerUpdateRequestWire::get_document_details,
-                &app::model::customers::CustomerUpdateRequestWire::set_document_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_payment_method_id",
-                &app::model::customers::CustomerUpdateRequestWire::get_default_payment_method_id,
-                &app::model::customers::CustomerUpdateRequestWire::set_default_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::customers::CustomerUpdateRequestWire::get_merchant_id,
-                &app::model::customers::CustomerUpdateRequestWire::set_merchant_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_update_request_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerListRequestWire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "offset",
-                &app::model::customers::CustomerListRequestWire::get_offset,
-                &app::model::customers::CustomerListRequestWire::set_offset,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::model::customers::CustomerListRequestWire::get_limit,
-                &app::model::customers::CustomerListRequestWire::set_limit,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerListRequestWire::get_customer_id,
-                &app::model::customers::CustomerListRequestWire::set_customer_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_list_request_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerListConstraintsRequestWire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "offset",
-                &app::model::customers::CustomerListConstraintsRequestWire::get_offset,
-                &app::model::customers::CustomerListConstraintsRequestWire::set_offset,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::model::customers::CustomerListConstraintsRequestWire::get_limit,
-                &app::model::customers::CustomerListConstraintsRequestWire::set_limit,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerListConstraintsRequestWire::get_customer_id,
-                &app::model::customers::CustomerListConstraintsRequestWire::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "time_range",
-                &app::model::customers::CustomerListConstraintsRequestWire::get_time_range,
-                &app::model::customers::CustomerListConstraintsRequestWire::set_time_range,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_list_constraints_request_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerResponseV1Wire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerResponseV1Wire::get_customer_id,
-                &app::model::customers::CustomerResponseV1Wire::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::customers::CustomerResponseV1Wire::get_name,
-                &app::model::customers::CustomerResponseV1Wire::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::customers::CustomerResponseV1Wire::get_email,
-                &app::model::customers::CustomerResponseV1Wire::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone",
-                &app::model::customers::CustomerResponseV1Wire::get_phone,
-                &app::model::customers::CustomerResponseV1Wire::set_phone,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone_country_code",
-                &app::model::customers::CustomerResponseV1Wire::get_phone_country_code,
-                &app::model::customers::CustomerResponseV1Wire::set_phone_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::model::customers::CustomerResponseV1Wire::get_description,
-                &app::model::customers::CustomerResponseV1Wire::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address",
-                &app::model::customers::CustomerResponseV1Wire::get_address,
-                &app::model::customers::CustomerResponseV1Wire::set_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::model::customers::CustomerResponseV1Wire::get_created_at,
-                &app::model::customers::CustomerResponseV1Wire::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::customers::CustomerResponseV1Wire::get_metadata,
-                &app::model::customers::CustomerResponseV1Wire::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_payment_method_id",
-                &app::model::customers::CustomerResponseV1Wire::get_default_payment_method_id,
-                &app::model::customers::CustomerResponseV1Wire::set_default_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_registration_id",
-                &app::model::customers::CustomerResponseV1Wire::get_tax_registration_id,
-                &app::model::customers::CustomerResponseV1Wire::set_tax_registration_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_details",
-                &app::model::customers::CustomerResponseV1Wire::get_document_details,
-                &app::model::customers::CustomerResponseV1Wire::set_document_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_response_v1_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerResponseV2Wire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::customers::CustomerResponseV2Wire::get_id,
-                &app::model::customers::CustomerResponseV2Wire::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_reference_id",
-                &app::model::customers::CustomerResponseV2Wire::get_merchant_reference_id,
-                &app::model::customers::CustomerResponseV2Wire::set_merchant_reference_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_customer_ids",
-                &app::model::customers::CustomerResponseV2Wire::get_connector_customer_ids,
-                &app::model::customers::CustomerResponseV2Wire::set_connector_customer_ids,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::customers::CustomerResponseV2Wire::get_name,
-                &app::model::customers::CustomerResponseV2Wire::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::customers::CustomerResponseV2Wire::get_email,
-                &app::model::customers::CustomerResponseV2Wire::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone",
-                &app::model::customers::CustomerResponseV2Wire::get_phone,
-                &app::model::customers::CustomerResponseV2Wire::set_phone,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone_country_code",
-                &app::model::customers::CustomerResponseV2Wire::get_phone_country_code,
-                &app::model::customers::CustomerResponseV2Wire::set_phone_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::model::customers::CustomerResponseV2Wire::get_description,
-                &app::model::customers::CustomerResponseV2Wire::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_billing_address",
-                &app::model::customers::CustomerResponseV2Wire::get_default_billing_address,
-                &app::model::customers::CustomerResponseV2Wire::set_default_billing_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_shipping_address",
-                &app::model::customers::CustomerResponseV2Wire::get_default_shipping_address,
-                &app::model::customers::CustomerResponseV2Wire::set_default_shipping_address,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::model::customers::CustomerResponseV2Wire::get_created_at,
-                &app::model::customers::CustomerResponseV2Wire::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::customers::CustomerResponseV2Wire::get_metadata,
-                &app::model::customers::CustomerResponseV2Wire::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_payment_method_id",
-                &app::model::customers::CustomerResponseV2Wire::get_default_payment_method_id,
-                &app::model::customers::CustomerResponseV2Wire::set_default_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_registration_id",
-                &app::model::customers::CustomerResponseV2Wire::get_tax_registration_id,
-                &app::model::customers::CustomerResponseV2Wire::set_tax_registration_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "document_details",
-                &app::model::customers::CustomerResponseV2Wire::get_document_details,
-                &app::model::customers::CustomerResponseV2Wire::set_document_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_response_v2_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerDeleteResponseV1Wire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerDeleteResponseV1Wire::get_customer_id,
-                &app::model::customers::CustomerDeleteResponseV1Wire::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_deleted",
-                &app::model::customers::CustomerDeleteResponseV1Wire::get_customer_deleted,
-                &app::model::customers::CustomerDeleteResponseV1Wire::set_customer_deleted,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address_deleted",
-                &app::model::customers::CustomerDeleteResponseV1Wire::get_address_deleted,
-                &app::model::customers::CustomerDeleteResponseV1Wire::set_address_deleted,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_methods_deleted",
-                &app::model::customers::CustomerDeleteResponseV1Wire::get_payment_methods_deleted,
-                &app::model::customers::CustomerDeleteResponseV1Wire::set_payment_methods_deleted,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_delete_response_v1_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerDeleteResponseV2Wire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::customers::CustomerDeleteResponseV2Wire::get_id,
-                &app::model::customers::CustomerDeleteResponseV2Wire::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_reference_id",
-                &app::model::customers::CustomerDeleteResponseV2Wire::get_merchant_reference_id,
-                &app::model::customers::CustomerDeleteResponseV2Wire::set_merchant_reference_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_deleted",
-                &app::model::customers::CustomerDeleteResponseV2Wire::get_customer_deleted,
-                &app::model::customers::CustomerDeleteResponseV2Wire::set_customer_deleted,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "address_deleted",
-                &app::model::customers::CustomerDeleteResponseV2Wire::get_address_deleted,
-                &app::model::customers::CustomerDeleteResponseV2Wire::set_address_deleted,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_methods_deleted",
-                &app::model::customers::CustomerDeleteResponseV2Wire::get_payment_methods_deleted,
-                &app::model::customers::CustomerDeleteResponseV2Wire::set_payment_methods_deleted,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_delete_response_v2_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerListResponseV1Wire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "data",
-                &app::model::customers::CustomerListResponseV1Wire::get_data,
-                &app::model::customers::CustomerListResponseV1Wire::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_count",
-                &app::model::customers::CustomerListResponseV1Wire::get_total_count,
-                &app::model::customers::CustomerListResponseV1Wire::set_total_count,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_list_response_v1_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerListResponseV2Wire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "data",
-                &app::model::customers::CustomerListResponseV2Wire::get_data,
-                &app::model::customers::CustomerListResponseV2Wire::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_count",
-                &app::model::customers::CustomerListResponseV2Wire::get_total_count,
-                &app::model::customers::CustomerListResponseV2Wire::set_total_count,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_list_response_v2_wire";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerGlobalIdMigrationRowResult>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "row_number",
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::get_row_number,
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::set_row_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::get_merchant_id,
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::get_customer_id,
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::get_status,
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "old_id",
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::get_old_id,
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::set_old_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "new_id",
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::get_new_id,
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::set_new_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "message",
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::get_message,
-                &app::model::customers::CustomerGlobalIdMigrationRowResult::set_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_global_id_migration_row";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::customers::CustomerGlobalIdMigrationResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "total_rows",
-                &app::model::customers::CustomerGlobalIdMigrationResponse::get_total_rows,
-                &app::model::customers::CustomerGlobalIdMigrationResponse::set_total_rows,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "updated_count",
-                &app::model::customers::CustomerGlobalIdMigrationResponse::get_updated_count,
-                &app::model::customers::CustomerGlobalIdMigrationResponse::set_updated_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "skipped_count",
-                &app::model::customers::CustomerGlobalIdMigrationResponse::get_skipped_count,
-                &app::model::customers::CustomerGlobalIdMigrationResponse::set_skipped_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "failed_count",
-                &app::model::customers::CustomerGlobalIdMigrationResponse::get_failed_count,
-                &app::model::customers::CustomerGlobalIdMigrationResponse::set_failed_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "results",
-                &app::model::customers::CustomerGlobalIdMigrationResponse::get_results,
-                &app::model::customers::CustomerGlobalIdMigrationResponse::set_results,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_global_id_migration_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::model::customers::tests {
-using namespace boost::ut;
-suite<"app_model_customers"> app_model_customers_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::model::customers::CustomerRequest>::fields())> > 0
-        );
-    };
-};
-} // namespace app::model::customers::tests
-#endif
+} // namespace app::model::customers

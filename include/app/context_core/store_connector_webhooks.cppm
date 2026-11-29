@@ -220,13 +220,13 @@ suite<"app_store_connector_webhook_record"> connector_webhook_record_suite = []
     "stores connector webhook fields and reports its table"_test = []
     {
         ConnectorWebhookRecord record{};
-        record.set_connector_webhook_id("cwh_test");
-        record.set_connector("stripe");
-        record.set_event_type("payment_intent.succeeded");
+        record.connector_webhook_id = "cwh_test";
+        record.connector = "stripe";
+        record.event_type = "payment_intent.succeeded";
 
-        expect(record.get_connector_webhook_id() == "cwh_test");
-        expect(record.get_connector() == "stripe");
-        expect(record.get_event_type() == "payment_intent.succeeded");
+        expect(record.connector_webhook_id == "cwh_test");
+        expect(record.connector == "stripe");
+        expect(record.event_type == "payment_intent.succeeded");
         expect(serde::Serializable<ConnectorWebhookRecord>::table_name() == "connector_webhooks");
     };
 };

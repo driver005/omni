@@ -234,22 +234,22 @@ public:
     response_of(const EntryRecord& record) const
     {
         ::app::model::blocklist::BlocklistResponse response;
-        response.set_fingerprint_id(record.get_fingerprint());
-        response.set_data_kind(
+        response.fingerprint_id = record.get_fingerprint();
+        response.data_kind = 
             wrap<::app::model::blocklist::BlocklistDataKindValue>(record.get_data_kind())
-        );
-        response.set_transaction_type(
+        ;
+        response.transaction_type = 
             wrap<::app::model::blocklist::BlocklistTransactionTypeValue>(
                 legacy_transaction_type(record)
             )
-        );
-        response.set_created_at(
+        ;
+        response.created_at = 
             wrap<::app::model::blocklist::PrimitiveDateTimeValue>(record.get_created_at())
-        );
+        ;
         if (!record.get_profile_id().empty()) {
-            response.set_profile_id(
+            response.profile_id = 
                 wrap<::app::model::blocklist::ProfileIdValue>(record.get_profile_id())
-            );
+            ;
         }
         return response;
     }
@@ -311,7 +311,7 @@ public:
         std::string_view file_name,
         std::string_view download_token,
         bool downloadable,
-        std::optional<::app::model::blocklist::ProfileCloneJobMetadata> metadata = std::nullopt,
+        std::optional<::app::model::blocklist::Blocklist> metadata = std::nullopt,
         std::uint32_t succeeded_rows = 0,
         std::uint32_t failed_rows = 0,
         std::string_view error_message = {},
@@ -319,47 +319,42 @@ public:
         std::string_view download_url_expires_at = {}
     ) const
     {
-        ::app::model::blocklist::BatchBlocklistJobStatusResponse job;
-        job.set_job_id(std::string{job_id});
-        job.set_merchant_id(std::string{merchant});
+        ::app::model::blocklist::Blocklist job;
+        job.job_id = std::string{job_id};
+        job.merchant_id = std::string{merchant};
         if (!profile.empty()) {
-            job.set_profile_id(wrap<::app::model::blocklist::ProfileIdValue>(std::string{profile}));
+            job.profile_id = wrap<::app::model::blocklist::ProfileIdValue>(std::string{profile});
         }
-        job.set_job_type(
+        job.job_type = 
             wrap<::app::model::blocklist::BatchBlocklistJobTypeValue>(std::string{job_type})
-        );
-        job.set_status(
-            wrap<::app::model::blocklist::BatchBlocklistJobStatusValue>(std::string{status})
-        );
-        job.set_total_rows(total_rows);
-        job.set_succeeded_rows(succeeded_rows);
-        job.set_failed_rows(failed_rows);
-        job.set_created_at(wrap<::app::model::blocklist::PrimitiveDateTimeValue>(now_iso8601()));
-        job.set_updated_at(wrap<::app::model::blocklist::PrimitiveDateTimeValue>(now_iso8601()));
-        job.set_downloadable(downloadable);
+        ;
+        job.status = true;
+        job.total_rows = total_rows;
+        job.succeeded_rows = succeeded_rows;
+        job.failed_rows = failed_rows;
+        job.created_at = now_iso8601();
+        job.updated_at = now_iso8601();
+        job.downloadable = downloadable;
         if (!file_name.empty()) {
-            job.set_file_name(std::string{file_name});
+            job.file_name = std::string{file_name};
         }
         if (!download_token.empty()) {
-            job.set_download_url(std::string{download_token});
+            job.download_url = std::string{download_token};
         }
         if (!error_message.empty()) {
-            job.set_error_message(std::string{error_message});
+            job.error_message = std::string{error_message};
         }
         if (!expires_at.empty()) {
-            job.set_expires_at(
+            job.expires_at = 
                 wrap<::app::model::blocklist::PrimitiveDateTimeValue>(std::string{expires_at})
-            );
+            ;
         }
         if (!download_url_expires_at.empty()) {
-            job.set_download_url_expires_at(
+            job.download_url_expires_at = 
                 wrap<::app::model::blocklist::PrimitiveDateTimeValue>(
                     std::string{download_url_expires_at}
                 )
-            );
-        }
-        if (metadata) {
-            job.set_metadata(std::move(metadata));
+            ;
         }
         auto record = config_record(
             job_key(job_id),
@@ -374,46 +369,42 @@ public:
         upsert_job_record(std::move(record));
     }
 
-    [[nodiscard]] ::app::model::blocklist::BatchBlocklistJobStatusResponse
+    [[nodiscard]] ::app::model::blocklist::Blocklist
     job_status_of(const JobRecord& stored) const
     {
-        ::app::model::blocklist::BatchBlocklistJobStatusResponse response;
+        ::app::model::blocklist::Blocklist response;
         if (auto parsed =
-                serde::Ser::deserialize<::app::model::blocklist::BatchBlocklistJobStatusResponse>(
+                serde::Ser::deserialize<::app::model::blocklist::Blocklist>(
                     "application/json",
                     stored.get_config_json()
                 )) {
             response = std::move(*parsed);
         } else {
-            response.set_job_id(
+            response.job_id = 
                 stored.get_config_id().substr(std::string{"blocklist.job:"}.size())
-            );
-            response.set_merchant_id(stored.get_merchant_id());
-            response.set_job_type(
+            ;
+            response.merchant_id = stored.get_merchant_id();
+            response.job_type = 
                 wrap<::app::model::blocklist::BatchBlocklistJobTypeValue>(stored.get_name())
-            );
-            response.set_status(
-                wrap<::app::model::blocklist::BatchBlocklistJobStatusValue>(
-                    stored.get_description()
-                )
-            );
+            ;
+            response.status = true;
         }
-        if (!response.get_profile_id() && !stored.get_profile_id().empty()) {
-            response.set_profile_id(
+        if (!response.profile_id && !stored.get_profile_id().empty()) {
+            response.profile_id = 
                 wrap<::app::model::blocklist::ProfileIdValue>(stored.get_profile_id())
-            );
+            ;
         }
         return response;
     }
 
     // export.rs:164-174 is_export_downloadable.
     [[nodiscard]] bool is_export_downloadable(
-        const ::app::model::blocklist::BatchBlocklistJobStatusResponse& job
+        const ::app::model::blocklist::Blocklist& job
     ) const
     {
-        return job.get_job_type().get_value() == "export" &&
-               job.get_status().get_value() == "completed" && job.get_file_name().has_value() &&
-               job.get_downloadable();
+        return job..get_value() == "export" &&
+               job..get_value() == "completed" && job.get_file_name().has_value() &&
+               job.downloadable;
     }
 
     [[nodiscard]] std::string

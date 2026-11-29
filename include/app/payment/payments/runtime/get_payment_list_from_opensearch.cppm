@@ -32,9 +32,9 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsAdvancedListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     get_payment_list_from_opensearch(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -46,7 +46,7 @@ public:
                 "Invalid payment list constraints"
             )};
         }
-        return ::app::model::payments::PaymentsAdvancedListResponse{*text};
+        return ::app::model::payments::Payments{*text};
     }
 
 private:

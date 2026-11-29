@@ -24,10 +24,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ExtendedCardInfoChoice> toggle(
-        const ::app::dto::admin::ExtendedCardInfoChoice& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
+    toggle(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
         // core/admin.rs:4906-4912 — key store by merchant id.
         if (!m_support.get_merchant_key_store_by_merchant_id(
@@ -46,14 +44,14 @@ public:
             return std::unexpected(m_support.profile_not_found(ctx_string(ctx, "profile_id")));
         }
         // core/admin.rs:4922-4938 — conditional ExtendedCardInfoUpdate. The
-        // upstream domain flag has no ProfileResponse field on the wire either
+        // upstream domain flag has no Admin field on the wire either
         // (admin.rs:2838-3062), so the persisted scoped config row is its
         // in-process representation; the profile-owned wire type keeps only
         // the upstream-exposed `extended_card_info_config` field.
         const auto key = m_support.card_config_key(ctx_string(ctx, "profile_id"));
         const auto current = m_context.repository().get_config(key);
-        if (!current || *current != (request.get_enabled() ? "true" : "false")) {
-            m_context.repository().set_config(key, request.get_enabled() ? "true" : "false");
+        if (!current || *current != (request.enabled ? "true" : "false")) {
+            m_context.repository().config = key, request.enabled ? "true" : "false";
             m_support.emit_event("toggle_extended_card_info", serde::Ser::encode_json(*stored));
         }
         m_context.logger().record_flow("profiles.toggle_extended_card_info");

@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:authentication_handlers_sync_redirect;
 
 import std;
@@ -111,12 +114,12 @@ public:
     )
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
-        using Dto = ::app::dto::authentication::AuthenticationSyncRequest;
+        using Dto = ::app::dto::authentication::Authentication;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        m_policy.set_body_secret(input->get_client_secret());
+        m_policy.set_body_secret(input->client_secret.value_or(""));
         if (const auto auth_error =
                 m_request_support
                     .authorize(req, "authentication_sync", kAuthenticationSdkAuthSpec)) {
@@ -135,7 +138,8 @@ public:
         }
         auto authentication_id_value = ::app::dto::authentication::AuthenticationIdValue{};
         authentication_id_value.set_value(ctx.path_segments[2]);
-        input->set_authentication_id(authentication_id_value);
+        input->authentication_id =
+            uuids::uuid::from_string(authentication_id_value.get_value()).value_or(uuids::uuid{});
         m_runtime.sync(*input, ctx).handle(sink);
     }
 

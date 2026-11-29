@@ -256,13 +256,13 @@ public:
         if (const auto value = query.get("customer_id")) {
             customer_id = *value;
         }
-        std::optional<::app::model::customers::CustomerTimeRange> time_range{};
+        std::optional<::app::model::customers::Customers> time_range{};
         auto start = query.get("start_time");
         if (!start) {
             start = query.get("startTime");
         }
         if (start) {
-            ::app::model::customers::CustomerTimeRange range{};
+            ::app::model::customers::Customers range{};
             range.set_start_time(*start);
             auto end = query.get("end_time");
             if (!end) {

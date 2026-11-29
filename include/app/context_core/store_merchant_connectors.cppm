@@ -374,15 +374,15 @@ suite<"app_store_merchant_connector_record"> merchant_connector_record_suite = [
     "stores merchant connector fields and reports its table"_test = []
     {
         MerchantConnectorRecord record{};
-        record.set_merchant_connector_id("mca_test");
-        record.set_merchant_id("merchant_test");
-        record.set_connector_name("stripe");
-        record.set_connector_type("payment_processor");
+        record.merchant_connector_id = "mca_test";
+        record.merchant_id = "merchant_test";
+        record.connector_name = "stripe";
+        record.connector_type = "payment_processor";
 
-        expect(record.get_merchant_connector_id() == "mca_test");
-        expect(record.get_merchant_id() == "merchant_test");
-        expect(record.get_connector_name() == "stripe");
-        expect(record.get_connector_type() == "payment_processor");
+        expect(record.merchant_connector_id == "mca_test");
+        expect(record.merchant_id == "merchant_test");
+        expect(record.connector_name == "stripe");
+        expect(record.connector_type == "payment_processor");
         expect(serde::Serializable<MerchantConnectorRecord>::table_name() == "merchant_connectors");
     };
 };

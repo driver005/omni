@@ -1,19 +1,19 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:surcharge_decision_configs;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
 export namespace app::dto::surcharge_decision_configs {
 
-class MerchantSurchargeConfigs : public core::behavior::Serializer<MerchantSurchargeConfigs>
+class MerchantSurchargeConfigs
 {
 public:
     void set_show_surcharge_breakup_screen(std::optional<bool> value)
@@ -29,7 +29,7 @@ public:
     std::optional<bool> show_surcharge_breakup_screen{};
 };
 
-class MinorUnitValue : public core::behavior::Serializer<MinorUnitValue>
+class PercentageValue
 {
 public:
     void set_value(std::string v)
@@ -45,23 +45,7 @@ public:
     std::string value{};
 };
 
-class PercentageValue : public core::behavior::Serializer<PercentageValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class ProgramValue : public core::behavior::Serializer<ProgramValue>
+class ProgramValue
 {
 public:
     void set_value(std::string v)
@@ -83,106 +67,7 @@ enum class SurchargeOutput
     Rate,
 };
 
-class SurchargeDecisionConfigReq : public core::behavior::Serializer<SurchargeDecisionConfigReq>
-{
-public:
-    void set_name(std::optional<std::string> value)
-    {
-        name = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_name() const noexcept
-    {
-        return name;
-    }
-
-    void set_merchant_surcharge_configs(MerchantSurchargeConfigs value)
-    {
-        merchant_surcharge_configs = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantSurchargeConfigs& get_merchant_surcharge_configs() const noexcept
-    {
-        return merchant_surcharge_configs;
-    }
-
-    void set_algorithm(std::optional<ProgramValue> value)
-    {
-        algorithm = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<ProgramValue>& get_algorithm() const noexcept
-    {
-        return algorithm;
-    }
-
-    std::optional<std::string> name{};
-    MerchantSurchargeConfigs merchant_surcharge_configs{};
-    std::optional<ProgramValue> algorithm{};
-};
-
-class SurchargeDecisionManagerRecord :
-    public core::behavior::Serializer<SurchargeDecisionManagerRecord>
-{
-public:
-    void set_name(std::string value)
-    {
-        name = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_name() const noexcept
-    {
-        return name;
-    }
-
-    void set_merchant_surcharge_configs(MerchantSurchargeConfigs value)
-    {
-        merchant_surcharge_configs = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantSurchargeConfigs& get_merchant_surcharge_configs() const noexcept
-    {
-        return merchant_surcharge_configs;
-    }
-
-    void set_algorithm(ProgramValue value)
-    {
-        algorithm = std::move(value);
-    }
-
-    [[nodiscard]] const ProgramValue& get_algorithm() const noexcept
-    {
-        return algorithm;
-    }
-
-    void set_created_at(std::int64_t value)
-    {
-        created_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::int64_t& get_created_at() const noexcept
-    {
-        return created_at;
-    }
-
-    void set_modified_at(std::int64_t value)
-    {
-        modified_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::int64_t& get_modified_at() const noexcept
-    {
-        return modified_at;
-    }
-
-    std::string name{};
-    MerchantSurchargeConfigs merchant_surcharge_configs{};
-    ProgramValue algorithm{};
-    std::int64_t created_at{};
-    std::int64_t modified_at{};
-};
-
-class SurchargeDetailsOutput : public core::behavior::Serializer<SurchargeDetailsOutput>
+class SurchargeDetailsOutput
 {
 public:
     void set_surcharge(SurchargeOutput value)
@@ -209,181 +94,248 @@ public:
     std::optional<PercentageValue> tax_on_surcharge{};
 };
 
-class SurchargeDecisionConfigs : public core::behavior::Serializer<SurchargeDecisionConfigs>
+// ─── unified model ───
+class SurchargeDecisionConfigs : public core::behavior::Query<SurchargeDecisionConfigs>
 {
 public:
-    void set_surcharge_details(std::optional<SurchargeDetailsOutput> value)
-    {
-        surcharge_details = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<SurchargeDetailsOutput>&
-    get_surcharge_details() const noexcept
-    {
-        return surcharge_details;
-    }
-
+    std::optional<bool> show_surcharge_breakup_screen{};
+    std::string value{};
+    std::optional<std::string> name{};
+    MerchantSurchargeConfigs merchant_surcharge_configs{};
+    std::optional<ProgramValue> algorithm{};
+    std::int64_t modified_at{};
+    SurchargeOutput surcharge{};
+    std::optional<PercentageValue> tax_on_surcharge{};
     std::optional<SurchargeDetailsOutput> surcharge_details{};
-};
-} // namespace app::dto::surcharge_decision_configs
 
-template<>
-struct serde::Serializable<app::dto::surcharge_decision_configs::MerchantSurchargeConfigs>
-{
-    static constexpr auto fields()
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{serde::FieldDesc<
-            "show_surcharge_breakup_screen",
-            &app::dto::surcharge_decision_configs::MerchantSurchargeConfigs::
-                get_show_surcharge_breakup_screen,
-            &app::dto::surcharge_decision_configs::MerchantSurchargeConfigs::
-                set_show_surcharge_breakup_screen,
-            serde::FieldOptions{}>{}};
+        return std::tuple_cat(
+            core::behavior::Audit<SurchargeDecisionConfigs>::audit_metadata(),
+            core::behavior::Query<SurchargeDecisionConfigs>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<
+                    "show_surcharge_breakup_screen",
+                    &SurchargeDecisionConfigs::show_surcharge_breakup_screen,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"value", &SurchargeDecisionConfigs::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<"name", &SurchargeDecisionConfigs::name, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_surcharge_configs",
+                    &SurchargeDecisionConfigs::merchant_surcharge_configs,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "algorithm",
+                    &SurchargeDecisionConfigs::algorithm,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "modified_at",
+                    &SurchargeDecisionConfigs::modified_at,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "surcharge",
+                    &SurchargeDecisionConfigs::surcharge,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "tax_on_surcharge",
+                    &SurchargeDecisionConfigs::tax_on_surcharge,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "surcharge_details",
+                    &SurchargeDecisionConfigs::surcharge_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &SurchargeDecisionConfigs::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 10}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &SurchargeDecisionConfigs::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 11}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &SurchargeDecisionConfigs::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &SurchargeDecisionConfigs::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &SurchargeDecisionConfigs::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &SurchargeDecisionConfigs::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &SurchargeDecisionConfigs::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &SurchargeDecisionConfigs::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &SurchargeDecisionConfigs::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &SurchargeDecisionConfigs::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &SurchargeDecisionConfigs::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &SurchargeDecisionConfigs::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &SurchargeDecisionConfigs::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &SurchargeDecisionConfigs::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &SurchargeDecisionConfigs::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &SurchargeDecisionConfigs::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &SurchargeDecisionConfigs::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &SurchargeDecisionConfigs::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &SurchargeDecisionConfigs::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &SurchargeDecisionConfigs::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &SurchargeDecisionConfigs::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &SurchargeDecisionConfigs::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &SurchargeDecisionConfigs::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &SurchargeDecisionConfigs::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &SurchargeDecisionConfigs::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &SurchargeDecisionConfigs::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &SurchargeDecisionConfigs::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &SurchargeDecisionConfigs::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &SurchargeDecisionConfigs::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &SurchargeDecisionConfigs::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &SurchargeDecisionConfigs::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &SurchargeDecisionConfigs::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &SurchargeDecisionConfigs::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &SurchargeDecisionConfigs::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &SurchargeDecisionConfigs::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &SurchargeDecisionConfigs::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "merchant_surcharge_configs";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::surcharge_decision_configs::SurchargeDetailsOutput>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "surcharge",
-                &app::dto::surcharge_decision_configs::SurchargeDetailsOutput::get_surcharge,
-                &app::dto::surcharge_decision_configs::SurchargeDetailsOutput::set_surcharge,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_on_surcharge",
-                &app::dto::surcharge_decision_configs::SurchargeDetailsOutput::get_tax_on_surcharge,
-                &app::dto::surcharge_decision_configs::SurchargeDetailsOutput::set_tax_on_surcharge,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "surcharge_details_output";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::surcharge_decision_configs::SurchargeDecisionConfigs>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "surcharge_details",
-            &app::dto::surcharge_decision_configs::SurchargeDecisionConfigs::get_surcharge_details,
-            &app::dto::surcharge_decision_configs::SurchargeDecisionConfigs::set_surcharge_details,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "surcharge_decision_configs";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::get_name,
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_surcharge_configs",
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::
-                    get_merchant_surcharge_configs,
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::
-                    set_merchant_surcharge_configs,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "algorithm",
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::
-                    get_algorithm,
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::
-                    set_algorithm,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::
-                    get_created_at,
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::
-                    set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "modified_at",
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::
-                    get_modified_at,
-                &app::dto::surcharge_decision_configs::SurchargeDecisionManagerRecord::
-                    set_modified_at,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "surcharge_decision_manager_record";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq::get_name,
-                &app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_surcharge_configs",
-                &app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq::
-                    get_merchant_surcharge_configs,
-                &app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq::
-                    set_merchant_surcharge_configs,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "algorithm",
-                &app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq::get_algorithm,
-                &app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq::set_algorithm,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "surcharge_decision_config_req";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::surcharge_decision_configs::tests {
-using namespace boost::ut;
-suite<"app_dto_surcharge_decision_configs"> app_dto_surcharge_decision_configs_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::dto::surcharge_decision_configs::SurchargeDetailsOutput>::fields())> >
-            0
-        );
-    };
-};
-} // namespace app::dto::surcharge_decision_configs::tests
-#endif
+} // namespace app::dto::surcharge_decision_configs

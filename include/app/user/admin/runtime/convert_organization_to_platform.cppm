@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_user:admin_runtime_convert_organization_to_platform;
 
 import std;
@@ -36,10 +39,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::organization::ConvertOrganizationToPlatformResponse>
-    convert(
-        const ::app::model::organization::ConvertOrganizationToPlatformRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::model::organization::Organization> convert(
+        const ::app::model::organization::Organization& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -76,7 +77,7 @@ public:
         record.set_platform_merchant_id(platform_merchant_id);
         m_context.repository().update_organization(record);
 
-        std::string merchant_name{request.get_platform_merchant_name().value_or("")};
+        std::string merchant_name{request.platform_merchant_name.value_or("")};
         if (merchant_name.empty()) {
             merchant_name = record.get_organization_name() + " Platform";
         }
@@ -100,16 +101,14 @@ public:
             ctx_string(ctx, "organization_id")
         );
 
-        ::app::model::organization::ConvertOrganizationToPlatformResponse response;
-        ::app::model::organization::OrganizationIdValue id;
-        id.set_value(record.get_organization_id());
-        response.set_organization_id(std::move(id));
+        ::app::model::organization::Organization response;
+        response.organization_id.set_value(record.get_organization_id());
         ::app::model::organization::OrganizationTypeValue type;
         type.set_value(record.get_organization_type());
-        response.set_organization_type(std::move(type));
+        response.organization_type = type;
         ::app::model::organization::MerchantIdValue platform_id;
         platform_id.set_value(record.get_platform_merchant_id());
-        response.set_platform_merchant_id(std::move(platform_id));
+        response.platform_merchant_id = uuids::uuid::from_string(platform_id.get_value()).value_or(uuids::uuid{});
 
         m_context.logger().record_flow("convert_organization_to_platform");
         m_context.logger().counter("admin.convert_organization_to_platform").increment();

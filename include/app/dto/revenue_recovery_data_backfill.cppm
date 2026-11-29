@@ -1,19 +1,19 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:revenue_recovery_data_backfill;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
 export namespace app::dto::revenue_recovery_data_backfill {
 
-class AdditionalCardInfoValue : public core::behavior::Serializer<AdditionalCardInfoValue>
+class AdditionalCardInfoValue
 {
 public:
     void set_value(std::string v)
@@ -29,23 +29,7 @@ public:
     std::string value{};
 };
 
-class BackfillQuery : public core::behavior::Serializer<BackfillQuery>
-{
-public:
-    void set_cutoff_time(std::optional<std::string> value)
-    {
-        cutoff_time = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_cutoff_time() const noexcept
-    {
-        return cutoff_time;
-    }
-
-    std::optional<std::string> cutoff_time{};
-};
-
-class CardNetworkValue : public core::behavior::Serializer<CardNetworkValue>
+class CardNetworkValue
 {
 public:
     void set_value(std::string v)
@@ -61,7 +45,7 @@ public:
     std::string value{};
 };
 
-class CsvParsingError : public core::behavior::Serializer<CsvParsingError>
+class CsvParsingError
 {
 public:
     void set_row_number(std::size_t value)
@@ -88,7 +72,7 @@ public:
     std::string error{};
 };
 
-class GlobalPaymentIdValue : public core::behavior::Serializer<GlobalPaymentIdValue>
+class GlobalPaymentIdValue
 {
 public:
     void set_value(std::string v)
@@ -104,7 +88,7 @@ public:
     std::string value{};
 };
 
-class PaymentMethodTypeValue : public core::behavior::Serializer<PaymentMethodTypeValue>
+class PaymentMethodTypeValue
 {
 public:
     void set_value(std::string v)
@@ -120,7 +104,7 @@ public:
     std::string value{};
 };
 
-class PrimitiveDateTimeValue : public core::behavior::Serializer<PrimitiveDateTimeValue>
+class PrimitiveDateTimeValue
 {
 public:
     void set_value(std::string v)
@@ -136,43 +120,6 @@ public:
     std::string value{};
 };
 
-class RedisDataResponse : public core::behavior::Serializer<RedisDataResponse>
-{
-public:
-    void set_exists(bool value)
-    {
-        exists = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_exists() const noexcept
-    {
-        return exists;
-    }
-
-    void set_ttl_seconds(std::int64_t value)
-    {
-        ttl_seconds = std::move(value);
-    }
-
-    [[nodiscard]] const std::int64_t& get_ttl_seconds() const noexcept
-    {
-        return ttl_seconds;
-    }
-
-    void set_data(std::optional<serde::Value> value)
-    {
-        data = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<serde::Value>& get_data() const noexcept
-    {
-        return data;
-    }
-
-    bool exists{};
-    std::int64_t ttl_seconds{};
-    std::optional<serde::Value> data{};
-};
 
 enum class RedisKeyType
 {
@@ -180,7 +127,7 @@ enum class RedisKeyType
     Tokens,
 };
 
-class RetryStatsMigrationRecord : public core::behavior::Serializer<RetryStatsMigrationRecord>
+class RetryStatsMigrationRecord
 {
 public:
     void set_cluster_key(std::string value)
@@ -207,33 +154,6 @@ public:
     std::string stats{};
 };
 
-class RevenueRecoveryDataBackfillResponse :
-    public core::behavior::Serializer<RevenueRecoveryDataBackfillResponse>
-{
-public:
-    void set_processed_records(std::size_t value)
-    {
-        processed_records = std::move(value);
-    }
-
-    [[nodiscard]] const std::size_t& get_processed_records() const noexcept
-    {
-        return processed_records;
-    }
-
-    void set_failed_records(std::size_t value)
-    {
-        failed_records = std::move(value);
-    }
-
-    [[nodiscard]] const std::size_t& get_failed_records() const noexcept
-    {
-        return failed_records;
-    }
-
-    std::size_t processed_records{};
-    std::size_t failed_records{};
-};
 
 enum class ScheduledAtUpdate
 {
@@ -241,7 +161,7 @@ enum class ScheduledAtUpdate
     SetToDateTime,
 };
 
-class TempFileValue : public core::behavior::Serializer<TempFileValue>
+class TempFileValue
 {
 public:
     void set_value(std::string v)
@@ -257,50 +177,7 @@ public:
     std::string value{};
 };
 
-class UnlockStatusResponse : public core::behavior::Serializer<UnlockStatusResponse>
-{
-public:
-    void set_unlocked(bool value)
-    {
-        unlocked = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_unlocked() const noexcept
-    {
-        return unlocked;
-    }
-
-    bool unlocked{};
-};
-
-class UpdateTokenStatusResponse : public core::behavior::Serializer<UpdateTokenStatusResponse>
-{
-public:
-    void set_updated(bool value)
-    {
-        updated = std::move(value);
-    }
-
-    [[nodiscard]] const bool& get_updated() const noexcept
-    {
-        return updated;
-    }
-
-    void set_message(std::string value)
-    {
-        message = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_message() const noexcept
-    {
-        return message;
-    }
-
-    bool updated{};
-    std::string message{};
-};
-
-class AccountUpdateHistoryRecord : public core::behavior::Serializer<AccountUpdateHistoryRecord>
+class AccountUpdateHistoryRecord
 {
 public:
     void set_old_token(std::string value)
@@ -355,9 +232,9 @@ public:
 
     std::string old_token{};
     std::string new_token{};
-    PrimitiveDateTimeValue updated_at{};
     std::optional<AdditionalCardInfoValue> old_token_info{};
     std::optional<AdditionalCardInfoValue> new_token_info{};
+    PrimitiveDateTimeValue updated_at{};
 };
 
 enum class BackfillError
@@ -369,305 +246,7 @@ enum class BackfillError
     FileProcessingError,
 };
 
-class GetRedisDataQuery : public core::behavior::Serializer<GetRedisDataQuery>
-{
-public:
-    void set_key_type(RedisKeyType value)
-    {
-        key_type = std::move(value);
-    }
-
-    [[nodiscard]] const RedisKeyType& get_key_type() const noexcept
-    {
-        return key_type;
-    }
-
-    RedisKeyType key_type{};
-};
-
-class RetryStatsMigrationCsvResult : public core::behavior::Serializer<RetryStatsMigrationCsvResult>
-{
-public:
-    void set_records(std::vector<std::pair<std::size_t, RetryStatsMigrationRecord>> value)
-    {
-        records = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<std::pair<std::size_t, RetryStatsMigrationRecord>>&
-    get_records() const noexcept
-    {
-        return records;
-    }
-
-    std::vector<std::pair<std::size_t, RetryStatsMigrationRecord>> records{};
-};
-
-class RetryStatsMigrationForm : public core::behavior::Serializer<RetryStatsMigrationForm>
-{
-public:
-    void set_file(TempFileValue value)
-    {
-        file = std::move(value);
-    }
-
-    [[nodiscard]] const TempFileValue& get_file() const noexcept
-    {
-        return file;
-    }
-
-    TempFileValue file{};
-};
-
-class RetryStatsMigrationResponse : public core::behavior::Serializer<RetryStatsMigrationResponse>
-{
-public:
-    void set_processed_records(std::size_t value)
-    {
-        processed_records = std::move(value);
-    }
-
-    [[nodiscard]] const std::size_t& get_processed_records() const noexcept
-    {
-        return processed_records;
-    }
-
-    void set_failed_records(std::size_t value)
-    {
-        failed_records = std::move(value);
-    }
-
-    [[nodiscard]] const std::size_t& get_failed_records() const noexcept
-    {
-        return failed_records;
-    }
-
-    void set_row_errors(std::vector<CsvParsingError> value)
-    {
-        row_errors = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<CsvParsingError>& get_row_errors() const noexcept
-    {
-        return row_errors;
-    }
-
-    std::size_t processed_records{};
-    std::size_t failed_records{};
-    std::vector<CsvParsingError> row_errors{};
-};
-
-class RevenueRecoveryDataBackfillForm :
-    public core::behavior::Serializer<RevenueRecoveryDataBackfillForm>
-{
-public:
-    void set_file(TempFileValue value)
-    {
-        file = std::move(value);
-    }
-
-    [[nodiscard]] const TempFileValue& get_file() const noexcept
-    {
-        return file;
-    }
-
-    TempFileValue file{};
-};
-
-class UnlockStatusRequest : public core::behavior::Serializer<UnlockStatusRequest>
-{
-public:
-    void set_connector_customer_id(std::string value)
-    {
-        connector_customer_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector_customer_id() const noexcept
-    {
-        return connector_customer_id;
-    }
-
-    void set_payment_intent_id(GlobalPaymentIdValue value)
-    {
-        payment_intent_id = std::move(value);
-    }
-
-    [[nodiscard]] const GlobalPaymentIdValue& get_payment_intent_id() const noexcept
-    {
-        return payment_intent_id;
-    }
-
-    std::string connector_customer_id{};
-    GlobalPaymentIdValue payment_intent_id{};
-};
-
-class UpdateTokenStatusRequest : public core::behavior::Serializer<UpdateTokenStatusRequest>
-{
-public:
-    void set_connector_customer_id(std::string value)
-    {
-        connector_customer_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector_customer_id() const noexcept
-    {
-        return connector_customer_id;
-    }
-
-    void set_payment_processor_token(std::string value)
-    {
-        payment_processor_token = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_payment_processor_token() const noexcept
-    {
-        return payment_processor_token;
-    }
-
-    void set_scheduled_at(std::optional<ScheduledAtUpdate> value)
-    {
-        scheduled_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<ScheduledAtUpdate>& get_scheduled_at() const noexcept
-    {
-        return scheduled_at;
-    }
-
-    void set_is_hard_decline(std::optional<bool> value)
-    {
-        is_hard_decline = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<bool>& get_is_hard_decline() const noexcept
-    {
-        return is_hard_decline;
-    }
-
-    void set_error_code(std::optional<std::string> value)
-    {
-        error_code = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_error_code() const noexcept
-    {
-        return error_code;
-    }
-
-    std::string connector_customer_id{};
-    std::string payment_processor_token{};
-    std::optional<ScheduledAtUpdate> scheduled_at{};
-    std::optional<bool> is_hard_decline{};
-    std::optional<std::string> error_code{};
-};
-
-class ComprehensiveCardData : public core::behavior::Serializer<ComprehensiveCardData>
-{
-public:
-    void set_card_type(std::optional<std::string> value)
-    {
-        card_type = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_card_type() const noexcept
-    {
-        return card_type;
-    }
-
-    void set_card_exp_month(std::optional<std::string> value)
-    {
-        card_exp_month = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_card_exp_month() const noexcept
-    {
-        return card_exp_month;
-    }
-
-    void set_card_exp_year(std::optional<std::string> value)
-    {
-        card_exp_year = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_card_exp_year() const noexcept
-    {
-        return card_exp_year;
-    }
-
-    void set_card_network(std::optional<CardNetworkValue> value)
-    {
-        card_network = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<CardNetworkValue>& get_card_network() const noexcept
-    {
-        return card_network;
-    }
-
-    void set_card_issuer(std::optional<std::string> value)
-    {
-        card_issuer = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_card_issuer() const noexcept
-    {
-        return card_issuer;
-    }
-
-    void set_card_issuing_country(std::optional<std::string> value)
-    {
-        card_issuing_country = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_card_issuing_country() const noexcept
-    {
-        return card_issuing_country;
-    }
-
-    void set_daily_retry_history(std::optional<std::unordered_map<std::string, std::int32_t>> value)
-    {
-        daily_retry_history = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::unordered_map<std::string, std::int32_t>>&
-    get_daily_retry_history() const noexcept
-    {
-        return daily_retry_history;
-    }
-
-    void set_is_active(std::optional<bool> value)
-    {
-        is_active = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<bool>& get_is_active() const noexcept
-    {
-        return is_active;
-    }
-
-    void set_account_update_history(std::optional<std::vector<AccountUpdateHistoryRecord>> value)
-    {
-        account_update_history = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::vector<AccountUpdateHistoryRecord>>&
-    get_account_update_history() const noexcept
-    {
-        return account_update_history;
-    }
-
-    std::optional<std::string> card_type{};
-    std::optional<std::string> card_exp_month{};
-    std::optional<std::string> card_exp_year{};
-    std::optional<CardNetworkValue> card_network{};
-    std::optional<std::string> card_issuer{};
-    std::optional<std::string> card_issuing_country{};
-    std::optional<std::unordered_map<std::string, std::int32_t>> daily_retry_history{};
-    std::optional<bool> is_active{};
-    std::optional<std::vector<AccountUpdateHistoryRecord>> account_update_history{};
-};
-
-class RevenueRecoveryBackfillRequest :
-    public core::behavior::Serializer<RevenueRecoveryBackfillRequest>
+class RevenueRecoveryBackfillRequest
 {
 public:
     void set_bin_number(std::optional<std::string> value)
@@ -806,648 +385,430 @@ public:
     std::optional<std::vector<AccountUpdateHistoryRecord>> account_update_history{};
 };
 
-class CsvParsingResult : public core::behavior::Serializer<CsvParsingResult>
+class SecretSerdeValueValue
 {
 public:
-    void set_records(std::vector<RevenueRecoveryBackfillRequest> value)
+    void set_value(std::string v)
     {
-        records = std::move(value);
+        value = std::move(v);
     }
 
-    [[nodiscard]] const std::vector<RevenueRecoveryBackfillRequest>& get_records() const noexcept
+    [[nodiscard]] const std::string& get_value() const noexcept
     {
-        return records;
+        return value;
     }
 
-    void set_failed_records(std::vector<CsvParsingError> value)
-    {
-        failed_records = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<CsvParsingError>& get_failed_records() const noexcept
-    {
-        return failed_records;
-    }
-
-    std::vector<RevenueRecoveryBackfillRequest> records{};
-    std::vector<CsvParsingError> failed_records{};
+    std::string value{};
 };
-} // namespace app::dto::revenue_recovery_data_backfill
 
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord>
+// ─── unified model ───
+class RevenueRecoveryDataBackfill : public core::behavior::Query<RevenueRecoveryDataBackfill>
 {
-    static constexpr auto fields()
+public:
+    std::string value{};
+    std::optional<std::string> cutoff_time{};
+    std::size_t row_number{};
+    std::string error{};
+    bool exists{};
+    std::int64_t ttl_seconds{};
+    std::optional<serde::Value> data{};
+    std::string cluster_key{};
+    std::string stats{};
+    std::size_t processed_records{};
+    SecretSerdeValueValue failed_records{};
+    bool unlocked{};
+    bool updated{};
+    std::string message{};
+    std::string old_token{};
+    std::string new_token{};
+    std::optional<AdditionalCardInfoValue> old_token_info{};
+    std::optional<AdditionalCardInfoValue> new_token_info{};
+    RedisKeyType key_type{};
+    std::vector<std::pair<std::size_t, RetryStatsMigrationRecord>> records{};
+    TempFileValue file{};
+    std::vector<CsvParsingError> row_errors{};
+    std::string connector_customer_id{};
+    GlobalPaymentIdValue payment_intent_id{};
+    std::string payment_processor_token{};
+    std::optional<ScheduledAtUpdate> scheduled_at{};
+    std::optional<bool> is_hard_decline{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> card_exp_month{};
+    std::optional<std::string> card_exp_year{};
+    std::optional<CardNetworkValue> card_network{};
+    std::optional<std::string> card_issuer{};
+    std::optional<std::string> card_issuing_country{};
+    std::optional<SecretSerdeValueValue> daily_retry_history{};
+    std::optional<bool> is_active{};
+    std::optional<std::vector<AccountUpdateHistoryRecord>> account_update_history{};
+    std::optional<std::string> bin_number{};
+    std::string customer_id_resp{};
+    std::optional<std::string> connector_payment_id{};
+    std::optional<std::string> token{};
+    std::optional<std::string> exp_date{};
+    std::optional<PaymentMethodTypeValue> payment_method_sub_type{};
+    std::optional<std::string> clean_bank_name{};
+    std::optional<std::string> country_name{};
+
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "old_token",
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    get_old_token,
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    set_old_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "new_token",
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    get_new_token,
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    set_new_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "updated_at",
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    get_updated_at,
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    set_updated_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "old_token_info",
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    get_old_token_info,
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    set_old_token_info,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "new_token_info",
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    get_new_token_info,
-                &app::dto::revenue_recovery_data_backfill::AccountUpdateHistoryRecord::
-                    set_new_token_info,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<RevenueRecoveryDataBackfill>::audit_metadata(),
+            core::behavior::Query<RevenueRecoveryDataBackfill>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<
+                    "value",
+                    &RevenueRecoveryDataBackfill::value,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "cutoff_time",
+                    &RevenueRecoveryDataBackfill::cutoff_time,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "row_number",
+                    &RevenueRecoveryDataBackfill::row_number,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "error",
+                    &RevenueRecoveryDataBackfill::error,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "exists",
+                    &RevenueRecoveryDataBackfill::exists,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "ttl_seconds",
+                    &RevenueRecoveryDataBackfill::ttl_seconds,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"data", &RevenueRecoveryDataBackfill::data, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "cluster_key",
+                    &RevenueRecoveryDataBackfill::cluster_key,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "stats",
+                    &RevenueRecoveryDataBackfill::stats,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "processed_records",
+                    &RevenueRecoveryDataBackfill::processed_records,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "failed_records",
+                    &RevenueRecoveryDataBackfill::failed_records,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "unlocked",
+                    &RevenueRecoveryDataBackfill::unlocked,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "updated",
+                    &RevenueRecoveryDataBackfill::updated,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "message",
+                    &RevenueRecoveryDataBackfill::message,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "old_token",
+                    &RevenueRecoveryDataBackfill::old_token,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "new_token",
+                    &RevenueRecoveryDataBackfill::new_token,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "old_token_info",
+                    &RevenueRecoveryDataBackfill::old_token_info,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "new_token_info",
+                    &RevenueRecoveryDataBackfill::new_token_info,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "key_type",
+                    &RevenueRecoveryDataBackfill::key_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "records",
+                    &RevenueRecoveryDataBackfill::records,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"file", &RevenueRecoveryDataBackfill::file, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "row_errors",
+                    &RevenueRecoveryDataBackfill::row_errors,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_customer_id",
+                    &RevenueRecoveryDataBackfill::connector_customer_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_intent_id",
+                    &RevenueRecoveryDataBackfill::payment_intent_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_processor_token",
+                    &RevenueRecoveryDataBackfill::payment_processor_token,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "scheduled_at",
+                    &RevenueRecoveryDataBackfill::scheduled_at,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_hard_decline",
+                    &RevenueRecoveryDataBackfill::is_hard_decline,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &RevenueRecoveryDataBackfill::error_code,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &RevenueRecoveryDataBackfill::card_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_exp_month",
+                    &RevenueRecoveryDataBackfill::card_exp_month,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_exp_year",
+                    &RevenueRecoveryDataBackfill::card_exp_year,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &RevenueRecoveryDataBackfill::card_network,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_issuer",
+                    &RevenueRecoveryDataBackfill::card_issuer,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_issuing_country",
+                    &RevenueRecoveryDataBackfill::card_issuing_country,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "daily_retry_history",
+                    &RevenueRecoveryDataBackfill::daily_retry_history,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_active",
+                    &RevenueRecoveryDataBackfill::is_active,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "account_update_history",
+                    &RevenueRecoveryDataBackfill::account_update_history,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "bin_number",
+                    &RevenueRecoveryDataBackfill::bin_number,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "customer_id_resp",
+                    &RevenueRecoveryDataBackfill::customer_id_resp,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_payment_id",
+                    &RevenueRecoveryDataBackfill::connector_payment_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "token",
+                    &RevenueRecoveryDataBackfill::token,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "exp_date",
+                    &RevenueRecoveryDataBackfill::exp_date,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_sub_type",
+                    &RevenueRecoveryDataBackfill::payment_method_sub_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "clean_bank_name",
+                    &RevenueRecoveryDataBackfill::clean_bank_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "country_name",
+                    &RevenueRecoveryDataBackfill::country_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "count",
+                    &RevenueRecoveryDataBackfill::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &RevenueRecoveryDataBackfill::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &RevenueRecoveryDataBackfill::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &RevenueRecoveryDataBackfill::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &RevenueRecoveryDataBackfill::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 50}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &RevenueRecoveryDataBackfill::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 51}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &RevenueRecoveryDataBackfill::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 52}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &RevenueRecoveryDataBackfill::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 53}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &RevenueRecoveryDataBackfill::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 54}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &RevenueRecoveryDataBackfill::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 55}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &RevenueRecoveryDataBackfill::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 56}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &RevenueRecoveryDataBackfill::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 57}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &RevenueRecoveryDataBackfill::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 58}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &RevenueRecoveryDataBackfill::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 59}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &RevenueRecoveryDataBackfill::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 60}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &RevenueRecoveryDataBackfill::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 61}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &RevenueRecoveryDataBackfill::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 62}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &RevenueRecoveryDataBackfill::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 63}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &RevenueRecoveryDataBackfill::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 64}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &RevenueRecoveryDataBackfill::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 65}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &RevenueRecoveryDataBackfill::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 66}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &RevenueRecoveryDataBackfill::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 67}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &RevenueRecoveryDataBackfill::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 68}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &RevenueRecoveryDataBackfill::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 69}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &RevenueRecoveryDataBackfill::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 70}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &RevenueRecoveryDataBackfill::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 71}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &RevenueRecoveryDataBackfill::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 72}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &RevenueRecoveryDataBackfill::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 73}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &RevenueRecoveryDataBackfill::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 74}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &RevenueRecoveryDataBackfill::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 75}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &RevenueRecoveryDataBackfill::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 76}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &RevenueRecoveryDataBackfill::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 77}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &RevenueRecoveryDataBackfill::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 78}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "account_update_history_record";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "bin_number",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_bin_number,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_bin_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id_resp",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_customer_id_resp,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_customer_id_resp,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_payment_id",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_connector_payment_id,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_connector_payment_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "token",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_token,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "exp_date",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_exp_date,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_exp_date,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_card_network,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_sub_type",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_payment_method_sub_type,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_payment_method_sub_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "clean_bank_name",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_clean_bank_name,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_clean_bank_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "country_name",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_country_name,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_country_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "daily_retry_history",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_daily_retry_history,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_daily_retry_history,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_active",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_is_active,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_is_active,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "account_update_history",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    get_account_update_history,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryBackfillRequest::
-                    set_account_update_history,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "revenue_recovery_backfill_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::CsvParsingError>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "row_number",
-                &app::dto::revenue_recovery_data_backfill::CsvParsingError::get_row_number,
-                &app::dto::revenue_recovery_data_backfill::CsvParsingError::set_row_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error",
-                &app::dto::revenue_recovery_data_backfill::CsvParsingError::get_error,
-                &app::dto::revenue_recovery_data_backfill::CsvParsingError::set_error,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "csv_parsing_error";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::CsvParsingResult>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "records",
-                &app::dto::revenue_recovery_data_backfill::CsvParsingResult::get_records,
-                &app::dto::revenue_recovery_data_backfill::CsvParsingResult::set_records,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "failed_records",
-                &app::dto::revenue_recovery_data_backfill::CsvParsingResult::get_failed_records,
-                &app::dto::revenue_recovery_data_backfill::CsvParsingResult::set_failed_records,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "csv_parsing_result";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::RetryStatsMigrationRecord>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "cluster_key",
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationRecord::
-                    get_cluster_key,
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationRecord::
-                    set_cluster_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "stats",
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationRecord::get_stats,
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationRecord::set_stats,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "retry_stats_migration_record";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::RetryStatsMigrationCsvResult>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "records",
-            &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationCsvResult::get_records,
-            &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationCsvResult::set_records,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "retry_stats_migration_csv_result";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "processed_records",
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse::
-                    get_processed_records,
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse::
-                    set_processed_records,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "failed_records",
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse::
-                    get_failed_records,
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse::
-                    set_failed_records,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "row_errors",
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse::
-                    get_row_errors,
-                &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationResponse::
-                    set_row_errors,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "retry_stats_migration_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::ComprehensiveCardData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card_type",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::get_card_type,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_month",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::
-                    get_card_exp_month,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::
-                    set_card_exp_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_year",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::get_card_exp_year,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::set_card_exp_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::get_card_network,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::get_card_issuer,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::
-                    get_card_issuing_country,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::
-                    set_card_issuing_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "daily_retry_history",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::
-                    get_daily_retry_history,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::
-                    set_daily_retry_history,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_active",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::get_is_active,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::set_is_active,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "account_update_history",
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::
-                    get_account_update_history,
-                &app::dto::revenue_recovery_data_backfill::ComprehensiveCardData::
-                    set_account_update_history,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "comprehensive_card_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::UnlockStatusResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "unlocked",
-            &app::dto::revenue_recovery_data_backfill::UnlockStatusResponse::get_unlocked,
-            &app::dto::revenue_recovery_data_backfill::UnlockStatusResponse::set_unlocked,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "unlock_status_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::UnlockStatusRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector_customer_id",
-                &app::dto::revenue_recovery_data_backfill::UnlockStatusRequest::
-                    get_connector_customer_id,
-                &app::dto::revenue_recovery_data_backfill::UnlockStatusRequest::
-                    set_connector_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_intent_id",
-                &app::dto::revenue_recovery_data_backfill::UnlockStatusRequest::
-                    get_payment_intent_id,
-                &app::dto::revenue_recovery_data_backfill::UnlockStatusRequest::
-                    set_payment_intent_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "unlock_status_request";
-    }
-};
-
-template<>
-struct serde::Serializable<
-    app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "processed_records",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse::
-                    get_processed_records,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse::
-                    set_processed_records,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "failed_records",
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse::
-                    get_failed_records,
-                &app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse::
-                    set_failed_records,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "revenue_recovery_data_backfill_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::BackfillQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "cutoff_time",
-            &app::dto::revenue_recovery_data_backfill::BackfillQuery::get_cutoff_time,
-            &app::dto::revenue_recovery_data_backfill::BackfillQuery::set_cutoff_time,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "backfill_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::GetRedisDataQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "key_type",
-            &app::dto::revenue_recovery_data_backfill::GetRedisDataQuery::get_key_type,
-            &app::dto::revenue_recovery_data_backfill::GetRedisDataQuery::set_key_type,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_redis_data_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::RedisDataResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "exists",
-                &app::dto::revenue_recovery_data_backfill::RedisDataResponse::get_exists,
-                &app::dto::revenue_recovery_data_backfill::RedisDataResponse::set_exists,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "ttl_seconds",
-                &app::dto::revenue_recovery_data_backfill::RedisDataResponse::get_ttl_seconds,
-                &app::dto::revenue_recovery_data_backfill::RedisDataResponse::set_ttl_seconds,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::dto::revenue_recovery_data_backfill::RedisDataResponse::get_data,
-                &app::dto::revenue_recovery_data_backfill::RedisDataResponse::set_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "redis_data_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector_customer_id",
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::
-                    get_connector_customer_id,
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::
-                    set_connector_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_processor_token",
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::
-                    get_payment_processor_token,
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::
-                    set_payment_processor_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "scheduled_at",
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::
-                    get_scheduled_at,
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::
-                    set_scheduled_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_hard_decline",
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::
-                    get_is_hard_decline,
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::
-                    set_is_hard_decline,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_code",
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::get_error_code,
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest::set_error_code,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "update_token_status_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "updated",
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse::get_updated,
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse::set_updated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "message",
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse::get_message,
-                &app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse::set_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "update_token_status_response";
-    }
-};
-
-template<>
-struct serde::Serializable<
-    app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillForm>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "file",
-            &app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillForm::get_file,
-            &app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillForm::set_file,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "revenue_recovery_data_backfill_form";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::revenue_recovery_data_backfill::RetryStatsMigrationForm>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "file",
-            &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationForm::get_file,
-            &app::dto::revenue_recovery_data_backfill::RetryStatsMigrationForm::set_file,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "retry_stats_migration_form";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::revenue_recovery_data_backfill::tests {
-using namespace boost::ut;
-suite<"app_dto_revenue_recovery_data_backfill"> app_dto_revenue_recovery_data_backfill_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::revenue_recovery_data_backfill::
-                                                 RevenueRecoveryBackfillRequest>::fields())> > 0
-        );
-    };
-};
-} // namespace app::dto::revenue_recovery_data_backfill::tests
-#endif
+} // namespace app::dto::revenue_recovery_data_backfill

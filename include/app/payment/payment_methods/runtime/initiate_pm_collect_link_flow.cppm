@@ -37,8 +37,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodCollectLinkResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     initiate_pm_collect_link_flow(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = InitiatePmCollectLinkFlowData{dto, ctx};
@@ -59,17 +58,17 @@ public:
         }
         m_context.logger().record_flow("initiate_pm_collect_link_flow");
         m_context.logger().counter("PAYMENT_METHOD_INITIATE_PM_COLLECT_LINK_FLOW").increment();
-        ::app::model::payment_methods::PaymentMethodCollectLinkResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         response.set_pm_collect_link_id(collect_id);
-        response.set_customer_id(input.request.get_customer_id());
-        ::app::model::payment_methods::PrimitiveDateTimeValue expiry{};
-        expiry.set_value(std::to_string(std::stoll(m_support.now_value()) + 3'600));
+        response.customer_id = input.request.customer_id;
+        ::app::model::payment_methods::ApiKeys expiry{};
+        expiry.value = std::to_string(std::stoll(m_support.now_value() + 3'600));
         response.set_expiry(std::move(expiry));
         response.set_link(link);
-        if (input.request.get_return_url()) {
-            response.set_return_url(*input.request.get_return_url());
+        if (input.request.return_url) {
+            response.return_url = *input.request.return_url;
         }
-        return ::app::model::payment_methods::PaymentMethodCollectLinkResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

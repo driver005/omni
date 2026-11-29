@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     user_connect_account(
-        const ::app::model::user::ConnectAccountRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -49,7 +49,7 @@ public:
 
         const auto user_id = m_context.ids().uuid_v4();
         const auto temp_password = m_context.ids().uuid_v4();
-        const auto email = request.get_email().get_value();
+        const auto email = request.email.value;
         const ::app::crypto::SecretString password_secret{temp_password};
         const auto password_hash =
             ::app::crypto::KeyedHasher{"user-password-pepper"}.hash(password_secret.value());
@@ -61,10 +61,10 @@ public:
         m_context.logger().record_flow("user_connect_account");
         m_context.logger().counter("user.user_connect_account").increment();
 
-        using Response = ::app::model::user::AuthorizeResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_is_email_sent(false);
-        response.set_user_id(user_id);
+        response.is_email_sent = false;
+        response.user_id = user_id;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

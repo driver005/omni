@@ -188,11 +188,11 @@ suite<"app_store_organization_record"> organization_record_suite = []
     "stores organization fields and reports its table"_test = []
     {
         OrganizationRecord record{};
-        record.set_organization_id("org_test");
+        record.organization_id = "org_test";
         record.set_organization_name("Acme");
         record.set_organization_type("merchant");
 
-        expect(record.get_organization_id() == "org_test");
+        expect(record.organization_id == "org_test");
         expect(record.get_organization_name() == "Acme");
         expect(record.get_organization_type() == "merchant");
         expect(serde::Serializable<OrganizationRecord>::table_name() == "organizations");

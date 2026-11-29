@@ -70,7 +70,7 @@ public:
         m_context.logger().record_flow("payments.get_payment_filters");
         m_context.logger().counter("payments.get_payment_filters").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.get_payment_filters(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -93,7 +93,7 @@ public:
         m_context.logger().record_flow("payments.get_payment_filters_profile");
         m_context.logger().counter("payments.get_payment_filters_profile").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.get_payment_filters_profile(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -116,7 +116,7 @@ public:
         m_context.logger().record_flow("payments.get_payments_aggregates");
         m_context.logger().counter("payments.get_payments_aggregates").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.get_payments_aggregates(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -139,7 +139,7 @@ public:
         m_context.logger().record_flow("payments.get_payments_aggregates_profile");
         m_context.logger().counter("payments.get_payments_aggregates_profile").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.get_payments_aggregates_profile(dto, m_request_support->context(req))
             .handle(sink);
     }

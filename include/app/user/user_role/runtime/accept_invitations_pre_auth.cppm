@@ -44,15 +44,15 @@ public:
         std::vector<std::string> activated{};
         for (auto assignment: m_context.repository().list_user_roles()) {
             if (assignment.get_user_id() != identity_from_context(ctx).user_id ||
-                assignment.get_status() != "invitation_sent") {
+                assignment.status != "invitation_sent") {
                 continue;
             }
             if (!m_support.lineage_matches(assignment, lineages)) {
                 continue;
             }
-            assignment.set_status("active");
+            assignment.status = "active";
             m_context.repository().update_user_role(assignment);
-            activated.push_back(assignment.get_role_id());
+            activated.push_back(assignment.role_id);
         }
         if (activated.empty()) {
             return std::unexpected{

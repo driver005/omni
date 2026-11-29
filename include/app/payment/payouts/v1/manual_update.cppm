@@ -73,11 +73,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::model::payouts::PayoutsManualUpdateRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::payouts::Payouts>::pass(req, sink);
         if (!parsed) {
             return;
         }

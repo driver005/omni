@@ -1,336 +1,302 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:verifications;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
+
 export namespace app::dto::verifications {
 
-class ApplepayMerchantResponse : public core::behavior::Serializer<ApplepayMerchantResponse>
+struct MerchantConnectorAccountIdValue
 {
-public:
-    void set_status_message(std::string value)
+    std::string value{};
+
+    void set_value(std::string v)
     {
-        status_message = std::move(value);
+        value = std::move(v);
     }
 
-    [[nodiscard]] const std::string& get_status_message() const noexcept
+    [[nodiscard]] const std::string& get_value() const noexcept
     {
-        return status_message;
+        return value;
     }
-
-    std::string status_message{};
 };
 
-class ApplepayMerchantVerificationConfigs :
-    public core::behavior::Serializer<ApplepayMerchantVerificationConfigs>
+struct MerchantIdValue
+{
+    std::string value{};
+
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+};
+
+class Verifications : public core::behavior::Query<Verifications>
 {
 public:
-    void set_domain_names(std::vector<std::string> value)
-    {
-        domain_names = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<std::string>& get_domain_names() const noexcept
-    {
-        return domain_names;
-    }
-
-    void set_encrypt_to(std::string value)
-    {
-        encrypt_to = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_encrypt_to() const noexcept
-    {
-        return encrypt_to;
-    }
-
-    void set_partner_internal_merchant_identifier(std::string value)
-    {
-        partner_internal_merchant_identifier = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_partner_internal_merchant_identifier() const noexcept
-    {
-        return partner_internal_merchant_identifier;
-    }
-
-    void set_partner_merchant_name(std::string value)
-    {
-        partner_merchant_name = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_partner_merchant_name() const noexcept
-    {
-        return partner_merchant_name;
-    }
-
+    std::vector<std::string> domainNames{};
     std::vector<std::string> domain_names{};
+    std::string encryptTo{};
     std::string encrypt_to{};
+    MerchantConnectorAccountIdValue merchant_connector_account_id{};
+    MerchantIdValue merchant_id{};
+    std::string partnerInternalMerchantIdentifier{};
+    std::string partnerMerchantName{};
     std::string partner_internal_merchant_identifier{};
     std::string partner_merchant_name{};
-};
-
-class ApplepayVerifiedDomainsResponse :
-    public core::behavior::Serializer<ApplepayVerifiedDomainsResponse>
-{
-public:
-    void set_verified_domains(std::vector<std::string> value)
-    {
-        verified_domains = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<std::string>& get_verified_domains() const noexcept
-    {
-        return verified_domains;
-    }
-
+    std::string status_message{};
+    std::string value{};
     std::vector<std::string> verified_domains{};
-};
 
-class MerchantConnectorAccountIdValue :
-    public core::behavior::Serializer<MerchantConnectorAccountIdValue>
-{
-public:
-    void set_value(std::string v)
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        value = std::move(v);
+        return std::tuple_cat(
+            core::behavior::Audit<Verifications>::audit_metadata(),
+            core::behavior::Query<Verifications>::query_metadata(),
+            std::tuple{
+                serde::
+                    FieldMeta<"domainNames", &Verifications::domainNames, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "domain_names",
+                    &Verifications::domain_names,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"encryptTo", &Verifications::encryptTo, serde::FieldOptions{}>{},
+                serde::FieldMeta<"encrypt_to", &Verifications::encrypt_to, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_connector_account_id",
+                    &Verifications::merchant_connector_account_id,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"merchant_id", &Verifications::merchant_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "partnerInternalMerchantIdentifier",
+                    &Verifications::partnerInternalMerchantIdentifier,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "partnerMerchantName",
+                    &Verifications::partnerMerchantName,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "partner_internal_merchant_identifier",
+                    &Verifications::partner_internal_merchant_identifier,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "partner_merchant_name",
+                    &Verifications::partner_merchant_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "status_message",
+                    &Verifications::status_message,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"value", &Verifications::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "verified_domains",
+                    &Verifications::verified_domains,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &Verifications::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 11}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &Verifications::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &Verifications::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &Verifications::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &Verifications::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &Verifications::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &Verifications::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &Verifications::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &Verifications::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &Verifications::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &Verifications::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &Verifications::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &Verifications::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &Verifications::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &Verifications::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &Verifications::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &Verifications::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &Verifications::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &Verifications::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &Verifications::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &Verifications::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &Verifications::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &Verifications::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &Verifications::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &Verifications::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &Verifications::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &Verifications::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &Verifications::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &Verifications::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &Verifications::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &Verifications::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &Verifications::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &Verifications::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &Verifications::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &Verifications::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &Verifications::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{}
+            }
+        );
     }
 
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
+    static constexpr auto wire_view = serde::WireView::get;
 
-    std::string value{};
-};
-
-class MerchantIdValue : public core::behavior::Serializer<MerchantIdValue>
-{
-public:
-    void set_value(std::string v)
-    {
-        value = std::move(v);
-    }
-
-    [[nodiscard]] const std::string& get_value() const noexcept
-    {
-        return value;
-    }
-
-    std::string value{};
-};
-
-class ApplepayGetVerifiedDomainsParam :
-    public core::behavior::Serializer<ApplepayGetVerifiedDomainsParam>
-{
-public:
-    void set_merchant_id(MerchantIdValue value)
-    {
-        merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantIdValue& get_merchant_id() const noexcept
-    {
-        return merchant_id;
-    }
-
-    void set_merchant_connector_account_id(MerchantConnectorAccountIdValue value)
-    {
-        merchant_connector_account_id = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantConnectorAccountIdValue&
-    get_merchant_connector_account_id() const noexcept
-    {
-        return merchant_connector_account_id;
-    }
-
-    MerchantIdValue merchant_id{};
-    MerchantConnectorAccountIdValue merchant_connector_account_id{};
-};
-
-class ApplepayMerchantVerificationRequest :
-    public core::behavior::Serializer<ApplepayMerchantVerificationRequest>
-{
-public:
-    void set_domain_names(std::vector<std::string> value)
-    {
-        domain_names = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<std::string>& get_domain_names() const noexcept
-    {
-        return domain_names;
-    }
-
-    void set_merchant_connector_account_id(MerchantConnectorAccountIdValue value)
-    {
-        merchant_connector_account_id = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantConnectorAccountIdValue&
-    get_merchant_connector_account_id() const noexcept
-    {
-        return merchant_connector_account_id;
-    }
-
-    std::vector<std::string> domain_names{};
-    MerchantConnectorAccountIdValue merchant_connector_account_id{};
-};
-} // namespace app::dto::verifications
-
-template<>
-struct serde::Serializable<app::dto::verifications::ApplepayMerchantVerificationConfigs>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "domainNames",
-                &app::dto::verifications::ApplepayMerchantVerificationConfigs::get_domain_names,
-                &app::dto::verifications::ApplepayMerchantVerificationConfigs::set_domain_names,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "encryptTo",
-                &app::dto::verifications::ApplepayMerchantVerificationConfigs::get_encrypt_to,
-                &app::dto::verifications::ApplepayMerchantVerificationConfigs::set_encrypt_to,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "partnerInternalMerchantIdentifier",
-                &app::dto::verifications::ApplepayMerchantVerificationConfigs::
-                    get_partner_internal_merchant_identifier,
-                &app::dto::verifications::ApplepayMerchantVerificationConfigs::
-                    set_partner_internal_merchant_identifier,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "partnerMerchantName",
-                &app::dto::verifications::ApplepayMerchantVerificationConfigs::
-                    get_partner_merchant_name,
-                &app::dto::verifications::ApplepayMerchantVerificationConfigs::
-                    set_partner_merchant_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "applepay_merchant_verification_configs";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::verifications::ApplepayMerchantVerificationRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "domain_names",
-                &app::dto::verifications::ApplepayMerchantVerificationRequest::get_domain_names,
-                &app::dto::verifications::ApplepayMerchantVerificationRequest::set_domain_names,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_connector_account_id",
-                &app::dto::verifications::ApplepayMerchantVerificationRequest::
-                    get_merchant_connector_account_id,
-                &app::dto::verifications::ApplepayMerchantVerificationRequest::
-                    set_merchant_connector_account_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "applepay_merchant_verification_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::verifications::ApplepayMerchantResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "status_message",
-            &app::dto::verifications::ApplepayMerchantResponse::get_status_message,
-            &app::dto::verifications::ApplepayMerchantResponse::set_status_message,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "applepay_merchant_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::verifications::ApplepayGetVerifiedDomainsParam>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::dto::verifications::ApplepayGetVerifiedDomainsParam::get_merchant_id,
-                &app::dto::verifications::ApplepayGetVerifiedDomainsParam::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_connector_account_id",
-                &app::dto::verifications::ApplepayGetVerifiedDomainsParam::
-                    get_merchant_connector_account_id,
-                &app::dto::verifications::ApplepayGetVerifiedDomainsParam::
-                    set_merchant_connector_account_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "applepay_get_verified_domains_param";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::verifications::ApplepayVerifiedDomainsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "verified_domains",
-            &app::dto::verifications::ApplepayVerifiedDomainsResponse::get_verified_domains,
-            &app::dto::verifications::ApplepayVerifiedDomainsResponse::set_verified_domains,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "applepay_verified_domains_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::verifications::tests {
-using namespace boost::ut;
-suite<"app_dto_verifications"> app_dto_verifications_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::dto::verifications::ApplepayMerchantVerificationConfigs>::fields())> >
-            0
-        );
-    };
-};
-} // namespace app::dto::verifications::tests
-#endif
+} // namespace app::dto::verifications

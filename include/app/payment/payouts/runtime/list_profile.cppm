@@ -38,7 +38,7 @@ public:
 
     // ───────────────────────── Core: list_profile ─────────────────────────
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     list_profile(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsListProfileData{dto, ctx};
@@ -50,7 +50,7 @@ public:
             input.profile_id,
             input.range
         );
-        return ::app::model::payouts::PayoutListResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

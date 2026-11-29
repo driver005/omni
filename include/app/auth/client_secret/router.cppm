@@ -51,12 +51,12 @@ public:
             return;
         }
 
-        using Dto = ::app::dto::client_secret::ClientSecretCreateRequest;
+        using Dto = ::app::dto::client_secret::ClientSecret;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        if (!input->get_resource_id().is_customer()) {
+        if (input->resource_id.is_nil()) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_JSON,
                 "invalid JSON"

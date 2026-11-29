@@ -29,16 +29,16 @@ public:
     // api::server_wrap(Flow::CardsInfoUpdate, ..., LockAction::NotApplicable).
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardInfoResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::cards_info::CardsInfo>
     update(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = UpdateCardsInfoData{dto, ctx};
         auto repository = m_context.repository();
-        auto stored = repository.find_card_info_by_string(input.request.get_card_iin());
+        auto stored = repository.find_card_info_by_string(input.request.card_iin);
         if (!stored) {
             m_context.logger().record_flow("CardsInfoUpdate");
             return std::unexpected{m_support.generic_not_found_error(
-                "Card info with given key does not exist in our records"
+                "Blocklist info with given key does not exist in our records"
             )};
         }
         m_support.apply_update(*stored, input.request); // last_updated = now()
@@ -53,7 +53,7 @@ public:
 
         m_context.logger().record_flow("CardsInfoUpdate");
         m_context.logger().counter("CARDS_INFO_UPDATED").increment();
-        return ::app::model::cards_info::CardInfoResponse{
+        return ::app::model::cards_info::CardsInfo{
             m_support.response_from_store_enriched(*stored, std::move(response))
         };
     }

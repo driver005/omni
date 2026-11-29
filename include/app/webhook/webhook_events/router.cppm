@@ -60,7 +60,7 @@ public:
             return;
         }
 
-        using Dto = ::app::dto::webhook_events::EventListConstraints;
+        using Dto = ::app::dto::webhook_events::WebhookEvents;
         auto parsed = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!parsed) {
             return;
@@ -76,8 +76,8 @@ public:
 
         // UserFromToken anchoring (routes/webhook_events.rs:80-85): override body profile.
         ::app::dto::webhook_events::ProfileIdValue anchored;
-        anchored.set_value(ctx.profile_id);
-        parsed->set_profile_id(std::move(anchored));
+        anchored.value = ctx.profile_id;
+        parsed->profile_id = std::move(anchored);
 
         m_runtime.list_initial_with_jwtauth(*parsed, ctx).handle(sink);
     }
@@ -111,14 +111,14 @@ public:
         auto ctx = m_request_support.context(req);
         ctx.merchant_id = ids.merchant_id;
 
-        using Dto = ::app::dto::webhook_events::EventListConstraints;
+        using Dto = ::app::dto::webhook_events::WebhookEvents;
         auto parsed = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!parsed) {
             return;
         }
 
-        if (parsed->get_profile_id() && !parsed->get_profile_id()->get_value().empty()) {
-            ctx.profile_id = parsed->get_profile_id()->get_value();
+        if (parsed->profile_id && !parsed->profile_id->get_value().empty()) {
+            ctx.profile_id = parsed->profile_id->get_value();
         }
         // Upstream validates constraints (foreign_try_from) before the profile lookup.
         if (const auto profile_error =

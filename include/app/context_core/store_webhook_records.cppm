@@ -379,7 +379,7 @@ suite<"app_store_webhook_records"> webhook_records_suite = []
     {
         webhook_delivery_attempts::WebhookDeliveryAttemptRecord record{};
         record.set_attempt_id("wda_1");
-        record.set_event_id("evt_1");
+        record.event_id = "evt_1";
         expect(record.get_attempt_id() == "wda_1");
         expect(
             serde::Serializable<

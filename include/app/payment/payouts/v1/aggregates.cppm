@@ -65,7 +65,7 @@ public:
             return;
         }
 
-        // Upstream input is `web::Query<TimeRange>` (`payouts.rs:708`); no body is read.
+        // Upstream input is `web::Query<Disputes>` (`payouts.rs:708`); no body is read.
         auto result = m_runtime.get_payouts_aggregates(m_request_support->context(req));
         result.handle(sink);
     }

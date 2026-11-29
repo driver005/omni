@@ -26,9 +26,8 @@ public:
     }
 
     // ── routes/currency.rs:36-72 / core/currency.rs:28-54 ───────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::dto::currency::CurrencyConversionResponse>
-    convert_forex(
-        const ::app::dto::currency::CurrencyConversionParams& params,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::currency::Currency> convert_forex(
+        const ::app::dto::currency::Currency& params,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -36,11 +35,7 @@ public:
         m_support.record_forex_flow();
 
         // core::convert_forex (core/currency.rs:28-54); already applies the error taxonomy.
-        auto response = convert_forex_core(
-            params.get_amount().get_amount_as_i64(),
-            params.get_to_currency(),
-            params.get_from_currency()
-        );
+        auto response = convert_forex_core(params.amount, params.to_currency, params.from_currency);
         if (!response) {
             return std::unexpected{response.error()};
         }
@@ -52,7 +47,7 @@ public:
 
 private:
     // ── core/currency.rs:28-54 — convert_forex ───────────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::dto::currency::CurrencyConversionResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::currency::Currency>
     convert_forex_core(std::int64_t amount, std::string_view to, std::string_view from) const
     {
         auto result = convert_currency(amount, to, from);
@@ -69,7 +64,7 @@ private:
     }
 
     // ── utils/currency.rs:515-543 — convert_currency ─────────────────────────
-    [[nodiscard]] std::expected<::app::dto::currency::CurrencyConversionResponse, ForexError>
+    [[nodiscard]] std::expected<::app::dto::currency::Currency, ForexError>
     convert_currency(std::int64_t amount, std::string_view to, std::string_view from) const
     {
         const auto ttl = m_support.data_expiration_delay_seconds();
@@ -90,9 +85,9 @@ private:
             return std::unexpected{ForexError::ConversionError};
         }
 
-        ::app::dto::currency::CurrencyConversionResponse response;
-        response.set_converted_amount(*converted); // converted_amount.to_string() (:540)
-        response.set_currency(std::string{to});    // to_currency.to_string() (:541)
+        ::app::dto::currency::Currency response;
+        response.converted_amount = *converted; // converted_amount.to_string() (:540)
+        response.currency = std::string{to};    // to_currency.to_string() (:541)
         return response;
     }
 

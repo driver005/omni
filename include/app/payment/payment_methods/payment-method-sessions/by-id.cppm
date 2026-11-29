@@ -259,8 +259,11 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<
-            ::app::model::payment_methods::PaymentMethodsSessionUpdateRequest>::pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
+                req,
+                sink
+            );
         if (!parsed) {
             return;
         }
@@ -321,8 +324,11 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<
-            ::app::model::payment_methods::PaymentMethodSessionConfirmRequest>::pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
+                req,
+                sink
+            );
         if (!parsed) {
             return;
         }

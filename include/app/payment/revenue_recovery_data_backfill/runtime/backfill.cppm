@@ -40,13 +40,13 @@ public:
      */
     template<class Dto>
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     backfill(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = RevenueRecoveryDataBackfillData{dto, ctx};
         std::size_t processed_records{0};
         std::size_t failed_records{0};
-        for (const auto& record: input.parsed.get_records()) {
+        for (const auto& record: input.parsed.records) {
             // core:32-49: process_payment_method_record; Ok -> processed, Err -> failed.
             if (m_support.process_payment_method_record(record, input.cutoff_datetime)) {
                 ++processed_records;
@@ -55,7 +55,7 @@ public:
             }
         }
         // api_models:69-73: rows rejected by the CSV parser are already failed records.
-        failed_records += input.parsed.get_failed_records().size();
+        failed_records += input.parsed.failed_records.size();
 
         m_support.record_flow(
             "RecoveryDataBackfill",
@@ -64,12 +64,11 @@ public:
             failed_records
         );
 
-        using Response =
-            ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse;
+        using Response = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         Response response;
-        response.set_processed_records(processed_records);
-        response.set_failed_records(failed_records);
-        return ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfillResponse{
+        response.processed_records = processed_records;
+        response.failed_records = failed_records;
+        return ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill{
             std::move(response)
         };
     }

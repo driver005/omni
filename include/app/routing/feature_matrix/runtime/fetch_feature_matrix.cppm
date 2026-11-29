@@ -33,9 +33,9 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::feature_matrix::FeatureMatrixListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::feature_matrix::FeatureMatrix>
     fetch_feature_matrix(
-        const ::app::dto::feature_matrix::FeatureMatrixRequest& request,
+        const ::app::dto::feature_matrix::FeatureMatrix& request,
         const ::core::behavior::CallContext&
     ) const
     {
@@ -46,20 +46,20 @@ public:
         m_context.logger().record_flow("feature_matrix.fetch_feature_matrix");
         m_context.logger().counter("feature_matrix_fetch").increment();
 
-        // `json_payload.map(into_inner).unwrap_or_else(|| FeatureMatrixRequest { connectors: None
+        // `json_payload.map(into_inner).unwrap_or_else(|| FeatureMatrix { connectors: None
         // })` (routes/feature_matrix.rs:26-28). web::Json deserializes `Vec<Connector>` as
         // snake_case strings; an unknown enum string is a 400 at the web layer, so reject it here
         // too.
         std::vector<std::string> requested{};
-        if (request.get_connectors()) {
-            for (const auto& connector_name: *request.get_connectors()) {
-                if (!m_support.connector_iter_contains(connector_name)) {
+        if (!request.connectors.empty()) {
+            for (const auto& connector_name: request.connectors) {
+                if (!m_support.connector_iter_contains(connector_name.get_name())) {
                     return std::unexpected{core::error::AppErrorBuilder{}(
                         core::error::AppErrorKind::INVALID_JSON,
                         "invalid connector name"
                     )};
                 }
-                requested.push_back(connector_name);
+                requested.push_back(connector_name.get_name());
             }
         }
 
@@ -84,13 +84,13 @@ public:
             }
         }
 
-        // `Ok(ApplicationResponse::Json(FeatureMatrixListResponse { connector_count, connectors
+        // `Ok(ApplicationResponse::Json(FeatureMatrix { connector_count, connectors
         // }))`
         // (:67-72). The typed DTO is carried to the handler, which serializes it with
         // Ser::serialize (no hand-built JSON text).
-        ::app::dto::feature_matrix::FeatureMatrixListResponse response;
-        response.set_connector_count(feature_matrix_response.size());
-        response.set_connectors(std::move(feature_matrix_response));
+        ::app::dto::feature_matrix::FeatureMatrix response;
+        response.connector_count = feature_matrix_response.size();
+        response.connectors = std::move(feature_matrix_response);
 
         return std::move(response);
     }

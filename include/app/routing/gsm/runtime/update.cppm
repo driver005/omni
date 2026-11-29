@@ -26,20 +26,16 @@ public:
 
     // ── Core: update ───────────────────────────────────────────────────────
     // find_gsm_rule + to_not_found_response (core/gsm.rs:60-71).
-    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::GsmResponse>
-    update(const ::app::dto::gsm::GsmUpdateRequest& in, const ::core::behavior::CallContext&) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::Gsm>
+    update(const ::app::dto::gsm::Gsm& in, const ::core::behavior::CallContext&) const
     {
         if (const auto error = m_support.validate_update(in)) {
             return std::unexpected{*error};
         }
 
-        const auto key = m_support.rule_key(
-            in.get_connector(),
-            in.get_flow(),
-            in.get_sub_flow(),
-            in.get_code(),
-            in.get_message()
-        );
+        const auto key =
+            m_support
+                .rule_key(in.connector.value_or(""), in.flow, in.sub_flow, in.code, in.message);
         auto repo = m_context.repository();
         const auto stored = repo.find_gsm_rule(key);
         if (!stored) {
@@ -54,7 +50,7 @@ public:
         }
         const auto existing = *existing_opt;
 
-        // <(GsmFeature, GsmFeatureData)>::foreign_from((&request, db_record))
+        // <(GsmFeature, Gsm)>::foreign_from((&request, db_record))
         // (core/gsm.rs:73-76; transformers.rs:2099-2153).
         const auto inferred = m_support.infer_feature_info(in, existing);
         // GatewayStatusMappingUpdate (core/gsm.rs:98-128).

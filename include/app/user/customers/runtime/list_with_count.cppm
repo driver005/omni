@@ -49,15 +49,15 @@ private:
         std::vector<CustomerAggregate> filtered{};
         for (const auto& record: repo.list_customers()) {
             if (!ctx_string(ctx, "merchant_id").empty() &&
-                record.get_merchant_id() != ctx_string(ctx, "merchant_id")) {
+                record.merchant_id != ctx_string(ctx, "merchant_id")) {
                 continue;
             }
             if (ctx_optional_string(ctx, "customer_id") &&
-                record.get_customer_id() != *ctx_optional_string(ctx, "customer_id")) {
+                record.customer_id != *ctx_optional_string(ctx, "customer_id")) {
                 continue;
             }
             if (ctx_time_range(ctx) &&
-                !m_support.within_range(record.get_created_at(), *ctx_time_range(ctx))) {
+                !m_support.within_range(record.created_at, *ctx_time_range(ctx))) {
                 continue;
             }
             if (auto aggregate = m_support.load_aggregate(record)) {

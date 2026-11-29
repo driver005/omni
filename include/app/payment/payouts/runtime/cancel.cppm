@@ -37,7 +37,7 @@ public:
     }
 
     // ───────────────────────── Core: cancel ─────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutCreateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     cancel(const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsCancelData{ctx};
@@ -63,67 +63,60 @@ public:
             };
         }
         auto record = *found;
-        if (m_support.is_cancel_terminal(record.get_status())) {
+        if (m_support.is_cancel_terminal(record.status)) {
             return std::unexpected{m_support.make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 std::format(
                     "Payout {:?} cannot be cancelled for status {}",
-                    record.get_payout_id(),
-                    m_support.normalize_status(record.get_status())
+                    record.payout_id,
+                    m_support.normalize_status(record.status)
                 )
             )};
         }
 
         // Upstream local cancellation requires both an eligible status and a connector
         // that supports instant payout (`core/payouts.rs:1008-1012`).
-        if (m_support.is_eligible_for_local_payout_cancellation(record.get_status()) &&
-            m_support.supports_instant_payout(record.get_connector(), record.get_payout_type())) {
-            record.set_status(std::string{kCancelled});
-            record.set_metadata(
-                m_support.merge_meta_note(record.get_metadata(), "Cancelled by user")
-            );
+        if (m_support.is_eligible_for_local_payout_cancellation(record.status) &&
+            m_support.supports_instant_payout(record.connector, record.payout_type)) {
+            record.status = std::string{kCancelled};
+            record.metadata = m_support.merge_meta_note(record.metadata, "Cancelled by user");
             m_context.repository().update_payout(record);
             // Upstream sets `error_message: Some("Cancelled by user")`, `error_code: None`
             // (`core/payouts.rs:1019-1020`).
-            m_support
-                .update_latest_attempt(record.get_payout_id(), kCancelled, {}, "Cancelled by user");
+            m_support.update_latest_attempt(record.payout_id, kCancelled, {}, "Cancelled by user");
         } else {
             auto cancel_request = ::app::connector::ConnectorRequestBuilder{}
                                       .operation("payout_cancel")
-                                      .merchant_id(record.get_merchant_id())
-                                      .amount(record.get_amount())
-                                      .currency(record.get_currency())
-                                      .resource_id(record.get_payout_id())();
-            auto connector = m_context.connector_router().select(record.get_merchant_id());
+                                      .merchant_id(record.merchant_id)
+                                      .amount(record.amount)
+                                      .currency(record.currency)
+                                      .resource_id(record.payout_id)();
+            auto connector = m_context.connector_router().select(record.merchant_id);
             if (!connector) {
                 // No connector backend registered locally: apply the deterministic local
                 // cancellation path rather than failing the request.
-                record.set_status(std::string{kCancelled});
+                record.status = std::string{kCancelled};
             } else {
                 const auto outcome =
                     m_support.invoke_connector(*connector, "cancel", cancel_request);
                 if (outcome.error) {
                     return std::unexpected{*outcome.error};
                 }
-                record.set_status(
-                    outcome.status.empty() ? std::string{kCancelled}
-                                           : m_support.status_from_connector(outcome.status, false)
+                record.status = outcome.status.empty(
+                    ? std::string{kCancelled}
+                    : m_support.status_from_connector(outcome.status, false)
                 );
             }
             m_context.repository().update_payout(record);
-            m_support.update_latest_attempt(
-                record.get_payout_id(),
-                record.get_status(),
-                {},
-                "Cancelled by user"
-            );
+            m_support
+                .update_latest_attempt(record.payout_id, record.status, {}, "Cancelled by user");
         }
         m_support.emit_payout_webhook("cancelled", record);
 
         auto response = m_support.response_from_record(record);
         m_support.enrich_response(response, record, false);
-        response.set_error_message(std::string{"Cancelled by user"});
-        return ::app::model::payouts::PayoutCreateResponse{response};
+        response.error_message = std::string{"Cancelled by user"};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

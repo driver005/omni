@@ -10,9 +10,9 @@ import app_connector;
 
 export namespace app::handlers::verify_connector {
 
-// ── domain::Card + utils::get_test_card_details ────────────────────────────────
+// ── domain::Blocklist + utils::get_test_card_details ────────────────────────────────
 
-/** @brief Local mirror of `domain::Card` (utils/verify_connector.rs:12-32). */
+/** @brief Local mirror of `domain::Blocklist` (utils/verify_connector.rs:12-32). */
 struct DomainCard
 {
     std::string card_number{};
@@ -199,7 +199,7 @@ public:
         out.api_secret = value.get_api_secret();
         out.key2 = value.get_key2();
         out.certificate = value.get_certificate();
-        out.private_key = value.get_private_key();
+        out.private_key = value.private_key;
         out.auth_key_map = value.get_auth_key_map();
         return out;
     }
@@ -229,7 +229,7 @@ public:
     get_payment_authorize_data(const VerifyConnectorData& data) const
     {
         PaymentsAuthorizeData out{};
-        out.card = data.card_details; // PaymentMethodData::Card(self.card_details.clone()) :27
+        out.card = data.card_details; // PaymentMethodData::Blocklist(self.card_details.clone()) :27
         return out;
     }
 

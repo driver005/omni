@@ -1,12 +1,12 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_model:blocklist;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 import app_connector;
 #ifdef CONGELADO_TEST
 import boost.ut;
@@ -14,8 +14,7 @@ import boost.ut;
 
 export namespace app::model::blocklist {
 
-
-class BatchBlocklistJobTypeValue : public core::behavior::Serializer<BatchBlocklistJobTypeValue>
+class BatchBlocklistJobTypeValue
 {
 public:
     void set_value(std::string v)
@@ -31,7 +30,7 @@ public:
     std::string value{};
 };
 
-class BlocklistDataKindValue : public core::behavior::Serializer<BlocklistDataKindValue>
+class BlocklistDataKindValue
 {
 public:
     void set_value(std::string v)
@@ -47,7 +46,7 @@ public:
     std::string value{};
 };
 
-class BlocklistLookupDataValue : public core::behavior::Serializer<BlocklistLookupDataValue>
+class BlocklistLookupDataValue
 {
 public:
     void set_value(std::string v)
@@ -71,8 +70,7 @@ enum class BlocklistRequest
     GenericCardBin,
 };
 
-class BlocklistTransactionTypeValue :
-    public core::behavior::Serializer<BlocklistTransactionTypeValue>
+class BlocklistTransactionTypeValue
 {
 public:
     void set_value(std::string v)
@@ -88,7 +86,7 @@ public:
     std::string value{};
 };
 
-class Card : public core::behavior::Serializer<Card>
+class Card
 {
 public:
     void set_card_number(std::string value)
@@ -104,7 +102,7 @@ public:
     std::string card_number{};
 };
 
-class GenerateFingerprintRequest : public core::behavior::Serializer<GenerateFingerprintRequest>
+class GenerateFingerprintRequest
 {
 public:
     void set_data(std::string value)
@@ -131,8 +129,7 @@ public:
     std::string key{};
 };
 
-class GenerateFingerprintResponsePayload :
-    public core::behavior::Serializer<GenerateFingerprintResponsePayload>
+class GenerateFingerprintResponsePayload
 {
 public:
     void set_fingerprint_id(std::string value)
@@ -148,7 +145,7 @@ public:
     std::string fingerprint_id{};
 };
 
-class PageOffsetValue : public core::behavior::Serializer<PageOffsetValue>
+class PageOffsetValue
 {
 public:
     void set_value(std::string v)
@@ -164,7 +161,7 @@ public:
     std::string value{};
 };
 
-class PageSizeValue : public core::behavior::Serializer<PageSizeValue>
+class PageSizeValue
 {
 public:
     void set_value(std::string v)
@@ -180,7 +177,7 @@ public:
     std::string value{};
 };
 
-class PrimitiveDateTimeValue : public core::behavior::Serializer<PrimitiveDateTimeValue>
+class PrimitiveDateTimeValue
 {
 public:
     void set_value(std::string v)
@@ -196,7 +193,7 @@ public:
     std::string value{};
 };
 
-class ToggleBlocklistQuery : public core::behavior::Serializer<ToggleBlocklistQuery>
+class ToggleBlocklistQuery
 {
 public:
     void set_status(bool value)
@@ -212,7 +209,7 @@ public:
     bool status{};
 };
 
-class ToggleBlocklistResponse : public core::behavior::Serializer<ToggleBlocklistResponse>
+class ToggleBlocklistResponse
 {
 public:
     void set_blocklist_guard_status(std::string value)
@@ -228,7 +225,7 @@ public:
     std::string blocklist_guard_status{};
 };
 
-class BatchBlocklistUploadQuery : public core::behavior::Serializer<BatchBlocklistUploadQuery>
+class BatchBlocklistUploadQuery
 {
 public:
     void set_transaction_type(std::optional<BlocklistTransactionTypeValue> value)
@@ -245,7 +242,7 @@ public:
     std::optional<BlocklistTransactionTypeValue> transaction_type{};
 };
 
-class BatchBlocklistUploadResponse : public core::behavior::Serializer<BatchBlocklistUploadResponse>
+class BatchBlocklistUploadResponse
 {
 public:
     void set_job_id(std::string value)
@@ -283,7 +280,7 @@ public:
     BatchBlocklistJobStatusValue status{};
 };
 
-class BlocklistCountQuery : public core::behavior::Serializer<BlocklistCountQuery>
+class BlocklistCountQuery
 {
 public:
     void set_data_kind(BlocklistDataKindValue value)
@@ -311,7 +308,7 @@ public:
     std::optional<BlocklistTransactionTypeValue> transaction_type{};
 };
 
-class BlocklistCountResponse : public core::behavior::Serializer<BlocklistCountResponse>
+class BlocklistCountResponse
 {
 public:
     void set_data_kind(BlocklistDataKindValue value)
@@ -351,7 +348,7 @@ public:
     std::optional<std::map<std::string, std::size_t>> counts_by_length{};
 };
 
-class BlocklistEntryRequest : public core::behavior::Serializer<BlocklistEntryRequest>
+class BlocklistEntryRequest
 {
 public:
     void set_entry(BlocklistRequest value)
@@ -378,7 +375,7 @@ public:
     BlocklistTransactionTypeValue transaction_type{};
 };
 
-class BlocklistExportQuery : public core::behavior::Serializer<BlocklistExportQuery>
+class BlocklistExportQuery
 {
 public:
     void set_transaction_type(std::optional<BlocklistTransactionTypeValue> value)
@@ -395,7 +392,7 @@ public:
     std::optional<BlocklistTransactionTypeValue> transaction_type{};
 };
 
-class BlocklistExportResponse : public core::behavior::Serializer<BlocklistExportResponse>
+class BlocklistExportResponse
 {
 public:
     void set_export_id(std::string value)
@@ -433,7 +430,7 @@ public:
     std::string file_name{};
 };
 
-class BlocklistLookupQuery : public core::behavior::Serializer<BlocklistLookupQuery>
+class BlocklistLookupQuery
 {
 public:
     void set_data(BlocklistLookupDataValue value)
@@ -461,7 +458,7 @@ public:
     std::optional<BlocklistTransactionTypeValue> transaction_type{};
 };
 
-class BlocklistLookupResponse : public core::behavior::Serializer<BlocklistLookupResponse>
+class BlocklistLookupResponse
 {
 public:
     void set_data(std::string value)
@@ -500,7 +497,7 @@ public:
     std::vector<BlocklistTransactionTypeValue> transaction_types{};
 };
 
-class BlocklistResponse : public core::behavior::Serializer<BlocklistResponse>
+class BlocklistResponse
 {
 public:
     void set_fingerprint_id(std::string value)
@@ -556,11 +553,11 @@ public:
     std::string fingerprint_id{};
     BlocklistDataKindValue data_kind{};
     BlocklistTransactionTypeValue transaction_type{};
-    PrimitiveDateTimeValue created_at{};
     std::optional<ProfileIdValue> profile_id{};
+    PrimitiveDateTimeValue created_at{};
 };
 
-class BlocklistRowError : public core::behavior::Serializer<BlocklistRowError>
+class BlocklistRowError
 {
 public:
     void set_row_index(std::size_t value)
@@ -609,7 +606,7 @@ public:
     std::string reason{};
 };
 
-class CloneBlocklistEntriesRequest : public core::behavior::Serializer<CloneBlocklistEntriesRequest>
+class CloneBlocklistEntriesRequest
 {
 public:
     void set_target_profile_ids(std::vector<ProfileIdValue> value)
@@ -637,8 +634,7 @@ public:
     std::optional<BlocklistTransactionTypeValue> transaction_type{};
 };
 
-class CloneBlocklistEntriesResponse :
-    public core::behavior::Serializer<CloneBlocklistEntriesResponse>
+class CloneBlocklistEntriesResponse
 {
 public:
     void set_source_profile_id(ProfileIdValue value)
@@ -687,7 +683,7 @@ public:
     std::vector<ProfileIdValue> target_profile_ids{};
 };
 
-class ListBatchBlocklistJobsQuery : public core::behavior::Serializer<ListBatchBlocklistJobsQuery>
+class ListBatchBlocklistJobsQuery
 {
 public:
     void set_limit(PageSizeValue value)
@@ -720,12 +716,12 @@ public:
         return job_type;
     }
 
-    PageSizeValue limit{};
-    PageOffsetValue offset{};
     std::optional<BatchBlocklistJobTypeValue> job_type{};
+    PageOffsetValue offset{};
+    PageSizeValue limit{};
 };
 
-class ListBlocklistQuery : public core::behavior::Serializer<ListBlocklistQuery>
+class ListBlocklistQuery
 {
 public:
     void set_data_kind(BlocklistDataKindValue value)
@@ -774,7 +770,7 @@ public:
     std::uint16_t offset{};
 };
 
-class ListBlocklistResponse : public core::behavior::Serializer<ListBlocklistResponse>
+class ListBlocklistResponse
 {
 public:
     void set_count(std::size_t value)
@@ -812,8 +808,7 @@ public:
     std::vector<BlocklistResponse> data{};
 };
 
-class BatchBlocklistJobStatusResponse :
-    public core::behavior::Serializer<BatchBlocklistJobStatusResponse>
+class BatchBlocklistJobStatusResponse
 {
 public:
     void set_job_id(std::string value)
@@ -997,17 +992,16 @@ public:
     std::uint32_t succeeded_rows{};
     std::uint32_t failed_rows{};
     std::optional<ProfileCloneJobMetadata> metadata{};
-    PrimitiveDateTimeValue created_at{};
-    PrimitiveDateTimeValue updated_at{};
     std::optional<PrimitiveDateTimeValue> expires_at{};
     bool downloadable{};
     std::optional<std::string> error_message{};
     std::optional<std::string> download_url{};
     std::optional<PrimitiveDateTimeValue> download_url_expires_at{};
+    PrimitiveDateTimeValue created_at{};
+    PrimitiveDateTimeValue updated_at{};
 };
 
-class ListBatchBlocklistJobsResponse :
-    public core::behavior::Serializer<ListBatchBlocklistJobsResponse>
+class ListBatchBlocklistJobsResponse
 {
 public:
     void set_count(std::size_t value)
@@ -1044,711 +1038,126 @@ public:
     std::size_t total_count{};
     std::vector<BatchBlocklistJobStatusResponse> data{};
 };
-} // namespace app::model::blocklist
 
-template<>
-struct serde::Serializable<app::model::blocklist::GenerateFingerprintRequest>
+// ─── unified model ───
+
+class Blocklist : public core::behavior::Query<Blocklist>
 {
-    static constexpr auto fields()
+public:
+    std::string value{};
+    std::string card_number{};
+    std::vector<serde::Value> data{};
+    std::string key{};
+    std::string fingerprint_id{};
+    bool status{};
+    std::string blocklist_guard_status{};
+    std::optional<BlocklistTransactionTypeValue> transaction_type{};
+    std::string job_id{};
+    std::uint32_t total_rows{};
+    BlocklistDataKindValue data_kind{};
+    std::size_t total_count{};
+    std::optional<std::map<std::string, std::size_t>> counts_by_length{};
+    BlocklistRequest entry{};
+    std::string export_id{};
+    std::optional<std::string> file_name{};
+    bool blocked{};
+    std::vector<BlocklistTransactionTypeValue> transaction_types{};
+    std::optional<ProfileIdValue> profile_id{};
+    std::size_t row_index{};
+    std::string reason{};
+    std::vector<ProfileIdValue> target_profile_ids{};
+    ProfileIdValue source_profile_id{};
+    std::optional<BatchBlocklistJobTypeValue> job_type{};
+    std::size_t count{};
+    std::string merchant_id{};
+    std::uint32_t succeeded_rows{};
+    std::uint32_t failed_rows{};
+    std::optional<ProfileCloneJobMetadata> metadata{};
+    std::optional<PrimitiveDateTimeValue> expires_at{};
+    bool downloadable{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> download_url{};
+    std::optional<PrimitiveDateTimeValue> download_url_expires_at{};
+
+    /** @brief Reflection source; every entry names a plain public data member. */
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "data",
-                &app::model::blocklist::GenerateFingerprintRequest::get_data,
-                &app::model::blocklist::GenerateFingerprintRequest::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "key",
-                &app::model::blocklist::GenerateFingerprintRequest::get_key,
-                &app::model::blocklist::GenerateFingerprintRequest::set_key,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<Blocklist>::audit_metadata(),
+            core::behavior::Query<Blocklist>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"value", &Blocklist::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<"card_number", &Blocklist::card_number, serde::FieldOptions{}>{},
+                serde::FieldMeta<"data", &Blocklist::data, serde::FieldOptions{}>{},
+                serde::FieldMeta<"key", &Blocklist::key, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "fingerprint_id",
+                    &Blocklist::fingerprint_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"status", &Blocklist::status, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "blocklist_guard_status",
+                    &Blocklist::blocklist_guard_status,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "transaction_type",
+                    &Blocklist::transaction_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"job_id", &Blocklist::job_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"total_rows", &Blocklist::total_rows, serde::FieldOptions{}>{},
+                serde::FieldMeta<"data_kind", &Blocklist::data_kind, serde::FieldOptions{}>{},
+                serde::FieldMeta<"total_count", &Blocklist::total_count, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "counts_by_length",
+                    &Blocklist::counts_by_length,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"entry", &Blocklist::entry, serde::FieldOptions{}>{},
+                serde::FieldMeta<"export_id", &Blocklist::export_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"file_name", &Blocklist::file_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"blocked", &Blocklist::blocked, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "transaction_types",
+                    &Blocklist::transaction_types,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"profile_id", &Blocklist::profile_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"row_index", &Blocklist::row_index, serde::FieldOptions{}>{},
+                serde::FieldMeta<"reason", &Blocklist::reason, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "target_profile_ids",
+                    &Blocklist::target_profile_ids,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "source_profile_id",
+                    &Blocklist::source_profile_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"job_type", &Blocklist::job_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"count", &Blocklist::count, serde::FieldOptions{}>{},
+                serde::FieldMeta<"merchant_id", &Blocklist::merchant_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "succeeded_rows",
+                    &Blocklist::succeeded_rows,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"failed_rows", &Blocklist::failed_rows, serde::FieldOptions{}>{},
+                serde::FieldMeta<"metadata", &Blocklist::metadata, serde::FieldOptions{}>{},
+                serde::FieldMeta<"expires_at", &Blocklist::expires_at, serde::FieldOptions{}>{},
+                serde::FieldMeta<"downloadable", &Blocklist::downloadable, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"error_message", &Blocklist::error_message, serde::FieldOptions{}>{},
+                serde::FieldMeta<"download_url", &Blocklist::download_url, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "download_url_expires_at",
+                    &Blocklist::download_url_expires_at,
+                    serde::FieldOptions{}>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "generate_fingerprint_request";
     }
 };
 
-template<>
-struct serde::Serializable<app::model::blocklist::Card>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "card_number",
-            &app::model::blocklist::Card::get_card_number,
-            &app::model::blocklist::Card::set_card_number,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistEntryRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "entry",
-                &app::model::blocklist::BlocklistEntryRequest::get_entry,
-                &app::model::blocklist::BlocklistEntryRequest::set_entry,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "transaction_type",
-                &app::model::blocklist::BlocklistEntryRequest::get_transaction_type,
-                &app::model::blocklist::BlocklistEntryRequest::set_transaction_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_entry_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "fingerprint_id",
-                &app::model::blocklist::BlocklistResponse::get_fingerprint_id,
-                &app::model::blocklist::BlocklistResponse::set_fingerprint_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data_kind",
-                &app::model::blocklist::BlocklistResponse::get_data_kind,
-                &app::model::blocklist::BlocklistResponse::set_data_kind,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "transaction_type",
-                &app::model::blocklist::BlocklistResponse::get_transaction_type,
-                &app::model::blocklist::BlocklistResponse::set_transaction_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::model::blocklist::BlocklistResponse::get_created_at,
-                &app::model::blocklist::BlocklistResponse::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::model::blocklist::BlocklistResponse::get_profile_id,
-                &app::model::blocklist::BlocklistResponse::set_profile_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::GenerateFingerprintResponsePayload>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "fingerprint_id",
-            &app::model::blocklist::GenerateFingerprintResponsePayload::get_fingerprint_id,
-            &app::model::blocklist::GenerateFingerprintResponsePayload::set_fingerprint_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "generate_fingerprint_response_payload";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::ToggleBlocklistResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "blocklist_guard_status",
-            &app::model::blocklist::ToggleBlocklistResponse::get_blocklist_guard_status,
-            &app::model::blocklist::ToggleBlocklistResponse::set_blocklist_guard_status,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "toggle_blocklist_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::ListBlocklistResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "count",
-                &app::model::blocklist::ListBlocklistResponse::get_count,
-                &app::model::blocklist::ListBlocklistResponse::set_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_count",
-                &app::model::blocklist::ListBlocklistResponse::get_total_count,
-                &app::model::blocklist::ListBlocklistResponse::set_total_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::model::blocklist::ListBlocklistResponse::get_data,
-                &app::model::blocklist::ListBlocklistResponse::set_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_blocklist_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::ListBlocklistQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "data_kind",
-                &app::model::blocklist::ListBlocklistQuery::get_data_kind,
-                &app::model::blocklist::ListBlocklistQuery::set_data_kind,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "transaction_type",
-                &app::model::blocklist::ListBlocklistQuery::get_transaction_type,
-                &app::model::blocklist::ListBlocklistQuery::set_transaction_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::model::blocklist::ListBlocklistQuery::get_limit,
-                &app::model::blocklist::ListBlocklistQuery::set_limit,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "offset",
-                &app::model::blocklist::ListBlocklistQuery::get_offset,
-                &app::model::blocklist::ListBlocklistQuery::set_offset,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_blocklist_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::ToggleBlocklistQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "status",
-            &app::model::blocklist::ToggleBlocklistQuery::get_status,
-            &app::model::blocklist::ToggleBlocklistQuery::set_status,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "toggle_blocklist_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistCountQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "data_kind",
-                &app::model::blocklist::BlocklistCountQuery::get_data_kind,
-                &app::model::blocklist::BlocklistCountQuery::set_data_kind,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "transaction_type",
-                &app::model::blocklist::BlocklistCountQuery::get_transaction_type,
-                &app::model::blocklist::BlocklistCountQuery::set_transaction_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_count_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistCountResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "data_kind",
-                &app::model::blocklist::BlocklistCountResponse::get_data_kind,
-                &app::model::blocklist::BlocklistCountResponse::set_data_kind,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_count",
-                &app::model::blocklist::BlocklistCountResponse::get_total_count,
-                &app::model::blocklist::BlocklistCountResponse::set_total_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "counts_by_length",
-                &app::model::blocklist::BlocklistCountResponse::get_counts_by_length,
-                &app::model::blocklist::BlocklistCountResponse::set_counts_by_length,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_count_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistLookupQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "data",
-                &app::model::blocklist::BlocklistLookupQuery::get_data,
-                &app::model::blocklist::BlocklistLookupQuery::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "transaction_type",
-                &app::model::blocklist::BlocklistLookupQuery::get_transaction_type,
-                &app::model::blocklist::BlocklistLookupQuery::set_transaction_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_lookup_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistLookupResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "data",
-                &app::model::blocklist::BlocklistLookupResponse::get_data,
-                &app::model::blocklist::BlocklistLookupResponse::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "blocked",
-                &app::model::blocklist::BlocklistLookupResponse::get_blocked,
-                &app::model::blocklist::BlocklistLookupResponse::set_blocked,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "transaction_types",
-                &app::model::blocklist::BlocklistLookupResponse::get_transaction_types,
-                &app::model::blocklist::BlocklistLookupResponse::set_transaction_types,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_lookup_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistRowError>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "row_index",
-                &app::model::blocklist::BlocklistRowError::get_row_index,
-                &app::model::blocklist::BlocklistRowError::set_row_index,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data_kind",
-                &app::model::blocklist::BlocklistRowError::get_data_kind,
-                &app::model::blocklist::BlocklistRowError::set_data_kind,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::model::blocklist::BlocklistRowError::get_data,
-                &app::model::blocklist::BlocklistRowError::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "reason",
-                &app::model::blocklist::BlocklistRowError::get_reason,
-                &app::model::blocklist::BlocklistRowError::set_reason,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_row_error";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BatchBlocklistUploadQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "transaction_type",
-            &app::model::blocklist::BatchBlocklistUploadQuery::get_transaction_type,
-            &app::model::blocklist::BatchBlocklistUploadQuery::set_transaction_type,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "batch_blocklist_upload_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BatchBlocklistUploadResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "job_id",
-                &app::model::blocklist::BatchBlocklistUploadResponse::get_job_id,
-                &app::model::blocklist::BatchBlocklistUploadResponse::set_job_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_rows",
-                &app::model::blocklist::BatchBlocklistUploadResponse::get_total_rows,
-                &app::model::blocklist::BatchBlocklistUploadResponse::set_total_rows,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::blocklist::BatchBlocklistUploadResponse::get_status,
-                &app::model::blocklist::BatchBlocklistUploadResponse::set_status,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "batch_blocklist_upload_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BatchBlocklistJobStatusResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "job_id",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_job_id,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_job_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_merchant_id,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_profile_id,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "job_type",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_job_type,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_job_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "file_name",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_file_name,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_file_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_status,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_rows",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_total_rows,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_total_rows,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "succeeded_rows",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_succeeded_rows,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_succeeded_rows,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "failed_rows",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_failed_rows,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_failed_rows,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_metadata,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_created_at,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "updated_at",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_updated_at,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_updated_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expires_at",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_expires_at,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_expires_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "downloadable",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_downloadable,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_downloadable,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_message",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_error_message,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_error_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "download_url",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::get_download_url,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::set_download_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "download_url_expires_at",
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::
-                    get_download_url_expires_at,
-                &app::model::blocklist::BatchBlocklistJobStatusResponse::
-                    set_download_url_expires_at,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "batch_blocklist_job_status_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::ListBatchBlocklistJobsQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "limit",
-                &app::model::blocklist::ListBatchBlocklistJobsQuery::get_limit,
-                &app::model::blocklist::ListBatchBlocklistJobsQuery::set_limit,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "offset",
-                &app::model::blocklist::ListBatchBlocklistJobsQuery::get_offset,
-                &app::model::blocklist::ListBatchBlocklistJobsQuery::set_offset,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "job_type",
-                &app::model::blocklist::ListBatchBlocklistJobsQuery::get_job_type,
-                &app::model::blocklist::ListBatchBlocklistJobsQuery::set_job_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_batch_blocklist_jobs_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::ListBatchBlocklistJobsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "count",
-                &app::model::blocklist::ListBatchBlocklistJobsResponse::get_count,
-                &app::model::blocklist::ListBatchBlocklistJobsResponse::set_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_count",
-                &app::model::blocklist::ListBatchBlocklistJobsResponse::get_total_count,
-                &app::model::blocklist::ListBatchBlocklistJobsResponse::set_total_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::model::blocklist::ListBatchBlocklistJobsResponse::get_data,
-                &app::model::blocklist::ListBatchBlocklistJobsResponse::set_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_batch_blocklist_jobs_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistExportQuery>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "transaction_type",
-            &app::model::blocklist::BlocklistExportQuery::get_transaction_type,
-            &app::model::blocklist::BlocklistExportQuery::set_transaction_type,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_export_query";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::BlocklistExportResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "export_id",
-                &app::model::blocklist::BlocklistExportResponse::get_export_id,
-                &app::model::blocklist::BlocklistExportResponse::set_export_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::blocklist::BlocklistExportResponse::get_status,
-                &app::model::blocklist::BlocklistExportResponse::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "file_name",
-                &app::model::blocklist::BlocklistExportResponse::get_file_name,
-                &app::model::blocklist::BlocklistExportResponse::set_file_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "blocklist_export_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::CloneBlocklistEntriesRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "target_profile_ids",
-                &app::model::blocklist::CloneBlocklistEntriesRequest::get_target_profile_ids,
-                &app::model::blocklist::CloneBlocklistEntriesRequest::set_target_profile_ids,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "transaction_type",
-                &app::model::blocklist::CloneBlocklistEntriesRequest::get_transaction_type,
-                &app::model::blocklist::CloneBlocklistEntriesRequest::set_transaction_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "clone_blocklist_entries_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::blocklist::CloneBlocklistEntriesResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "source_profile_id",
-                &app::model::blocklist::CloneBlocklistEntriesResponse::get_source_profile_id,
-                &app::model::blocklist::CloneBlocklistEntriesResponse::set_source_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "job_id",
-                &app::model::blocklist::CloneBlocklistEntriesResponse::get_job_id,
-                &app::model::blocklist::CloneBlocklistEntriesResponse::set_job_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::blocklist::CloneBlocklistEntriesResponse::get_status,
-                &app::model::blocklist::CloneBlocklistEntriesResponse::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "target_profile_ids",
-                &app::model::blocklist::CloneBlocklistEntriesResponse::get_target_profile_ids,
-                &app::model::blocklist::CloneBlocklistEntriesResponse::set_target_profile_ids,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "clone_blocklist_entries_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::model::blocklist::tests {
-using namespace boost::ut;
-suite<"app_model_blocklist"> app_model_blocklist_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::model::blocklist::GenerateFingerprintRequest>::fields())> > 0
-        );
-    };
-};
-} // namespace app::model::blocklist::tests
-#endif
+} // namespace app::model::blocklist

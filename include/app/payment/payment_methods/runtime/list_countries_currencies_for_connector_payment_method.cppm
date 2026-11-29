@@ -38,8 +38,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::ListCountriesCurrenciesResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     list_countries_currencies_for_connector_payment_method(
         const core::behavior::CallContext& ctx
     ) const
@@ -123,23 +122,23 @@ public:
         m_context.logger()
             .counter("PAYMENT_METHOD_LIST_COUNTRIES_CURRENCIES_FOR_CONNECTOR_PAYMENT_METHOD")
             .increment();
-        ::app::model::payment_methods::ListCountriesCurrenciesResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         if (configured) {
-            std::vector<::app::model::payment_methods::CurrencyValue> currencies{};
+            std::vector<::app::model::payment_methods::OfferEngine> currencies{};
             for (const auto& code: currency_codes) {
-                ::app::model::payment_methods::CurrencyValue value{};
-                value.set_value(code);
+                ::app::model::payment_methods::OfferEngine value{};
+                value.value = code;
                 currencies.push_back(std::move(value));
             }
-            std::vector<::app::model::payment_methods::CountryCodeWithName> countries{};
+            std::vector<::app::model::payment_methods::PaymentMethods> countries{};
             for (const auto& [code, name]: country_entries) {
                 ::app::model::payment_methods::CountryAlpha2Value alpha{};
-                alpha.set_value(code);
+                alpha.value = code;
                 ::app::model::payment_methods::CountryValue country{};
-                country.set_value(name);
-                ::app::model::payment_methods::CountryCodeWithName item{};
+                country.value = name;
+                ::app::model::payment_methods::PaymentMethods item{};
                 item.set_code(std::move(alpha));
-                item.set_name(std::move(country));
+                item.name = std::move(country);
                 countries.push_back(std::move(item));
             }
             response.set_currencies(std::move(currencies));
@@ -148,7 +147,7 @@ public:
             response.set_currencies(::app::model::payment_methods::AllCurrencyCodes{}());
             response.set_countries(::app::model::payment_methods::AllCountryCodes{}());
         }
-        return ::app::model::payment_methods::ListCountriesCurrenciesResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

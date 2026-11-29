@@ -50,7 +50,7 @@ public:
     )
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
-        using Dto = ::app::dto::external_service_auth::ExternalVerifyTokenRequest;
+        using Dto = ::app::dto::external_service_auth::ExternalServiceAuth;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
@@ -66,7 +66,7 @@ public:
     )
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
-        using Dto = ::app::dto::external_service_auth::ExternalSignoutTokenRequest;
+        using Dto = ::app::dto::external_service_auth::ExternalServiceAuth;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;

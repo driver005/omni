@@ -59,7 +59,7 @@ public:
         m_context.logger().record_flow("get_user_merchant_details");
         m_context.logger().counter("user.get_user_merchant_details").increment();
 
-        using Response = ::app::model::user::UserMerchantDetailsResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         if (!merchant_id.empty()) {
             const auto account =
@@ -72,8 +72,8 @@ public:
                 )};
             }
             ::app::model::user::MerchantAccountTypeValue account_type{};
-            account_type.set_value(account->get_merchant_account_type());
-            response.set_merchant_account_type(account_type);
+            account_type.value = account->get_merchant_account_type();
+            response.merchant_account_type = account_type;
         }
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};

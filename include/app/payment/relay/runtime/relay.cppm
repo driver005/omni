@@ -44,7 +44,7 @@ public:
     // Upstream RelayedRequestInner<T> is a tagged union; the local DTO folds `data` into an
     // enum while upstream sends an object. Normalize through the generic JSON tree so both
     // shapes decode and the per-variant amount fields remain available for validation.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::relay::RelayResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::relay::Relay>
     relay(const core::behavior::CallContext& ctx) const
     {
         const auto input = RelayCreateData{ctx};
@@ -195,12 +195,12 @@ public:
 
         ::app::store::relay_records::RelayRecord relay{};
         relay.set_relay_id(relay_id);
-        relay.set_merchant_id(scope.merchant_id);
-        relay.set_profile_id(scope.profile_id);
+        relay.merchant_id = scope.merchant_id;
+        relay.profile_id = scope.profile_id;
         relay.set_payment_id(resource_id);
-        relay.set_status("Created");
+        relay.status = "Created";
         relay.set_payload(m_support.canonical_kind(kind) + "|" + input.body);
-        relay.set_created_at(m_support.now_string());
+        relay.created_at = m_support.now_string();
         auto stored = m_context.repository().create_relay_record(relay);
         if (!stored) {
             return std::unexpected{stored.error()};
@@ -222,22 +222,22 @@ public:
         {
             ::app::connector::ConnectorRequest connector_request{};
             connector_request.set_operation(m_support.canonical_kind(kind));
-            connector_request.set_merchant_id(connector_id);
-            connector_request.set_amount(amount);
-            connector_request.set_currency(currency);
+            connector_request.merchant_id = connector_id;
+            connector_request.amount = amount;
+            connector_request.currency = currency;
             connector_request.set_resource_id(resource_id);
             connector_request.set_raw_payload(input.body);
             connector_response = m_support.dispatch(kind, *connector, connector_request);
             // Upstream RelayUpdate::from_refund_response carries connector_reference_id;
             // mirror it into the relay record so relay webhooks can locate the relay by
             // connector refund id (core/webhooks/incoming.rs:1574-1582).
-            if (!connector_response.get_reference_id().empty()) {
-                relay.set_refund_id(connector_response.get_reference_id());
+            if (!connector_response.reference_id.empty()) {
+                relay.set_refund_id(connector_response.reference_id);
             }
             refund.connector = connector_name;
-            if (!connector_response.get_status().empty()) {
-                relay.set_status(connector_response.get_status());
-                refund.status = connector_response.get_status();
+            if (!connector_response.status.empty()) {
+                relay.status = connector_response.status;
+                refund.status = connector_response.status;
             }
             (void)m_context.repository().update_relay_record(relay);
             (void)m_context.refunds().update_refund(refund);
@@ -250,7 +250,7 @@ public:
                 scope.merchant_id,
                 scope.profile_id,
                 *relay_type,
-                relay.get_status()
+                relay.status
             )
         );
         if (m_support.feature_enabled("oltp")) {
@@ -261,44 +261,43 @@ public:
                     scope.merchant_id,
                     scope.profile_id,
                     *relay_type,
-                    relay.get_status()
+                    relay.status
                 )
             );
         }
 
-        using Response = ::app::dto::relay::RelayResponse;
+        using Response = ::app::dto::relay::Relay;
         Response response{};
         ::app::dto::relay::RelayIdValue relay_id_value{};
-        relay_id_value.set_value(relay_id);
-        response.set_id(std::move(relay_id_value));
+        relay_id_value.value = relay_id;
+        response.id = std::move(relay_id_value);
         ::app::dto::relay::RelayStatusValue relay_status{};
-        relay_status.set_value(relay.get_status());
-        response.set_status(std::move(relay_status));
-        response.set_connector_resource_id(resource_id);
-        if (!connector_response.get_message().empty()) {
+        relay_status.value = relay.status;
+        response.status = std::move(relay_status);
+        response.connector_resource_id = resource_id;
+        if (!connector_response.message.empty()) {
             ::app::dto::relay::RelayError relay_error{};
-            relay_error.set_code(
-                connector_response.get_status().empty() ? std::string{"CONNECTOR_ERROR"}
-                                                        : connector_response.get_status()
+            relay_error.code = connector_response.status.empty(
+                ? std::string{"CONNECTOR_ERROR"} : connector_response.status
             );
-            relay_error.set_message(connector_response.get_message());
-            response.set_error(std::move(relay_error));
+            relay_error.message = connector_response.message;
+            response.error = std::move(relay_error);
         }
-        if (!connector_response.get_reference_id().empty()) {
-            response.set_connector_reference_id(connector_response.get_reference_id());
+        if (!connector_response.reference_id.empty()) {
+            response.connector_reference_id = connector_response.reference_id;
         }
         ::app::dto::relay::MerchantConnectorAccountIdValue response_connector_id{};
-        response_connector_id.set_value(connector_id);
-        response.set_connector_id(std::move(response_connector_id));
+        response_connector_id.value = connector_id;
+        response.connector_id = std::move(response_connector_id);
         ::app::dto::relay::ProfileIdValue profile_id{};
-        profile_id.set_value(scope.profile_id);
-        response.set_profile_id(std::move(profile_id));
+        profile_id.value = scope.profile_id;
+        response.profile_id = std::move(profile_id);
         ::app::dto::relay::RelayTypeValue response_type{};
-        response_type.set_value(std::string{m_support.relay_type_wire(kind)});
-        response.set_relay_type(std::move(response_type));
-        response.set_data(m_support.tagged_relay_data(kind, relay_data)
-                              .value_or(::app::dto::relay::RelayResponseData{}));
-        return ::app::dto::relay::RelayResponse{std::move(response)};
+        response_type.value = std::string{m_support.relay_type_wire(kind});
+        response.relay_type = std::move(response_type);
+        response.data =
+            m_support.tagged_relay_data(kind, relay_data.value_or(::app::dto::relay::RelayData{}));
+        return ::app::dto::relay::Relay{std::move(response)};
     }
 
 private:

@@ -33,9 +33,8 @@ public:
 
     /** @brief Port of `browse_offers(state, auth.platform, profile_id, payload)` (browse.rs:22-85).
      */
-    [[nodiscard]] core::behavior::Outcome<::app::dto::offer_engine::BrowseOffersResponse>
-    browse_offers(
-        const ::app::dto::offer_engine::BrowseOffersRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::offer_engine::OfferEngine> browse_offers(
+        const ::app::dto::offer_engine::OfferEngine& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -81,8 +80,8 @@ public:
         // BrowseOfferListRequest { currency: request.offer_payment_info.map(|i| i.currency) }
         // (browse.rs:66-68).
         BrowseOfferListRequest list_request{};
-        if (request.get_offer_payment_info().has_value()) {
-            list_request.currency = request.get_offer_payment_info()->get_currency();
+        if (request.offer_payment_info.has_value()) {
+            list_request.currency = request.offer_payment_info->get_currency();
         }
 
         OfferEngineClient client{m_context, std::move(config), m_support.trace_header_name()};
@@ -93,17 +92,17 @@ public:
             return std::unexpected{internal_server_error()};
         }
 
-        // Upstream response: filter status == OfferStatus::Eligible, map BrowseOffer::from
+        // Upstream response: filter status == OfferStatus::Eligible, map OfferEngine::from
         // (browse.rs:77-85, types.rs:373-392).
-        ::app::dto::offer_engine::BrowseOffersResponse typed_response{};
-        std::vector<::app::dto::offer_engine::BrowseOffer> offers{};
+        ::app::dto::offer_engine::OfferEngine typed_response{};
+        std::vector<::app::dto::offer_engine::OfferEngine> offers{};
         for (const auto& entry: client_response->get_offers()) {
-            if (entry.get_status() != "ELIGIBLE") {
+            if (entry.status != "ELIGIBLE") {
                 continue;
             }
             offers.push_back(m_support.browse_offer_from(entry));
         }
-        typed_response.set_offers(std::move(offers));
+        typed_response.offers = std::move(offers);
 
         m_context.logger().record_flow("OfferEngineEligibilityFilter");
         m_context.logger().counter("OFFER_ENGINE_ELIGIBILITY_FILTER").increment();

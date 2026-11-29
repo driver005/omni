@@ -66,7 +66,7 @@ public:
         return PollAuthorizedRequest{std::move(denied), auth_ctx};
     }
 
-    // routes/poll.rs:31,34-36 — web::Path<String> wrapped into PollId. Returns
+    // routes/poll.rs:31,34-36 — web::Path<String> wrapped into Poll. Returns
     // the error instead of writing it so the handler keeps one response path.
     [[nodiscard]] core::behavior::Outcome<std::string>
     poll_id_from_path(interfaces::io::IRequest& req) const
@@ -89,7 +89,7 @@ public:
     }
 
     /**
-     * @brief auth.platform.get_processor() -> processor.get_account().get_id()
+     * @brief auth.platform.get_processor() -> processor.get_account().id
      * (routes/poll.rs:57, core/poll.rs:25). No processor domain object exists in
      * this port, so the authenticated merchant id (falling back to the header)
      * is canonicalized through the merchant-account repository.

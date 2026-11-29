@@ -174,17 +174,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "internal_user_signup", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::CreateInternalUserRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -200,16 +196,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "create_tenant_user", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed = core::behavior::Serializer<::app::model::user::CreateTenantUserRequest>::pass(
-            req,
-            sink
-        );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -225,17 +218,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "create_platform", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::PlatformAccountCreateRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -251,14 +240,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "generate_sample_data", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::SampleDataRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -274,14 +262,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "delete_sample_data", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::SampleDataRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -297,17 +284,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "list_user_roles_details", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::GetUserRoleDetailsRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -323,17 +306,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "update_user_account_details", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::UpdateUserAccountDetailsRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -349,13 +328,12 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "user_from_email", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::UserFromEmailRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }

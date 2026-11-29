@@ -37,7 +37,7 @@ public:
     }
 
     // batch.rs:657-697 list_batch_blocklist_jobs.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::ListBatchBlocklistJobsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     list_batch_blocklist_jobs(const ::core::behavior::CallContext& ctx) const
     {
         const std::string job_type = m_support.query_value(ctx, "job_type").value_or("");
@@ -45,14 +45,14 @@ public:
         const std::uint32_t offset = m_support.query_number<std::uint32_t>(ctx, "offset", 0);
         std::vector<JobRecord> selected;
         for (auto& record: m_support.list_jobs("blocklist.job:")) {
-            const bool merchant_ok = ctx.merchant_id.empty() || record.get_merchant_id().empty() ||
-                                     record.get_merchant_id() == ctx.merchant_id;
-            const bool profile_ok = ctx.profile_id.empty() || record.get_profile_id().empty() ||
-                                    record.get_profile_id() == ctx.profile_id;
+            const bool merchant_ok = ctx.merchant_id.empty() || record.merchant_id.empty() ||
+                                     record.merchant_id == ctx.merchant_id;
+            const bool profile_ok = ctx.profile_id.empty() || record.profile_id.empty() ||
+                                    record.profile_id == ctx.profile_id;
             if (!merchant_ok || !profile_ok) {
                 continue;
             }
-            if (!job_type.empty() && record.get_name() != job_type) {
+            if (!job_type.empty() && record.name != job_type) {
                 continue;
             }
             selected.push_back(std::move(record));
@@ -60,7 +60,7 @@ public:
         const std::size_t total = selected.size();
         auto page = m_support.paginate(std::move(selected), offset, limit);
 
-        std::vector<::app::model::blocklist::BatchBlocklistJobStatusResponse> data;
+        std::vector<::app::model::blocklist::Blocklist> data;
         data.reserve(page.size());
         for (const auto& record: page) {
             auto job = m_support.job_status_of(record);
@@ -69,10 +69,10 @@ public:
             job.set_download_url_expires_at(std::nullopt);
             data.push_back(std::move(job));
         }
-        ::app::model::blocklist::ListBatchBlocklistJobsResponse response;
-        response.set_count(data.size());
-        response.set_total_count(total);
-        response.set_data(std::move(data));
+        ::app::model::blocklist::Blocklist response;
+        response.count = data.size();
+        response.total_count = total;
+        response.data = std::move(data);
         m_support.emit("blocklist.jobs.list", response);
         m_support.track("list_batch_blocklist_jobs");
         return response;

@@ -129,7 +129,7 @@ public:
     [[nodiscard]] T wrap(std::string value) const
     {
         T result{};
-        result.set_value(std::move(value));
+        result.value = std::move(value);
         return result;
     }
 
@@ -216,13 +216,13 @@ public:
     {
         RoutingRecord record{};
         record.set_config_id(std::string{config_id});
-        record.set_merchant_id(std::string{merchant_id});
-        record.set_profile_id(std::string{profile});
-        record.set_name(std::string{name});
-        record.set_description(std::string{description});
-        record.set_algorithm(std::string{algorithm});
+        record.merchant_id = std::string{merchant_id};
+        record.profile_id = std::string{profile};
+        record.name = std::string{name};
+        record.description = std::string{description};
+        record.algorithm = std::string{algorithm};
         record.set_config_json(std::string{config_json});
-        record.set_created_at(std::to_string(now_unix()));
+        record.created_at = std::to_string(now_unix());
         return record;
     }
 
@@ -250,7 +250,7 @@ public:
         auto repository = m_context.repository();
         if (const auto existing =
                 repository.find_routing_config_by_string(record.get_config_id())) {
-            record.set_id(existing->get_id());
+            record.id = existing->get_id();
             repository.update_routing_config(record);
         } else {
             repository.save_routing_config(std::move(record));
@@ -264,18 +264,16 @@ public:
         return existing && repository.remove_routing_config(existing->get_id());
     }
 
-    [[nodiscard]] std::vector<RoutingRecord> paginate(
-        std::vector<RoutingRecord> records,
-        const ::app::model::routing::RoutingRetrieveQuery& filter
-    ) const
+    [[nodiscard]] std::vector<RoutingRecord>
+    paginate(std::vector<RoutingRecord> records, const ::app::model::routing::Routing& filter) const
     {
         const std::size_t offset = filter.get_offset() ? *filter.get_offset() : 0;
         if (offset >= records.size()) {
             return {};
         }
         auto begin = records.begin() + static_cast<std::ptrdiff_t>(offset);
-        if (filter.get_limit()) {
-            const std::size_t limit = *filter.get_limit();
+        if (filter.limit) {
+            const std::size_t limit = *filter.limit;
             if (limit < static_cast<std::size_t>(records.end() - begin)) {
                 return std::vector<RoutingRecord>{
                     begin,
@@ -290,10 +288,10 @@ public:
     {
         return dictionary_record(
             record.get_config_id(),
-            record.get_profile_id(),
-            record.get_name(),
-            record.get_description(),
-            record.get_algorithm(),
+            record.profile_id,
+            record.name,
+            record.description,
+            record.algorithm,
             transaction_type_of(record.get_config_json())
         );
     }
@@ -308,13 +306,13 @@ public:
     ) const
     {
         DictionaryRecord item{};
-        item.set_id(wrap<::app::model::routing::RoutingIdValue>(std::string{id}));
-        item.set_profile_id(wrap<::app::model::routing::ProfileIdValue>(std::string{profile}));
-        item.set_name(std::string{name});
-        item.set_description(std::string{description});
+        item.id = wrap<::app::model::routing::RoutingIdValue>(std::string{id});
+        item.profile_id = wrap<::app::model::routing::ProfileIdValue>(std::string{profile});
+        item.name = std::string{name};
+        item.description = std::string{description};
         item.set_kind(::app::model::routing::RoutingAlgorithmKind::Single);
-        item.set_created_at(now_unix());
-        item.set_modified_at(now_unix());
+        item.created_at = now_unix();
+        item.modified_at = now_unix();
         item.set_algorithm_for(wrap<::app::model::routing::TransactionTypeValue>(std::string{txn}));
         item.set_decision_engine_routing_id(std::nullopt);
         return item;
@@ -426,13 +424,13 @@ public:
         const auto key = default_key(profile);
         RoutingRecord record{};
         record.set_config_id(key);
-        record.set_merchant_id(std::string{merchant_id});
-        record.set_profile_id(std::string{profile});
-        record.set_name("default");
-        record.set_description("fallback routing");
-        record.set_algorithm("default");
+        record.merchant_id = std::string{merchant_id};
+        record.profile_id = std::string{profile};
+        record.name = "default";
+        record.description = "fallback routing";
+        record.algorithm = "default";
         record.set_config_json(serde::Ser::encode_json(connectors));
-        record.set_created_at(std::to_string(now_unix()));
+        record.created_at = std::to_string(now_unix());
         upsert_config(std::move(record));
     }
 
@@ -476,7 +474,7 @@ public:
     [[nodiscard]] std::string
     connector_key(const ::app::model::routing::RoutableConnectorChoice& c) const
     {
-        return std::string{c.get_connector().get_value()};
+        return std::string{c.connector.value};
     }
 
     // create_specific_dynamic_routing shared by success-based and elimination routes.
@@ -647,16 +645,16 @@ public:
         std::string_view txn,
         bool profile_scoped,
         std::string_view flow,
-        const ::app::model::routing::RoutingRetrieveQuery& filter
+        const ::app::model::routing::Routing& filter
     ) const
     {
         auto records = m_context.repository().list_routing_configs();
         std::vector<RoutingRecord> selected;
         for (auto& record: records) {
-            if (!merchant.empty() && record.get_merchant_id() != merchant) {
+            if (!merchant.empty() && record.merchant_id != merchant) {
                 continue;
             }
-            if (profile_scoped && !profile.empty() && record.get_profile_id() != profile) {
+            if (profile_scoped && !profile.empty() && record.profile_id != profile) {
                 continue;
             }
             if (!record.get_config_id().ends_with(":default") &&

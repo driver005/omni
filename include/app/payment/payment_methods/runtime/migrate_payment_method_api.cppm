@@ -37,18 +37,15 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodMigrateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     migrate_payment_method_api(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = MigratePaymentMethodApiData{dto, ctx};
         if (auto mca_error = m_support.check_merchant_connector(input.merchant_id)) {
             return std::unexpected{*mca_error};
         }
-        const std::string payment_method_id = m_support.global_id(
-            "pm_",
-            input.merchant_id + input.request.get_merchant_id().get_value()
-        );
+        const std::string payment_method_id =
+            m_support.global_id("pm_", input.merchant_id + input.request.merchant_id.value);
         std::string last4;
         std::string network;
         if (input.request.get_card()) {
@@ -60,17 +57,17 @@ public:
                 network = input.request.get_card()->get_card_network()->get_value();
             }
         }
-        ::app::store::payment_methods::PaymentMethodRecord record{};
+        ::app::store::payment_methods::PaymentMethods record{};
         record.set_payment_method_id(payment_method_id);
-        record.set_merchant_id(input.merchant_id);
-        if (input.request.get_customer_id()) {
-            record.set_customer_id(input.request.get_customer_id()->get_value());
+        record.merchant_id = input.merchant_id;
+        if (input.request.customer_id) {
+            record.customer_id = input.request.customer_id->get_value();
         }
         record.set_type(
-            input.request.get_payment_method() ? input.request.get_payment_method()->get_value()
-                                               : std::string{"card"}
+            input.request.payment_method ? input.request.payment_method->get_value()
+                                         : std::string{"card"}
         );
-        record.set_network(network);
+        record.network = network;
         record.set_last4(last4);
         // Upstream migrate_payment_method encrypts card data with the key manager and writes it
         // to payment_method_data. Local substitute: key-store-backed encryption in the cache.
@@ -83,8 +80,8 @@ public:
             );
         }
         record.set_vault_id(m_support.local_vault_token(input.merchant_id, payment_method_id));
-        record.set_status("active");
-        record.set_created_at(m_support.now_value());
+        record.status = "active";
+        record.created_at = m_support.now_value();
         auto stored = m_context.repository().create_payment_method(std::move(record));
         if (!stored) {
             return std::unexpected{m_support.error(
@@ -95,10 +92,10 @@ public:
         m_context.logger().record_flow("migrate_payment_method_api");
         m_context.logger().counter("PAYMENT_METHOD_MIGRATE_PAYMENT_METHOD_API").increment();
         auto migrated = m_support.response_from_record(*stored);
-        if (input.request.get_payment_method_type()) {
-            migrated.set_payment_method_type(*input.request.get_payment_method_type());
+        if (input.request.payment_method_type) {
+            migrated.payment_method_type = *input.request.payment_method_type;
         }
-        ::app::model::payment_methods::PaymentMethodMigrateResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         response.set_payment_method_response(std::move(migrated));
         response.set_card_migrated(input.request.get_card().has_value());
         response.set_payment_method_migrated(true);
@@ -109,7 +106,7 @@ public:
         response.set_network_transaction_id_migrated(
             input.request.get_network_transaction_id().has_value()
         );
-        return ::app::model::payment_methods::PaymentMethodMigrateResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

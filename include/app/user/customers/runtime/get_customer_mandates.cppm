@@ -34,16 +34,15 @@ public:
         }
         const std::string merchant_id = ctx_string(ctx, "merchant_id");
         serde::Value::Array out{};
-        for (const auto& record:
-             repo.find_mandates_by_customer_id(customer->record.get_customer_id())) {
-            if (!merchant_id.empty() && record.get_merchant_id() != merchant_id) {
+        for (const auto& record: repo.find_mandates_by_customer_id(customer->record.customer_id)) {
+            if (!merchant_id.empty() && record.merchant_id != merchant_id) {
                 continue;
             }
             serde::Value::Object item{};
             item["mandate_id"] = serde::Value{record.get_mandate_id()};
-            item["status"] = serde::Value{record.get_status()};
+            item["status"] = serde::Value{record.status};
             item["payment_method_id"] = serde::Value{record.get_payment_method_id()};
-            item["payment_method"] = serde::Value{record.get_payment_method()};
+            item["payment_method"] = serde::Value{record.payment_method};
             out.push_back(serde::Value{std::move(item)});
         }
         m_context.logger().record_flow("customers.get_customer_mandates");

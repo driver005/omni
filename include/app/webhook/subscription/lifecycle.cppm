@@ -310,7 +310,7 @@ public:
             return;
         }
 
-        // request.validate() -> ConfirmSubscriptionPaymentDetails::validate
+        // request.validate() -> Subscription::validate
         // (api_models:217-231,396-409)
         const auto* payment_details =
             m_input_support.nested_object(payload->root, "payment_details");
@@ -368,7 +368,7 @@ public:
             return;
         }
 
-        // request.validate() -> PaymentDetails::validate (api_models:261-275,440-452)
+        // request.validate() -> Subscription::validate (api_models:261-275,440-452)
         const auto* payment_details =
             m_input_support.nested_object(payload->root, "payment_details");
         if (!m_input_support.has_payment_method_data_or_id(payment_details)) {

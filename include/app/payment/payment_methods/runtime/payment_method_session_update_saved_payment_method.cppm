@@ -39,7 +39,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethodResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_method_session_update_saved_payment_method(
         const Dto& dto,
         const core::behavior::CallContext& ctx
@@ -48,13 +48,13 @@ public:
         const auto input = PaymentMethodSessionUpdateSavedPaymentMethodData{dto, ctx};
         auto record = input.record;
         const auto vault = m_support.call_connector(
-            input.session.get_merchant_id(),
+            input.session.merchant_id,
             "tokenize",
             record.get_payment_method_id(),
             input.request.get_payment_method_token().value_or("")
         );
-        if (!vault.get_reference_id().empty()) {
-            record.set_vault_id(vault.get_reference_id());
+        if (!vault.reference_id.empty()) {
+            record.set_vault_id(vault.reference_id);
         }
         m_context.repository().update_payment_method(record);
         m_support.publish_pm_event(
@@ -65,7 +65,7 @@ public:
         m_context.logger()
             .counter("PAYMENT_METHOD_PAYMENT_METHOD_SESSION_UPDATE_SAVED_PAYMENT_METHOD")
             .increment();
-        return ::app::model::payment_methods::PaymentMethodResponse{
+        return ::app::model::payment_methods::PaymentMethods{
             m_support.response_from_record(record)
         };
     }

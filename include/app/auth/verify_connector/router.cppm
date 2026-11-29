@@ -46,13 +46,13 @@ public:
         // Typed upstream request (api_models/src/verify_connector.rs:5-9): `connector_name` is a
         // plain snake_case string validated into the Connector enum, and
         // `connector_account_details` is the internally-tagged ConnectorAuthType object.
-        using Dto = ::app::dto::verify_connector::VerifyConnectorRequest;
+        using Dto = ::app::dto::verify_connector::VerifyConnector;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
 
-        if (!::app::dto::verify_connector::connector_from_wire(input->get_connector_name())) {
+        if (!::app::dto::verify_connector::connector_from_wire(input->connector_name)) {
             // Upstream serde rejects an unknown Connector enum value during web::Json extract.
             const auto error = m_input_support.incorrect_connector_name_given_error();
             error.send(sink);

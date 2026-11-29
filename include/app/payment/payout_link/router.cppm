@@ -66,7 +66,7 @@ public:
             error.send(sink);
             return;
         }
-        res.set_status(interfaces::io::types::Status::OK);
+        res.status = interfaces::io::types::Status::OK;
         res.set_body(serialize_wire(*result));
         send();
     }

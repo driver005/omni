@@ -38,7 +38,7 @@ public:
     }
 
     // ───────────────────────── Core: get_payouts_aggregates_profile ─────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutsAggregateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     get_payouts_aggregates_profile(const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsAggregatesProfileData{ctx};
@@ -50,7 +50,7 @@ public:
 
         auto response =
             m_support.aggregate_response(m_support.scoped_records(input.profile_id, input.range));
-        return ::app::model::payouts::PayoutsAggregateResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

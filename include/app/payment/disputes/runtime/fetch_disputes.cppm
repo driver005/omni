@@ -38,7 +38,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::DisputeResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::Disputes>>
     fetch_disputes(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = FetchDisputesData{dto, ctx};
@@ -64,37 +64,37 @@ public:
         const std::string connector_name = mca->get_connector_name();
 
         Record probe{};
-        probe.set_dispute_id(std::string{merchant_connector_id});
-        probe.set_connector(connector_name);
-        probe.set_merchant_id(scope.merchant_id);
-        probe.set_profile_id(scope.profile_id);
+        probe.dispute_id = std::string{merchant_connector_id};
+        probe.connector = connector_name;
+        probe.merchant_id = scope.merchant_id;
+        probe.profile_id = scope.profile_id;
         const auto raw = std::format(
             "{{\"fetch_from\":\"{}\",\"fetch_till\":\"{}\"}}",
-            payload.get_fetch_from(),
-            payload.get_fetch_till()
+            payload.fetch_from,
+            payload.fetch_till
         );
         m_support.call_connector("fetch_disputes", merchant_connector_id, scope, probe, raw);
 
-        std::vector<::app::model::disputes::DisputeResponse> result{};
+        std::vector<::app::model::disputes::Disputes> result{};
         for (const auto& record: m_context.repository().list_disputes()) {
-            if (record.get_connector() != connector_name) {
+            if (record.connector != connector_name) {
                 continue;
             }
-            if (!scope.profile_id.empty() && !record.get_profile_id().empty() &&
-                record.get_profile_id() != scope.profile_id) {
+            if (!scope.profile_id.empty() && !record.profile_id.empty() &&
+                record.profile_id != scope.profile_id) {
                 continue;
             }
-            if (!m_support.attempt_id_for(record.get_payment_id()).empty()) {
+            if (!m_support.attempt_id_for(record.payment_id).empty()) {
                 (void)m_support.add_process_dispute_task_to_pt(
                     connector_name,
                     record,
                     scope,
-                    payload.get_fetch_till()
+                    payload.fetch_till
                 );
             }
             result.push_back(m_support.to_response(record));
         }
-        return std::vector<::app::model::disputes::DisputeResponse>{std::move(result)};
+        return std::vector<::app::model::disputes::Disputes>{std::move(result)};
     }
 
 private:

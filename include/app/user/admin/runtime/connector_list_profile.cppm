@@ -36,8 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::dto::admin::MerchantConnectorListResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::dto::admin::Admin>>
     list(const ::core::behavior::CallContext& ctx) const
     {
         auto response = m_support.list_payment_connectors(ctx_string(ctx, "merchant_id"), "");

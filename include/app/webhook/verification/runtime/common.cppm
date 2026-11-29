@@ -354,9 +354,8 @@ public:
 
     /** @brief Local mirror of the RequestBuilder chain in
      *  core/verification.rs:43-54. */
-    [[nodiscard]] ApplePayVerificationRequest request_builder(
-        const ::app::dto::verifications::ApplepayMerchantVerificationConfigs& configs
-    ) const
+    [[nodiscard]] ApplePayVerificationRequest
+    request_builder(const ::app::dto::verifications::Verifications& configs) const
     {
         ApplePayVerificationRequest request{};
         request.set_method("POST");

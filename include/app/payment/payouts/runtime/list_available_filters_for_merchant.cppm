@@ -39,11 +39,11 @@ public:
     }
 
     // ───────────────────────── Core: list_available_filters_for_merchant ─────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutListFilters>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     list_available_filters_for_merchant(const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsListAvailableFiltersForMerchantData{ctx};
-        // Upstream input is `web::Json<TimeRange>`, not a filters object (`payouts.rs:497`).
+        // Upstream input is `web::Json<Disputes>`, not a filters object (`payouts.rs:497`).
         const auto range = m_support.time_range_from_body(input.body);
         if (const auto invalid = m_support.require_time_range(range)) {
             return std::unexpected{*invalid};
@@ -52,7 +52,7 @@ public:
         m_context.logger().counter("payouts_available_filters_merchant_total").increment();
 
         const auto filters = m_support.available_filters(m_support.scoped_records("", range));
-        return ::app::model::payouts::PayoutListFilters{filters};
+        return ::app::model::payouts::Payouts{filters};
     }
 
 private:

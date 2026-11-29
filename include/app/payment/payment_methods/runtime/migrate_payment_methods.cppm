@@ -36,37 +36,34 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::ModularPaymentMethodMigrationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     migrate_payment_methods(const core::behavior::CallContext& ctx) const
     {
         const auto input = MigratePaymentMethodsData{ctx};
         m_context.logger().record_flow("migrate_payment_methods");
         m_context.logger().counter("PAYMENT_METHOD_MIGRATE_PAYMENT_METHODS").increment();
-        ::app::model::payment_methods::ModularPaymentMethodMigrationResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         response.set_total_rows(input.rows.size());
-        std::vector<::app::model::payment_methods::ModularPaymentMethodMigrationRowResult>
-            results{};
+        std::vector<::app::model::payment_methods::PaymentMethods> results{};
         std::size_t successful{0};
         auto repository = m_context.repository();
         for (std::size_t i = 0; i < input.rows.size(); ++i) {
-            ::app::model::payment_methods::ModularPaymentMethodMigrationRowResult row{};
+            ::app::model::payment_methods::PaymentMethods row{};
             row.set_row_number(i + 1);
             const auto& source = input.rows[i];
-            const auto merchant_id = source.get_merchant_id().get_value();
-            ::app::model::payment_methods::MerchantIdValue row_merchant{};
-            row_merchant.set_value(merchant_id);
-            row.set_merchant_id(std::move(row_merchant));
+            const auto merchant_id = source.merchant_id.value;
+            ::app::model::payment_methods::ApiKeys row_merchant{};
+            row_merchant.value = merchant_id;
+            row.merchant_id = std::move(row_merchant);
             if (auto mca_error = m_support.check_merchant_connector(merchant_id)) {
                 row.set_migration_status(::app::model::payment_methods::MigrationStatus::Failed);
-                row.set_error_message(mca_error->get_message());
+                row.error_message = mca_error->get_message();
                 results.push_back(std::move(row));
                 continue;
             }
-            if (source.get_customer_id() &&
-                !m_support.customer_exists(source.get_customer_id()->get_value())) {
+            if (source.customer_id && !m_support.customer_exists(source.customer_id->get_value())) {
                 row.set_migration_status(::app::model::payment_methods::MigrationStatus::Failed);
-                row.set_error_message("Customer does not exist in our records");
+                row.error_message = "Customer does not exist in our records";
                 results.push_back(std::move(row));
                 continue;
             }
@@ -81,29 +78,28 @@ public:
                     network = source.get_card()->get_card_network()->get_value();
                 }
             }
-            ::app::store::payment_methods::PaymentMethodRecord record{};
+            ::app::store::payment_methods::PaymentMethods record{};
             record.set_payment_method_id(
                 m_support.global_id("pm_", merchant_id + std::to_string(i))
             );
-            record.set_merchant_id(merchant_id);
-            if (source.get_customer_id()) {
-                record.set_customer_id(source.get_customer_id()->get_value());
+            record.merchant_id = merchant_id;
+            if (source.customer_id) {
+                record.customer_id = source.customer_id->get_value();
             }
             record.set_type(
-                source.get_payment_method() ? source.get_payment_method()->get_value()
-                                            : std::string{"card"}
+                source.payment_method ? source.payment_method->get_value() : std::string{"card"}
             );
-            record.set_network(network);
+            record.network = network;
             record.set_last4(last4);
             record.set_vault_id(
                 m_support.merchant_fingerprint(merchant_id, last4, network).substr(0, 16)
             );
-            record.set_status("active");
-            record.set_created_at(m_support.now_value());
+            record.status = "active";
+            record.created_at = m_support.now_value();
             const auto stored = repository.create_payment_method(std::move(record));
             if (!stored) {
                 row.set_migration_status(::app::model::payment_methods::MigrationStatus::Failed);
-                row.set_error_message("persistence failed");
+                row.error_message = "persistence failed";
             } else {
                 row.set_payment_method_id(stored->get_payment_method_id());
                 row.set_migration_status(::app::model::payment_methods::MigrationStatus::Success);
@@ -113,10 +109,8 @@ public:
         }
         response.set_successful_count(successful);
         response.set_failed_count(input.rows.size() - successful);
-        response.set_results(std::move(results));
-        return ::app::model::payment_methods::ModularPaymentMethodMigrationResponse{
-            std::move(response)
-        };
+        response.results = std::move(results);
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

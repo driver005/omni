@@ -38,7 +38,7 @@ public:
 
     // ───────────────────────── Core: list_by_filter ─────────────────────────
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     list_by_filter(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsListByFilterData{dto, ctx};
@@ -55,7 +55,7 @@ public:
 
         auto response =
             m_support.list_response(filters, "", m_support.time_range_from_body(input.body));
-        return ::app::model::payouts::PayoutListResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

@@ -70,7 +70,7 @@ public:
             };
         }
 
-        // core:398-468: SecurePaymentLinkDetails -> URL-encoded js script,
+        // core:398-468: Payments -> URL-encoded js script,
         // meta tags, sdk url, wrapped in GenericLinks with allowed_domains.
         const std::string inner = serde::Ser::encode_json(
             m_support.secure_payment_link_details_document(form->details, form->config)

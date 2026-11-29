@@ -47,11 +47,11 @@ public:
         const auto totp_token = ctx_token(ctx);
 
         // Port of core/user.rs:2322-2353 (begin_totp): when TOTP is already set
-        // for the user, upstream returns BeginTotpResponse { secret: None }.
+        // for the user, upstream returns User { secret: None }.
         bool already_setup{false};
         for (const auto& record: m_context.repository().list_authentication_records()) {
-            if (record.get_user_id() == totp_token.value() && record.get_method() == "TOTP" &&
-                record.get_status() == "active") {
+            if (record.user_id == totp_token.value() && record.get_method() == "TOTP" &&
+                record.status == "active") {
                 already_setup = true;
                 break;
             }
@@ -59,10 +59,7 @@ public:
         if (already_setup) {
             m_context.logger().record_flow("totp_begin");
             m_context.logger().counter("user.totp_begin").increment();
-            return std::pair{
-                ResponseDocument::from(::app::model::user::BeginTotpResponse{}),
-                set_cookie
-            };
+            return std::pair{ResponseDocument::from(::app::model::user::User{}), set_cookie};
         }
 
         const auto totp_secret_value = m_context.ids().uuid_v4();
@@ -74,12 +71,12 @@ public:
         );
 
         ::app::store::authentication_records::AuthenticationRecord record{};
-        record.set_auth_id(m_context.ids().key_id());
-        record.set_user_id(totp_token.value());
-        record.set_merchant_id(ctx.merchant_id);
+        record.auth_id = m_context.ids(.key_id());
+        record.user_id = totp_token.value();
+        record.merchant_id = ctx.merchant_id;
         record.set_method("TOTP");
-        record.set_status("pending");
-        record.set_created_at(m_support.now_string());
+        record.status = "pending";
+        record.created_at = m_support.now_string();
         (void)m_context.repository().create_authentication_record(record);
 
         const auto key =
@@ -94,12 +91,12 @@ public:
         m_context.logger().record_flow("totp_begin");
         m_context.logger().counter("user.totp_begin").increment();
 
-        ::app::model::user::TotpSecret totp_secret{};
-        totp_secret.set_secret(totp_secret_value);
-        totp_secret.set_totp_url("otpauth://totp/Hyperswitch?secret=" + totp_secret_value);
-        using Response = ::app::model::user::BeginTotpResponse;
+        ::app::model::user::User totp_secret{};
+        totp_secret.secret = totp_secret_value;
+        totp_secret.totp_url = "otpauth://totp/Hyperswitch?secret=" + totp_secret_value;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_secret(totp_secret);
+        response.secret = totp_secret;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

@@ -39,21 +39,21 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> rotate_password(
-        const ::app::model::user::RotatePasswordRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         std::string set_cookie{};
 
 
-        if (request.get_password().empty()) {
+        if (request.password.empty()) {
             return std::unexpected{m_support.wire_error(
                 "UR_09",
                 "Invalid Password",
                 core::error::AppErrorKind::INVALID_REQUEST
             )};
         }
-        const ::app::crypto::SecretString rotate_secret{request.get_password()};
+        const ::app::crypto::SecretString rotate_secret{request.password};
         const auto rotate_hash =
             ::app::crypto::KeyedHasher{"user-password-pepper"}.hash(rotate_secret.value());
         const auto rotate_token = ctx_token(ctx);

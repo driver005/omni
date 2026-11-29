@@ -38,7 +38,7 @@ public:
 
     // ───────────────────────── Core: update ─────────────────────────
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutCreateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     update(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsUpdateData{dto, ctx};
@@ -67,25 +67,25 @@ public:
 
         // Upstream `payouts_update_core:864-872`: terminal or already-initiated payouts
         // cannot be updated (`InvalidRequestData`).
-        if (m_support.is_payout_terminal_state(record.get_status()) ||
-            m_support.is_payout_initiated(record.get_status())) {
+        if (m_support.is_payout_terminal_state(record.status) ||
+            m_support.is_payout_initiated(record.status)) {
             return std::unexpected{m_support.make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 std::format(
                     "Payout {} cannot be updated for status {}",
-                    record.get_payout_id(),
-                    m_support.normalize_status(record.get_status())
+                    record.payout_id,
+                    m_support.normalize_status(record.status)
                 )
             )};
         }
 
         if (!input.header_merchant_id.empty()) {
-            record.set_merchant_id(input.header_merchant_id);
+            record.merchant_id = input.header_merchant_id;
         } else if (input.request.merchant_id) {
-            record.set_merchant_id(input.request.merchant_id->get_value());
+            record.merchant_id = input.request.merchant_id->get_value();
         }
 
-        std::int64_t amount{record.get_amount()};
+        std::int64_t amount{record.amount};
         if (input.request.amount) {
             const auto& amount_text = input.request.amount->get_value();
             std::int64_t decoded{0};
@@ -104,33 +104,33 @@ public:
                 "payout amount must be positive"
             )};
         }
-        record.set_amount(amount);
+        record.amount = amount;
 
         if (input.request.currency) {
-            record.set_currency(input.request.currency->get_value());
+            record.currency = input.request.currency->get_value();
         }
         if (input.request.payout_type) {
-            record.set_payout_type(input.request.payout_type->get_value());
+            record.payout_type = input.request.payout_type->get_value();
         }
         if (input.request.customer_id) {
-            record.set_customer_id(input.request.customer_id->get_value());
+            record.customer_id = input.request.customer_id->get_value();
         }
 
         auto connector_request = ::app::connector::ConnectorRequestBuilder{}
                                      .operation("payout")
-                                     .merchant_id(record.get_merchant_id())
-                                     .amount(record.get_amount())
-                                     .currency(record.get_currency())
-                                     .resource_id(record.get_payout_id())
+                                     .merchant_id(record.merchant_id)
+                                     .amount(record.amount)
+                                     .currency(record.currency)
+                                     .resource_id(record.payout_id)
                                      .raw_payload(input.body)();
         if (input.request.confirm.value_or(false)) {
             auto choice = m_support.make_connector_decision(
                 connector_request,
-                record.get_merchant_id(),
-                record.get_payout_id(),
-                record.get_amount(),
-                record.get_currency(),
-                record.get_payout_type(),
+                record.merchant_id,
+                record.payout_id,
+                record.amount,
+                record.currency,
+                record.payout_type,
                 m_support.first_requested_connector(input.request.connector)
             );
             if (choice.error) {
@@ -143,40 +143,38 @@ public:
                     return std::unexpected{*outcome.error};
                 }
                 if (!outcome.status.empty()) {
-                    record.set_status(m_support.status_from_connector(
+                    record.status = m_support.status_from_connector(
                         outcome.status,
                         input.request.auto_fulfill.value_or(false)
-                    ));
+                    );
                 }
-                record.set_connector(std::string{choice.connector->name()});
-                m_support
-                    .update_latest_attempt(record.get_payout_id(), record.get_status(), {}, {});
+                record.connector = std::string{choice.connector->name(});
+                m_support.update_latest_attempt(record.payout_id, record.status, {}, {});
             }
         }
 
-        const auto previous_meta = record.get_metadata();
-        record.set_metadata(m_support.merge_meta_browser_info(
-            m_support.merge_meta_profile(previous_meta, input.profile_id),
-            input.browser_info
-        ));
+        const auto previous_meta = record.metadata;
+        record.metadata = m_support.merge_meta_browser_info(
+            m_support.merge_meta_profile(previous_meta, input.profile_id, input.browser_info)
+        );
 
         m_context.repository().update_payout(record);
         m_context.cache().put(
-            "payouts.updated." + record.get_payout_id(),
-            core::cache::to_cache_value(record.get_status())
+            "payouts.updated." + record.payout_id,
+            core::cache::to_cache_value(record.status)
         );
         m_support.emit_payout_webhook("updated", record);
 
         auto response = m_support.response_from_record(record);
         m_support.enrich_response(response, record, false);
         if (input.request.merchant_order_reference_id) {
-            response.set_merchant_order_reference_id(*input.request.merchant_order_reference_id);
+            response.merchant_order_reference_id = *input.request.merchant_order_reference_id;
         }
         if (input.request.description) {
-            response.set_description(*input.request.description);
+            response.description = *input.request.description;
         }
 
-        return ::app::model::payouts::PayoutCreateResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

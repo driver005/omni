@@ -40,7 +40,7 @@ public:
 
         // Dimensions::with_* + is_decision_engine_routing_effective.
         const auto cutover = m_support.is_cutover(ctx.merchant_id, ctx.profile_id);
-        ::app::model::routing::RoutingEntryResponse response;
+        ::app::model::routing::Routing response;
         response.set_is_cutover(cutover);
 
         // Mint a one-time code only for (cutover, target). DE network calls are substituted

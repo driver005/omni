@@ -188,12 +188,12 @@ suite<"app_store_webhook_event_record"> webhook_event_record_suite = []
     "stores webhook event fields and reports its table"_test = []
     {
         WebhookEventRecord record{};
-        record.set_event_id("evt_test");
-        record.set_event_type("payment_intent.succeeded");
+        record.event_id = "evt_test";
+        record.event_type = "payment_intent.succeeded";
         record.set_delivery_attempts(2);
 
-        expect(record.get_event_id() == "evt_test");
-        expect(record.get_event_type() == "payment_intent.succeeded");
+        expect(record.event_id == "evt_test");
+        expect(record.event_type == "payment_intent.succeeded");
         expect(record.get_delivery_attempts() == 2);
         expect(serde::Serializable<WebhookEventRecord>::table_name() == "webhook_events");
     };

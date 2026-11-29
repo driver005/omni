@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:authentication_runtime_eligibility;
 
 import std;
@@ -40,7 +43,7 @@ public:
     // ───────────────────────── Core: eligibility ─────────────────────────
     // unified_authentication_service.rs:1032-1351 authentication_eligibility_core.
     [[nodiscard]] core::behavior::Outcome<serde::Value> eligibility(
-        const ::app::dto::authentication::AuthenticationEligibilityRequest& request,
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -61,8 +64,7 @@ public:
             return std::unexpected{*err};
         }
         // :1075-1084 profile_id must match the authentication's profile_id.
-        if (request.get_profile_id().has_value() &&
-            request.get_profile_id()->get_value() != record->get_profile_id()) {
+        if (uuids::to_string(request.profile_id) != record->get_profile_id()) {
             return std::unexpected{m_support.make_error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "profile_id must match the authentication's profile_id"

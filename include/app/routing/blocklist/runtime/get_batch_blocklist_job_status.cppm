@@ -37,7 +37,7 @@ public:
     }
 
     // batch.rs:553-590 get_batch_blocklist_job_status.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BatchBlocklistJobStatusResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     get_batch_blocklist_job_status(
         const JobRecord& stored,
         const ::core::behavior::CallContext&
@@ -52,7 +52,7 @@ public:
                 expires
             ));
             response.set_download_url_expires_at(
-                m_support.wrap<::app::model::blocklist::PrimitiveDateTimeValue>(expires)
+                m_support.wrap<::app::model::blocklist::ApiKeys>(expires)
             );
         }
         m_support.emit("blocklist.job.status", response);

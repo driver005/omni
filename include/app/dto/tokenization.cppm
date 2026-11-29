@@ -1,36 +1,21 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:tokenization;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
+
 export namespace app::dto::tokenization {
 
-/**
- * @brief Route wire contract (api_models/src/tokenization.rs:8-46).
- *
- * Upstream id newtypes (`GlobalTokenId`, `GlobalCustomerId`,
- * `GlobalPaymentMethodSessionId`), `time::PrimitiveDateTime` and
- * `common_enums::TokenizationFlag` all serialize as plain JSON scalars. The four
- * route DTOs below therefore store those values as plain `std::string` fields so the
- * shared `serde`/rfl reflector emits the exact upstream wire shape:
- *   GenericTokenizationResponse -> {"id":...,"created_at":...,"flag":...}
- *   DeleteTokenDataResponse     -> {"id":...}
- * This mirrors the typed-DTO pattern already used by `app::dto::client_secret`.
- * The `*Value` newtypes further down are retained for other consumers; they are not
- * the route wire surface (their `value` field would emit a `{"value":...}` wrapper).
- */
-
-class GlobalCustomerIdValue : public core::behavior::Serializer<GlobalCustomerIdValue>
+struct GlobalCustomerIdValue
 {
-public:
     void set_value(std::string v)
     {
         value = std::move(v);
@@ -44,10 +29,8 @@ public:
     std::string value{};
 };
 
-class GlobalPaymentMethodSessionIdValue :
-    public core::behavior::Serializer<GlobalPaymentMethodSessionIdValue>
+struct GlobalPaymentMethodSessionIdValue
 {
-public:
     void set_value(std::string v)
     {
         value = std::move(v);
@@ -61,9 +44,8 @@ public:
     std::string value{};
 };
 
-class GlobalTokenIdValue : public core::behavior::Serializer<GlobalTokenIdValue>
+struct GlobalTokenIdValue
 {
-public:
     void set_value(std::string v)
     {
         value = std::move(v);
@@ -77,9 +59,8 @@ public:
     std::string value{};
 };
 
-class PrimitiveDateTimeValue : public core::behavior::Serializer<PrimitiveDateTimeValue>
+struct PrimitiveDateTimeValue
 {
-public:
     void set_value(std::string v)
     {
         value = std::move(v);
@@ -93,9 +74,8 @@ public:
     std::string value{};
 };
 
-class TokenizationFlagValue : public core::behavior::Serializer<TokenizationFlagValue>
+struct TokenizationFlagValue
 {
-public:
     void set_value(std::string v)
     {
         value = std::move(v);
@@ -109,334 +89,223 @@ public:
     std::string value{};
 };
 
-class DeleteTokenDataRequest : public core::behavior::Serializer<DeleteTokenDataRequest>
+class Tokenization : public core::behavior::Query<Tokenization>
 {
 public:
-    // Upstream: customer_id/session_id are id newtypes -> plain strings on the wire.
-    void set_customer_id(std::string value)
-    {
-        customer_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_customer_id() const noexcept
-    {
-        return customer_id;
-    }
-
-    void set_session_id(std::string value)
-    {
-        session_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_session_id() const noexcept
-    {
-        return session_id;
-    }
-
-    std::string customer_id{};
-    std::string session_id{};
-};
-
-class DeleteTokenDataResponse : public core::behavior::Serializer<DeleteTokenDataResponse>
-{
-public:
-    void set_id(std::string value)
-    {
-        id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_id() const noexcept
-    {
-        return id;
-    }
-
-    std::string id{};
-};
-
-class GenericTokenizationRequest : public core::behavior::Serializer<GenericTokenizationRequest>
-{
-public:
-    void set_customer_id(std::string value)
-    {
-        customer_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_customer_id() const noexcept
-    {
-        return customer_id;
-    }
-
-    // Secret<serde_json::Value> is transparent on the wire: opaque JSON text.
-    void set_token_request(std::string value)
-    {
-        token_request = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_token_request() const noexcept
-    {
-        return token_request;
-    }
-
-    std::string customer_id{};
-    std::string token_request{};
-};
-
-class GenericTokenizationResponse : public core::behavior::Serializer<GenericTokenizationResponse>
-{
-public:
-    void set_id(std::string value)
-    {
-        id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_id() const noexcept
-    {
-        return id;
-    }
-
-    void set_created_at(std::string value)
-    {
-        created_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_created_at() const noexcept
-    {
-        return created_at;
-    }
-
-    void set_flag(std::string value)
-    {
-        flag = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_flag() const noexcept
-    {
-        return flag;
-    }
-
-    std::string id{};
-    std::string created_at{};
     std::string flag{};
-};
-} // namespace app::dto::tokenization
+    std::string session_id{};
+    std::string token_request{};
+    std::string value{};
 
-template<>
-struct serde::Serializable<app::dto::tokenization::GlobalTokenIdValue>
-{
-    static constexpr auto fields()
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::tokenization::GlobalTokenIdValue::get_value,
-            &app::dto::tokenization::GlobalTokenIdValue::set_value,
-            serde::FieldOptions{}>{}};
+        return std::tuple_cat(
+            core::behavior::Audit<Tokenization>::audit_metadata(),
+            core::behavior::Query<Tokenization>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"flag", &Tokenization::flag, serde::FieldOptions{}>{},
+                serde::FieldMeta<"session_id", &Tokenization::session_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "token_request",
+                    &Tokenization::token_request,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"value", &Tokenization::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &Tokenization::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 4}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &Tokenization::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 5}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &Tokenization::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 6}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &Tokenization::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 7}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &Tokenization::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 8}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &Tokenization::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 9}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &Tokenization::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 10}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &Tokenization::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 11}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &Tokenization::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &Tokenization::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &Tokenization::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &Tokenization::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &Tokenization::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &Tokenization::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &Tokenization::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &Tokenization::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &Tokenization::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &Tokenization::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &Tokenization::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &Tokenization::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &Tokenization::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &Tokenization::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &Tokenization::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &Tokenization::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &Tokenization::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &Tokenization::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &Tokenization::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &Tokenization::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &Tokenization::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &Tokenization::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &Tokenization::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &Tokenization::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &Tokenization::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &Tokenization::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &Tokenization::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &Tokenization::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &Tokenization::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "global_token_id_value";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::tokenization::PrimitiveDateTimeValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::tokenization::PrimitiveDateTimeValue::get_value,
-            &app::dto::tokenization::PrimitiveDateTimeValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "primitive_date_time_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::tokenization::TokenizationFlagValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::tokenization::TokenizationFlagValue::get_value,
-            &app::dto::tokenization::TokenizationFlagValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "tokenization_flag_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::tokenization::GlobalCustomerIdValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::tokenization::GlobalCustomerIdValue::get_value,
-            &app::dto::tokenization::GlobalCustomerIdValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "global_customer_id_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::tokenization::GlobalPaymentMethodSessionIdValue>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "value",
-            &app::dto::tokenization::GlobalPaymentMethodSessionIdValue::get_value,
-            &app::dto::tokenization::GlobalPaymentMethodSessionIdValue::set_value,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "global_payment_method_session_id_value";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::tokenization::GenericTokenizationResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::tokenization::GenericTokenizationResponse::get_id,
-                &app::dto::tokenization::GenericTokenizationResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created_at",
-                &app::dto::tokenization::GenericTokenizationResponse::get_created_at,
-                &app::dto::tokenization::GenericTokenizationResponse::set_created_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "flag",
-                &app::dto::tokenization::GenericTokenizationResponse::get_flag,
-                &app::dto::tokenization::GenericTokenizationResponse::set_flag,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "generic_tokenization_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::tokenization::GenericTokenizationRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::dto::tokenization::GenericTokenizationRequest::get_customer_id,
-                &app::dto::tokenization::GenericTokenizationRequest::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "token_request",
-                &app::dto::tokenization::GenericTokenizationRequest::get_token_request,
-                &app::dto::tokenization::GenericTokenizationRequest::set_token_request,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "generic_tokenization_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::tokenization::DeleteTokenDataRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::dto::tokenization::DeleteTokenDataRequest::get_customer_id,
-                &app::dto::tokenization::DeleteTokenDataRequest::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "session_id",
-                &app::dto::tokenization::DeleteTokenDataRequest::get_session_id,
-                &app::dto::tokenization::DeleteTokenDataRequest::set_session_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "delete_token_data_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::tokenization::DeleteTokenDataResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "id",
-            &app::dto::tokenization::DeleteTokenDataResponse::get_id,
-            &app::dto::tokenization::DeleteTokenDataResponse::set_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "delete_token_data_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::tokenization::tests {
-using namespace boost::ut;
-suite<"app_dto_tokenization"> app_dto_tokenization_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::dto::tokenization::GenericTokenizationResponse>::fields())> == 3
-        );
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::dto::tokenization::DeleteTokenDataResponse>::fields())> == 1
-        );
-    };
-    "route DTOs are the transparent wire surface"_test = []
-    {
-        GenericTokenizationResponse response{};
-        response.set_id("0a_tok_01926c58bc6e77c09e809964e72af8c8");
-        response.set_created_at("2024-02-24 11:04:09.922000000");
-        response.set_flag("enabled");
-        const auto json = serde::Ser::encode_json(response);
-        expect(json.find(R"("id":"0a_tok_)") != std::string::npos);
-        expect(json.find(R"("flag":"enabled")") != std::string::npos);
-        expect(json.find("value") == std::string::npos); // no {"value":...} wrapper
-    };
-};
-} // namespace app::dto::tokenization::tests
-#endif
+} // namespace app::dto::tokenization

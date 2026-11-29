@@ -29,20 +29,19 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::unreferenced_refund::UnreferencedRefundResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::unreferenced_refund::UnreferencedRefund>
     unreferenced_refund(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_unreferenced_refund.unreferenced_refund(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::relay::RelayResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::relay::Relay>
     relay(const core::behavior::CallContext& ctx) const
     {
         return m_relay.relay(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::relay::RelayResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::relay::Relay>
     retrieve(const core::behavior::CallContext& ctx) const
     {
         return m_retrieve.retrieve(ctx);

@@ -50,11 +50,11 @@ public:
             };
         }
         RoleInfoWithGroupsWire response{};
-        response.set_role_id(role->role_id);
-        response.set_groups(role->permission_groups());
+        response.role_id = role->role_id;
+        response.groups = role->permission_groups();
         response.set_role_name(role->role_name);
         response.set_role_scope(role->scope);
-        response.set_entity_type(role->entity_type);
+        response.entity_type = role->entity_type;
         m_support.track_flow("get_role", "user_role.get_role");
         return std::move(response);
     }

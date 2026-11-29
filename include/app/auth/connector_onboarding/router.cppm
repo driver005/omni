@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:connector_onboarding_handler;
 
 import std;
@@ -43,12 +46,12 @@ public:
             return;
         }
 
-        using Dto = ::app::dto::connector_onboarding::ActionUrlRequest;
+        using Dto = ::app::dto::connector_onboarding::ConnectorOnboarding;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        if (!m_input_support.valid_id(input->get_connector_id())) {
+        if (!m_input_support.valid_id(input->connector_id)) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "invalid connector id"
@@ -72,13 +75,13 @@ public:
             return;
         }
 
-        using Dto = ::app::dto::connector_onboarding::OnboardingSyncRequest;
+        using Dto = ::app::dto::connector_onboarding::ConnectorOnboarding;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        if (!m_input_support.valid_id(input->get_connector_id()) ||
-            !m_input_support.valid_id(input->get_profile_id())) {
+        if (!m_input_support.valid_id(input->connector_id) ||
+            !m_input_support.valid_id(uuids::to_string(input->profile_id))) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "invalid id"
@@ -101,12 +104,12 @@ public:
             return;
         }
 
-        using Dto = ::app::dto::connector_onboarding::ResetTrackingIdRequest;
+        using Dto = ::app::dto::connector_onboarding::ConnectorOnboarding;
         auto input = core::behavior::Serializer<Dto>::pass(req, sink);
         if (!input) {
             return;
         }
-        if (!m_input_support.valid_id(input->get_connector_id())) {
+        if (!m_input_support.valid_id(input->connector_id)) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "invalid connector id"

@@ -32,15 +32,15 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     payments_post_session_tokens(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
         const PaymentsRequestData input = m_support.request_data(dto, ctx);
         m_support.issue_session_token(input);
-        return ::app::model::payments::PaymentsResponse{m_support.payment_response_view(input)};
+        return ::app::model::payments::Payments{m_support.payment_response_view(input)};
     }
 
 private:

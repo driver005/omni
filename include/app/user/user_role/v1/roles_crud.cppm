@@ -140,10 +140,8 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = serde::Ser::deserialize<::app::dto::user_role::UpdateUserRoleRequest>(
-            "application/json",
-            body
-        );
+        auto parsed =
+            serde::Ser::deserialize<::app::dto::user_role::UserRole>("application/json", body);
         if (!parsed) {
             const auto error =
                 m_input_support.error(core::error::AppErrorKind::INVALID_JSON, "invalid JSON");
@@ -174,10 +172,8 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = serde::Ser::deserialize<::app::dto::user_role::DeleteUserRoleRequest>(
-            "application/json",
-            body
-        );
+        auto parsed =
+            serde::Ser::deserialize<::app::dto::user_role::UserRole>("application/json", body);
         if (!parsed) {
             const auto error =
                 m_input_support.error(core::error::AppErrorKind::INVALID_JSON, "invalid JSON");

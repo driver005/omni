@@ -286,11 +286,11 @@ suite<"app_store_mandate_record"> mandate_record_suite = []
         MandateRecord record{};
         record.set_mandate_id("mnd_test");
         record.set_payment_id("pi_test");
-        record.set_status("active");
+        record.status = "active";
 
         expect(record.get_mandate_id() == "mnd_test");
         expect(record.get_payment_id() == "pi_test");
-        expect(record.get_status() == "active");
+        expect(record.status == "active");
         expect(serde::Serializable<MandateRecord>::table_name() == "mandates");
     };
 };

@@ -40,7 +40,7 @@ public:
 
     // Upstream: POST /events/profile/list
     // routes/webhook_events.rs:57-103 -> core list_initial_delivery_attempts.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::TotalEventsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::WebhookEvents>
     list_initial_with_jwtauth(
         const ::app::dto::webhook_events::EventListConstraints& constraints,
         const ::core::behavior::CallContext& ctx

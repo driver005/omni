@@ -54,7 +54,7 @@ struct PayoutListQuery
 
 struct PayoutsCreateData
 {
-    ::app::model::payouts::PayoutCreateRequest request{};
+    ::app::model::payouts::Payouts request{};
     std::string body{};
     std::string header_merchant_id{};
     std::string auth_merchant_id{};
@@ -63,7 +63,7 @@ struct PayoutsCreateData
 
     template<class Dto>
     explicit PayoutsCreateData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{::app::payment::detail::as_dto<::app::model::payouts::PayoutCreateRequest>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payouts::Payouts>(dto)},
         body{::app::payment::detail::body_of(ctx)},
         header_merchant_id{ctx.merchant_id},
         auth_merchant_id{ctx.merchant_id},
@@ -91,7 +91,7 @@ struct PayoutsRetrieveData
 
 struct PayoutsUpdateData
 {
-    ::app::model::payouts::PayoutCreateRequest request{};
+    ::app::model::payouts::Payouts request{};
     std::string body{};
     std::string payout_id{};
     std::string header_merchant_id{};
@@ -100,7 +100,7 @@ struct PayoutsUpdateData
 
     template<class Dto>
     explicit PayoutsUpdateData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{::app::payment::detail::as_dto<::app::model::payouts::PayoutCreateRequest>(dto)},
+        request{::app::payment::detail::as_dto<::app::model::payouts::Payouts>(dto)},
         body{::app::payment::detail::body_of(ctx)},
         payout_id{::app::payment::detail::last_path(ctx)},
         header_merchant_id{ctx.merchant_id},
@@ -112,7 +112,7 @@ struct PayoutsUpdateData
 
 struct PayoutsConfirmData
 {
-    std::optional<::app::model::payouts::PayoutCreateRequest> request{};
+    std::optional<::app::model::payouts::Payouts> request{};
     std::string body{};
     std::string payout_id{};
 
@@ -146,14 +146,12 @@ struct PayoutsFulfillData
 
 struct PayoutsListData
 {
-    ::app::model::payouts::PayoutListConstraints constraints{};
+    ::app::model::payouts::Payouts constraints{};
     TimeRange range{};
 
     template<class Dto>
     explicit PayoutsListData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        constraints{
-            ::app::payment::detail::as_dto<::app::model::payouts::PayoutListConstraints>(dto)
-        },
+        constraints{::app::payment::detail::as_dto<::app::model::payouts::Payouts>(dto)},
         range{}
     {
     }
@@ -161,15 +159,13 @@ struct PayoutsListData
 
 struct PayoutsListProfileData
 {
-    ::app::model::payouts::PayoutListConstraints constraints{};
+    ::app::model::payouts::Payouts constraints{};
     TimeRange range{};
     std::string profile_id{};
 
     template<class Dto>
     explicit PayoutsListProfileData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        constraints{
-            ::app::payment::detail::as_dto<::app::model::payouts::PayoutListConstraints>(dto)
-        },
+        constraints{::app::payment::detail::as_dto<::app::model::payouts::Payouts>(dto)},
         range{},
         profile_id{ctx.profile_id}
     {
@@ -178,15 +174,13 @@ struct PayoutsListProfileData
 
 struct PayoutsListByFilterData
 {
-    ::app::model::payouts::PayoutListFilterConstraints request{};
+    ::app::model::payouts::Payouts request{};
     std::string body{};
     PayoutListQuery query{};
 
     template<class Dto>
     explicit PayoutsListByFilterData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payouts::PayoutListFilterConstraints>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payouts::Payouts>(dto)},
         body{::app::payment::detail::body_of(ctx)},
         query{}
     {
@@ -195,7 +189,7 @@ struct PayoutsListByFilterData
 
 struct PayoutsListByFilterProfileData
 {
-    ::app::model::payouts::PayoutListFilterConstraints request{};
+    ::app::model::payouts::Payouts request{};
     std::string body{};
     PayoutListQuery query{};
     std::string profile_id{};
@@ -205,9 +199,7 @@ struct PayoutsListByFilterProfileData
         const Dto& dto,
         const core::behavior::CallContext& ctx
     ) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payouts::PayoutListFilterConstraints>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payouts::Payouts>(dto)},
         body{::app::payment::detail::body_of(ctx)},
         query{},
         profile_id{ctx.profile_id}
@@ -283,14 +275,12 @@ struct PayoutsAggregatesProfileData
 
 struct PayoutsManualUpdateData
 {
-    ::app::model::payouts::PayoutsManualUpdateRequest request{};
+    ::app::model::payouts::Payouts request{};
     std::string payout_id{};
 
     template<class Dto>
     explicit PayoutsManualUpdateData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::payouts::PayoutsManualUpdateRequest>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::model::payouts::Payouts>(dto)},
         payout_id{::app::payment::detail::last_path(ctx)}
     {
     }

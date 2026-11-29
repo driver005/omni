@@ -38,7 +38,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::PlatformDisputeListFilters>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     get_platform_disputes_filters(const core::behavior::CallContext& ctx) const
     {
         const auto input = GetPlatformDisputesFiltersData{ctx};
@@ -47,7 +47,7 @@ public:
         if (!result) {
             return std::unexpected{result.error()};
         }
-        return ::app::model::disputes::PlatformDisputeListFilters{*result};
+        return ::app::model::disputes::Disputes{*result};
     }
 
 private:

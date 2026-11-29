@@ -57,8 +57,7 @@ public:
             return;
         }
 
-        auto parsed =
-            core::behavior::Serializer<::app::dto::api_keys::CreateApiKeyRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::api_keys::ApiKeys>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -94,8 +93,7 @@ public:
             return;
         }
 
-        auto parsed =
-            core::behavior::Serializer<::app::dto::api_keys::UpdateApiKeyRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::api_keys::ApiKeys>::pass(req, sink);
         if (!parsed) {
             return;
         }

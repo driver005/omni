@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_user:hierarchical_resources_runtime_generate;
 
 import std;
@@ -37,8 +40,7 @@ public:
     }
 
     /** @brief core:578-603 generate_hierarchical_resource. */
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::GenerateHierarchicalResourceResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     generate(const ::core::behavior::CallContext& ctx) const
     {
         m_context.logger().record_flow("HierarchicalResourcesGenerate");
@@ -48,7 +50,7 @@ public:
             m_support.ensure_organization_key_store(ctx_string(ctx, "organization_id"));
         const auto keys = m_support.generate_ec_keypair_and_csr(org_key);
 
-        // core:179 — id_type::ResourceId::default() -> "res" + alphanumeric.
+        // core:179 — id_type::Subscription::default() -> "res" + alphanumeric.
         const auto resource_id = m_context.ids().payment_id("res");
 
         // core:155-171 — ApplePayCertificateKeyWrapperData serialized then encrypted
@@ -68,11 +70,11 @@ public:
 
         ::app::store::hierarchical_resources::HierarchicalResourceRecord record{};
         record.set_resource_id(resource_id);
-        record.set_scope_id(std::string{ctx_string(ctx, "organization_id")});
-        record.set_resource_type(std::string{ctx_string(ctx, "resource_type")});
-        record.set_data(m_support.encode_resource_data(payload));
-        record.set_status(data.status);
-        record.set_created_at(m_support.created_at_value());
+        record.scope_id = std::string{ctx_string(ctx, "organization_id"});
+        record.resource_type = std::string{ctx_string(ctx, "resource_type"});
+        record.data = m_support.encode_resource_data(payload);
+        record.status = data.status;
+        record.created_at = m_support.created_at_value();
         const auto stored = m_context.repository().create_hierarchical_resource(std::move(record));
         if (!stored) {
             return std::unexpected{stored.error()};
@@ -81,9 +83,9 @@ public:
         // core:196-211 — response data is {"apple_pay_certificate":{"csr": <PEM>}}.
         const auto response_data = "{\"" + std::string{ctx_string(ctx, "resource_type")} +
                                    "\":{\"csr\":" + serde::Ser::encode_json(keys.csr_pem) + "}}";
-        ::app::dto::hierarchical_resources::GenerateHierarchicalResourceResponse response;
-        response.set_id(m_support.resource_id_value(resource_id));
-        response.set_data(serde::RawJson{response_data});
+        ::app::dto::hierarchical_resources::HierarchicalResources response;
+        response.id = uuids::uuid::from_string(resource_id).value_or(uuids::uuid{});
+        response.data = serde::RawJson{response_data};
         return std::move(response);
     }
 

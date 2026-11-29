@@ -37,7 +37,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentLinkListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     list(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentLinkListData{dto, ctx};
@@ -48,7 +48,7 @@ public:
         if (!response) {
             return std::unexpected{response.error()};
         }
-        return ::app::model::payments::PaymentLinkListResponse{std::move(*response)};
+        return ::app::model::payments::Payments{std::move(*response)};
     }
 
 private:

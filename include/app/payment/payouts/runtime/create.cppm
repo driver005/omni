@@ -38,7 +38,7 @@ public:
 
     // ───────────────────────── Core: create ─────────────────────────
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutCreateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     create(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsCreateData{dto, ctx};
@@ -183,37 +183,39 @@ public:
         }
 
         ::app::store::payouts::PayoutRecord record{};
-        record.set_payout_id(payout_id);
-        record.set_merchant_id(merchant_id);
-        record.set_amount(amount);
-        record.set_currency(currency);
-        record.set_status(status);
-        record.set_connector(connector_name);
-        record.set_created_at(m_support.created_at_now());
+        record.payout_id = payout_id;
+        record.merchant_id = merchant_id;
+        record.amount = amount;
+        record.currency = currency;
+        record.status = status;
+        record.connector = connector_name;
+        record.created_at = m_support.created_at_now();
         if (input.request.payout_type) {
-            record.set_payout_type(input.request.payout_type->get_value());
+            record.payout_type = input.request.payout_type->get_value();
         }
         if (input.request.customer_id) {
-            record.set_customer_id(input.request.customer_id->get_value());
+            record.customer_id = input.request.customer_id->get_value();
         }
-        record.set_metadata(m_support.encode_meta(
+        record.metadata = m_support.encode_meta(
             input.profile_id,
             input.browser_info,
             payout_link_id,
-            payout_link_id.empty() ? std::string{} : std::string{"Submitted"},
-            note,
-            input.request.merchant_order_reference_id.value_or(""),
-            input.request.entity_type ? input.request.entity_type->get_value() : std::string{}
-        ));
+            payout_link_id.empty(
+                ? std::string{} : std::string{"Submitted"},
+                note,
+                input.request.merchant_order_reference_id.value_or(""),
+                input.request.entity_type ? input.request.entity_type->get_value() : std::string{}
+            )
+        );
         record = m_context.repository().save_payout(record);
 
         m_support.record_payout_attempt(
-            record.get_payout_id(),
-            record.get_merchant_id(),
+            record.payout_id,
+            record.merchant_id,
             connector_name,
-            record.get_status(),
-            record.get_amount(),
-            record.get_currency()
+            record.status,
+            record.amount,
+            record.currency
         );
 
         m_context.cache().put(
@@ -225,13 +227,13 @@ public:
         auto response = m_support.response_from_record(record);
         m_support.enrich_response(response, record, false);
         if (input.request.merchant_order_reference_id) {
-            response.set_merchant_order_reference_id(*input.request.merchant_order_reference_id);
+            response.merchant_order_reference_id = *input.request.merchant_order_reference_id;
         }
         if (input.request.description) {
-            response.set_description(*input.request.description);
+            response.description = *input.request.description;
         }
 
-        return ::app::model::payouts::PayoutCreateResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

@@ -222,7 +222,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "totp_begin", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -259,7 +259,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "totp_reset", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -296,14 +296,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "totp_verify", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::VerifyTotpRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -319,17 +318,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "verify_recovery_code", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::VerifyRecoveryCodeRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -345,14 +340,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "totp_update", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::VerifyTotpRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -368,7 +362,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "generate_recovery_codes", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -405,7 +399,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "terminate_two_factor_auth", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -442,7 +436,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "check_two_factor_auth_status", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -480,7 +474,7 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error =
                 m_support.authorize(req, "check_two_factor_auth_status_with_attempts", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;

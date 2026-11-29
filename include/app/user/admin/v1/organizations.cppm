@@ -48,10 +48,7 @@ public:
         }
         const auto body = req.body_as_string();
         auto parsed =
-            core::behavior::Serializer<::app::model::organization::OrganizationCreateRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::model::organization::Organization>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -110,10 +107,7 @@ public:
         }
         const auto body = req.body_as_string();
         auto parsed =
-            core::behavior::Serializer<::app::model::organization::OrganizationUpdateRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::model::organization::Organization>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -144,8 +138,8 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<
-            ::app::model::organization::ConvertOrganizationToPlatformRequest>::pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::model::organization::Organization>::pass(req, sink);
         if (!parsed) {
             return;
         }

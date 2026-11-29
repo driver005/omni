@@ -55,11 +55,11 @@ private:
         serde::Value::Array data{};
         for (const auto& record: repo.list_customers()) {
             if (!ctx_string(ctx, "merchant_id").empty() &&
-                record.get_merchant_id() != ctx_string(ctx, "merchant_id")) {
+                record.merchant_id != ctx_string(ctx, "merchant_id")) {
                 continue;
             }
             if (ctx_optional_string(ctx, "customer_id") &&
-                record.get_customer_id() != *ctx_optional_string(ctx, "customer_id")) {
+                record.customer_id != *ctx_optional_string(ctx, "customer_id")) {
                 continue;
             }
             if (position < off) {

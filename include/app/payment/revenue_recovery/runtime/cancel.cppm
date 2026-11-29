@@ -41,13 +41,13 @@ public:
     // ───────────────────────── Core: revenue_recovery_cancel ─────────────────────────
     // Upstream cancel_revenue_recovery_core (core/revenue_recovery/api.rs:581-624):
     // PaymentNotFound (:590-598), cancel_invoice_workflows (:600-613, refusal ->
-    // PreconditionFailed), then RecoveryPaymentsResponse from the cancelled intent (:615-619).
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::RecoveryPaymentsResponse>
+    // PreconditionFailed), then Payments from the cancelled intent (:615-619).
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     cancel(const core::behavior::CallContext& ctx) const
     {
         const auto input = RevenueRecoveryCancelData{ctx};
         // find_payment_intent_by_merchant_reference_id_profile_id
-        // (&merchant_reference_id, profile.get_id(), ...) -> PaymentNotFound (api.rs:590-598).
+        // (&merchant_reference_id, profile.id, ...) -> PaymentNotFound (api.rs:590-598).
         // PaymentIntentRecord has no profile_id column (payments.cppm:13-55), so the local
         // lookup is merchant-scoped; profile_id is carried by AuthContext for the shared
         // profile-scope follow-up recorded in the report.
@@ -79,21 +79,21 @@ public:
 
         Response response{};
         ::app::model::payments::GlobalPaymentIdValue id;
-        id.set_value(outcome->get_payment_id());
-        response.set_id(id);
+        id.value = outcome->get_payment_id();
+        response.id = id;
         ::app::model::payments::IntentStatusValue status;
-        status.set_value(outcome->get_status());
+        status.value = outcome->get_status();
         response.set_intent_status(status);
         ::app::model::payments::PaymentReferenceIdValue reference;
-        reference.set_value(outcome->get_merchant_reference_id());
+        reference.value = outcome->get_merchant_reference_id();
         response.set_merchant_reference_id(reference);
-        return ::app::model::payments::RecoveryPaymentsResponse{std::move(response)};
+        return ::app::model::payments::Payments{std::move(response)};
     }
 
 private:
     using IntentRecord = ::app::store::payments::PaymentIntentRecord;
     using TrackerRecord = ::app::store::process_trackers::ProcessTrackerRecord;
-    using Response = ::app::model::payments::RecoveryPaymentsResponse;
+    using Response = ::app::model::payments::Payments;
 
     // core/revenue_recovery.rs:66-68, common_enums/src/enums.rs:12054,12065,
     // diesel_models/src/process_tracker.rs:244,274,304,240,232,223.
@@ -222,7 +222,7 @@ private:
     cancel_invoice_workflows(const IntentRecord& payment_intent) const
     {
         const auto tasks = get_workflow_entries(payment_intent.get_payment_id());
-        auto decision = decide_invoice_cancellation(payment_intent.get_status(), tasks);
+        auto decision = decide_invoice_cancellation(payment_intent.status, tasks);
         if (!decision.has_value()) {
             return std::unexpected{WorkflowFailure{refusal_message(decision.error()), false}};
         }
@@ -231,7 +231,7 @@ private:
         finish_task(tasks.execute, kBizExecuteFailure);
 
         IntentRecord updated = payment_intent;
-        updated.set_status(*decision);
+        updated.status = *decision;
         if (!m_context.repository().update_payment(updated)) {
             return std::unexpected{WorkflowFailure{"Something went wrong", true}};
         }

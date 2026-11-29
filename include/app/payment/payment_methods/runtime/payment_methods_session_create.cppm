@@ -37,8 +37,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodSessionResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_methods_session_create(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodsSessionCreateData{dto, ctx};
@@ -51,10 +50,10 @@ public:
             static_cast<std::int64_t>(parsed.get_expires_in().value_or(1'800u));
         ::app::store::payment_method_sessions::PaymentMethodSessionRecord record{};
         record.set_session_id(session_id);
-        record.set_merchant_id(input.merchant_id.empty() ? input.org_id : input.merchant_id);
-        record.set_client_secret(m_support.encrypt_data(client_secret));
-        record.set_status("active");
-        record.set_created_at(m_support.now_value());
+        record.merchant_id = input.merchant_id.empty(? input.org_id : input.merchant_id);
+        record.client_secret = m_support.encrypt_data(client_secret);
+        record.status = "active";
+        record.created_at = m_support.now_value();
         record.set_expires_at(std::to_string(expires));
         auto stored = m_context.repository().create_payment_method_session(std::move(record));
         if (!stored) {
@@ -65,13 +64,13 @@ public:
         m_support.remember_client_secret(session_id, client_secret);
         m_context.cache().put(
             "payment_methods.session.storage:" + session_id,
-            core::cache::to_cache_value(parsed.get_storage_type().get_value())
+            core::cache::to_cache_value(parsed.get_storage_type().value)
         );
-        if (parsed.get_billing()) {
+        if (parsed.billing) {
             m_context.cache().put(
                 "payment_methods.session.billing:" + session_id,
                 core::cache::to_cache_value(
-                    m_support.encrypt_data(serde::Ser::encode_json(*parsed.get_billing()))
+                    m_support.encrypt_data(serde::Ser::encode_json(*parsed.billing))
                 )
             );
         }
@@ -86,26 +85,26 @@ public:
         m_support.publish_pm_event("payment_method_session.create", session_id);
         m_context.logger().record_flow("payment_methods_session_create");
         m_context.logger().counter("PAYMENT_METHOD_PAYMENT_METHODS_SESSION_CREATE").increment();
-        ::app::model::payment_methods::PaymentMethodSessionResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         ::app::model::payment_methods::GlobalPaymentMethodSessionIdValue id{};
-        id.set_value(session_id);
-        response.set_id(std::move(id));
-        response.set_client_secret(client_secret);
-        ::app::model::payment_methods::PrimitiveDateTimeValue expires_at{};
-        expires_at.set_value(std::to_string(expires));
+        id.value = session_id;
+        response.id = std::move(id);
+        response.client_secret = client_secret;
+        ::app::model::payment_methods::ApiKeys expires_at{};
+        expires_at.value = std::to_string(expires);
         response.set_expires_at(std::move(expires_at));
         response.set_storage_type(parsed.get_storage_type());
-        if (parsed.get_customer_id()) {
-            response.set_customer_id(*parsed.get_customer_id());
+        if (parsed.customer_id) {
+            response.customer_id = *parsed.customer_id;
         }
-        if (parsed.get_billing()) {
-            response.set_billing(*parsed.get_billing());
+        if (parsed.billing) {
+            response.billing = *parsed.billing;
         }
-        if (parsed.get_return_url()) {
-            response.set_return_url(*parsed.get_return_url());
+        if (parsed.return_url) {
+            response.return_url = *parsed.return_url;
         }
         response.set_keep_alive(parsed.get_keep_alive().value_or(false));
-        return ::app::model::payment_methods::PaymentMethodSessionResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

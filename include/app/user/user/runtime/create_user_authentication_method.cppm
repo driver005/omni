@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     create_user_authentication_method(
-        const ::app::model::user::CreateUserAuthenticationMethodRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -49,12 +49,12 @@ public:
 
         const auto auth_id = m_context.ids().key_id();
         ::app::store::authentication_records::AuthenticationRecord record{};
-        record.set_auth_id(auth_id);
-        record.set_user_id(request.get_owner_id());
-        record.set_merchant_id(ctx.merchant_id);
+        record.auth_id = auth_id;
+        record.user_id = request.owner_id;
+        record.merchant_id = ctx.merchant_id;
         record.set_method("password");
-        record.set_status("active");
-        record.set_created_at(m_support.now_string());
+        record.status = "active";
+        record.created_at = m_support.now_string();
         (void)m_context.repository().create_authentication_record(record);
 
         const auto key = std::string{"user.create_user_authentication_method:"} +
@@ -69,19 +69,20 @@ public:
         m_context.logger().record_flow("create_user_authentication_method");
         m_context.logger().counter("user.create_user_authentication_method").increment();
 
-        using Response = ::app::model::user::CreateUserAuthenticationMethodResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_id(auth_id);
-        response.set_auth_id(auth_id);
-        response.set_owner_id(request.get_owner_id());
-        response.set_owner_type(request.get_owner_type());
+        response.id = auth_id;
+        response.auth_id = auth_id;
+        response.owner_id = request.owner_id;
+        response.owner_type = request.owner_type;
         ::app::model::user::UserAuthTypeValue auth_type{};
-        auth_type.set_value(m_context.repository()
-                                .get_config("user.auth_type." + request.get_owner_id())
-                                .value_or(std::string{"password"}));
-        response.set_auth_type(auth_type);
-        response.set_email_domain(request.get_email_domain());
-        response.set_allow_signup(request.get_allow_signup());
+        auth_type.value = m_context.repository(
+                .get_config("user.auth_type." + request.owner_id)
+                .value_or(std::string{"password"})
+        );
+        response.auth_type = auth_type;
+        response.email_domain = request.email_domain;
+        response.allow_signup = request.allow_signup;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

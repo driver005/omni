@@ -26,9 +26,9 @@ public:
     {
         const auto list_limit = ctx_query_number<std::uint16_t>(ctx, "limit");
         const auto list_offset = ctx_query_number<std::uint8_t>(ctx, "offset");
-        ::app::model::routing::RoutingRetrieveQuery filter;
+        ::app::model::routing::Routing filter;
         if (list_limit) {
-            filter.set_limit(*list_limit);
+            filter.limit = *list_limit;
         }
         if (list_offset) {
             filter.set_offset(*list_offset);

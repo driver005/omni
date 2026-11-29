@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_payment:tokenization_handler;
 
 import std;
@@ -87,7 +90,7 @@ public:
         }
 
         // routes/tokenization.rs:42 — customer_id is read before api_or_client_auth.
-        const std::string customer_id = request->get_customer_id();
+        const std::string customer_id = uuids::to_string(request->customer_id);
         if (customer_id.empty()) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::VALIDATION_FAILED,
@@ -98,7 +101,7 @@ public:
         }
 
         // api_or_client_auth(V2ApiKeyAuth{false,false},
-        //   V2ClientAuth(ResourceId::Customer(customer_id))) — routes/tokenization.rs:56-65.
+        //   V2ClientAuth(Subscription::Customer(customer_id))) — routes/tokenization.rs:56-65.
         const auto auth_error =
             m_request_support->authorize(req, "create_token_vault_api", spec_for(customer_id));
         if (auth_error) {
@@ -144,7 +147,7 @@ public:
         }
 
         // routes/tokenization.rs:81 — session_id is read before api_or_client_auth.
-        if (request->get_session_id().empty()) {
+        if (request->session_id.empty()) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::VALIDATION_FAILED,
                 "missing session id"
@@ -162,11 +165,11 @@ public:
         }
 
         // api_or_client_auth(V2ApiKeyAuth{false,false},
-        //   V2ClientAuth(ResourceId::PaymentMethodSession(session_id))) — routes:92-101.
+        //   V2ClientAuth(Subscription::PaymentMethodSession(session_id))) — routes:92-101.
         const auto auth_error = m_request_support->authorize(
             req,
             "delete_tokenized_data_api",
-            spec_for(request->get_session_id())
+            spec_for(request->session_id)
         );
         if (auth_error) {
             const auto& error = *auth_error;

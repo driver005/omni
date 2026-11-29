@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> user_from_email(
-        const ::app::model::user::UserFromEmailRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -58,14 +58,13 @@ public:
         m_context.logger().record_flow("user_from_email");
         m_context.logger().counter("user.user_from_email").increment();
 
-        using Response = ::app::model::user::GetUserInternalDetailsResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        const auto token = request.get_token();
+        const auto token = request.token;
         const auto cached_user = m_context.cache().get("user.internal_user:" + token);
-        response.set_user_id(
-            cached_user.hit ? core::cache::value_as<std::string>(cached_user.value, token) : token
-        );
-        response.set_is_active(true);
+        response.user_id =
+            cached_user.hit ? core::cache::value_as<std::string>(cached_user.value, token : token);
+        response.is_active = true;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

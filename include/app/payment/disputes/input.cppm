@@ -236,7 +236,7 @@ public:
     }
 
     [[nodiscard]] std::optional<Error>
-    parse_fetch_window(const ::app::model::disputes::DisputeFetchQueryData& payload) const
+    parse_fetch_window(const ::app::model::disputes::Disputes& payload) const
     {
         // core/disputes.rs:968-980 — InvalidDataFormat { field_name, expected_format }.
         const auto invalid = [](std::string_view field)
@@ -247,10 +247,10 @@ public:
                     " contains invalid data. Expected format is YYYY-MM-DDTHH:MM:SS"
             );
         };
-        if (!is_rfc3339_like(payload.get_fetch_from())) {
+        if (!is_rfc3339_like(payload.fetch_from)) {
             return invalid("fetch_from");
         }
-        if (!is_rfc3339_like(payload.get_fetch_till())) {
+        if (!is_rfc3339_like(payload.fetch_till)) {
             return invalid("fetch_till");
         }
         return std::nullopt;
@@ -547,12 +547,12 @@ public:
 struct RetrieveDisputeData
 {
     DisputeScope scope{};
-    ::app::model::disputes::DisputeRetrieveRequest request{};
+    ::app::model::disputes::Disputes request{};
 
     template<class Dto>
     explicit RetrieveDisputeData(const Dto& dto, const core::behavior::CallContext& ctx) :
         scope{},
-        request{::app::payment::detail::as_dto<::app::model::disputes::DisputeRetrieveRequest>(dto)}
+        request{::app::payment::detail::as_dto<::app::model::disputes::Disputes>(dto)}
     {
     }
 };
@@ -561,13 +561,13 @@ struct FetchDisputesData
 {
     DisputeScope scope{};
     std::string connector_id{};
-    ::app::model::disputes::DisputeFetchQueryData payload{};
+    ::app::model::disputes::Disputes payload{};
 
     template<class Dto>
     explicit FetchDisputesData(const Dto& dto, const core::behavior::CallContext& ctx) :
         scope{},
         connector_id{},
-        payload{::app::payment::detail::as_dto<::app::model::disputes::DisputeFetchQueryData>(dto)}
+        payload{::app::payment::detail::as_dto<::app::model::disputes::Disputes>(dto)}
     {
     }
 };
@@ -662,12 +662,12 @@ struct GetPlatformDisputesFiltersData
 struct AcceptDisputeData
 {
     DisputeScope scope{};
-    ::app::model::disputes::DisputeId dispute_id{};
+    ::app::model::disputes::Disputes dispute_id{};
 
     template<class Dto>
     explicit AcceptDisputeData(const Dto& dto, const core::behavior::CallContext& ctx) :
         scope{},
-        dispute_id{::app::payment::detail::as_dto<::app::model::disputes::DisputeId>(dto)}
+        dispute_id{::app::payment::detail::as_dto<::app::model::disputes::Disputes>(dto)}
     {
     }
 };
@@ -675,12 +675,12 @@ struct AcceptDisputeData
 struct SubmitDisputeEvidenceData
 {
     DisputeScope scope{};
-    ::app::model::disputes::SubmitEvidenceRequest request{};
+    ::app::model::disputes::Disputes request{};
 
     template<class Dto>
     explicit SubmitDisputeEvidenceData(const Dto& dto, const core::behavior::CallContext& ctx) :
         scope{},
-        request{::app::payment::detail::as_dto<::app::model::disputes::SubmitEvidenceRequest>(dto)}
+        request{::app::payment::detail::as_dto<::app::model::disputes::Disputes>(dto)}
     {
     }
 };
@@ -701,12 +701,12 @@ struct AttachDisputeEvidenceData
 struct RetrieveDisputeEvidenceData
 {
     DisputeScope scope{};
-    ::app::model::disputes::DisputeId dispute_id{};
+    ::app::model::disputes::Disputes dispute_id{};
 
     template<class Dto>
     explicit RetrieveDisputeEvidenceData(const Dto& dto, const core::behavior::CallContext& ctx) :
         scope{},
-        dispute_id{::app::payment::detail::as_dto<::app::model::disputes::DisputeId>(dto)}
+        dispute_id{::app::payment::detail::as_dto<::app::model::disputes::Disputes>(dto)}
     {
     }
 };
@@ -714,12 +714,12 @@ struct RetrieveDisputeEvidenceData
 struct DeleteDisputeEvidenceData
 {
     DisputeScope scope{};
-    ::app::model::disputes::DeleteEvidenceRequest request{};
+    ::app::model::disputes::Disputes request{};
 
     template<class Dto>
     explicit DeleteDisputeEvidenceData(const Dto& dto, const core::behavior::CallContext& ctx) :
         scope{},
-        request{::app::payment::detail::as_dto<::app::model::disputes::DeleteEvidenceRequest>(dto)}
+        request{::app::payment::detail::as_dto<::app::model::disputes::Disputes>(dto)}
     {
     }
 };

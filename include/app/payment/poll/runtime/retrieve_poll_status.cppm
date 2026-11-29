@@ -26,7 +26,7 @@ public:
     //  - cache closed -> InternalServerError ("Failed to get redis connection").
     //  - key miss -> PollNotFound.
     //  - parse_enum("PollStatus") failure -> InternalServerError.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::poll::PollResponseWire>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::poll::Poll>
     retrieve_poll_status(const core::behavior::CallContext& ctx) const
     {
         const auto input = RetrievePollStatusData{ctx};
@@ -50,7 +50,7 @@ public:
         }
 
         m_support.record_retrieve_metrics(input.request_poll_id);
-        return ::app::dto::poll::PollResponseWire{
+        return ::app::dto::poll::Poll{
             m_support.encode_poll_response(input.request_poll_id, *status)
         };
     }

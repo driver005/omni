@@ -942,10 +942,7 @@ public:
         }
 
         auto typed =
-            core::behavior::Serializer<::app::model::blocklist::CloneBlocklistEntriesRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::model::blocklist::Blocklist>::pass(req, sink);
         if (!typed) {
             return;
         }
@@ -969,20 +966,20 @@ public:
 
         std::vector<::app::model::blocklist::ProfileIdValue> targets;
         for (const auto& target: typed->get_target_profile_ids()) {
-            const auto id = target.get_value();
+            const auto id = target.value;
             if (std::find_if(
                     targets.begin(),
                     targets.end(),
                     [&id](const auto& item)
                     {
-                        return item.get_value() == id;
+                        return item.value == id;
                     }
                 ) != targets.end()) {
                 continue; // HashSet dedup.
             }
             targets.push_back(target);
         }
-        // api_models:314-329 CloneBlocklistEntriesRequest::validate.
+        // api_models:314-329 Blocklist::validate.
         if (targets.empty()) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::VALIDATION_FAILED,
@@ -996,7 +993,7 @@ public:
                 targets.end(),
                 [&source](const auto& item)
                 {
-                    return item.get_value() == source;
+                    return item.value == source;
                 }
             )) {
             const auto error = core::error::AppErrorBuilder{}(
@@ -1013,8 +1010,8 @@ public:
             return;
         }
         for (const auto& target: targets) {
-            if (!m_input_support.profile_is_owned(target.get_value(), merchant)) {
-                const auto error = m_input_support.profile_not_found(target.get_value());
+            if (!m_input_support.profile_is_owned(target.value, merchant)) {
+                const auto error = m_input_support.profile_not_found(target.value);
                 error.send(sink);
                 return;
             }

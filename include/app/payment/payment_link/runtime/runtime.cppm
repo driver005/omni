@@ -32,7 +32,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::RetrievePaymentLinkResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     retrieve(const core::behavior::CallContext& ctx) const
     {
         return m_retrieve.retrieve(ctx);
@@ -51,14 +51,14 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentLinkListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     list(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_list.list(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentLinkListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     profile_list(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_profile_list.profile_list(dto, ctx);

@@ -1,19 +1,18 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:relay;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
 export namespace app::dto::relay {
-
-class CaptureMethodValue : public core::behavior::Serializer<CaptureMethodValue>
+class CaptureMethodValue
 {
 public:
     void set_value(std::string value)
@@ -29,7 +28,7 @@ public:
     std::string value{};
 };
 
-class CurrencyValue : public core::behavior::Serializer<CurrencyValue>
+class CurrencyValue
 {
 public:
     void set_value(std::string value)
@@ -45,8 +44,7 @@ public:
     std::string value{};
 };
 
-class MerchantConnectorAccountIdValue :
-    public core::behavior::Serializer<MerchantConnectorAccountIdValue>
+class MerchantConnectorAccountIdValue
 {
 public:
     void set_value(std::string value)
@@ -62,7 +60,7 @@ public:
     std::string value{};
 };
 
-class MinorUnitValue : public core::behavior::Serializer<MinorUnitValue>
+class MinorUnitValue
 {
 public:
     void set_value(std::string value)
@@ -78,7 +76,7 @@ public:
     std::string value{};
 };
 
-class ProfileIdValue : public core::behavior::Serializer<ProfileIdValue>
+class ProfileIdValue
 {
 public:
     void set_value(std::string value)
@@ -94,8 +92,7 @@ public:
     std::string value{};
 };
 
-class RecipientPaymentMethodDataValue :
-    public core::behavior::Serializer<RecipientPaymentMethodDataValue>
+class RecipientPaymentMethodDataValue
 {
 public:
     void set_value(std::string value)
@@ -120,7 +117,7 @@ enum class RelayData
     UnreferencedRefund
 };
 
-class RelayError : public core::behavior::Serializer<RelayError>
+class RelayError
 {
 public:
     void set_code(std::string value)
@@ -147,7 +144,7 @@ public:
     std::string message{};
 };
 
-class RelayIdValue : public core::behavior::Serializer<RelayIdValue>
+class RelayIdValue
 {
 public:
     void set_value(std::string value)
@@ -163,7 +160,7 @@ public:
     std::string value{};
 };
 
-class RelayRetrieveBody : public core::behavior::Serializer<RelayRetrieveBody>
+class RelayRetrieveBody
 {
 public:
     void set_force_sync(bool value)
@@ -179,7 +176,7 @@ public:
     bool force_sync{};
 };
 
-class RelayStatusValue : public core::behavior::Serializer<RelayStatusValue>
+class RelayStatusValue
 {
 public:
     void set_value(std::string value)
@@ -195,7 +192,7 @@ public:
     std::string value{};
 };
 
-class RelayTypeValue : public core::behavior::Serializer<RelayTypeValue>
+class RelayTypeValue
 {
 public:
     void set_value(std::string value)
@@ -211,7 +208,7 @@ public:
     std::string value{};
 };
 
-class RelayCaptureRequestData : public core::behavior::Serializer<RelayCaptureRequestData>
+class RelayCaptureRequestData
 {
 public:
     void set_authorized_amount(MinorUnitValue value)
@@ -260,8 +257,7 @@ public:
     std::optional<CaptureMethodValue> capture_method{};
 };
 
-class RelayIncrementalAuthorizationRequestData :
-    public core::behavior::Serializer<RelayIncrementalAuthorizationRequestData>
+class RelayIncrementalAuthorizationRequestData
 {
 public:
     void set_total_amount(MinorUnitValue value)
@@ -299,7 +295,7 @@ public:
     CurrencyValue currency{};
 };
 
-class RelayRefundRequestData : public core::behavior::Serializer<RelayRefundRequestData>
+class RelayRefundRequestData
 {
 public:
     void set_amount(MinorUnitValue value)
@@ -337,7 +333,7 @@ public:
     std::optional<std::string> reason{};
 };
 
-class RelayRequest : public core::behavior::Serializer<RelayRequest>
+class RelayRequest
 {
 public:
     void set_connector_resource_id(std::string value)
@@ -386,7 +382,7 @@ public:
     std::optional<RelayData> data{};
 };
 
-class RelayRetrieveRequest : public core::behavior::Serializer<RelayRetrieveRequest>
+class RelayRetrieveRequest
 {
 public:
     void set_force_sync(bool value)
@@ -413,7 +409,7 @@ public:
     RelayIdValue id{};
 };
 
-class RelayUnreferencedRefundData : public core::behavior::Serializer<RelayUnreferencedRefundData>
+class RelayUnreferencedRefundData
 {
 public:
     void set_amount(MinorUnitValue value)
@@ -463,7 +459,7 @@ public:
     std::optional<RecipientPaymentMethodDataValue> recipient_payment_method_data{};
 };
 
-class RelayVoidRequestData : public core::behavior::Serializer<RelayVoidRequestData>
+class RelayVoidRequestData
 {
 public:
     void set_amount(std::optional<MinorUnitValue> value)
@@ -501,14 +497,7 @@ public:
     std::optional<std::string> cancellation_reason{};
 };
 
-/**
- * @brief Typed `RelayResponse::data` — upstream `api_models::relay::RelayData`
- * (api_models/src/relay.rs:23-32). Serde emits Rust enum variants as an externally
- * tagged object such as `{"refund": {...}}`; each set_* below takes the typed
- * variant payload and emits exactly that shape via `to_wire()`. An unset value
- * maps to upstream `Option::None` (JSON `null`).
- */
-class RelayResponseData : public core::behavior::Serializer<RelayResponseData>
+class RelayResponseData
 {
 public:
     void clear() noexcept
@@ -641,108 +630,270 @@ private:
     serde::Value inner_{};
 };
 
-class RelayResponse : public core::behavior::Serializer<RelayResponse>
+class SecretSerdeValueValue
 {
 public:
-    void set_id(RelayIdValue value)
+    void set_value(std::string v)
     {
-        id = std::move(value);
+        value = std::move(v);
     }
 
-    [[nodiscard]] const RelayIdValue& get_id() const noexcept
+    [[nodiscard]] const std::string& get_value() const noexcept
     {
-        return id;
+        return value;
     }
 
-    void set_status(RelayStatusValue value)
-    {
-        status = std::move(value);
-    }
+    std::string value{};
+};
 
-    [[nodiscard]] const RelayStatusValue& get_status() const noexcept
-    {
-        return status;
-    }
-
-    void set_connector_resource_id(std::string value)
-    {
-        connector_resource_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_connector_resource_id() const noexcept
-    {
-        return connector_resource_id;
-    }
-
-    void set_error(std::optional<RelayError> value)
-    {
-        error = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<RelayError>& get_error() const noexcept
-    {
-        return error;
-    }
-
-    void set_connector_reference_id(std::optional<std::string> value)
-    {
-        connector_reference_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_connector_reference_id() const noexcept
-    {
-        return connector_reference_id;
-    }
-
-    void set_connector_id(MerchantConnectorAccountIdValue value)
-    {
-        connector_id = std::move(value);
-    }
-
-    [[nodiscard]] const MerchantConnectorAccountIdValue& get_connector_id() const noexcept
-    {
-        return connector_id;
-    }
-
-    void set_profile_id(ProfileIdValue value)
-    {
-        profile_id = std::move(value);
-    }
-
-    [[nodiscard]] const ProfileIdValue& get_profile_id() const noexcept
-    {
-        return profile_id;
-    }
-
-    void set_relay_type(RelayTypeValue value)
-    {
-        relay_type = std::move(value);
-    }
-
-    [[nodiscard]] const RelayTypeValue& get_relay_type() const noexcept
-    {
-        return relay_type;
-    }
-
-    void set_data(RelayResponseData value)
-    {
-        data = std::move(value);
-    }
-
-    [[nodiscard]] const RelayResponseData& get_data() const noexcept
-    {
-        return data;
-    }
-
-    RelayIdValue id{};
-    RelayStatusValue status{};
+class Relay : public core::behavior::Query<Relay>
+{
+public:
+    std::string value{};
+    std::string code{};
+    std::string message{};
+    bool force_sync{};
+    MinorUnitValue authorized_amount{};
+    MinorUnitValue amount_to_capture{};
+    std::optional<CurrencyValue> currency{};
+    std::optional<CaptureMethodValue> capture_method{};
+    MinorUnitValue total_amount{};
+    MinorUnitValue additional_amount{};
+    std::optional<MinorUnitValue> amount{};
+    std::optional<std::string> reason{};
     std::string connector_resource_id{};
+    MerchantConnectorAccountIdValue connector_id{};
+    RelayTypeValue relay_type{};
+    SecretSerdeValueValue data{};
+    std::optional<std::string> customer_id{};
+    std::optional<RecipientPaymentMethodDataValue> recipient_payment_method_data{};
+    std::optional<std::string> cancellation_reason{};
+    RelayStatusValue status{};
     std::optional<RelayError> error{};
     std::optional<std::string> connector_reference_id{};
-    MerchantConnectorAccountIdValue connector_id{};
     ProfileIdValue profile_id{};
-    RelayTypeValue relay_type{};
-    RelayResponseData data{};
+
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t net_amount{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
+    {
+        return std::tuple_cat(
+            core::behavior::Audit<Relay>::audit_metadata(),
+            core::behavior::Query<Relay>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"value", &Relay::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<"code", &Relay::code, serde::FieldOptions{}>{},
+                serde::FieldMeta<"message", &Relay::message, serde::FieldOptions{}>{},
+                serde::FieldMeta<"force_sync", &Relay::force_sync, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "authorized_amount",
+                    &Relay::authorized_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "amount_to_capture",
+                    &Relay::amount_to_capture,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"currency", &Relay::currency, serde::FieldOptions{}>{},
+                serde::FieldMeta<"capture_method", &Relay::capture_method, serde::FieldOptions{}>{},
+                serde::FieldMeta<"total_amount", &Relay::total_amount, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "additional_amount",
+                    &Relay::additional_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"amount", &Relay::amount, serde::FieldOptions{}>{},
+                serde::FieldMeta<"reason", &Relay::reason, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_resource_id",
+                    &Relay::connector_resource_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"connector_id", &Relay::connector_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"relay_type", &Relay::relay_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"data", &Relay::data, serde::FieldOptions{}>{},
+                serde::FieldMeta<"customer_id", &Relay::customer_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "recipient_payment_method_data",
+                    &Relay::recipient_payment_method_data,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "cancellation_reason",
+                    &Relay::cancellation_reason,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"status", &Relay::status, serde::FieldOptions{}>{},
+                serde::FieldMeta<"error", &Relay::error, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_reference_id",
+                    &Relay::connector_reference_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"profile_id", &Relay::profile_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "count",
+                    &Relay::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &Relay::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &Relay::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &Relay::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &Relay::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &Relay::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &Relay::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &Relay::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &Relay::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &Relay::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &Relay::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &Relay::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &Relay::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &Relay::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &Relay::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &Relay::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &Relay::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &Relay::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &Relay::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &Relay::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &Relay::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &Relay::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &Relay::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &Relay::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &Relay::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &Relay::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &Relay::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 50}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &Relay::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 51}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &Relay::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 52}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &Relay::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 53}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &Relay::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 54}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &Relay::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 55}>()>{}
+            }
+        );
+    }
+
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
+    {
+        return "relay_request";
+    }
 };
 } // namespace app::dto::relay
 
@@ -772,342 +923,3 @@ struct serde::FieldConverter<app::dto::relay::RelayResponseData>
         return result;
     }
 };
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector_resource_id",
-                &app::dto::relay::RelayRequest::get_connector_resource_id,
-                &app::dto::relay::RelayRequest::set_connector_resource_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_id",
-                &app::dto::relay::RelayRequest::get_connector_id,
-                &app::dto::relay::RelayRequest::set_connector_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "type",
-                &app::dto::relay::RelayRequest::get_relay_type,
-                &app::dto::relay::RelayRequest::set_relay_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::dto::relay::RelayRequest::get_data,
-                &app::dto::relay::RelayRequest::set_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayUnreferencedRefundData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "amount",
-                &app::dto::relay::RelayUnreferencedRefundData::get_amount,
-                &app::dto::relay::RelayUnreferencedRefundData::set_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::dto::relay::RelayUnreferencedRefundData::get_currency,
-                &app::dto::relay::RelayUnreferencedRefundData::set_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::dto::relay::RelayUnreferencedRefundData::get_customer_id,
-                &app::dto::relay::RelayUnreferencedRefundData::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recipient_payment_method_data",
-                &app::dto::relay::RelayUnreferencedRefundData::get_recipient_payment_method_data,
-                &app::dto::relay::RelayUnreferencedRefundData::set_recipient_payment_method_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_unreferenced_refund_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayRefundRequestData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "amount",
-                &app::dto::relay::RelayRefundRequestData::get_amount,
-                &app::dto::relay::RelayRefundRequestData::set_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::dto::relay::RelayRefundRequestData::get_currency,
-                &app::dto::relay::RelayRefundRequestData::set_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "reason",
-                &app::dto::relay::RelayRefundRequestData::get_reason,
-                &app::dto::relay::RelayRefundRequestData::set_reason,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_refund_request_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayCaptureRequestData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "authorized_amount",
-                &app::dto::relay::RelayCaptureRequestData::get_authorized_amount,
-                &app::dto::relay::RelayCaptureRequestData::set_authorized_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "amount_to_capture",
-                &app::dto::relay::RelayCaptureRequestData::get_amount_to_capture,
-                &app::dto::relay::RelayCaptureRequestData::set_amount_to_capture,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::dto::relay::RelayCaptureRequestData::get_currency,
-                &app::dto::relay::RelayCaptureRequestData::set_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "capture_method",
-                &app::dto::relay::RelayCaptureRequestData::get_capture_method,
-                &app::dto::relay::RelayCaptureRequestData::set_capture_method,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_capture_request_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayIncrementalAuthorizationRequestData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "total_amount",
-                &app::dto::relay::RelayIncrementalAuthorizationRequestData::get_total_amount,
-                &app::dto::relay::RelayIncrementalAuthorizationRequestData::set_total_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "additional_amount",
-                &app::dto::relay::RelayIncrementalAuthorizationRequestData::get_additional_amount,
-                &app::dto::relay::RelayIncrementalAuthorizationRequestData::set_additional_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::dto::relay::RelayIncrementalAuthorizationRequestData::get_currency,
-                &app::dto::relay::RelayIncrementalAuthorizationRequestData::set_currency,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_incremental_authorization_request_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayVoidRequestData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "amount",
-                &app::dto::relay::RelayVoidRequestData::get_amount,
-                &app::dto::relay::RelayVoidRequestData::set_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::dto::relay::RelayVoidRequestData::get_currency,
-                &app::dto::relay::RelayVoidRequestData::set_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "cancellation_reason",
-                &app::dto::relay::RelayVoidRequestData::get_cancellation_reason,
-                &app::dto::relay::RelayVoidRequestData::set_cancellation_reason,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_void_request_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayError>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "code",
-                &app::dto::relay::RelayError::get_code,
-                &app::dto::relay::RelayError::set_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "message",
-                &app::dto::relay::RelayError::get_message,
-                &app::dto::relay::RelayError::set_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_error";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::dto::relay::RelayResponse::get_id,
-                &app::dto::relay::RelayResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::dto::relay::RelayResponse::get_status,
-                &app::dto::relay::RelayResponse::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_resource_id",
-                &app::dto::relay::RelayResponse::get_connector_resource_id,
-                &app::dto::relay::RelayResponse::set_connector_resource_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error",
-                &app::dto::relay::RelayResponse::get_error,
-                &app::dto::relay::RelayResponse::set_error,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_reference_id",
-                &app::dto::relay::RelayResponse::get_connector_reference_id,
-                &app::dto::relay::RelayResponse::set_connector_reference_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_id",
-                &app::dto::relay::RelayResponse::get_connector_id,
-                &app::dto::relay::RelayResponse::set_connector_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::dto::relay::RelayResponse::get_profile_id,
-                &app::dto::relay::RelayResponse::set_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "type",
-                &app::dto::relay::RelayResponse::get_relay_type,
-                &app::dto::relay::RelayResponse::set_relay_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::dto::relay::RelayResponse::get_data,
-                &app::dto::relay::RelayResponse::set_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayRetrieveRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "force_sync",
-                &app::dto::relay::RelayRetrieveRequest::get_force_sync,
-                &app::dto::relay::RelayRetrieveRequest::set_force_sync,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "id",
-                &app::dto::relay::RelayRetrieveRequest::get_id,
-                &app::dto::relay::RelayRetrieveRequest::set_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_retrieve_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::relay::RelayRetrieveBody>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "force_sync",
-            &app::dto::relay::RelayRetrieveBody::get_force_sync,
-            &app::dto::relay::RelayRetrieveBody::set_force_sync,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "relay_retrieve_body";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::relay::tests {
-using namespace boost::ut;
-suite<"app_dto_relay"> app_dto_relay_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::relay::RelayRequest>::fields())> > 0
-        );
-    };
-};
-} // namespace app::dto::relay::tests
-#endif

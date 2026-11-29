@@ -37,33 +37,31 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::model::payment_methods::PaymentMethodsBatchRetrieveResponse>>
+        std::vector<::app::model::payment_methods::PaymentMethods>>
     payment_methods_batch_retrieve_api(const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodsBatchRetrieveApiData{ctx};
         m_context.logger().record_flow("payment_methods_batch_retrieve_api");
         m_context.logger().counter("PAYMENT_METHOD_PAYMENT_METHODS_BATCH_RETRIEVE_API").increment();
         auto repository = m_context.repository();
-        std::vector<::app::model::payment_methods::PaymentMethodsBatchRetrieveResponse> responses{};
+        std::vector<::app::model::payment_methods::PaymentMethods> responses{};
         for (const auto& [payment_method_id, line_number]: input.rows) {
-            ::app::model::payment_methods::PaymentMethodsBatchRetrieveResponse response{};
+            ::app::model::payment_methods::PaymentMethods response{};
             response.set_payment_method_id(payment_method_id);
             response.set_line_number(line_number);
             const auto record = repository.find_payment_method_by_string(payment_method_id);
             if (!record) {
-                response.set_error_message(std::string{"Payment method not found"});
+                response.error_message = std::string{"Payment method not found"};
             } else {
                 if (!record->get_type().empty()) {
                     ::app::model::payment_methods::PaymentMethodValue method{};
-                    method.set_value(record->get_type());
-                    response.set_payment_method_type(std::move(method));
+                    method.value = record->get_type();
+                    response.payment_method_type = std::move(method);
                 }
             }
             responses.push_back(std::move(response));
         }
-        return std::vector<::app::model::payment_methods::PaymentMethodsBatchRetrieveResponse>{
-            std::move(responses)
-        };
+        return std::vector<::app::model::payment_methods::PaymentMethods>{std::move(responses)};
     }
 
 private:

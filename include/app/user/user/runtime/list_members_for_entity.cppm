@@ -52,24 +52,24 @@ public:
         m_context.logger().record_flow("list_members_for_entity");
         m_context.logger().counter("user.list_members_for_entity").increment();
 
-        using Response = ::app::dto::user_role::ListUsersInEntityResponse;
+        using Response = ::app::dto::user_role::UserRole;
         Response response{};
         for (const auto& role: m_context.repository().list_user_roles()) {
-            if (!org_id.empty() && role.get_organization_id() != org_id) {
+            if (!org_id.empty() && role.organization_id != org_id) {
                 continue;
             }
-            if (!merchant_id.empty() && role.get_merchant_id() != merchant_id) {
+            if (!merchant_id.empty() && role.merchant_id != merchant_id) {
                 continue;
             }
             const auto user = m_context.repository().find_user_by_string(role.get_user_id());
             ::app::dto::user_role::EmailValue email{};
-            email.set_value(user ? user->get_email() : role.get_user_id());
+            email.value = user ? user->get_email( : role.get_user_id());
             std::vector<::app::dto::user_role::MinimalRoleInfoValue> roles{};
             ::app::dto::user_role::MinimalRoleInfoValue role_value{};
-            role_value.set_value(role.get_role_id());
+            role_value.value = role.role_id;
             roles.push_back(std::move(role_value));
-            response.set_email(email);
-            response.set_roles(std::move(roles));
+            response.email = email;
+            response.roles = std::move(roles);
             break;
         }
         auto document = ResponseDocument::from(response);

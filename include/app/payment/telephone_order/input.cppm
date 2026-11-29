@@ -229,7 +229,7 @@ public:
         if (const auto key = basic_api_key(req)) {
             auth_ctx.add_claim(std::string{::app::auth::kClaimApiKey}, *key);
         }
-        auth_ctx.set_merchant_id(std::string{merchant_id});
+        auth_ctx.merchant_id = std::string{merchant_id};
         return auth_ctx;
     }
 

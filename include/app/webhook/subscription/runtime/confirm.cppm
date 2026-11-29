@@ -50,7 +50,7 @@ public:
 
         InvoiceView invoice = m_support.latest_invoice(found->subscription_id);
         if (invoice.invoice_id.empty()) {
-            return std::unexpected{m_support.subscription_error("Get Latest Invoice")};
+            return std::unexpected{m_support.subscription_error("Get Latest Subscription")};
         }
         if (invoice.payment_intent_id.empty()) {
             return std::unexpected{m_support.missing_field("payment_intent_id")};

@@ -49,14 +49,12 @@ public:
         // raw request payload; the ConnectorRequest is the in-process router-data stand-in.
         ::app::connector::ConnectorRequest router_data{};
         router_data.set_operation("fulfillment");
-        router_data.set_merchant_id(payment_intent.get_merchant_id());
+        router_data.merchant_id = payment_intent.merchant_id;
         router_data.set_resource_id(payment_attempt.get_payment_id());
-        router_data.set_amount(
-            payment_attempt.get_amount() != 0 ? payment_attempt.get_amount()
-                                              : payment_intent.get_amount()
-        );
-        router_data.set_currency(payment_intent.get_currency());
-        router_data.set_payment_method_type(std::string{frm_name});
+        router_data.amount =
+            payment_attempt.amount != 0 ? payment_attempt.amount : payment_intent.amount;
+        router_data.currency = payment_intent.currency;
+        router_data.payment_method_type = std::string{frm_name};
         router_data.set_raw_payload(std::string{raw_payload});
         (void)request; // order_details / fulfillment_req are transported in raw_payload.
         return router_data;
@@ -81,8 +79,8 @@ public:
             return nullptr;
         }
         ::app::connector::ConnectorRequest lookup{};
-        lookup.set_merchant_id("frm");
-        lookup.set_payment_method_type(std::string{frm_name});
+        lookup.merchant_id = "frm";
+        lookup.payment_method_type = std::string{frm_name};
         return m_context.connector_router().select_for(lookup);
     }
 
@@ -128,7 +126,7 @@ public:
     {
         for (const auto& attempt: m_context.repository().list_payment_attempts()) {
             if (attempt.get_payment_id() == payment_id &&
-                attempt.get_merchant_id() == processor_merchant_id) {
+                attempt.merchant_id == processor_merchant_id) {
                 return attempt;
             }
         }
@@ -145,7 +143,7 @@ public:
     {
         for (const auto& record: m_context.repository().list_fraud_checks()) {
             if (record.get_payment_id() == payment_attempt.get_payment_id() &&
-                record.get_merchant_id() == processor_merchant_id) {
+                record.merchant_id == processor_merchant_id) {
                 return record.get_fraud_check_id();
             }
         }
@@ -182,7 +180,7 @@ public:
     [[nodiscard]] bool
     connector_transport_failed(const ::app::connector::ConnectorResponse& response) const
     {
-        const auto& s = response.get_status();
+        const auto& s = response.status;
         return response.get_retryable() || s.empty() || s == "timeout" || s == "connector_error";
     }
 
@@ -190,7 +188,7 @@ public:
     [[nodiscard]] bool
     connector_reported_error(const ::app::connector::ConnectorResponse& response) const
     {
-        const auto& s = response.get_status();
+        const auto& s = response.status;
         return s == "failed" || s == "error" ||
                response.get_raw_json().find("\"error\"") != std::string::npos;
     }
@@ -204,7 +202,7 @@ public:
         std::string_view frm_name
     ) const
     {
-        return std::string{"FRM_FULFILLMENT_FAILED: "} + response.get_message() +
+        return std::string{"FRM_FULFILLMENT_FAILED: "} + response.message +
                "; connector=" + std::string{frm_name} +
                "; status_code=" + connector_error_status_code(response) +
                "; reason=" + response.get_raw_json();
@@ -213,7 +211,7 @@ public:
     [[nodiscard]] std::string
     connector_error_status_code(const ::app::connector::ConnectorResponse& response) const
     {
-        const auto& s = response.get_status();
+        const auto& s = response.status;
         if (s == "failed" || s == "error") {
             return "400";
         }
@@ -272,7 +270,7 @@ public:
     [[nodiscard]] std::string
     processor_merchant_id_of(const ::app::store::payments::PaymentIntentRecord& intent) const
     {
-        return intent.get_merchant_id();
+        return intent.merchant_id;
     }
 
     // Mirror the upstream FraudCheck analytics/notification event as a persisted webhook event.
@@ -286,24 +284,20 @@ public:
     ) const
     {
         ::app::store::webhook_events::WebhookEventRecord record{};
-        record.set_event_id(std::string{event_id});
-        record.set_merchant_id(merchant_id);
-        record.set_event_type("frm_fulfillment");
+        record.event_id = std::string{event_id};
+        record.merchant_id = merchant_id;
+        record.event_type = "frm_fulfillment";
         record.set_event_class(
             org_id.empty() ? std::string{"frm_fulfillment"}
                            : std::string{"frm_fulfillment:org:"} + std::string{org_id}
         );
-        record.set_status(
-            connector_status.empty() ? std::string{"fulfilled"} : std::string{connector_status}
-        );
+        record.status =
+            connector_status.empty(? std::string{"fulfilled"} : std::string{connector_status});
         record.set_payload(std::string{payload});
         record.set_delivery_attempts(0);
-        record.set_created_at(
-            std::to_string(
-                std::chrono::duration_cast<std::chrono::seconds>(
-                    std::chrono::system_clock::now().time_since_epoch()
-                )
-                    .count()
+        record.created_at = std::to_string(
+            std::chrono::duration_cast<std::chrono::seconds>(
+                std::chrono::system_clock::now(.time_since_epoch()).count()
             )
         );
         (void)m_context.repository().save_webhook_event(std::move(record));

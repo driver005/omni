@@ -36,7 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantAccountDeleteResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     remove(const ::core::behavior::CallContext& ctx) const
     {
         const auto found =
@@ -63,9 +63,9 @@ public:
                                     .find_record("merchant_aes", ctx_string(ctx, "merchant_id"))
                                     .has_value();
         }
-        ::app::dto::admin::MerchantAccountDeleteResponse response;
-        response.set_merchant_id(m_support.merchant_id_value(found->get_merchant_id()));
-        response.set_deleted(account_deleted && key_store_deleted);
+        ::app::dto::admin::Admin response;
+        response.merchant_id = m_support.merchant_id_value(found->get_merchant_id());
+        response.deleted = account_deleted && key_store_deleted;
 
         m_context.logger().record_flow("delete_merchant_account");
         m_context.logger().counter("admin.delete_merchant_account").increment();

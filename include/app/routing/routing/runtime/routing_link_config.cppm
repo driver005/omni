@@ -21,8 +21,8 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> routing_link_config(
-        const std::optional<::app::model::routing::RoutingLinkWrapper>& link,
-        const std::optional<::app::model::routing::RoutingActivatePayload>& activate,
+        const std::optional<::app::model::routing::Routing>& link,
+        const std::optional<::app::model::routing::Routing>& activate,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -31,14 +31,14 @@ public:
 
         if (link || activate) {
             if (link) {
-                const auto& named = link->get_algorithm_id().get_routing_algorithm_id().get_value();
+                const auto& named = link->get_algorithm_id().get_routing_algorithm_id().value;
                 if (!named.empty()) {
                     algorithm = named;
                 }
-                if (!link->get_profile_id().get_value().empty()) {
+                if (!link->get_profile_id().value.empty()) {
                     if (const auto validation_error = m_support.profile_validation_error(
                             ctx_auth_profile(ctx),
-                            link->get_profile_id().get_value()
+                            link->get_profile_id().value
                         )) {
                         return std::unexpected{m_support.error(
                             core::error::AppErrorKind::PRECONDITION_FAILED,

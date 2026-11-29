@@ -26,27 +26,23 @@ public:
 
     // ── Core: delete ───────────────────────────────────────────────────────
     // delete_gsm_rule + to_not_found_response (core/gsm.rs:138-163).
-    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::GsmDeleteResponse>
-    remove(const ::app::dto::gsm::GsmDeleteRequest& in, const ::core::behavior::CallContext&) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::gsm::Gsm>
+    remove(const ::app::dto::gsm::Gsm& in, const ::core::behavior::CallContext&) const
     {
         if (const auto error = m_support.validate_key_fields(
-                in.get_connector(),
-                in.get_flow(),
-                in.get_sub_flow(),
-                in.get_code(),
-                in.get_message(),
+                in.connector.value_or(""),
+                in.flow,
+                in.sub_flow,
+                in.code,
+                in.message,
                 false
             )) {
             return std::unexpected{*error};
         }
 
-        const auto key = m_support.rule_key(
-            in.get_connector(),
-            in.get_flow(),
-            in.get_sub_flow(),
-            in.get_code(),
-            in.get_message()
-        );
+        const auto key =
+            m_support
+                .rule_key(in.connector.value_or(""), in.flow, in.sub_flow, in.code, in.message);
         auto repo = m_context.repository();
         const auto stored = repo.find_gsm_rule(key);
         if (!stored) {
@@ -61,12 +57,12 @@ public:
             )};
         }
 
-        ::app::dto::gsm::GsmDeleteResponse response;
-        response.set_gsm_rule_delete(true);
-        response.set_connector(in.get_connector());
-        response.set_flow(in.get_flow());
-        response.set_sub_flow(in.get_sub_flow());
-        response.set_code(in.get_code());
+        ::app::dto::gsm::Gsm response;
+        response.gsm_rule_delete = true;
+        response.connector = in.connector.value_or("");
+        response.flow = in.flow;
+        response.sub_flow = in.sub_flow;
+        response.code = in.code;
 
         m_context.events().publish("gsm.rule.deleted", m_support.audit_payload("deleted", key));
         m_context.logger().record_flow("GsmRuleDelete");

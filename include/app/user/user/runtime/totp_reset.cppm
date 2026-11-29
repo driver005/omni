@@ -45,14 +45,14 @@ public:
 
 
         // Port of core/user.rs:2355-2391 (reset_totp): stage a fresh secret and
-        // return BeginTotpResponse with the secret + otpauth URL.
+        // return User with the secret + otpauth URL.
         const auto reset_totp_token = ctx_token(ctx).value();
         const auto new_secret = m_context.ids().uuid_v4();
         m_context.key_store()
             .rotate("totp-secret", reset_totp_token, ::app::crypto::SecretString{new_secret});
         for (auto& record: m_context.repository().list_authentication_records()) {
-            if (record.get_user_id() == reset_totp_token && record.get_method() == "TOTP") {
-                record.set_status("pending");
+            if (record.user_id == reset_totp_token && record.get_method() == "TOTP") {
+                record.status = "pending";
                 m_context.repository().update_authentication_record(record);
             }
         }
@@ -60,11 +60,11 @@ public:
         m_context.logger().record_flow("totp_reset");
         m_context.logger().counter("user.totp_reset").increment();
 
-        ::app::model::user::TotpSecret totp_secret{};
-        totp_secret.set_secret(new_secret);
-        totp_secret.set_totp_url("otpauth://totp/Hyperswitch?secret=" + new_secret);
-        ::app::model::user::BeginTotpResponse response{};
-        response.set_secret(totp_secret);
+        ::app::model::user::User totp_secret{};
+        totp_secret.secret = new_secret;
+        totp_secret.totp_url = "otpauth://totp/Hyperswitch?secret=" + new_secret;
+        ::app::model::user::User response{};
+        response.secret = totp_secret;
         return std::pair{ResponseDocument::from(response), set_cookie};
     }
 

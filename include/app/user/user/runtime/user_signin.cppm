@@ -45,8 +45,8 @@ public:
     {
         std::string set_cookie{};
 
-        const auto email = request.get_email().get_value();
-        const auto password = request.get_password();
+        const auto email = request.email.value;
+        const auto password = request.password;
         if (email.empty() || password.empty()) {
             return std::unexpected{m_support.wire_error(
                 "UR_07",
@@ -86,12 +86,12 @@ public:
         m_context.logger().record_flow("user_signin");
         m_context.logger().counter("user.user_signin").increment();
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("user_info");
-        response.set_token(signin_token);
-        response.set_token_type(purpose);
+        purpose.value = "user_info";
+        response.token = signin_token;
+        response.token_type = purpose;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

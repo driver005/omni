@@ -21,9 +21,9 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::feature_matrix::FeatureMatrixListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::feature_matrix::FeatureMatrix>
     fetch_feature_matrix(
-        const ::app::dto::feature_matrix::FeatureMatrixRequest& request,
+        const ::app::dto::feature_matrix::FeatureMatrix& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {

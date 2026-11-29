@@ -194,17 +194,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "user_org_create", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::UserOrgMerchantCreateRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -220,14 +216,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "user_merchant_account_create", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::UserMerchantCreate>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -243,7 +238,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "list_orgs_for_user", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -281,7 +276,7 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error =
                 m_support.authorize(req, "list_merchants_for_user_in_org", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -319,7 +314,7 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error =
                 m_support.authorize(req, "list_profiles_for_user_in_org_and_merchant", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -356,17 +351,13 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "switch_org_for_user", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::SwitchOrganizationRequest>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -383,14 +374,13 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error =
                 m_support.authorize(req, "switch_merchant_for_user_in_org", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::SwitchMerchantRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -407,14 +397,13 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error =
                 m_support.authorize(req, "switch_profile_for_user_in_org_and_merchant", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::model::user::SwitchProfileRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::user::User>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -430,7 +419,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "get_user_merchant_details", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.status = (*auth_error.status);
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;

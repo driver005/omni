@@ -271,12 +271,12 @@ suite<"app_store_subscription_record"> subscription_record_suite = []
     {
         SubscriptionRecord record{};
         record.set_subscription_id("sub_test");
-        record.set_merchant_id("merchant_test");
-        record.set_status("active");
+        record.merchant_id = "merchant_test";
+        record.status = "active";
 
         expect(record.get_subscription_id() == "sub_test");
-        expect(record.get_merchant_id() == "merchant_test");
-        expect(record.get_status() == "active");
+        expect(record.merchant_id == "merchant_test");
+        expect(record.status == "active");
         expect(serde::Serializable<SubscriptionRecord>::table_name() == "subscriptions");
     };
 };

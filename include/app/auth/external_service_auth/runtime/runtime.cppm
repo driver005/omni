@@ -22,10 +22,9 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::external_service_auth::ExternalVerifyTokenResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::external_service_auth::ExternalServiceAuth>
     validate_token(
-        const ::app::dto::external_service_auth::ValidateTokenRequest& request,
+        const ::app::dto::external_service_auth::ExternalServiceAuth& request,
         const core::behavior::CallContext& ctx
     ) const
     {

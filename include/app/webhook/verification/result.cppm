@@ -46,51 +46,18 @@ void publish_verification_value(
 
 } // namespace
 
-export template<>
-class core::behavior::Outcome<::app::dto::verifications::ApplepayMerchantResponse> :
-    public std::expected<::app::dto::verifications::ApplepayMerchantResponse, core::error::AppError>
+// Both verification routes now share one unified DTO, so a per-DTO Outcome
+// specialization can no longer select the endpoint's wire fields. The field list
+// is passed explicitly by each handler instead.
+export inline void handle_verification_outcome(
+    interfaces::io::ResponseSink& sink,
+    const core::behavior::Outcome<::app::dto::verifications::Verifications>& outcome,
+    std::span<const std::string_view> fields
+)
 {
-public:
-    using std::expected<
-        ::app::dto::verifications::ApplepayMerchantResponse,
-        core::error::AppError>::expected;
-
-    void handle(interfaces::io::ResponseSink& sink)
-    {
-        if (!has_value()) {
-            error().send(sink);
-            return;
-        }
-        publish_verification_value(
-            sink,
-            value().serialize(
-                app::handlers::verification::apple_pay_merchant_registration_wire_fields()
-            )
-        );
+    if (!outcome) {
+        outcome.error().send(sink);
+        return;
     }
-};
-
-export template<>
-class core::behavior::Outcome<::app::dto::verifications::ApplepayVerifiedDomainsResponse> :
-    public std::
-        expected<::app::dto::verifications::ApplepayVerifiedDomainsResponse, core::error::AppError>
-{
-public:
-    using std::expected<
-        ::app::dto::verifications::ApplepayVerifiedDomainsResponse,
-        core::error::AppError>::expected;
-
-    void handle(interfaces::io::ResponseSink& sink)
-    {
-        if (!has_value()) {
-            error().send(sink);
-            return;
-        }
-        publish_verification_value(
-            sink,
-            value().serialize(
-                app::handlers::verification::retrieve_apple_pay_verified_domains_wire_fields()
-            )
-        );
-    }
-};
+    publish_verification_value(sink, outcome.value().serialize(fields));
+}

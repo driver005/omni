@@ -1043,10 +1043,10 @@ public:
         return Doc{std::string{"UNKNOWN"}};
     }
 
-    [[nodiscard]] ::app::dto::superposition_proxy::ContextResponse
+    [[nodiscard]] ::app::dto::superposition_proxy::SuperpositionProxy
     context_response_to_struct(const SdkContextResponse& context) const
     {
-        ::app::dto::superposition_proxy::ContextResponse response{};
+        ::app::dto::superposition_proxy::SuperpositionProxy response{};
         response.set_id(context.id);
         response.set_value(doc_map_to_json(context.value));
         response.set_override_(doc_map_to_json(context.override_values));
@@ -1061,10 +1061,10 @@ public:
         return response;
     }
 
-    [[nodiscard]] ::app::dto::superposition_proxy::DefaultConfigResponse
+    [[nodiscard]] ::app::dto::superposition_proxy::SuperpositionProxy
     default_config_response_to_struct(const SdkDefaultConfigResponse& config) const
     {
-        ::app::dto::superposition_proxy::DefaultConfigResponse response{};
+        ::app::dto::superposition_proxy::SuperpositionProxy response{};
         response.set_key(config.key);
         response.set_value(document_to_value(config.value));
         response.set_schema(doc_map_to_json(config.schema));
@@ -1079,10 +1079,10 @@ public:
         return response;
     }
 
-    [[nodiscard]] ::app::dto::superposition_proxy::DimensionResponse
+    [[nodiscard]] ::app::dto::superposition_proxy::SuperpositionProxy
     dimension_response_to_struct(const SdkDimensionResponse& dimension) const
     {
-        ::app::dto::superposition_proxy::DimensionResponse response{};
+        ::app::dto::superposition_proxy::SuperpositionProxy response{};
         response.set_dimension(dimension.dimension);
         response.set_position(dimension.position);
         response.set_schema(doc_map_to_json(dimension.schema));
@@ -1100,28 +1100,28 @@ public:
         return response;
     }
 
-    [[nodiscard]] ::app::dto::superposition_proxy::DimensionResponse
+    [[nodiscard]] ::app::dto::superposition_proxy::SuperpositionProxy
     get_dimension_output_to_struct(const GetDimensionOutput& output) const
     {
         return dimension_response_to_struct(output.dimension);
     }
 
-    [[nodiscard]] ::app::dto::superposition_proxy::DefaultConfigResponse
+    [[nodiscard]] ::app::dto::superposition_proxy::SuperpositionProxy
     get_default_config_output_to_struct(const GetDefaultConfigOutput& output) const
     {
         return default_config_response_to_struct(output.config);
     }
 
-    [[nodiscard]] ::app::dto::superposition_proxy::ContextResponse
+    [[nodiscard]] ::app::dto::superposition_proxy::SuperpositionProxy
     create_context_output_to_struct(const CreateContextOutput& output) const
     {
         return context_response_to_struct(output.context);
     }
 
-    [[nodiscard]] ::app::dto::superposition_proxy::AuditLogResponse
+    [[nodiscard]] ::app::dto::superposition_proxy::SuperpositionProxy
     audit_log_full_to_struct(const SdkAuditLogFull& log) const
     {
-        ::app::dto::superposition_proxy::AuditLogResponse response{};
+        ::app::dto::superposition_proxy::SuperpositionProxy response{};
         response.set_id(log.id);
         response.set_table_name(log.table_name);
         response.set_user_name(log.user_name);
@@ -1133,10 +1133,10 @@ public:
         return response;
     }
 
-    [[nodiscard]] ::app::dto::superposition_proxy::ResolveConfigExplanationResponse
+    [[nodiscard]] ::app::dto::superposition_proxy::SuperpositionProxy
     resolve_config_explanation_to_response(const GetResolvedConfigExplanationOutput& output) const
     {
-        ::app::dto::superposition_proxy::ResolveConfigExplanationResponse response{};
+        ::app::dto::superposition_proxy::SuperpositionProxy response{};
         response.set_key(output.key);
         std::vector<::app::dto::superposition_proxy::ResolveExplanationEntry> timeline{};
         for (const auto& item: output.timeline) {

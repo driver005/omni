@@ -1,231 +1,245 @@
 module;
+#define UUID_SYSTEM_GENERATOR
 #include <simdjson.h>
 #include <toml++/toml.hpp>
+#include <uuid.h>
 export module app_dto:external_service_auth;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
+
 export namespace app::dto::external_service_auth {
 
-class ExternalSignoutTokenRequest : public core::behavior::Serializer<ExternalSignoutTokenRequest>
-{
-public:
-    void set_token(std::string value)
-    {
-        token = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_token() const noexcept
-    {
-        return token;
-    }
-
-    std::string token{};
-};
-
-class ExternalTokenResponse : public core::behavior::Serializer<ExternalTokenResponse>
-{
-public:
-    void set_token(std::string value)
-    {
-        token = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_token() const noexcept
-    {
-        return token;
-    }
-
-    std::string token{};
-};
-
-class ExternalVerifyTokenRequest : public core::behavior::Serializer<ExternalVerifyTokenRequest>
-{
-public:
-    void set_token(std::string value)
-    {
-        token = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_token() const noexcept
-    {
-        return token;
-    }
-
-    std::string token{};
-};
-
-/**
- * @brief Upstream `ValidatingService` (api_models/external_service_auth.rs:18-23).
- *
- * Upstream derives `#[serde(rename_all = "snake_case")]` and
- * `#[strum(serialize_all = "snake_case")]`, so the one wire spelling is
- * "offer_engine". The serde::FieldConverter below maps the typed enumerator to
- * and from that exact snake_case string, so this DTO itself accepts the upstream
- * wire value (no out-of-band wire normalizer required).
- */
+/** @brief Upstream ValidatingService (api_models/external_service_auth.rs:18-23). */
 enum class ValidatingService
 {
     OfferEngine,
 };
 
-/**
- * @brief Typed `ExternalVerifyTokenResponse::OfferEngine` arm.
- *
- * Upstream `ExternalVerifyTokenResponse` is an `#[serde(untagged)]` enum
- * (api_models/external_service_auth.rs:31-46), so its wire form is a bare object
- * with the arm's fields in declaration order and no variant tag. This typed DTO
- * carries the exact four OfferEngine fields (api_models:40-45); it is the return
- * type of this domain's `validate_token` route. `token` is masked upstream because
- * it is a `Secret<String>` (api_models:43).
- */
-class ExternalVerifyTokenResponse : public core::behavior::Serializer<ExternalVerifyTokenResponse>
+class ExternalServiceAuth : public core::behavior::Query<ExternalServiceAuth>
 {
 public:
-    void set_merchant_id(std::string value)
-    {
-        merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_merchant_id() const noexcept
-    {
-        return merchant_id;
-    }
-
-    void set_context(std::string value)
-    {
-        context = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_context() const noexcept
-    {
-        return context;
-    }
-
-    void set_token(std::string value)
-    {
-        token = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_token() const noexcept
-    {
-        return token;
-    }
-
-    void set_permissions(std::vector<std::string> value)
-    {
-        permissions = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<std::string>& get_permissions() const noexcept
-    {
-        return permissions;
-    }
-
-    std::string merchant_id{};
     std::string context{};
-    std::string token{};
-    std::vector<std::string> permissions{};
-};
-
-/**
- * @brief Typed `ExternalVerifyTokenResponse::Hypersense` arm (api_models:34-39).
- *
- * The other untagged variant, emitted only by the hypersense domain's
- * `verify_external_token` (core/external_service_auth.rs:95-102, wired at
- * routes/hypersense.rs:57-79) and never by this domain's `validate_token`
- * (ValidatingService has only OfferEngine). Both arms are now real typed DTOs.
- */
-class ExternalVerifyTokenResponseHypersense :
-    public core::behavior::Serializer<ExternalVerifyTokenResponseHypersense>
-{
-public:
-    void set_user_id(std::string value)
-    {
-        user_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_user_id() const noexcept
-    {
-        return user_id;
-    }
-
-    void set_merchant_id(std::string value)
-    {
-        merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_merchant_id() const noexcept
-    {
-        return merchant_id;
-    }
-
-    void set_name(std::string value)
-    {
-        name = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_name() const noexcept
-    {
-        return name;
-    }
-
-    void set_email(std::string value)
-    {
-        email = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_email() const noexcept
-    {
-        return email;
-    }
-
-    std::string user_id{};
+    std::string email{};
     std::string merchant_id{};
     std::string name{};
-    std::string email{};
-};
-
-class ValidateTokenRequest : public core::behavior::Serializer<ValidateTokenRequest>
-{
-public:
-    void set_token(std::string value)
-    {
-        token = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_token() const noexcept
-    {
-        return token;
-    }
-
-    void set_service(ValidatingService value)
-    {
-        service = std::move(value);
-    }
-
-    [[nodiscard]] const ValidatingService& get_service() const noexcept
-    {
-        return service;
-    }
-
-    std::string token{};
+    std::vector<std::string> permissions{};
     ValidatingService service{};
+    std::string token{};
+    std::string user_id{};
+
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
+    {
+        return std::tuple_cat(
+            core::behavior::Audit<ExternalServiceAuth>::audit_metadata(),
+            core::behavior::Query<ExternalServiceAuth>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"context", &ExternalServiceAuth::context, serde::FieldOptions{}>{},
+                serde::FieldMeta<"email", &ExternalServiceAuth::email, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &ExternalServiceAuth::merchant_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"name", &ExternalServiceAuth::name, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "permissions",
+                    &ExternalServiceAuth::permissions,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"service", &ExternalServiceAuth::service, serde::FieldOptions{}>{},
+                serde::FieldMeta<"token", &ExternalServiceAuth::token, serde::FieldOptions{}>{},
+                serde::FieldMeta<"user_id", &ExternalServiceAuth::user_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &ExternalServiceAuth::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 8}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &ExternalServiceAuth::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 9}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &ExternalServiceAuth::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 10}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &ExternalServiceAuth::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 11}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &ExternalServiceAuth::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &ExternalServiceAuth::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &ExternalServiceAuth::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &ExternalServiceAuth::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &ExternalServiceAuth::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &ExternalServiceAuth::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &ExternalServiceAuth::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &ExternalServiceAuth::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &ExternalServiceAuth::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &ExternalServiceAuth::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &ExternalServiceAuth::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &ExternalServiceAuth::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &ExternalServiceAuth::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &ExternalServiceAuth::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &ExternalServiceAuth::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &ExternalServiceAuth::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &ExternalServiceAuth::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &ExternalServiceAuth::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &ExternalServiceAuth::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &ExternalServiceAuth::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &ExternalServiceAuth::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &ExternalServiceAuth::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &ExternalServiceAuth::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &ExternalServiceAuth::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &ExternalServiceAuth::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &ExternalServiceAuth::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &ExternalServiceAuth::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &ExternalServiceAuth::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &ExternalServiceAuth::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &ExternalServiceAuth::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{}
+            }
+        );
+    }
+
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
+    {
+        return "external_token_response";
+    }
 };
+
 } // namespace app::dto::external_service_auth
 
-// ── Exact upstream wire serde ─────────────────────────────────────────────────
-// ValidatingService is `#[serde(rename_all = "snake_case")]` + strum snake_case
-// (api_models:18-23): the typed enum round-trips as the string "offer_engine".
-
+// ValidatingService is snake_case on the wire ("offer_engine").
 template<>
 struct serde::FieldConverter<app::dto::external_service_auth::ValidatingService>
 {
@@ -277,187 +291,3 @@ struct serde::FieldConverter<app::dto::external_service_auth::ValidatingService>
         };
     }
 };
-
-template<>
-struct serde::Serializable<app::dto::external_service_auth::ExternalTokenResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "token",
-            &app::dto::external_service_auth::ExternalTokenResponse::get_token,
-            &app::dto::external_service_auth::ExternalTokenResponse::set_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "external_token_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::external_service_auth::ExternalVerifyTokenRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "token",
-            &app::dto::external_service_auth::ExternalVerifyTokenRequest::get_token,
-            &app::dto::external_service_auth::ExternalVerifyTokenRequest::set_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "external_verify_token_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::external_service_auth::ExternalSignoutTokenRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "token",
-            &app::dto::external_service_auth::ExternalSignoutTokenRequest::get_token,
-            &app::dto::external_service_auth::ExternalSignoutTokenRequest::set_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "external_signout_token_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::external_service_auth::ValidateTokenRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "token",
-                &app::dto::external_service_auth::ValidateTokenRequest::get_token,
-                &app::dto::external_service_auth::ValidateTokenRequest::set_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "service",
-                &app::dto::external_service_auth::ValidateTokenRequest::get_service,
-                &app::dto::external_service_auth::ValidateTokenRequest::set_service,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "validate_token_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::external_service_auth::ExternalVerifyTokenResponse>
-{
-    static constexpr auto fields()
-    {
-        using R = app::dto::external_service_auth::ExternalVerifyTokenResponse;
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &R::get_merchant_id,
-                &R::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<"context", &R::get_context, &R::set_context, serde::FieldOptions{}>{},
-            serde::FieldDesc<"token", &R::get_token, &R::set_token, serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "permissions",
-                &R::get_permissions,
-                &R::set_permissions,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "external_verify_token_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::external_service_auth::ExternalVerifyTokenResponseHypersense>
-{
-    static constexpr auto fields()
-    {
-        using R = app::dto::external_service_auth::ExternalVerifyTokenResponseHypersense;
-        return std::tuple{
-            serde::FieldDesc<"user_id", &R::get_user_id, &R::set_user_id, serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &R::get_merchant_id,
-                &R::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<"name", &R::get_name, &R::set_name, serde::FieldOptions{}>{},
-            serde::FieldDesc<"email", &R::get_email, &R::set_email, serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "external_verify_token_response_hypersense";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::external_service_auth::tests {
-using namespace boost::ut;
-suite<"app_dto_external_service_auth"> app_dto_external_service_auth_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::dto::external_service_auth::ExternalTokenResponse>::fields())> > 0
-        );
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::external_service_auth::
-                                                 ExternalVerifyTokenResponse>::fields())> == 4
-        );
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::external_service_auth::
-                                           ExternalVerifyTokenResponseHypersense>::fields())> == 4
-        );
-    };
-    "ValidatingService snake_case serde matches upstream"_test = []
-    {
-        using Enum = app::dto::external_service_auth::ValidatingService;
-        using Converter = serde::FieldConverter<Enum>;
-        expect(Converter::to_rfl(Enum::OfferEngine) == "offer_engine");
-        expect(Converter::from_rfl("offer_engine") == Enum::OfferEngine);
-        expect(Converter::from_toml(toml::table{}, "service").has_value() == false);
-        const auto table = toml::parse(R"(service = "offer_engine")");
-        const auto parsed = Converter::from_toml(table, "service");
-        expect(parsed.has_value());
-        expect(parsed.value() == Enum::OfferEngine);
-    };
-    "OfferEngine response emits upstream untagged field order"_test = []
-    {
-        using Response = app::dto::external_service_auth::ExternalVerifyTokenResponse;
-        Response response{};
-        response.set_merchant_id("merchant_1");
-        response.set_context("MERCHANT");
-        response.set_token("masked");
-        response.set_permissions({"offers_read", "offers_write"});
-        const auto json = serde::Ser::encode_json(response);
-        expect(json.find(R"("merchant_id":"merchant_1")") != std::string::npos);
-        expect(json.find(R"("context":"MERCHANT")") != std::string::npos);
-        expect(json.find(R"("token":"masked")") != std::string::npos);
-        expect(json.find(R"("permissions":["offers_read","offers_write"])") != std::string::npos);
-    };
-};
-} // namespace app::dto::external_service_auth::tests
-#endif

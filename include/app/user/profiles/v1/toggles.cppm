@@ -52,11 +52,7 @@ public:
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::dto::admin::ConnectorAgnosticMitChoice>::pass(
-                req,
-                sink
-            );
+        auto parsed = core::behavior::Serializer<::app::dto::admin::Admin>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -90,8 +86,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::dto::admin::ExtendedCardInfoChoice>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::admin::Admin>::pass(req, sink);
         if (!parsed) {
             return;
         }

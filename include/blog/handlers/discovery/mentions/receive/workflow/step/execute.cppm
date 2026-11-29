@@ -211,7 +211,7 @@ public:
                 {{"status", "413"},
                  {"body",
                   blog::api::ApiError{}.validation(
-                      "Request Entity Too Large",
+                      "Request UserRole Too Large",
                       "Payload Too Large",
                       "body",
                       "PayloadTooLargeError"

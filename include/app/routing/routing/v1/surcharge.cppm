@@ -56,7 +56,7 @@ public:
             return;
         }
         auto parsed = core::behavior::Serializer<
-            ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq>::pass(req, sink);
+            ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigs>::pass(req, sink);
         if (!parsed) {
             return;
         }

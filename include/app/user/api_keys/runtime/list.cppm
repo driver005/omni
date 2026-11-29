@@ -40,13 +40,13 @@ public:
     /** @brief core::api_keys::list_api_keys (523-541): merchant-scoped query with
      * limit/offset pushed into the database query, not an in-memory filter. */
     [[nodiscard]] core::behavior::Outcome<serde::Value> list(
-        const ::app::dto::api_keys::ListApiKeyConstraints& constraints,
+        const ::app::dto::api_keys::ApiKeys& constraints,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         using ApiKeyRecord = ::app::store::api_keys::ApiKeyRecord;
-        const std::int64_t limit = constraints.get_limit().value_or(-1);
-        const std::int64_t offset = constraints.get_skip().value_or(-1);
+        const std::int64_t limit = constraints.limit.value_or(-1);
+        const std::int64_t offset = constraints.skip.value_or(-1);
 
         core::db::QuerySpec spec = m_context.database().query<ApiKeyRecord>().spec();
         spec.predicates.push_back(
@@ -64,7 +64,7 @@ public:
         }
 
         const std::vector<ApiKeyRecord> records = m_context.database().collect<ApiKeyRecord>(spec);
-        std::vector<::app::dto::api_keys::RetrieveApiKeyResponse> responses{};
+        std::vector<::app::dto::api_keys::ApiKeys> responses{};
         responses.reserve(records.size());
         for (const auto& record: records) {
             responses.push_back(m_support.to_retrieve_response(record));
@@ -75,7 +75,7 @@ public:
         serde::Value::Array array{};
         for (const auto& response: responses) {
             array.push_back(
-                serde::Serializer<::app::dto::api_keys::RetrieveApiKeyResponse>::build_value(
+                serde::Serializer<::app::dto::api_keys::ApiKeys>::build_value(
                     response,
                     kRetrieveApiKeyResponseWireFields
                 )

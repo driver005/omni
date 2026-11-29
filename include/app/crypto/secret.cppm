@@ -21,7 +21,7 @@ enum class SecretFieldKind
     ApiKey,
     ConnectorCredential,
     WebhookSecret,
-    ClientSecret,
+    Subscription,
     TaxId,
     DocumentDetail
 };
@@ -179,7 +179,7 @@ suite<"app_crypto_secret"> secret_suite = []
         expect(secret.masked_as(SecretFieldKind::ApiKey) == "abcd****efgh");
         expect(secret.masked_as(SecretFieldKind::ConnectorCredential) == "abcd****efgh");
         expect(secret.masked_as(SecretFieldKind::WebhookSecret) == "abcd****efgh");
-        expect(secret.masked_as(SecretFieldKind::ClientSecret) == "abcd****efgh");
+        expect(secret.masked_as(SecretFieldKind::Subscription) == "abcd****efgh");
         expect(secret.masked_as(SecretFieldKind::TaxId) == "********efgh");
         expect(secret.masked_as(SecretFieldKind::DocumentDetail) == "************");
 

@@ -64,7 +64,7 @@ public:
 
         if (resolved.has_value() && !resolved->has_value()) {
             // Some(Err(err)) -> detail "Offer Engine config could not be resolved: {err:?}"
-            response.set_enabled(false);
+            response.enabled = false;
             response.set_detail(
                 std::format(
                     "Offer Engine config could not be resolved: {}",
@@ -73,7 +73,7 @@ public:
             );
         } else if (!resolved.has_value()) {
             // None -> exact disabled detail from connectivity.rs:54-56.
-            response.set_enabled(false);
+            response.enabled = false;
             response.set_detail(
                 "Offer Engine is not enabled in global config "
                 "(offer_engine.enabled is false or credential source is none)"
@@ -82,7 +82,7 @@ public:
             // Some(Ok(config)) -> OfferEngineClient::new(...).check_connectivity()
             OfferEngineClient client{m_context, **resolved, m_support.trace_header_name()};
             const auto result = client.check_connectivity();
-            response.set_enabled(true);
+            response.enabled = true;
             response.set_reachable(result.reachable);
             response.set_status_code(result.status_code);
             response.set_detail(result.detail);

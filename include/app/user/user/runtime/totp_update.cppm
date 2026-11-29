@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> totp_update(
-        const ::app::model::user::VerifyTotpRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -64,8 +64,7 @@ public:
             std::from_chars(step_param->data(), step_param->data() + step_param->size(), step);
         }
         ::app::crypto::TotpGenerator generator{m_context.one_time_store()};
-        if (!generator
-                 .verify(pending->value(), step, request.get_totp(), m_support.now_seconds())) {
+        if (!generator.verify(pending->value(), step, request.totp, m_support.now_seconds())) {
             return std::unexpected{m_support.wire_error(
                 "UR_37",
                 "Invalid TOTP",
@@ -78,8 +77,8 @@ public:
         m_context.key_store()
             .put("totp-active-secret", owner, "RAW", ::app::crypto::SecretString{pending->value()});
         for (auto& record: m_context.repository().list_authentication_records()) {
-            if (record.get_user_id() == owner && record.get_method() == "TOTP") {
-                record.set_status("active");
+            if (record.user_id == owner && record.get_method() == "TOTP") {
+                record.status = "active";
                 m_context.repository().update_authentication_record(record);
             }
         }

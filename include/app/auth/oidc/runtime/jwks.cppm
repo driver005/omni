@@ -4,7 +4,6 @@ import std;
 import core_behavior;
 import interfaces;
 import core_router;
-import core_serde;
 import utils_openapi;
 import app_model;
 import app_dto;
@@ -66,15 +65,15 @@ public:
                     continue;
                 }
                 ::app::dto::oidc::Jwk jwk{};
-                jwk.set_kty(::app::dto::oidc::KeyType::Rsa);
-                jwk.set_kid(configured.kid);
-                jwk.set_key_use(::app::dto::oidc::KeyUse::Sig);
-                jwk.set_alg(::app::dto::oidc::SigningAlgorithm::Rs256);
-                jwk.set_n(components->first);
-                jwk.set_e(components->second);
+                jwk.kty = ::app::dto::oidc::KeyType::Rsa;
+                jwk.kid = configured.kid;
+                jwk.key_use = ::app::dto::oidc::KeyUse::Sig;
+                jwk.alg = ::app::dto::oidc::SigningAlgorithm::Rs256;
+                jwk.n = components->first;
+                jwk.e = components->second;
                 keys.push_back(std::move(jwk));
             }
-            document.set_keys(std::move(keys));
+            document.keys = std::move(keys);
             m_context.cache().put(
                 key,
                 core::cache::to_cache_value(serde::Ser::encode_json(document))

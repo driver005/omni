@@ -69,7 +69,7 @@ public:
         m_context.logger().record_flow("payments.payments_list");
         m_context.logger().counter("payments.payments_list").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.payments_list(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -93,7 +93,7 @@ public:
         m_context.logger().counter("payments.payments_list_by_filter").increment();
 
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }
@@ -120,7 +120,7 @@ public:
         m_context.logger().record_flow("payments.payments_list_for_platform");
         m_context.logger().counter("payments.payments_list_for_platform").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.payments_list_for_platform(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -143,7 +143,7 @@ public:
         m_context.logger().record_flow("payments.payments_list_for_platform_filters");
         m_context.logger().counter("payments.payments_list_for_platform_filters").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.payments_list_for_platform_filters(dto, m_request_support->context(req))
             .handle(sink);
     }
@@ -165,7 +165,7 @@ public:
         m_context.logger().record_flow("payments.profile_payments_list");
         m_context.logger().counter("payments.profile_payments_list").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.profile_payments_list(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -189,7 +189,7 @@ public:
         m_context.logger().counter("payments.profile_payments_list_by_filter").increment();
 
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }

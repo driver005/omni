@@ -69,10 +69,7 @@ public:
         }
 
         auto parsed =
-            core::behavior::Serializer<::app::dto::offer_engine::BrowseOffersRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::dto::offer_engine::OfferEngine>::pass(req, sink);
         if (!parsed) {
             return;
         }

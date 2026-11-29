@@ -69,31 +69,29 @@ private:
         // CustomerCreateBridge::create_domain_model_from_request (core/customers.rs:152-421).
         CustomerAggregate aggregate{};
         const std::string global_id = m_support.generate_global_customer_id();
-        aggregate.record.set_customer_id(
-            ctx_version(ctx) == ApiVersion::V1 ? reference : global_id
-        );
-        aggregate.record.set_merchant_id(merchant_id);
-        aggregate.record.set_created_at(m_support.now_iso8601());
+        aggregate.record.customer_id = ctx_version(ctx == ApiVersion::V1 ? reference : global_id);
+        aggregate.record.merchant_id = merchant_id;
+        aggregate.record.created_at = m_support.now_iso8601();
         if (request.name) {
-            aggregate.record.set_name(m_support.encrypt_pii(*request.name));
+            aggregate.record.name = m_support.encrypt_pii(*request.name);
         }
         if (request.email) {
-            aggregate.record.set_email(m_support.encrypt_pii(*request.email));
+            aggregate.record.email = m_support.encrypt_pii(*request.email);
         }
         if (request.phone) {
-            aggregate.record.set_phone(m_support.encrypt_pii(*request.phone));
+            aggregate.record.phone = m_support.encrypt_pii(*request.phone);
         }
         if (request.description) {
-            aggregate.record.set_description(*request.description);
+            aggregate.record.description = *request.description;
         }
         if (request.metadata_raw) {
-            aggregate.record.set_metadata(*request.metadata_raw);
+            aggregate.record.metadata = *request.metadata_raw;
         }
 
         aggregate.extension.set_global_id(global_id);
         aggregate.extension.set_merchant_reference_id(reference);
         aggregate.extension.set_version(ctx_version(ctx) == ApiVersion::V1 ? "v1" : "v2");
-        aggregate.extension.set_status("Active");
+        aggregate.extension.status = "Active";
         if (request.phone_country_code) {
             aggregate.extension.set_phone_country_code(*request.phone_country_code);
         }

@@ -187,7 +187,7 @@ hmac_sha256(std::string_view key, std::string_view message)
     return out;
 }
 
-// Ghost's TinybirdService TINYBIRD_PIPES (tinybird-service.js:47-78). Order and
+// Ghost's TinybirdService TINYBIRD_PIPES (tinybird-service.js:47-78). Payments and
 // spelling are part of the signed JWT payload.
 constexpr std::array<std::string_view, 29> kTinybirdPipes{
     "api_kpis",

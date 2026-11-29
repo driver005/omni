@@ -32,9 +32,9 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::ExtendedCardInfoResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     retrieve_extended_card_info(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -43,7 +43,7 @@ public:
         if (const auto status_filter = m_support.query(input, "status"); !status_filter.empty()) {
             std::vector<::app::store::payments::PaymentIntentRecord> filtered{};
             for (const auto& record: records) {
-                if (record.get_status() == status_filter) {
+                if (record.status == status_filter) {
                     filtered.push_back(record);
                 }
             }
@@ -53,9 +53,9 @@ public:
             return std::unexpected{*err};
         }
         (void)records;
-        ::app::model::payments::ExtendedCardInfoResponse response{};
+        ::app::model::payments::Payments response{};
         response.set_payload(input.body);
-        return ::app::model::payments::ExtendedCardInfoResponse{response};
+        return ::app::model::payments::Payments{response};
     }
 
 private:

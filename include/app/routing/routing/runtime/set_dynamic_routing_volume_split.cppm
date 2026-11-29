@@ -45,7 +45,7 @@ public:
             };
         }
         m_support.update_dynamic_volume_split(profile, *split);
-        ::app::model::routing::RoutingVolumeSplit response;
+        ::app::model::routing::Routing response;
         response.set_routing_type(::app::model::routing::RoutingType::Dynamic);
         response.set_split(*split);
         m_support.track("set_dynamic_routing_volume_split");

@@ -124,7 +124,7 @@ public:
             return;
         }
 
-        // web::Query<MandateListConstraints> (routes/mandates.rs:74;
+        // web::Query<Mandates> (routes/mandates.rs:74;
         // api_models/mandates.rs:139-179).
         const auto query = ::app::http::RequestQuery{}(req);
         const auto constraints = m_input_support.constraints_from_query(query);

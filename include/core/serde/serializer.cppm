@@ -393,6 +393,21 @@ public:
         return std::string{reinterpret_cast<const char*>(bytes.data()), bytes.size()};
     }
 
+    /**
+     * @brief Encodes the model using its declared wire view instead of every field in
+     *        declaration order. Used only by models with field_metadata() + wire_view.
+     */
+    [[nodiscard]] std::expected<std::string, core::error::AppError>
+    from_model_view(std::string_view type) const
+    {
+        constexpr auto fields = wire_fields<T, T::wire_view>();
+        const auto bytes = Ser::serialize(
+            type.empty() ? content_type : type,
+            build_value(static_cast<const T&>(*this), fields)
+        );
+        return std::string{reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+    }
+
     [[nodiscard]] static std::expected<T, core::error::AppError>
     from_request(interfaces::io::IRequest& req)
     {
@@ -414,7 +429,17 @@ public:
             validated.error().send(res, send);
             return;
         }
-        auto text = from_model(content_type);
+        auto text = [&]
+        {
+            if constexpr (requires {
+                              T::field_metadata();
+                              T::wire_view;
+                          }) {
+                return from_model_view(content_type);
+            } else {
+                return from_model(content_type);
+            }
+        }();
         if (!text) {
             text.error().send(res, send);
             return;
@@ -436,7 +461,17 @@ public:
             validated.error().send(sink);
             return;
         }
-        auto text = from_model(content_type);
+        auto text = [&]
+        {
+            if constexpr (requires {
+                              T::field_metadata();
+                              T::wire_view;
+                          }) {
+                return from_model_view(content_type);
+            } else {
+                return from_model(content_type);
+            }
+        }();
         if (!text) {
             text.error().send(sink);
             return;

@@ -28,12 +28,12 @@ public:
     ) const
     {
         auto repo = m_context.repository();
-        std::vector<::app::model::customers::CustomerGlobalIdMigrationRowResult> results{};
+        std::vector<::app::model::customers::Customers> results{};
         results.reserve(request.size());
         for (const auto& row: request) {
             if (!std::holds_alternative<MigrationRow>(row)) {
                 results.push_back(m_support.build_migration_result(
-                    std::get<::app::model::customers::CustomerGlobalIdMigrationRowResult>(row)
+                    std::get<::app::model::customers::Customers>(row)
                 ));
             } else {
                 results.push_back(m_support.process_fetched_row(repo, std::get<MigrationRow>(row)));
@@ -42,7 +42,7 @@ public:
         const std::size_t total = results.size();
         std::size_t updated{0}, skipped{0};
         for (const auto& result: results) {
-            const auto& status = result.get_status();
+            const auto& status = result.status;
             if (status == "UpdatedNullId" || status == "UpdatedNonGlobalId") {
                 ++updated;
             }

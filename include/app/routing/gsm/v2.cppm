@@ -55,8 +55,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::dto::gsm::GsmCreateRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::gsm::Gsm>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -75,8 +74,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::dto::gsm::GsmRetrieveRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::gsm::Gsm>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -95,8 +93,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::dto::gsm::GsmUpdateRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::gsm::Gsm>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -115,8 +112,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::dto::gsm::GsmDeleteRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::gsm::Gsm>::pass(req, sink);
         if (!parsed) {
             return;
         }

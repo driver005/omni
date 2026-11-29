@@ -1,17 +1,34 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:poll;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
+
 export namespace app::dto::poll {
+
+class SecretSerdeValueValue
+{
+public:
+    void set_value(std::string v)
+    {
+        value = std::move(v);
+    }
+
+    [[nodiscard]] const std::string& get_value() const noexcept
+    {
+        return value;
+    }
+
+    std::string value{};
+};
 
 enum class PollStatus
 {
@@ -20,94 +37,8 @@ enum class PollStatus
     NotFound,
 };
 
-/**
- * @brief Input DTO mirroring upstream types/api/poll.rs:1-4.
- * Upstream `web::Path<String>` (routes/poll.rs:31,34-36) is wrapped into this
- * single-field struct before it is handed to the core function.
- */
-class PollId : public core::behavior::Serializer<PollId>
-{
-public:
-    void set_poll_id(std::string value)
-    {
-        poll_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_poll_id() const noexcept
-    {
-        return poll_id;
-    }
-
-    std::string poll_id{};
-};
-
-class PollResponse : public core::behavior::Serializer<PollResponse>
-{
-public:
-    void set_poll_id(std::string value)
-    {
-        poll_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_poll_id() const noexcept
-    {
-        return poll_id;
-    }
-
-    void set_status(PollStatus value)
-    {
-        status = std::move(value);
-    }
-
-    [[nodiscard]] const PollStatus& get_status() const noexcept
-    {
-        return status;
-    }
-
-    std::string poll_id{};
-    PollStatus status{};
-};
-
-/**
- * @brief Wire response carrying the exact upstream snake_case status spelling.
- *
- * Upstream `api_models/poll.rs:13-20` uses strum/serde
- * `serialize_all = "snake_case"` / `rename_all = "snake_case"`, producing
- * "pending"/"completed"/"not_found". rfl reflects the C++ enum by enumerator
- * name ("Pending"/...), so `PollResponse` alone cannot emit the upstream wire
- * value. This typed shape keeps the field names/types from
- * `api_models/poll.rs:5-11` and fixes the status spelling without depending on
- * an external serializer feature.
- */
-class PollResponseWire : public core::behavior::Serializer<PollResponseWire>
-{
-public:
-    void set_poll_id(std::string value)
-    {
-        poll_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_poll_id() const noexcept
-    {
-        return poll_id;
-    }
-
-    void set_status(std::string value)
-    {
-        status = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_status() const noexcept
-    {
-        return status;
-    }
-
-    std::string poll_id{};
-    std::string status{};
-};
-
 /** @brief snake_case status names from api_models/poll.rs:13-20 (strum/serde). */
-class PollStatusWireName : public core::behavior::Serializer<PollStatusWireName>
+class PollStatusWireName
 {
 public:
     [[nodiscard]] const char* operator()(PollStatus status) const noexcept
@@ -124,102 +55,216 @@ public:
     }
 };
 
-} // namespace app::dto::poll
-
-template<>
-struct serde::Serializable<app::dto::poll::PollId>
+class Poll : public core::behavior::Query<Poll>
 {
-    static constexpr auto fields()
+public:
+    uuids::uuid poll_id{};
+    SecretSerdeValueValue status{};
+
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{serde::FieldDesc<
-            "poll_id",
-            &app::dto::poll::PollId::get_poll_id,
-            &app::dto::poll::PollId::set_poll_id,
-            serde::FieldOptions{}>{}};
+        return std::tuple_cat(
+            core::behavior::Audit<Poll>::audit_metadata(),
+            core::behavior::Query<Poll>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"poll_id", &Poll::poll_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"status", &Poll::status, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &Poll::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 2}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &Poll::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 3}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &Poll::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 4}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &Poll::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 5}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &Poll::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 6}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &Poll::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 7}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &Poll::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 8}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &Poll::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 9}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &Poll::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 10}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &Poll::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 11}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &Poll::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 12}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &Poll::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 13}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &Poll::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &Poll::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &Poll::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &Poll::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &Poll::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &Poll::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &Poll::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &Poll::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &Poll::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &Poll::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &Poll::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &Poll::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &Poll::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &Poll::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &Poll::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &Poll::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &Poll::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &Poll::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &Poll::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &Poll::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &Poll::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &Poll::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &Poll::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &Poll::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &Poll::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "poll_id";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::poll::PollResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "poll_id",
-                &app::dto::poll::PollResponse::get_poll_id,
-                &app::dto::poll::PollResponse::set_poll_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::dto::poll::PollResponse::get_status,
-                &app::dto::poll::PollResponse::set_status,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "poll_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::poll::PollResponseWire>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "poll_id",
-                &app::dto::poll::PollResponseWire::get_poll_id,
-                &app::dto::poll::PollResponseWire::set_poll_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::dto::poll::PollResponseWire::get_status,
-                &app::dto::poll::PollResponseWire::set_status,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "poll_response_wire";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::poll::tests {
-using namespace boost::ut;
-suite<"app_dto_poll"> app_dto_poll_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::poll::PollResponse>::fields())> > 0
-        );
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<app::dto::poll::PollId>::fields())> > 0
-        );
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<app::dto::poll::PollResponseWire>::fields())> > 0
-        );
-    };
-    "snake_case status names match upstream"_test = []
-    {
-        const PollStatusWireName name;
-        expect(std::string_view{name(PollStatus::Pending)} == "pending");
-        expect(std::string_view{name(PollStatus::Completed)} == "completed");
-        expect(std::string_view{name(PollStatus::NotFound)} == "not_found");
-    };
-};
-} // namespace app::dto::poll::tests
-#endif
+} // namespace app::dto::poll

@@ -63,37 +63,37 @@ public:
     std::unique_ptr<PreparedStatement> prepare(const std::string& query);
     std::unique_ptr<Transaction> begin_transaction();
 
-    template<typename Entity>
+    template<typename UserRole>
     bool create_table()
     {
         static_assert(
-            std::is_base_of_v<reflection::EntityBase, Entity>,
-            "Entity must inherit from EntityBase"
+            std::is_base_of_v<reflection::EntityBase, UserRole>,
+            "UserRole must inherit from EntityBase"
         );
-        return execute(reflection::generate_create_sql<Entity>()).rows_affected >= 0;
+        return execute(reflection::generate_create_sql<UserRole>()).rows_affected >= 0;
     }
 
-    template<typename Entity>
+    template<typename UserRole>
     bool drop_table()
     {
         static_assert(
-            std::is_base_of_v<reflection::EntityBase, Entity>,
-            "Entity must inherit from EntityBase"
+            std::is_base_of_v<reflection::EntityBase, UserRole>,
+            "UserRole must inherit from EntityBase"
         );
-        return execute(reflection::generate_drop_sql<Entity>()).rows_affected >= 0;
+        return execute(reflection::generate_drop_sql<UserRole>()).rows_affected >= 0;
     }
 
-    template<typename Entity>
+    template<typename UserRole>
     bool table_exists()
     {
         static_assert(
-            std::is_base_of_v<reflection::EntityBase, Entity>,
-            "Entity must inherit from EntityBase"
+            std::is_base_of_v<reflection::EntityBase, UserRole>,
+            "UserRole must inherit from EntityBase"
         );
         auto result = execute(
             "SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = $2",
-            {reflection::EntityTraits<Entity>::table_type::schema,
-             reflection::EntityTraits<Entity>::table_type::name}
+            {reflection::EntityTraits<UserRole>::table_type::schema,
+             reflection::EntityTraits<UserRole>::table_type::name}
         );
         return !result.rows.empty();
     }
@@ -221,22 +221,22 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-template<typename Entity>
+template<typename UserRole>
 class Repository
 {
     static_assert(
-        std::is_base_of_v<reflection::EntityBase, Entity>,
-        "Entity must inherit from EntityBase"
+        std::is_base_of_v<reflection::EntityBase, UserRole>,
+        "UserRole must inherit from EntityBase"
     );
 
 public:
     explicit Repository(Database& db) :
         db_(db),
-        table_name_(Entity::table_name())
+        table_name_(UserRole::table_name())
     {
     }
 
-    std::optional<Entity> find(const std::variant<int64_t, std::string>& id)
+    std::optional<UserRole> find(const std::variant<int64_t, std::string>& id)
     {
         auto result = db_.execute("SELECT * FROM " + table_name_ + " WHERE id = $1", {id});
         if (result.rows.empty()) {
@@ -245,10 +245,10 @@ public:
         return row_to_entity(result.rows[0]);
     }
 
-    std::vector<Entity> find_all()
+    std::vector<UserRole> find_all()
     {
         auto result = db_.execute("SELECT * FROM " + table_name_);
-        std::vector<Entity> entities;
+        std::vector<UserRole> entities;
         entities.reserve(result.rows.size());
         for (const auto& row: result.rows) {
             entities.push_back(row_to_entity(row));
@@ -256,7 +256,7 @@ public:
         return entities;
     }
 
-    std::vector<Entity>
+    std::vector<UserRole>
     find_by(const std::map<std::string, std::variant<int64_t, double, bool, std::string>>& criteria)
     {
         QueryBuilder qb(db_, table_name_);
@@ -264,7 +264,7 @@ public:
             qb.where(key + " = $" + std::to_string(qb.param_count() + 1), {value});
         }
         auto result = qb.get();
-        std::vector<Entity> entities;
+        std::vector<UserRole> entities;
         entities.reserve(result.rows.size());
         for (const auto& row: result.rows) {
             entities.push_back(row_to_entity(row));
@@ -272,7 +272,7 @@ public:
         return entities;
     }
 
-    std::optional<Entity> find_one_by(
+    std::optional<UserRole> find_one_by(
         const std::map<std::string, std::variant<int64_t, double, bool, std::string>>& criteria
     )
     {
@@ -283,7 +283,7 @@ public:
         return results[0];
     }
 
-    Entity save(Entity entity)
+    UserRole save(UserRole entity)
     {
         if (has_id(entity)) {
             return update(entity);
@@ -292,7 +292,7 @@ public:
         }
     }
 
-    Entity insert(Entity entity)
+    UserRole insert(UserRole entity)
     {
         auto columns = get_columns(entity);
         columns.erase("id");
@@ -307,7 +307,7 @@ public:
         return entity;
     }
 
-    Entity update(Entity entity)
+    UserRole update(UserRole entity)
     {
         auto id = get_id(entity);
         auto columns = get_columns(entity);
@@ -321,7 +321,7 @@ public:
         return entity;
     }
 
-    void remove(const Entity& entity)
+    void remove(const UserRole& entity)
     {
         auto id = get_id(entity);
         db_.execute("DELETE FROM " + table_name_ + " WHERE id = $1", {id});
@@ -347,18 +347,18 @@ private:
     Database& db_;
     std::string table_name_;
 
-    bool has_id(const Entity&)
+    bool has_id(const UserRole&)
     {
         return false;
     }
 
-    std::variant<int64_t, std::string> get_id(const Entity&)
+    std::variant<int64_t, std::string> get_id(const UserRole&)
     {
         return int64_t{0};
     }
 
     void set_id(
-        Entity&,
+        UserRole&,
         const std::variant<
             int64_t,
             double,
@@ -379,12 +379,12 @@ private:
             std::string,
             std::vector<uint8_t>,
             std::chrono::system_clock::time_point>>
-    get_columns(const Entity&)
+    get_columns(const UserRole&)
     {
         return {};
     }
 
-    Entity row_to_entity(
+    UserRole row_to_entity(
         const std::map<
             std::string,
             std::variant<
@@ -396,7 +396,7 @@ private:
                 std::chrono::system_clock::time_point>>&
     )
     {
-        return Entity{};
+        return UserRole{};
     }
 };
 

@@ -60,20 +60,20 @@ public:
         m_context.logger().record_flow("embedded_token_info");
         m_context.logger().counter("user.embedded_token_info").increment();
 
-        using Response = ::app::model::user::EmbeddedTokenInfoResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::OrganizationIdValue oid{};
-        oid.set_value(auth_ctx.org_id());
-        ::app::model::user::MerchantIdValue mid{};
-        mid.set_value(auth_ctx.merchant_id());
+        oid.value = auth_ctx.org_id();
+        ::app::model::user::ApiKeys mid{};
+        mid.value = auth_ctx.merchant_id();
         ::app::model::user::ProfileIdValue pid{};
-        pid.set_value(auth_ctx.profile_id());
+        pid.value = auth_ctx.profile_id();
         ::app::model::user::ApiVersionValue version{};
-        version.set_value("V2");
-        response.set_org_id(oid);
-        response.set_merchant_id(mid);
-        response.set_profile_id(pid);
-        response.set_merchant_account_version(version);
+        version.value = "V2";
+        response.org_id = oid;
+        response.merchant_id = mid;
+        response.profile_id = pid;
+        response.merchant_account_version = version;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

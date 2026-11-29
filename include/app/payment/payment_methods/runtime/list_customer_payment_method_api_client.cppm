@@ -37,8 +37,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::ClientPaymentMethodsListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     list_customer_payment_method_api_client(const core::behavior::CallContext& ctx) const
     {
         const auto input = ListCustomerPaymentMethodApiClientData{ctx};
@@ -46,27 +45,27 @@ public:
         m_context.logger()
             .counter("PAYMENT_METHOD_LIST_CUSTOMER_PAYMENT_METHOD_API_CLIENT")
             .increment();
-        ::app::model::payment_methods::ClientPaymentMethodsListResponse response{};
-        std::vector<::app::model::payment_methods::CustomerPaymentMethodForClient> items{};
+        ::app::model::payment_methods::PaymentMethods response{};
+        std::vector<::app::model::payment_methods::PaymentMethods> items{};
         for (const auto& record: m_context.repository().list_payment_methods()) {
-            if (!input.customer_id.empty() && record.get_customer_id() != input.customer_id) {
+            if (!input.customer_id.empty() && record.customer_id != input.customer_id) {
                 continue;
             }
-            ::app::model::payment_methods::CustomerPaymentMethodForClient item{};
+            ::app::model::payment_methods::PaymentMethods item{};
             item.set_payment_token(
                 record.get_vault_id().empty() ? record.get_payment_method_id()
                                               : record.get_vault_id()
             );
             ::app::model::payment_methods::PaymentMethodValue method{};
-            method.set_value(record.get_type().empty() ? std::string{"card"} : record.get_type());
-            item.set_payment_method(std::move(method));
-            ::app::model::payment_methods::PrimitiveDateTimeValue created{};
-            created.set_value(record.get_created_at());
+            method.value = record.get_type(.empty() ? std::string{"card"} : record.get_type());
+            item.payment_method = std::move(method);
+            ::app::model::payment_methods::ApiKeys created{};
+            created.value = record.created_at;
             item.set_created(std::move(created));
             items.push_back(std::move(item));
         }
         response.set_customer_payment_methods(std::move(items));
-        return ::app::model::payment_methods::ClientPaymentMethodsListResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

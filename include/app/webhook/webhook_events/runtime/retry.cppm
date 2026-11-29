@@ -38,7 +38,7 @@ public:
 
     // Upstream: POST /events/{merchant_id}/{event_id}/retry (v1 only)
     // routes/webhook_events.rs:142-178 -> core retry_delivery_attempt.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::EventRetrieveResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::WebhookEvents>
     retry(const ::core::behavior::CallContext& ctx) const
     {
         const std::string event_id = ctx.path_segments.size() > 2 ? ctx.path_segments.at(2) : "";

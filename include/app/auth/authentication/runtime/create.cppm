@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:authentication_runtime_create;
 
 import std;
@@ -38,16 +41,15 @@ public:
 
     // ───────────────────────── Core: create ─────────────────────────
     // unified_authentication_service.rs:712-875 authentication_create_core.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::AuthenticationResponse>
-    create(
-        const ::app::dto::authentication::AuthenticationCreateRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::Authentication> create(
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
         // :721-732 get_profile_from_business_details + validate_profile_id_from_auth_layer.
         std::string profile_id{};
-        if (request.get_profile_id().has_value()) {
-            profile_id = request.get_profile_id()->get_value();
+        if (true) {
+            profile_id = uuids::to_string(request.profile_id);
             if (!m_context.repository().find_profile_by_string(profile_id).has_value()) {
                 m_context.logger().counter("authentication_profile_missing").increment();
             }
@@ -64,54 +66,51 @@ public:
 
         // :738-741 force_3ds_challenge = req OR profile default.
         const std::string force_3ds =
-            request.get_force_3ds_challenge().value_or(false) ? "true" : "false";
+            request.force_3ds_challenge.value_or(false) ? "true" : "false";
 
         // :743-757 acquirer_details priority (profile_acquirer_id deferred to eligibility_core,
         // where the card network becomes available).
         std::string acquirer_bin{};
         std::string acquirer_merchant_id{};
         std::string acquirer_country_code{};
-        if (request.get_acquirer_details().has_value()) {
-            if (request.get_acquirer_details()->get_acquirer_bin()) {
-                acquirer_bin = *request.get_acquirer_details()->get_acquirer_bin();
+        if (request.acquirer_details.has_value()) {
+            if (request.acquirer_details->get_acquirer_bin()) {
+                acquirer_bin = *request.acquirer_details->get_acquirer_bin();
             }
-            if (request.get_acquirer_details()->get_acquirer_merchant_id()) {
-                acquirer_merchant_id = *request.get_acquirer_details()->get_acquirer_merchant_id();
+            if (request.acquirer_details->get_acquirer_merchant_id()) {
+                acquirer_merchant_id = *request.acquirer_details->get_acquirer_merchant_id();
             }
-            if (request.get_acquirer_details()->get_merchant_country_code()) {
-                acquirer_country_code =
-                    *request.get_acquirer_details()->get_merchant_country_code();
+            if (request.acquirer_details->get_merchant_country_code()) {
+                acquirer_country_code = *request.acquirer_details->get_merchant_country_code();
             }
         }
 
         // :759-788 crypto_operation EncryptOptional(customer_details) with the merchant key.
         // The local keystore wrap is the documented in-process substitute for the key manager.
         const auto encrypted_customer =
-            m_support.encrypted_customer_details(request.get_customer_details());
+            m_support.encrypted_customer_details(request.customer_details);
 
         AuthenticationRecordData record{};
         record.set_authentication_id(authentication_id);
         record.set_merchant_id(std::string{ctx.merchant_id});
         record.set_profile_id(profile_id);
-        if (request.get_authentication_connector().has_value()) {
-            record.set_authentication_connector(
-                request.get_authentication_connector()->get_value()
-            );
+        if (request.authentication_connector.has_value()) {
+            record.set_authentication_connector(request.authentication_connector->get_value());
         }
-        record.set_amount(request.get_amount().get_value());
-        record.set_currency(request.get_currency().get_value());
+        record.set_amount(request.amount.get_value());
+        record.set_currency(request.currency.get_value());
         record.set_force_3ds(force_3ds);
-        if (request.get_psd2_sca_exemption_type().has_value()) {
-            record.set_psd2_sca_exemption_type(request.get_psd2_sca_exemption_type()->get_value());
+        if (request.psd2_sca_exemption_type.has_value()) {
+            record.set_psd2_sca_exemption_type(request.psd2_sca_exemption_type->get_value());
         }
         record.set_acquirer_bin(acquirer_bin);
         record.set_acquirer_merchant_id(acquirer_merchant_id);
         record.set_acquirer_country_code(acquirer_country_code);
-        if (request.get_return_url().has_value()) {
-            record.set_return_url(*request.get_return_url());
+        if (request.return_url.has_value()) {
+            record.set_return_url(*request.return_url);
         }
-        if (request.get_profile_acquirer_id().has_value()) {
-            record.set_profile_acquirer_id(request.get_profile_acquirer_id()->get_value());
+        if (request.profile_acquirer_id.has_value()) {
+            record.set_profile_acquirer_id(request.profile_acquirer_id->get_value());
         }
         if (encrypted_customer.has_value()) {
             record.set_customer_details(encrypted_customer->get_value());

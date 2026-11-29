@@ -24,13 +24,13 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::dto::tokenization::GenericTokenizationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::tokenization::Tokenization>
     create_token_vault(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_create.create_token_vault(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::tokenization::DeleteTokenDataResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::tokenization::Tokenization>
     delete_tokenized_data(const core::behavior::CallContext& ctx) const
     {
         return m_delete.delete_tokenized_data(ctx);

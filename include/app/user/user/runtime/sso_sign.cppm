@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> sso_sign(
-        const ::app::model::user::SsoSignInRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -47,7 +47,7 @@ public:
 
 
         const auto state_entry =
-            m_context.repository().get_config("user.sso_state." + request.get_state());
+            m_context.repository().get_config("user.sso_state." + request.state);
         if (!state_entry) {
             return std::unexpected{m_support.wire_error(
                 "UR_46",
@@ -56,18 +56,18 @@ public:
             )};
         }
         const auto sso_payload =
-            std::format(R"({{"code":"{}","state":"{}"}})", request.get_code(), request.get_state());
+            std::format(R"({{"code":"{}","state":"{}"}})", request.code, request.state);
         const auto sso_token = m_support.user_signer().sign(sso_payload);
 
         m_context.logger().record_flow("sso_sign");
         m_context.logger().counter("user.sso_sign").increment();
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("LOGIN");
-        response.set_token(sso_token);
-        response.set_token_type(purpose);
+        purpose.value = "LOGIN";
+        response.token = sso_token;
+        response.token_type = purpose;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

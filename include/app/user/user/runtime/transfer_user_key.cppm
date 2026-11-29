@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> transfer_user_key(
-        const ::app::model::user::UserKeyTransferRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -67,9 +67,9 @@ public:
         m_context.logger().record_flow("transfer_user_key");
         m_context.logger().counter("user.transfer_user_key").increment();
 
-        using Response = ::app::model::user::UserTransferKeyResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_total_transferred(transferred);
+        response.total_transferred = transferred;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

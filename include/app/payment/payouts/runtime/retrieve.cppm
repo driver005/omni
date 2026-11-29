@@ -37,7 +37,7 @@ public:
     }
 
     // ───────────────────────── Core: retrieve ─────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutCreateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     retrieve(const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsRetrieveData{ctx};
@@ -54,30 +54,29 @@ public:
 
         // Profile scope from the authenticated principal (`payouts_retrieve_core:928-940`).
         if (!input.profile_id.empty() &&
-            m_support.meta_value(record.get_metadata(), "profile_id") != input.profile_id) {
+            m_support.meta_value(record.metadata, "profile_id") != input.profile_id) {
             return std::unexpected{
                 m_support.make_error(core::error::AppErrorKind::NOT_FOUND, "payout not found")
             };
         }
 
-        if (input.force_sync && m_support.should_call_retrieve(record.get_status())) {
+        if (input.force_sync && m_support.should_call_retrieve(record.status)) {
             auto sync_request = ::app::connector::ConnectorRequestBuilder{}
                                     .operation("payout_sync")
-                                    .merchant_id(record.get_merchant_id())
-                                    .amount(record.get_amount())
-                                    .currency(record.get_currency())
-                                    .resource_id(record.get_payout_id())();
-            if (auto connector = m_context.connector_router().select(record.get_merchant_id())) {
+                                    .merchant_id(record.merchant_id)
+                                    .amount(record.amount)
+                                    .currency(record.currency)
+                                    .resource_id(record.payout_id)();
+            if (auto connector = m_context.connector_router().select(record.merchant_id)) {
                 const auto outcome = m_support.invoke_connector(*connector, "sync", sync_request);
                 if (outcome.error) {
                     return std::unexpected{*outcome.error};
                 }
                 if (!outcome.status.empty()) {
-                    record.set_status(m_support.status_from_connector(outcome.status, false));
+                    record.status = m_support.status_from_connector(outcome.status, false);
                 }
                 m_context.repository().update_payout(record);
-                m_support
-                    .update_latest_attempt(record.get_payout_id(), record.get_status(), {}, {});
+                m_support.update_latest_attempt(record.payout_id, record.status, {}, {});
                 m_support.emit_payout_webhook("synced", record);
             } else {
                 m_context.logger().counter("payouts_connector_unavailable").increment();
@@ -86,7 +85,7 @@ public:
 
         auto response = m_support.response_from_record(record);
         m_support.enrich_response(response, record, input.expand_attempts);
-        return ::app::model::payouts::PayoutCreateResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

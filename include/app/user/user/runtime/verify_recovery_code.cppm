@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     verify_recovery_code(
-        const ::app::model::user::VerifyRecoveryCodeRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -53,7 +53,7 @@ public:
         }
         const auto owner = ctx_token(ctx).value();
         ::app::crypto::RecoveryCodeGenerator generator{seed, owner, m_context.one_time_store()};
-        if (!generator.verify(request.get_recovery_code())) {
+        if (!generator.verify(request.recovery_code.value)) {
             return std::unexpected{m_support.wire_error(
                 "UR_39",
                 "Invalid Recovery Code",

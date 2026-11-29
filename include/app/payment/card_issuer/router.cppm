@@ -17,7 +17,7 @@ import :card_issuer_runtime;
 export namespace app::handlers::card_issuer {
 
 /**
- * Card issuer route handlers.
+ * Blocklist issuer route handlers.
  *
  * The four public `handle_*` methods are local ports of the upstream route
  * wrappers in `docs/hyperswitch/crates/router/src/routes/card_issuer.rs`
@@ -61,7 +61,7 @@ public:
 
         // Upstream `web::Json<api_types::CardIssuerRequest>` extraction.
         auto parsed =
-            core::behavior::Serializer<::app::dto::card_issuer::CardIssuerRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::dto::card_issuer::CardIssuer>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -103,10 +103,7 @@ public:
 
         // Upstream `web::Json<api_types::CardIssuerUpdateRequest>` extraction.
         auto parsed =
-            core::behavior::Serializer<::app::dto::card_issuer::CardIssuerUpdateRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::dto::card_issuer::CardIssuer>::pass(req, sink);
         if (!parsed) {
             return;
         }

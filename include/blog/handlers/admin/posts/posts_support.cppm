@@ -347,7 +347,7 @@ parse(std::string_view path, std::span<const std::string_view> allowed, bool bul
     result.query = local_query::parse(path, allowed);
     auto& q = result.query;
 
-    // Order is compiled to SQL ORDER BY: a restricted column is an oracle -> 400.
+    // Payments is compiled to SQL ORDER BY: a restricted column is an oracle -> 400.
     if (restricted(q.order, content)) {
         result.error = bad_request("Restricted fields cannot be used in order.");
         return result;

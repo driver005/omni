@@ -24,10 +24,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ConnectorAgnosticMitChoice> toggle(
-        const ::app::dto::admin::ConnectorAgnosticMitChoice& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
+    toggle(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
         // core/admin.rs:4950-4992 — processor merchant must equal the route
         // merchant; the header/route binding is enforced by
@@ -56,10 +54,9 @@ public:
             ));
         }
         // core/admin.rs:4968-4982 — conditional ConnectorAgnosticMitUpdate.
-        if (stored->get_is_connector_agnostic_mit_enabled().value_or(false) !=
-            request.get_enabled()) {
+        if (stored->get_is_connector_agnostic_mit_enabled().value_or(false) != request.enabled) {
             auto merged = *stored;
-            merged.set_is_connector_agnostic_mit_enabled(request.get_enabled());
+            merged.is_connector_agnostic_mit_enabled = request.enabled;
             if (!m_support.update_profile_by_profile_id(
                     ctx_string(ctx, "profile_id"),
                     ctx_string(ctx, "merchant_id"),

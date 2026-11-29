@@ -48,10 +48,7 @@ public:
         }
         const auto body = req.body_as_string();
         auto parsed =
-            core::behavior::Serializer<::app::model::organization::OrganizationCreateRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::model::organization::Organization>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -109,10 +106,7 @@ public:
             return;
         }
         auto parsed =
-            core::behavior::Serializer<::app::model::organization::OrganizationUpdateRequest>::pass(
-                req,
-                sink
-            );
+            core::behavior::Serializer<::app::model::organization::Organization>::pass(req, sink);
         if (!parsed) {
             return;
         }

@@ -5,7 +5,7 @@ import std;
 export namespace app::handlers::external_service_auth {
 
 /**
- * @brief Exact wire fields of ExternalVerifyTokenResponse, in declaration order.
+ * @brief Exact wire fields of ExternalServiceAuth, in declaration order.
  *
  * Captured from the retired ValidateTokenResult Serializable specialization so the handler can
  * emit the same document through Serializer<T>::serialize(fields).

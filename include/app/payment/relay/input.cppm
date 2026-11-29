@@ -133,14 +133,15 @@ private:
 
 struct RelayUnreferencedRefundData
 {
-    ::app::dto::unreferenced_refund::UnreferencedRefundRequest request{};
+    ::app::dto::unreferenced_refund::UnreferencedRefund request{};
     std::string body{};
     RelayScope scope{};
 
     template<class Dto>
     explicit RelayUnreferencedRefundData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{::app::payment::detail::as_dto<
-            ::app::dto::unreferenced_refund::UnreferencedRefundRequest>(dto)},
+        request{
+            ::app::payment::detail::as_dto<::app::dto::unreferenced_refund::UnreferencedRefund>(dto)
+        },
         body{::app::payment::detail::body_of(ctx)},
         scope{}
     {

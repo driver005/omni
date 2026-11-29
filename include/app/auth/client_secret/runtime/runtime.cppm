@@ -24,15 +24,15 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::client_secret::ClientSecretResponse> create(
-        const ::app::dto::client_secret::ClientSecretCreateRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::client_secret::ClientSecret> create(
+        const ::app::dto::client_secret::ClientSecret& request,
         const core::behavior::CallContext& ctx
     ) const
     {
         return m_create.create(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::client_secret::ClientSecretResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::client_secret::ClientSecret>
     delete_client_secret(const core::behavior::CallContext& ctx) const
     {
         return m_delete.delete_client_secret(ctx);

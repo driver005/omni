@@ -36,7 +36,7 @@ public:
     }
 
     // export.rs:73-162 initiate_blocklist_export.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistExportResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     create_blocklist_export(const ::core::behavior::CallContext& ctx) const
     {
         const std::string transaction_type =
@@ -107,12 +107,10 @@ public:
         m_support
             .schedule_job("BLOCKLIST_EXPORT", export_id, ctx.merchant_id, ctx.profile_id, rows);
 
-        ::app::model::blocklist::BlocklistExportResponse response;
-        response.set_export_id(export_id);
-        response.set_status(
-            m_support.wrap<::app::model::blocklist::BatchBlocklistJobStatusValue>("initiated")
-        );
-        response.set_file_name(file_name);
+        ::app::model::blocklist::Blocklist response;
+        response.export_id = export_id;
+        response.status = true;
+        response.file_name = file_name;
         m_support.emit("blocklist.export.created", response);
         m_support.track("create_blocklist_export");
         return response;

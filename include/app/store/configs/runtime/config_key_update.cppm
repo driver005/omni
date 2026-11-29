@@ -33,7 +33,7 @@ public:
             return std::unexpected{m_support.config_not_found_error()};
         }
         // foreign_into maps only `value` into the storage update; the path key wins.
-        existing->set_config_value(dto.get_value());
+        existing->set_config_value(dto.value);
         if (!m_context.repository().update_config(*existing)) {
             // A zero-row update is the local equivalent of the store's not-found error.
             return std::unexpected{m_support.config_not_found_error()};

@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_user:hierarchical_resources_runtime_upload;
 
 import std;
@@ -37,8 +40,7 @@ public:
     }
 
     /** @brief core:630-668 + ApplePayCertificateResource::upload (:305-367). */
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::hierarchical_resources::UploadCertificateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::hierarchical_resources::HierarchicalResources>
     upload(const ::core::behavior::CallContext& ctx) const
     {
         m_context.logger().record_flow("HierarchicalResourcesUpload");
@@ -104,8 +106,8 @@ public:
         payload.data = m_support.encode_apple_pay_certificate_data(data);
 
         auto updated = *stored;
-        updated.set_data(m_support.encode_resource_data(payload));
-        updated.set_status(data.status);
+        updated.data = m_support.encode_resource_data(payload);
+        updated.status = data.status;
         if (!m_context.repository().update_hierarchical_resource(updated)) {
             return std::unexpected{m_support.make_error(
                 core::error::AppErrorKind::INTERNAL_ERROR,
@@ -113,9 +115,10 @@ public:
             )};
         }
 
-        ::app::dto::hierarchical_resources::UploadCertificateResponse response;
-        response.set_id(m_support.resource_id_value(std::string{ctx_string(ctx, "resource_id")}));
-        response.set_created_at(m_support.datetime_value(updated.get_created_at()));
+        ::app::dto::hierarchical_resources::HierarchicalResources response;
+        response.id =
+            uuids::uuid::from_string(ctx_string(ctx, "resource_id")).value_or(uuids::uuid{});
+        response.created_at = updated.created_at;
         return std::move(response);
     }
 

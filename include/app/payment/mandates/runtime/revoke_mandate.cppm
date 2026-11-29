@@ -26,7 +26,7 @@ public:
 
     // ───────────────────────── Core: revoke_mandate ─────────────────────────
     // core/mandate.rs:60-165.
-    [[nodiscard]] core::behavior::Outcome<::app::model::mandates::MandateRevokedResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::mandates::Mandates>
     revoke_mandate(const core::behavior::CallContext& ctx) const
     {
         const auto input = RevokeMandateData{ctx};
@@ -44,7 +44,7 @@ public:
         }
         auto record = *found;
 
-        const auto revocable = m_support.classify_revoke_status(record.get_status());
+        const auto revocable = m_support.classify_revoke_status(record.status);
         if (revocable != RevokeStatus::Revocable) {
             return std::unexpected(m_support.make_error(
                 core::error::AppErrorKind::INVALID_REQUEST, // MandateValidationFailed -> 400
@@ -62,11 +62,8 @@ public:
         }
 
         // payment_helper::get_merchant_connector_account (core/payments/helpers.rs:5222).
-        const auto mca = m_support.get_merchant_connector_account(
-            *profile,
-            record.get_connector(),
-            input.merchant_id
-        );
+        const auto mca =
+            m_support.get_merchant_connector_account(*profile, record.connector, input.merchant_id);
         if (!mca) {
             return std::unexpected(m_support.make_error(
                 core::error::AppErrorKind::INTERNAL,
@@ -100,20 +97,20 @@ public:
         // execute_connector_processing_step(CallConnectorAction::Trigger)
         // (core/mandate.rs:113-122).
         const auto connector_response = connector->mandate_revoke(router_data);
-        if (connector_response.get_status().empty() || connector_response.get_retryable()) {
+        if (connector_response.status.empty() || connector_response.get_retryable()) {
             // Err(err) -> ExternalConnectorError (core/mandate.rs:148-155). The local error
             // transport carries code/message/connector/status_code/reason in its message.
             const std::string code{"CE"};
-            const std::string message = connector_response.get_message().empty()
+            const std::string message = connector_response.message.empty()
                                             ? "connector rejected mandate revoke"
-                                            : connector_response.get_message();
+                                            : connector_response.message;
             return std::unexpected(m_support.make_error(
                 core::error::AppErrorKind::CONNECTOR_ERROR,
                 std::format(
                     "{}: {} (connector={}, status_code={}, reason={})",
                     code,
                     message,
-                    record.get_connector(),
+                    record.connector,
                     502,
                     connector_response.get_raw_json()
                 ),
@@ -123,13 +120,13 @@ public:
         m_support.record_flow("mandate.revoke.connector_succeeded");
 
         // Ok(_) -> MandateUpdate::StatusUpdate { Revoked } (core/mandate.rs:125-145).
-        record.set_status("revoked");
+        record.status = "revoked";
         m_context.repository().update_mandate(record);
 
-        // MandateRevokedResponse (api_models/mandates.rs:15-33), encoded by the
+        // Mandates (api_models/mandates.rs:15-33), encoded by the
         // handler via serde::Ser::serialize into the exact wire shape.
-        return ::app::model::mandates::MandateRevokedResponse{
-            m_support.revoked_response(record.get_mandate_id(), record.get_status())
+        return ::app::model::mandates::Mandates{
+            m_support.revoked_response(record.get_mandate_id(), record.status)
         };
     }
 

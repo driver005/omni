@@ -26,7 +26,7 @@ public:
     // ───────────────────────── Core: retrieve_mandates_list ─────────────────────────
     // core/mandate.rs:403-426.
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::mandates::MandateResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::mandates::Mandates>>
     retrieve_mandates_list(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = RetrieveMandatesListData{dto, ctx};
@@ -43,7 +43,7 @@ public:
         if (input.constraints.get_mandate_status()) {
             db_query.status(input.constraints.get_mandate_status()->get_value());
         }
-        if (const auto limit = input.constraints.get_limit(); limit && *limit > 0) {
+        if (const auto limit = input.constraints.limit; limit && *limit > 0) {
             db_query.limit(static_cast<std::size_t>(*limit));
         }
         if (const auto offset = input.constraints.get_offset(); offset && *offset > 0) {
@@ -54,20 +54,20 @@ public:
         // ApplicationResponse::Json(mandates_list) -> bare array (core/mandate.rs:425).
         // from_db_mandate is applied to every row (core/mandate.rs:416-424); the
         // handler serializes the typed vector with Ser::serialize.
-        std::vector<::app::model::mandates::MandateResponse> items{};
+        std::vector<::app::model::mandates::Mandates> items{};
         items.reserve(records.size());
-        const auto& connector_filter = input.constraints.get_connector();
+        const auto& connector_filter = input.constraints.connector;
         for (const auto& record: records) {
             if (connector_filter && !connector_filter->empty() &&
-                record.get_connector() != *connector_filter) {
+                record.connector != *connector_filter) {
                 continue;
             }
-            if (!m_support.matches_created_time(record.get_created_at(), input.constraints)) {
+            if (!m_support.matches_created_time(record.created_at, input.constraints)) {
                 continue;
             }
             items.push_back(m_support.from_db_mandate(record));
         }
-        return std::vector<::app::model::mandates::MandateResponse>{std::move(items)};
+        return std::vector<::app::model::mandates::Mandates>{std::move(items)};
     }
 
 private:

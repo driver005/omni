@@ -167,8 +167,7 @@ struct MigrationRow
     State state{State::Parsed};
 };
 
-using MigrationOutcome =
-    std::variant<MigrationRow, ::app::model::customers::CustomerGlobalIdMigrationRowResult>;
+using MigrationOutcome = std::variant<MigrationRow, ::app::model::customers::Customers>;
 
 /** @brief Request snapshot shared by every customers runtime method. */
 [[nodiscard]] inline ::core::behavior::CallContext make_call_context(interfaces::io::IRequest& req)
@@ -283,7 +282,7 @@ ctx_size(const ::core::behavior::CallContext& ctx, std::string_view key)
     return ctx_optional_number<std::size_t>(ctx, key).value_or(0U);
 }
 
-[[nodiscard]] inline std::optional<::app::model::customers::CustomerTimeRange>
+[[nodiscard]] inline std::optional<::app::model::customers::Customers>
 ctx_time_range(const ::core::behavior::CallContext& ctx)
 {
     const auto start = ctx_optional_string(ctx, "start_time");
@@ -291,7 +290,7 @@ ctx_time_range(const ::core::behavior::CallContext& ctx)
     if (!start && !end) {
         return std::nullopt;
     }
-    ::app::model::customers::CustomerTimeRange range{};
+    ::app::model::customers::Customers range{};
     if (start) {
         range.set_start_time(*start);
     }
@@ -308,13 +307,13 @@ template<class T>
 }
 
 [[nodiscard]] inline std::string
-encode_time_range(const std::optional<::app::model::customers::CustomerTimeRange>& range)
+encode_time_range(const std::optional<::app::model::customers::Customers>& range)
 {
     return range ? range->get_start_time() : std::string{};
 }
 
 [[nodiscard]] inline std::string
-encode_time_range_end(const std::optional<::app::model::customers::CustomerTimeRange>& range)
+encode_time_range_end(const std::optional<::app::model::customers::Customers>& range)
 {
     return range ? range->get_end_time().value_or("") : std::string{};
 }
@@ -368,7 +367,7 @@ public:
         return result;
     }
 
-    /** @brief Upstream `ErrorResponse` wire name → (code, error_type, canonical message). */
+    /** @brief Upstream `OpenRouter` wire name → (code, error_type, canonical message). */
     [[nodiscard]] std::optional<std::tuple<std::string_view, std::string_view, std::string>>
     upstream_wire(std::string_view name, const std::string& message) const
     {
@@ -771,24 +770,21 @@ public:
         return std::string{value.substr(begin, end - begin)};
     }
 
-    [[nodiscard]] ::app::model::customers::CustomerGlobalIdMigrationRowResult
-    invalid_csv_row_result(
+    [[nodiscard]] ::app::model::customers::Customers invalid_csv_row_result(
         std::size_t row_number,
         std::string merchant_id,
         std::string customer_id,
         std::string message
     ) const
     {
-        ::app::model::customers::CustomerGlobalIdMigrationRowResult result{};
+        ::app::model::customers::Customers result{};
         result.set_row_number(row_number);
-        result.set_merchant_id(
-            merchant_id.empty() ? std::nullopt : std::optional<std::string>{merchant_id}
-        );
-        result.set_customer_id(
-            customer_id.empty() ? std::nullopt : std::optional<std::string>{customer_id}
-        );
-        result.set_status("InvalidCsvRow");
-        result.set_message(std::move(message));
+        result.merchant_id =
+            merchant_id.empty(? std::nullopt : std::optional<std::string>{merchant_id});
+        result.customer_id =
+            customer_id.empty(? std::nullopt : std::optional<std::string>{customer_id});
+        result.status = "InvalidCsvRow";
+        result.message = std::move(message);
         return result;
     }
 

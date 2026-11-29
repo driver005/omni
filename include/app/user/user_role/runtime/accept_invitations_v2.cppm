@@ -43,13 +43,13 @@ public:
         std::size_t accepted{0};
         for (auto assignment: m_context.repository().list_user_roles()) {
             if (assignment.get_user_id() != identity_from_context(ctx).user_id ||
-                assignment.get_status() != "invitation_sent") {
+                assignment.status != "invitation_sent") {
                 continue;
             }
             if (!m_support.lineage_matches(assignment, lineages)) {
                 continue;
             }
-            assignment.set_status("active");
+            assignment.status = "active";
             m_context.repository().update_user_role(assignment);
             ++accepted;
         }
@@ -59,7 +59,7 @@ public:
             };
         }
         StatusOkWire response{};
-        response.set_status("Ok");
+        response.status = "Ok";
         m_support.track_flow("accept_invitations_v2", "user_role.accept_invitations_v2");
         return std::move(response);
     }

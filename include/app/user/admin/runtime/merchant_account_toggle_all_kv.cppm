@@ -36,7 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ToggleAllKVResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     toggle_all(const ::core::behavior::CallContext& ctx) const
     {
         if (const auto blocked = m_support.kv_soft_kill_guard()) {
@@ -50,19 +50,18 @@ public:
         std::size_t total_updated{0};
         for (const auto& record: m_context.repository().list_merchant_accounts()) {
             const auto current =
-                m_context.config_store().get_value("merchant_kv_scheme", record.get_merchant_id());
+                m_context.config_store().get_value("merchant_kv_scheme", record.merchant_id);
             if (current.has_value() && *current == target_scheme) {
                 continue;
             }
-            m_context.config_store()
-                .put("merchant_kv_scheme", record.get_merchant_id(), target_scheme);
+            m_context.config_store().put("merchant_kv_scheme", record.merchant_id, target_scheme);
             ++total_updated;
         }
         m_support.release_operation_lock("merchant_account_toggle_all_kv", "all");
 
-        ::app::dto::admin::ToggleAllKVResponse response;
-        response.set_total_updated(total_updated);
-        response.set_kv_enabled(ctx_bool(ctx, "kv_enabled"));
+        ::app::dto::admin::Admin response;
+        response.total_updated = total_updated;
+        response.kv_enabled = ctx_bool(ctx, "kv_enabled");
 
         m_context.logger().record_flow("merchant_account_toggle_all_kv");
         m_context.logger().counter("admin.merchant_account_toggle_all_kv").increment();

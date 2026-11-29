@@ -27,7 +27,7 @@ public:
      * @brief Port of `files_create_core` (`core/files.rs:14-90`).
      *  validate -> generate_id -> insert(available=false) -> upload -> update(available=true).
      */
-    [[nodiscard]] core::behavior::Outcome<::app::dto::files::CreateFileResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::files::Files>
     create(const CreateFileRequestData& request, const core::behavior::CallContext& ctx) const
     {
         // Upstream: files.rs:39 — server_wrap records the flow and route counter.
@@ -95,8 +95,8 @@ public:
         }
 
         // core/files.rs:87-89 — Json(CreateFileResponse { file_id }).
-        ::app::dto::files::CreateFileResponse response{};
-        response.set_file_id(file_id);
+        ::app::dto::files::Files response{};
+        response.file_id = file_id;
         return response;
     }
 

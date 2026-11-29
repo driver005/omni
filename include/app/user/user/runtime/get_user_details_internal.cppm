@@ -68,10 +68,10 @@ public:
         m_context.logger().record_flow("get_user_details_internal");
         m_context.logger().counter("user.get_user_details_internal").increment();
 
-        using Response = ::app::model::user::GetUserInternalDetailsResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_user_id(user_id);
-        response.set_is_active(stored && stored->get_status() == "active");
+        response.user_id = user_id;
+        response.is_active = stored && stored->get_status(== "active");
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

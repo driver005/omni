@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_payment:card_issuer_runtime_common;
 
 import std;
@@ -124,8 +127,8 @@ public:
         ::app::dto::card_issuer::CardIssuerNameValue name;
         name.set_value(record.get_name());
         ::app::dto::card_issuer::CardIssuerResponse response;
-        response.set_id(std::move(id));
-        response.set_issuer_name(std::move(name));
+        response.id = std::move(id);
+        response.issuer_name = std::move(name);
         return response;
     }
 

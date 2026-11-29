@@ -52,10 +52,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<::app::model::routing::RoutingConfigRequest>::pass(
-            req,
-            sink
-        );
+        auto parsed = core::behavior::Serializer<::app::model::routing::Routing>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -137,18 +134,14 @@ public:
             error.send(sink);
             return;
         }
-        std::optional<::app::model::routing::RoutingLinkWrapper> link{};
-        std::optional<::app::model::routing::RoutingActivatePayload> activate{};
+        std::optional<::app::model::routing::Routing> link{};
+        std::optional<::app::model::routing::Routing> activate{};
         const auto body = req.body_as_string();
         if (!body.empty()) {
-            link = *serde::Ser::deserialize<::app::model::routing::RoutingLinkWrapper>(
-                "application/json",
-                body
-            );
-            activate = *serde::Ser::deserialize<::app::model::routing::RoutingActivatePayload>(
-                "application/json",
-                body
-            );
+            link =
+                *serde::Ser::deserialize<::app::model::routing::Routing>("application/json", body);
+            activate =
+                *serde::Ser::deserialize<::app::model::routing::Routing>("application/json", body);
             if (!link && !activate) {
                 const auto error = core::error::AppErrorBuilder{}(
                     core::error::AppErrorKind::INVALID_JSON,
@@ -174,13 +167,11 @@ public:
             error.send(sink);
             return;
         }
-        std::optional<::app::model::routing::RoutingConfigRequest> config_request{};
+        std::optional<::app::model::routing::Routing> config_request{};
         const auto body = req.body_as_string();
         if (!body.empty()) {
-            config_request = *serde::Ser::deserialize<::app::model::routing::RoutingConfigRequest>(
-                "application/json",
-                body
-            );
+            config_request =
+                *serde::Ser::deserialize<::app::model::routing::Routing>("application/json", body);
         }
         m_runtime.routing_unlink_config(config_request, m_request_support.context(req))
             .handle(sink);

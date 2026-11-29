@@ -16,44 +16,40 @@ import :context;
 export namespace app::handlers::cards_info {
 struct CardIinInfoData
 {
-    ::app::model::cards_info::CardsInfoRequest payload{};
+    ::app::model::cards_info::CardsInfo payload{};
 
     template<class Dto>
     explicit CardIinInfoData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        payload{::app::payment::detail::as_dto<::app::model::cards_info::CardsInfoRequest>(dto)}
+        payload{::app::payment::detail::as_dto<::app::model::cards_info::CardsInfo>(dto)}
     {
     }
 };
 
 struct CreateCardsInfoData
 {
-    ::app::model::cards_info::CardInfoCreateRequest request{};
+    ::app::model::cards_info::CardsInfo request{};
 
     template<class Dto>
     explicit CreateCardsInfoData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::cards_info::CardInfoCreateRequest>(dto)
-        }
+        request{::app::payment::detail::as_dto<::app::model::cards_info::CardsInfo>(dto)}
     {
     }
 };
 
 struct UpdateCardsInfoData
 {
-    ::app::model::cards_info::CardInfoUpdateRequest request{};
+    ::app::model::cards_info::CardsInfo request{};
 
     template<class Dto>
     explicit UpdateCardsInfoData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::model::cards_info::CardInfoUpdateRequest>(dto)
-        }
+        request{::app::payment::detail::as_dto<::app::model::cards_info::CardsInfo>(dto)}
     {
     }
 };
 
 struct MigrateCardsInfoData
 {
-    std::vector<::app::model::cards_info::CardInfoUpdateRequest> records{};
+    std::vector<::app::model::cards_info::CardsInfo> records{};
 
     explicit MigrateCardsInfoData(const core::behavior::CallContext& ctx) :
         records{}
@@ -216,7 +212,7 @@ public:
     }
 
     // ── core/cards_info.rs:133-157 parse_cards_bin_csv / get_cards_bin_records ─
-    [[nodiscard]] std::optional<std::vector<::app::model::cards_info::CardInfoUpdateRequest>>
+    [[nodiscard]] std::optional<std::vector<::app::model::cards_info::CardsInfo>>
     parse_cards_csv(std::string_view csv) const
     {
         std::vector<std::string_view> lines;
@@ -237,21 +233,21 @@ public:
             start = newline + 1;
         }
         if (lines.empty()) {
-            return std::vector<::app::model::cards_info::CardInfoUpdateRequest>{};
+            return std::vector<::app::model::cards_info::CardsInfo>{};
         }
         const auto headers = split_csv_line(lines.front());
         if (headers.empty() || headers.front().empty()) {
             return std::nullopt;
         }
 
-        std::vector<::app::model::cards_info::CardInfoUpdateRequest> records;
+        std::vector<::app::model::cards_info::CardsInfo> records;
         std::int64_t line_number{0};
         for (std::size_t i{1}; i < lines.size(); ++i) {
             const auto values = split_csv_line(lines[i]);
             if (values.size() == 1 && values.front().empty()) {
                 continue;
             }
-            ::app::model::cards_info::CardInfoUpdateRequest record;
+            ::app::model::cards_info::CardsInfo record;
             for (std::size_t column{0}; column < headers.size() && column < values.size();
                  ++column) {
                 if (!values[column].empty()) {
@@ -259,7 +255,7 @@ public:
                 }
             }
             // core/cards_info.rs:138-143 generates line numbers from a row counter.
-            record.set_line_number(++line_number);
+            record.line_number = ++line_number;
             records.push_back(std::move(record));
         }
         return records;
@@ -329,7 +325,7 @@ private:
     }
 
     void apply_csv_field(
-        ::app::model::cards_info::CardInfoUpdateRequest& out,
+        ::app::model::cards_info::CardsInfo& out,
         std::string_view header,
         std::string_view value
     ) const
@@ -346,124 +342,124 @@ private:
             return std::string{value};
         };
         if (header == "card_iin") {
-            out.set_card_iin(text());
+            out.card_iin = text();
         } else if (header == "card_issuer") {
-            out.set_card_issuer(text());
+            out.card_issuer = text();
         } else if (header == "card_network") {
             CardNetworkValue wrapped;
-            wrapped.set_value(text());
-            out.set_card_network(std::move(wrapped));
+            wrapped.value = text();
+            out.card_network.set_value(wrapped.get_value());
         } else if (header == "card_type") {
-            out.set_card_type(text());
+            out.card_type = text();
         } else if (header == "card_subtype") {
-            out.set_card_subtype(text());
+            out.card_subtype = text();
         } else if (header == "card_issuing_country") {
-            out.set_card_issuing_country(text());
+            out.card_issuing_country = text();
         } else if (header == "bank_code_id") {
-            out.set_bank_code_id(text());
+            out.bank_code_id = text();
         } else if (header == "bank_code") {
-            out.set_bank_code(text());
+            out.bank_code = text();
         } else if (header == "country_code") {
-            out.set_country_code(text());
+            out.country_code = text();
         } else if (header == "last_updated_provider") {
-            out.set_last_updated_provider(text());
+            out.last_updated_provider = text();
         } else if (header == "funding_source") {
             FundingSourceValue wrapped;
-            wrapped.set_value(text());
-            out.set_funding_source(std::move(wrapped));
+            wrapped.value = text();
+            out.funding_source.set_value(wrapped.get_value());
         } else if (header == "card_iin_type") {
             PanOrTokenValue wrapped;
-            wrapped.set_value(text());
-            out.set_card_iin_type(std::move(wrapped));
+            wrapped.value = text();
+            out.card_iin_type.set_value(wrapped.get_value());
         } else if (header == "virtual_card") {
             if (const auto flag = parse_bool(value)) {
-                out.set_virtual_card(*flag);
+                out.virtual_card = *flag;
             }
         } else if (header == "gambling_blocked") {
             if (const auto flag = parse_bool(value)) {
-                out.set_gambling_blocked(*flag);
+                out.gambling_blocked = *flag;
             }
         } else if (header == "co_badged_card_networks") {
             CoBadgedCardNetworkMetadataValue wrapped;
-            wrapped.set_value(text());
-            out.set_co_badged_card_networks(std::move(wrapped));
+            wrapped.value = text();
+            out.co_badged_card_networks = std::move(wrapped);
         } else if (header == "card_segment_type") {
-            out.set_card_segment_type(text());
+            out.card_segment_type = text();
         } else if (header == "numeric_country_code") {
-            out.set_numeric_country_code(text());
+            out.numeric_country_code = text();
         } else if (header == "prepaid") {
             if (const auto flag = parse_bool(value)) {
-                out.set_prepaid(*flag);
+                out.prepaid = *flag;
             }
         } else if (header == "regulated") {
             if (const auto flag = parse_bool(value)) {
-                out.set_regulated(*flag);
+                out.regulated = *flag;
             }
         } else if (header == "issuer_phone") {
-            out.set_issuer_phone(text());
+            out.issuer_phone = text();
         } else if (header == "issuer_url") {
-            out.set_issuer_url(text());
+            out.issuer_url = text();
         } else if (header == "regulated_name") {
-            out.set_regulated_name(text());
+            out.regulated_name = text();
         } else if (header == "reloadable_prepaid") {
             if (const auto flag = parse_bool(value)) {
-                out.set_reloadable_prepaid(*flag);
+                out.reloadable_prepaid = *flag;
             }
         } else if (header == "account_updater") {
             if (const auto flag = parse_bool(value)) {
-                out.set_account_updater(*flag);
+                out.account_updater = *flag;
             }
         } else if (header == "account_level_management") {
             if (const auto flag = parse_bool(value)) {
-                out.set_account_level_management(*flag);
+                out.account_level_management = *flag;
             }
         } else if (header == "domestic_only") {
             if (const auto flag = parse_bool(value)) {
-                out.set_domestic_only(*flag);
+                out.domestic_only = *flag;
             }
         } else if (header == "level_two_supported") {
             if (const auto flag = parse_bool(value)) {
-                out.set_level_two_supported(*flag);
+                out.level_two_supported = *flag;
             }
         } else if (header == "level_three_supported") {
             if (const auto flag = parse_bool(value)) {
-                out.set_level_three_supported(*flag);
+                out.level_three_supported = *flag;
             }
         } else if (header == "issuer_currency") {
-            out.set_issuer_currency(text());
+            out.issuer_currency = text();
         } else if (header == "combo_card") {
-            out.set_combo_card(text());
+            out.combo_card = text();
         } else if (header == "authentication") {
             CardAuthenticationValue wrapped;
-            wrapped.set_value(text());
-            out.set_authentication(std::move(wrapped));
+            wrapped.value = text();
+            out.authentication = std::move(wrapped);
         } else if (header == "cost") {
             CardCostValue wrapped;
-            wrapped.set_value(text());
-            out.set_cost(std::move(wrapped));
+            wrapped.value = text();
+            out.cost = std::move(wrapped);
         } else if (header == "issuer_supports_tokenization") {
             if (const auto flag = parse_bool(value)) {
-                out.set_issuer_supports_tokenization(*flag);
+                out.issuer_supports_tokenization = *flag;
             }
         } else if (header == "billpay_enabled") {
             if (const auto flag = parse_bool(value)) {
-                out.set_billpay_enabled(*flag);
+                out.billpay_enabled = *flag;
             }
         } else if (header == "ecom_enabled") {
             if (const auto flag = parse_bool(value)) {
-                out.set_ecom_enabled(*flag);
+                out.ecom_enabled = *flag;
             }
         } else if (header == "flexible_credential_supported") {
             if (const auto flag = parse_bool(value)) {
-                out.set_flexible_credential_supported(*flag);
+                out.flexible_credential_supported = *flag;
             }
         } else if (header == "card_subtype_code") {
-            out.set_card_subtype_code(text());
+            out.card_subtype_code = text();
         } else if (header == "multi_account_access_indicator") {
-            out.set_multi_account_access_indicator(text());
+            out.multi_account_access_indicator = text();
         } else if (header == "line_number") {
             if (const auto number = parse_int(value)) {
-                out.set_line_number(*number);
+                out.line_number = *number;
             }
         }
     }

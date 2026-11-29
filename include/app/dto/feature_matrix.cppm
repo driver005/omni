@@ -1,12 +1,12 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:feature_matrix;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
@@ -19,7 +19,11 @@ import boost.ut;
 export namespace app::dto::feature_matrix {
 
 /** @brief api_models CardSpecificFeatures (feature_matrix.rs:13-24). */
-class CardSpecificFeatures : public core::behavior::Serializer<CardSpecificFeatures>
+
+
+/** @brief api_models PaymentMethodSpecificFeatures::Card untagged variant
+ * (feature_matrix.rs:26-31). */
+class CardSpecificFeatures
 {
 public:
     void set_three_ds(std::string value)
@@ -57,29 +61,13 @@ public:
     std::vector<std::string> supported_card_networks{};
 };
 
-/** @brief api_models PaymentMethodSpecificFeatures::Card untagged variant
- * (feature_matrix.rs:26-31). */
 using PaymentMethodSpecificFeatures = CardSpecificFeatures;
 
 /** @brief api_models FeatureMatrixRequest (feature_matrix.rs:6-11). */
-class FeatureMatrixRequest : public core::behavior::Serializer<FeatureMatrixRequest>
-{
-public:
-    void set_connectors(std::optional<std::vector<std::string>> value)
-    {
-        connectors = std::move(value);
-    }
 
-    [[nodiscard]] const std::optional<std::vector<std::string>>& get_connectors() const noexcept
-    {
-        return connectors;
-    }
-
-    std::optional<std::vector<std::string>> connectors{};
-};
 
 /** @brief api_models SupportedPaymentMethod (feature_matrix.rs:33-61). */
-class SupportedPaymentMethod : public core::behavior::Serializer<SupportedPaymentMethod>
+class SupportedPaymentMethod
 {
 public:
     void set_payment_method(std::string value)
@@ -214,8 +202,7 @@ public:
 };
 
 /** @brief api_models ConnectorFeatureMatrixResponse (feature_matrix.rs:63-84). */
-class ConnectorFeatureMatrixResponse :
-    public core::behavior::Serializer<ConnectorFeatureMatrixResponse>
+class ConnectorFeatureMatrixResponse
 {
 public:
     void set_name(std::string value)
@@ -311,252 +298,280 @@ public:
 };
 
 /** @brief api_models FeatureMatrixListResponse (feature_matrix.rs:86-92). */
-class FeatureMatrixListResponse : public core::behavior::Serializer<FeatureMatrixListResponse>
+
+
+// ─── unified model ───
+class FeatureMatrix : public core::behavior::Query<FeatureMatrix>
 {
 public:
-    void set_connector_count(std::size_t value)
-    {
-        connector_count = std::move(value);
-    }
-
-    [[nodiscard]] const std::size_t& get_connector_count() const noexcept
-    {
-        return connector_count;
-    }
-
-    void set_connectors(std::vector<ConnectorFeatureMatrixResponse> value)
-    {
-        connectors = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<ConnectorFeatureMatrixResponse>& get_connectors() const noexcept
-    {
-        return connectors;
-    }
-
-    std::size_t connector_count{};
+    std::optional<std::string> three_ds{};
+    std::optional<std::string> no_three_ds{};
+    std::vector<std::string> supported_card_networks{};
     std::vector<ConnectorFeatureMatrixResponse> connectors{};
-};
+    std::string payment_method{};
+    std::string payment_method_type{};
+    std::string payment_method_type_display_name{};
+    std::string mandates{};
+    std::string refunds{};
+    std::vector<std::string> supported_capture_methods{};
+    std::optional<std::vector<std::string>> supported_countries{};
+    std::optional<std::vector<std::string>> supported_currencies{};
+    std::string name{};
+    std::string display_name{};
+    std::string description{};
+    std::optional<std::string> base_url{};
+    std::string category{};
+    std::string integration_status{};
+    std::optional<std::vector<SupportedPaymentMethod>> supported_payment_methods{};
+    std::optional<std::vector<std::string>> supported_webhook_flows{};
+    std::size_t connector_count{};
 
-} // namespace app::dto::feature_matrix
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
 
-template<>
-struct serde::Serializable<app::dto::feature_matrix::FeatureMatrixRequest>
-{
-    static constexpr auto fields()
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{serde::FieldDesc<
-            "connectors",
-            &app::dto::feature_matrix::FeatureMatrixRequest::get_connectors,
-            &app::dto::feature_matrix::FeatureMatrixRequest::set_connectors,
-            serde::FieldOptions{}>{}};
+        return std::tuple_cat(
+            core::behavior::Audit<FeatureMatrix>::audit_metadata(),
+            core::behavior::Query<FeatureMatrix>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"three_ds", &FeatureMatrix::three_ds, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"no_three_ds", &FeatureMatrix::no_three_ds, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "supported_card_networks",
+                    &FeatureMatrix::supported_card_networks,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"connectors", &FeatureMatrix::connectors, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &FeatureMatrix::payment_method,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &FeatureMatrix::payment_method_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_type_display_name",
+                    &FeatureMatrix::payment_method_type_display_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"mandates", &FeatureMatrix::mandates, serde::FieldOptions{}>{},
+                serde::FieldMeta<"refunds", &FeatureMatrix::refunds, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "supported_capture_methods",
+                    &FeatureMatrix::supported_capture_methods,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "supported_countries",
+                    &FeatureMatrix::supported_countries,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "supported_currencies",
+                    &FeatureMatrix::supported_currencies,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"name", &FeatureMatrix::name, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "display_name",
+                    &FeatureMatrix::display_name,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"description", &FeatureMatrix::description, serde::FieldOptions{}>{},
+                serde::FieldMeta<"base_url", &FeatureMatrix::base_url, serde::FieldOptions{}>{},
+                serde::FieldMeta<"category", &FeatureMatrix::category, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "integration_status",
+                    &FeatureMatrix::integration_status,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "supported_payment_methods",
+                    &FeatureMatrix::supported_payment_methods,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "supported_webhook_flows",
+                    &FeatureMatrix::supported_webhook_flows,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_count",
+                    &FeatureMatrix::connector_count,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &FeatureMatrix::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &FeatureMatrix::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &FeatureMatrix::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &FeatureMatrix::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &FeatureMatrix::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &FeatureMatrix::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &FeatureMatrix::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &FeatureMatrix::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &FeatureMatrix::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &FeatureMatrix::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &FeatureMatrix::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &FeatureMatrix::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &FeatureMatrix::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &FeatureMatrix::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &FeatureMatrix::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &FeatureMatrix::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &FeatureMatrix::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &FeatureMatrix::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &FeatureMatrix::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &FeatureMatrix::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &FeatureMatrix::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &FeatureMatrix::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &FeatureMatrix::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &FeatureMatrix::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &FeatureMatrix::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &FeatureMatrix::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &FeatureMatrix::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &FeatureMatrix::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &FeatureMatrix::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &FeatureMatrix::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 50}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &FeatureMatrix::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 51}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &FeatureMatrix::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 52}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &FeatureMatrix::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 53}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &FeatureMatrix::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 54}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "feature_matrix_request";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::feature_matrix::CardSpecificFeatures>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "three_ds",
-                &app::dto::feature_matrix::CardSpecificFeatures::get_three_ds,
-                &app::dto::feature_matrix::CardSpecificFeatures::set_three_ds,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "no_three_ds",
-                &app::dto::feature_matrix::CardSpecificFeatures::get_no_three_ds,
-                &app::dto::feature_matrix::CardSpecificFeatures::set_no_three_ds,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "supported_card_networks",
-                &app::dto::feature_matrix::CardSpecificFeatures::get_supported_card_networks,
-                &app::dto::feature_matrix::CardSpecificFeatures::set_supported_card_networks,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card_specific_features";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::feature_matrix::SupportedPaymentMethod>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_payment_method,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_payment_method_type,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type_display_name",
-                &app::dto::feature_matrix::SupportedPaymentMethod::
-                    get_payment_method_type_display_name,
-                &app::dto::feature_matrix::SupportedPaymentMethod::
-                    set_payment_method_type_display_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "mandates",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_mandates,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_mandates,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "refunds",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_refunds,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_refunds,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "supported_capture_methods",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_supported_capture_methods,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_supported_capture_methods,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "three_ds",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_three_ds,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_three_ds,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "no_three_ds",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_no_three_ds,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_no_three_ds,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "supported_card_networks",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_supported_card_networks,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_supported_card_networks,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "supported_countries",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_supported_countries,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_supported_countries,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "supported_currencies",
-                &app::dto::feature_matrix::SupportedPaymentMethod::get_supported_currencies,
-                &app::dto::feature_matrix::SupportedPaymentMethod::set_supported_currencies,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "supported_payment_method";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::feature_matrix::ConnectorFeatureMatrixResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "name",
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::get_name,
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "display_name",
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::get_display_name,
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::set_display_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::get_description,
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "base_url",
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::get_base_url,
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::set_base_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "category",
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::get_category,
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::set_category,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "integration_status",
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::get_integration_status,
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::set_integration_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "supported_payment_methods",
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::
-                    get_supported_payment_methods,
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::
-                    set_supported_payment_methods,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "supported_webhook_flows",
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::
-                    get_supported_webhook_flows,
-                &app::dto::feature_matrix::ConnectorFeatureMatrixResponse::
-                    set_supported_webhook_flows,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "connector_feature_matrix_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::feature_matrix::FeatureMatrixListResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector_count",
-                &app::dto::feature_matrix::FeatureMatrixListResponse::get_connector_count,
-                &app::dto::feature_matrix::FeatureMatrixListResponse::set_connector_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connectors",
-                &app::dto::feature_matrix::FeatureMatrixListResponse::get_connectors,
-                &app::dto::feature_matrix::FeatureMatrixListResponse::set_connectors,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "feature_matrix_list_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::feature_matrix::tests {
-using namespace boost::ut;
-suite<"app_dto_feature_matrix"> app_dto_feature_matrix_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::feature_matrix::FeatureMatrixRequest>::fields())> >
-            0
-        );
-    };
-};
-} // namespace app::dto::feature_matrix::tests
-#endif
+} // namespace app::dto::feature_matrix

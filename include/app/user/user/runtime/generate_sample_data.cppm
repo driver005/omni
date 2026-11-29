@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     generate_sample_data(
-        const ::app::model::user::SampleDataRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -50,7 +50,7 @@ public:
         // Local in-process substitute for core/user/sample_data.rs: the typed
         // request drives a tracked generation job and a Kafka-shaped event;
         // upstream returns ApplicationResponse::StatusOk (empty 200).
-        const auto count = request.get_record().value_or(10U);
+        const auto count = request.record.value_or(10U);
         const auto tracker_id = m_context.process_trackers().schedule(
             "sample_data_generate",
             std::to_string(count),

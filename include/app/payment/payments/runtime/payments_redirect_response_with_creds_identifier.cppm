@@ -34,7 +34,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsRedirectionResponse>
     payments_redirect_response_with_creds_identifier(
-        const ::app::model::payments::PaymentsRequest& dto,
+        const ::app::model::payments::Payments& dto,
         const core::behavior::CallContext& ctx
     ) const
     {

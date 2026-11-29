@@ -36,11 +36,10 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::dto::admin::MerchantConnectorListResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::dto::admin::Admin>>
     list(const ::core::behavior::CallContext& ctx) const
     {
-        std::vector<::app::dto::admin::MerchantConnectorListResponse> response;
+        std::vector<::app::dto::admin::Admin> response;
         if (ctx_bool(ctx, "for_profile")) {
             response =
                 m_support.list_connectors_for_a_profile(ctx_string(ctx, "profile_id_filter"));

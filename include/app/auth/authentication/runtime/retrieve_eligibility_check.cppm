@@ -68,7 +68,7 @@ public:
         m_context.process_trackers().mark_terminal(tracker_id, std::string{authentication_id});
         m_context.logger().record_flow("AuthenticationRetrieveEligibilityCheck");
 
-        // :1770-1788 ClickToPayEligibilityCheckResponseData { visa, mastercard consumer_present }.
+        // :1770-1788 Authentication { visa, mastercard consumer_present }.
         const std::string visa = data->first.empty() ? "null" : data->first;
         const std::string mastercard = data->second.empty() ? "null" : data->second;
         const auto click_to_pay =

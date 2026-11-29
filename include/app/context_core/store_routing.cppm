@@ -205,12 +205,12 @@ suite<"app_store_routing_config_record"> routing_config_record_suite = []
     {
         RoutingConfigRecord record{};
         record.set_config_id("rcfg_test");
-        record.set_merchant_id("merchant_test");
-        record.set_algorithm("success_rate_based");
+        record.merchant_id = "merchant_test";
+        record.algorithm = "success_rate_based";
 
         expect(record.get_config_id() == "rcfg_test");
-        expect(record.get_merchant_id() == "merchant_test");
-        expect(record.get_algorithm() == "success_rate_based");
+        expect(record.merchant_id == "merchant_test");
+        expect(record.algorithm == "success_rate_based");
         expect(serde::Serializable<RoutingConfigRecord>::table_name() == "routing_configs");
     };
 };

@@ -71,8 +71,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::model::payouts::PayoutCreateRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::payouts::Payouts>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -113,17 +112,17 @@ public:
             error.send(sink);
             return;
         }
-        // Upstream uses `web::Query<PayoutRetrieveBody>` (`payouts.rs:90-97`); all
+        // Upstream uses `web::Query<Payouts>` (`payouts.rs:90-97`); all
         // three fields come from the query string, never from a request body.
         const auto query = m_input_support.query(req);
-        auto retrieve = serde::Ser::deserialize<::app::model::payouts::PayoutRetrieveBody>(
+        auto retrieve = serde::Ser::deserialize<::app::model::payouts::Payouts>(
             "application/json",
             m_input_support.query_json(query, {"force_sync", "merchant_id", "expand_attempts"})
         );
         if (!retrieve) {
             const auto error = core::error::AppErrorBuilder{}(
                 core::error::AppErrorKind::INVALID_REQUEST,
-                "invalid PayoutRetrieveBody query"
+                "invalid Payouts query"
             );
             error.send(sink);
             return;
@@ -160,8 +159,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::model::payouts::PayoutCreateRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::model::payouts::Payouts>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -200,7 +198,7 @@ public:
             return;
         }
 
-        using Input = ::app::model::payouts::PayoutCreateRequest;
+        using Input = ::app::model::payouts::Payouts;
         std::optional<Input> parsed{};
         const auto body = req.body_as_string();
         if (!body.empty()) {

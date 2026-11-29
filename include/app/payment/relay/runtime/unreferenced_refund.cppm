@@ -43,12 +43,11 @@ public:
 
     // Upstream: process_relay_unreferenced_refund (core/relay.rs:46-95).
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::unreferenced_refund::UnreferencedRefundResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::unreferenced_refund::UnreferencedRefund>
     unreferenced_refund(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
-        const auto input = RelayUnreferencedRefundData{dto, ctx};
-        const auto amount = m_support.parse_amount(input.request.get_amount().get_value());
+        const auto input = Relay{dto, ctx};
+        const auto amount = m_support.parse_amount(input.request.amount.value);
         if (!amount.has_value() || *amount <= 0) {
             return std::unexpected{m_support.make_error(
                 core::error::AppErrorKind::PRECONDITION_FAILED,
@@ -58,7 +57,7 @@ public:
 
         // Upstream: min/max payout amount from dimension_state::Dimensions. The local
         // superposition config client supplies the same bounds as persisted config values.
-        const auto connector_id = input.request.get_connector_id().get_value();
+        const auto connector_id = input.request.connector_id.value;
         const auto bounds = m_support.payout_bounds(connector_id);
         if (*amount < bounds.first) {
             return std::unexpected{m_support.make_error(
@@ -135,8 +134,8 @@ public:
         // Upstream: RelayId::generate() and internal_{uuid_v7} resource id (core/relay.rs:1260).
         const auto relay_id = m_context.ids().payment_id("relay_");
         const auto resource_id =
-            input.request.get_connector_resource_id().value_or("internal_" + m_support.uuid_v7());
-        const auto currency = input.request.get_currency().get_value();
+            input.request.connector_resource_id.value_or("internal_" + m_support.uuid_v7());
+        const auto currency = input.request.currency.value;
 
         // Upstream relay connector base_url + access token acquisition. Local stand-in:
         // read the connector base url from config store and the access token from the key store.
@@ -164,13 +163,13 @@ public:
         // carries the processor merchant and the caller's profile in dedicated columns.
         ::app::store::relay_records::RelayRecord relay{};
         relay.set_relay_id(relay_id);
-        relay.set_merchant_id(scope.merchant_id);
-        relay.set_profile_id(scope.profile_id);
+        relay.merchant_id = scope.merchant_id;
+        relay.profile_id = scope.profile_id;
         relay.set_payment_id(resource_id);
         relay.set_refund_id(resource_id);
-        relay.set_status("Created");
+        relay.status = "Created";
         relay.set_payload(std::string{"UnreferencedRefund|"} + input.body);
-        relay.set_created_at(m_support.now_string());
+        relay.created_at = m_support.now_string();
         auto stored = m_context.repository().create_relay_record(relay);
         if (!stored) {
             return std::unexpected{stored.error()};
@@ -193,19 +192,19 @@ public:
         {
             ::app::connector::ConnectorRequest connector_request{};
             connector_request.set_operation("unreferenced_refund");
-            connector_request.set_merchant_id(connector_id);
-            connector_request.set_amount(*amount);
-            connector_request.set_currency(currency);
+            connector_request.merchant_id = connector_id;
+            connector_request.amount = *amount;
+            connector_request.currency = currency;
             connector_request.set_resource_id(resource_id);
             connector_request.set_raw_payload(input.body);
             connector_response = connector->refund(connector_request);
-            if (!connector_response.get_reference_id().empty()) {
-                relay.set_refund_id(connector_response.get_reference_id());
+            if (!connector_response.reference_id.empty()) {
+                relay.set_refund_id(connector_response.reference_id);
             }
             refund.connector = connector_name;
-            if (!connector_response.get_status().empty()) {
-                relay.set_status(connector_response.get_status());
-                refund.status = connector_response.get_status();
+            if (!connector_response.status.empty()) {
+                relay.status = connector_response.status;
+                refund.status = connector_response.status;
             }
             (void)m_context.repository().update_relay_record(relay);
             (void)m_context.refunds().update_refund(refund);
@@ -214,7 +213,7 @@ public:
         if (connector_response.get_retryable()) {
             (void)m_context.process_trackers().retry(tracker_id, ::app::workflow::RetryPolicy{});
         } else {
-            (void)m_context.process_trackers().mark_terminal(tracker_id, relay.get_status());
+            (void)m_context.process_trackers().mark_terminal(tracker_id, relay.status);
         }
         (void)m_context.events().publish(
             "relay.unreferenced_refund",
@@ -223,38 +222,38 @@ public:
                 scope.merchant_id,
                 scope.profile_id,
                 "UnreferencedRefund",
-                relay.get_status()
+                relay.status
             )
         );
 
-        using Response = ::app::dto::unreferenced_refund::UnreferencedRefundResponse;
+        using Response = ::app::dto::unreferenced_refund::UnreferencedRefund;
         Response response{};
         ::app::dto::unreferenced_refund::RelayIdValue relay_id_value{};
-        relay_id_value.set_value(relay_id);
-        response.set_id(std::move(relay_id_value));
+        relay_id_value.value = relay_id;
+        response.id = std::move(relay_id_value);
         ::app::dto::unreferenced_refund::RelayStatusValue relay_status{};
-        relay_status.set_value(relay.get_status());
-        response.set_status(std::move(relay_status));
-        response.set_connector(connector_name);
+        relay_status.value = relay.status;
+        response.status = std::move(relay_status);
+        response.connector = connector_name;
         ::app::dto::unreferenced_refund::MerchantConnectorAccountIdValue connector_id_value{};
-        connector_id_value.set_value(connector_id);
-        response.set_connector_id(std::move(connector_id_value));
-        response.set_connector_resource_id(resource_id);
-        if (!connector_response.get_reference_id().empty()) {
-            response.set_connector_reference_id(connector_response.get_reference_id());
+        connector_id_value.value = connector_id;
+        response.connector_id = std::move(connector_id_value);
+        response.connector_resource_id = resource_id;
+        if (!connector_response.reference_id.empty()) {
+            response.connector_reference_id = connector_response.reference_id;
         }
         ::app::dto::unreferenced_refund::ProfileIdValue profile_id{};
-        profile_id.set_value(scope.profile_id);
-        response.set_profile_id(std::move(profile_id));
-        if (!connector_response.get_message().empty()) {
+        profile_id.value = scope.profile_id;
+        response.profile_id = std::move(profile_id);
+        if (!connector_response.message.empty()) {
             ::app::dto::unreferenced_refund::RelayErrorValue relay_error{};
-            relay_error.set_value(connector_response.get_message());
-            response.set_error(std::move(relay_error));
+            relay_error.value = connector_response.message;
+            response.error = std::move(relay_error);
         }
         if (!connector_response.get_raw_json().empty()) {
-            response.set_raw_connector_response(connector_response.get_raw_json());
+            response.raw_connector_response = connector_response.get_raw_json();
         }
-        return ::app::dto::unreferenced_refund::UnreferencedRefundResponse{std::move(response)};
+        return ::app::dto::unreferenced_refund::UnreferencedRefund{std::move(response)};
     }
 
 private:

@@ -38,7 +38,7 @@ public:
 
     // ───────────────────────── Core: list ─────────────────────────
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     list(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsListData{dto, ctx};
@@ -50,7 +50,7 @@ public:
             "", // merchant scope passes None profile_id_list (payouts.rs:354)
             input.range
         );
-        return ::app::model::payouts::PayoutListResponse{response};
+        return ::app::model::payouts::Payouts{response};
     }
 
 private:

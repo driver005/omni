@@ -652,9 +652,9 @@ suite<"app_store_payment_records"> payment_records_suite = []
     {
         payment_links::PaymentLinkRecord record{};
         record.set_link_id("plink_1");
-        record.set_amount(5'000);
+        record.amount = 5'000;
         expect(record.get_link_id() == "plink_1");
-        expect(record.get_amount() == 5'000);
+        expect(record.amount == 5'000);
         expect(
             serde::Serializable<payment_links::PaymentLinkRecord>::table_name() == "payment_links"
         );

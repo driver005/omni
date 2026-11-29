@@ -60,16 +60,16 @@ public:
         std::vector<std::string> tags = {}
     );
 
-    template<reflect::ReflectedCacheEntity E, typename Entity>
-    [[nodiscard]] std::optional<E> get(const Entity& entity) const;
+    template<reflect::ReflectedCacheEntity E, typename UserRole>
+    [[nodiscard]] std::optional<E> get(const UserRole& entity) const;
 
-    template<reflect::ReflectedCacheEntity E, typename Entity>
-    void put(const Entity& entity, Ttl ttl = Ttl{}.never());
+    template<reflect::ReflectedCacheEntity E, typename UserRole>
+    void put(const UserRole& entity, Ttl ttl = Ttl{}.never());
 
     bool erase(std::string_view key);
 
-    template<reflect::ReflectedCacheEntity E, typename Entity>
-    bool erase(const Entity& entity);
+    template<reflect::ReflectedCacheEntity E, typename UserRole>
+    bool erase(const UserRole& entity);
 
     [[nodiscard]] std::vector<CacheEntry> execute(const CacheQuerySpec& spec) const;
 
@@ -160,8 +160,8 @@ void Cache::put(std::string_view key, CacheValue value, Ttl ttl, std::vector<std
     m_runtime->impl->driver().put(entry);
 }
 
-template<reflect::ReflectedCacheEntity E, typename Entity>
-std::optional<E> Cache::get(const Entity& entity) const
+template<reflect::ReflectedCacheEntity E, typename UserRole>
+std::optional<E> Cache::get(const UserRole& entity) const
 {
     const std::string key = reflect::KeyBuilder{}.build<E>(entity);
     const CacheResult result = get(key);
@@ -176,8 +176,8 @@ std::optional<E> Cache::get(const Entity& entity) const
     return reflect::EntityCodec{}.decode<E>(entry);
 }
 
-template<reflect::ReflectedCacheEntity E, typename Entity>
-void Cache::put(const Entity& entity, Ttl ttl)
+template<reflect::ReflectedCacheEntity E, typename UserRole>
+void Cache::put(const UserRole& entity, Ttl ttl)
 {
     CacheEntry entry = reflect::EntityCodec{}.encode<E>(entity);
     entry.expires_at = ttl.deadline_from(CacheEntry::Clock::now());
@@ -189,8 +189,8 @@ bool Cache::erase(std::string_view key)
     return m_runtime->impl->driver().erase(key);
 }
 
-template<reflect::ReflectedCacheEntity E, typename Entity>
-bool Cache::erase(const Entity& entity)
+template<reflect::ReflectedCacheEntity E, typename UserRole>
+bool Cache::erase(const UserRole& entity)
 {
     return erase(reflect::KeyBuilder{}.build<E>(entity));
 }

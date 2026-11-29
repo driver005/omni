@@ -310,65 +310,69 @@ public:
     // ── Request validation (upstream serde rejects unknown enum variants) ──────
 
     [[nodiscard]] std::optional<core::error::AppError>
-    validate_create(const ::app::dto::gsm::GsmCreateRequest& in) const
+    validate_create(const ::app::dto::gsm::Gsm& in) const
     {
         if (const auto error = validate_key_fields(
-                in.get_connector(),
-                in.get_flow(),
-                in.get_sub_flow(),
-                in.get_code(),
-                in.get_message(),
+                in.connector.value_or(""),
+                in.flow,
+                in.sub_flow,
+                in.code,
+                in.message,
                 true
             )) {
             return error;
         }
-        if (!valid_decision(in.get_decision())) {
-            return invalid_value("decision", in.get_decision());
+        if (!valid_decision(in.decision.value_or(""))) {
+            return invalid_value("decision", in.decision.value_or(""));
         }
-        if (in.get_status().empty()) {
+        if (in.status.value_or("").empty()) {
             return core::error::AppErrorBuilder{}.operator()(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "missing required field: status"
             );
         }
-        if (in.get_feature() && !valid_feature(*in.get_feature())) {
-            return invalid_value("feature", *in.get_feature());
+        if (!in.feature.value_or("").empty() && !valid_feature(in.feature.value_or(""))) {
+            return invalid_value("feature", in.feature.value_or(""));
         }
-        if (in.get_error_category() && !valid_error_category(*in.get_error_category())) {
-            return invalid_value("error_category", *in.get_error_category());
+        if (!in.error_category.value_or("").empty() &&
+            !valid_error_category(in.error_category.value_or(""))) {
+            return invalid_value("error_category", in.error_category.value_or(""));
         }
-        if (in.get_standardised_code() && !valid_standardised_code(*in.get_standardised_code())) {
-            return invalid_value("standardised_code", *in.get_standardised_code());
+        if (!in.standardised_code.value_or("").empty() &&
+            !valid_standardised_code(in.standardised_code.value_or(""))) {
+            return invalid_value("standardised_code", in.standardised_code.value_or(""));
         }
-        return validate_feature_data(in.get_feature_data());
+        return validate_feature_data(in.feature_data);
     }
 
     [[nodiscard]] std::optional<core::error::AppError>
-    validate_update(const ::app::dto::gsm::GsmUpdateRequest& in) const
+    validate_update(const ::app::dto::gsm::Gsm& in) const
     {
         if (const auto error = validate_key_fields(
-                in.get_connector(),
-                in.get_flow(),
-                in.get_sub_flow(),
-                in.get_code(),
-                in.get_message(),
+                in.connector.value_or(""),
+                in.flow,
+                in.sub_flow,
+                in.code,
+                in.message,
                 false
             )) {
             return error;
         }
-        if (in.get_decision() && !valid_decision(*in.get_decision())) {
-            return invalid_value("decision", *in.get_decision());
+        if (!in.decision.value_or("").empty() && !valid_decision(in.decision.value_or(""))) {
+            return invalid_value("decision", in.decision.value_or(""));
         }
-        if (in.get_feature() && !valid_feature(*in.get_feature())) {
-            return invalid_value("feature", *in.get_feature());
+        if (!in.feature.value_or("").empty() && !valid_feature(in.feature.value_or(""))) {
+            return invalid_value("feature", in.feature.value_or(""));
         }
-        if (in.get_error_category() && !valid_error_category(*in.get_error_category())) {
-            return invalid_value("error_category", *in.get_error_category());
+        if (!in.error_category.value_or("").empty() &&
+            !valid_error_category(in.error_category.value_or(""))) {
+            return invalid_value("error_category", in.error_category.value_or(""));
         }
-        if (in.get_standardised_code() && !valid_standardised_code(*in.get_standardised_code())) {
-            return invalid_value("standardised_code", *in.get_standardised_code());
+        if (!in.standardised_code.value_or("").empty() &&
+            !valid_standardised_code(in.standardised_code.value_or(""))) {
+            return invalid_value("standardised_code", in.standardised_code.value_or(""));
         }
-        return validate_feature_data(in.get_feature_data());
+        return validate_feature_data(in.feature_data);
     }
 
     // Upstream GsmCreateRequest/GsmRetrieveRequest use the typed `Connector` enum
@@ -473,86 +477,81 @@ public:
 
     // GsmFeatureData::foreign_from(&GsmCreateRequest) (transformers.rs:2080-2097).
     [[nodiscard]] RetryFeatureData
-    inferred_feature_data_from_create(const ::app::dto::gsm::GsmCreateRequest& in) const
+    inferred_feature_data_from_create(const ::app::dto::gsm::Gsm& in) const
     {
         return RetryFeatureData{
-            in.get_step_up_possible(),
-            in.get_clear_pan_possible(),
+            in.step_up_possible.value_or(false),
+            in.clear_pan_possible.value_or(false),
             false, // alternate_network_possible defaults to false
-            in.get_decision()
+            in.decision.value_or("")
         };
     }
 
     // ForeignFrom<GsmCreateRequest> for GatewayStatusMap (transformers.rs:2055-2078).
-    [[nodiscard]] GatewayStatusMap
-    gateway_map_from_create(const ::app::dto::gsm::GsmCreateRequest& in) const
+    [[nodiscard]] GatewayStatusMap gateway_map_from_create(const ::app::dto::gsm::Gsm& in) const
     {
         GatewayStatusMap domain;
-        domain.connector = in.get_connector();
-        domain.flow = in.get_flow();
-        domain.sub_flow = in.get_sub_flow();
-        domain.code = in.get_code();
-        domain.message = in.get_message();
-        domain.status = in.get_status();
-        domain.router_error = in.get_router_error();
-        domain.unified_code = in.get_unified_code();
-        domain.unified_message = in.get_unified_message();
-        domain.error_category = in.get_error_category();
-        domain.feature_data = in.get_feature_data()
-                                  ? retry_from_dto(in.get_feature_data()->get_retry())
-                                  : inferred_feature_data_from_create(in);
-        domain.feature = in.get_feature() ? *in.get_feature() : "retry";
-        domain.standardised_code = in.get_standardised_code();
-        domain.description = in.get_description();
-        domain.user_guidance_message = in.get_user_guidance_message();
+        domain.connector = in.connector.value_or("");
+        domain.flow = in.flow;
+        domain.sub_flow = in.sub_flow;
+        domain.code = in.code;
+        domain.message = in.message;
+        domain.status = in.status.value_or("");
+        domain.router_error = in.router_error.value_or("");
+        domain.unified_code = in.unified_code.value_or("");
+        domain.unified_message = in.unified_message.value_or("");
+        domain.error_category = in.error_category.value_or("");
+        domain.feature_data = in.feature_data ? retry_from_dto(in.feature_data->get_retry())
+                                              : inferred_feature_data_from_create(in);
+        domain.feature = !in.feature.value_or("").empty() ? in.feature.value_or("") : "retry";
+        domain.standardised_code = in.standardised_code.value_or("");
+        domain.description = in.description.value_or("");
+        domain.user_guidance_message = in.user_guidance_message.value_or("");
         return domain;
     }
 
     // ForeignFrom<(&GsmUpdateRequest, GatewayStatusMap)> for
     // (GsmFeature, GsmFeatureData) (transformers.rs:2099-2153).
-    [[nodiscard]] std::pair<std::string, RetryFeatureData> infer_feature_info(
-        const ::app::dto::gsm::GsmUpdateRequest& in,
-        const GatewayStatusMap& existing
-    ) const
+    [[nodiscard]] std::pair<std::string, RetryFeatureData>
+    infer_feature_info(const ::app::dto::gsm::Gsm& in, const GatewayStatusMap& existing) const
     {
         // get_decision() is Retry | DoDefault -> GsmFeature::Retry for both.
         const std::string db_inferred_feature{"retry"};
-        const std::string feature = in.get_feature().value_or(db_inferred_feature);
+        const std::string feature = in.feature.value_or(db_inferred_feature);
         const RetryFeatureData& db = existing.feature_data;
         (void)feature; // Retry is the only GsmFeature variant.
         return {
             "retry",
             RetryFeatureData{
-                in.get_step_up_possible().value_or(db.step_up_possible),
-                in.get_clear_pan_possible().value_or(db.clear_pan_possible),
+                in.step_up_possible.value_or(db.step_up_possible),
+                in.clear_pan_possible.value_or(db.clear_pan_possible),
                 db.alternate_network_possible,
-                in.get_decision().value_or(db.decision)
+                in.decision.value_or(db.decision)
             }
         };
     }
 
     // GatewayStatusMappingUpdate built in core/gsm.rs:98-128.
     [[nodiscard]] GatewayStatusMappingUpdate gateway_update_from(
-        const ::app::dto::gsm::GsmUpdateRequest& in,
+        const ::app::dto::gsm::Gsm& in,
         const std::pair<std::string, RetryFeatureData>& inferred
     ) const
     {
         GatewayStatusMappingUpdate update;
-        update.status = in.get_status();
+        update.status = in.status.value_or("");
         // Upstream always passes Some(router_error), even when it is None.
-        update.router_error = in.get_router_error();
-        update.unified_code = in.get_unified_code();
-        update.unified_message = in.get_unified_message();
-        update.error_category = in.get_error_category();
-        update.standardised_code = in.get_standardised_code();
-        update.description = in.get_description();
-        update.user_guidance_message = in.get_user_guidance_message();
-        update.feature_data = in.get_feature_data()
-                                  ? std::optional<RetryFeatureData>{retry_from_dto(
-                                        in.get_feature_data()->get_retry()
-                                    )}
-                                  : std::optional<RetryFeatureData>{inferred.second};
-        update.feature = in.get_feature().value_or(inferred.first);
+        update.router_error = in.router_error.value_or("");
+        update.unified_code = in.unified_code.value_or("");
+        update.unified_message = in.unified_message.value_or("");
+        update.error_category = in.error_category.value_or("");
+        update.standardised_code = in.standardised_code.value_or("");
+        update.description = in.description.value_or("");
+        update.user_guidance_message = in.user_guidance_message.value_or("");
+        update.feature_data =
+            in.feature_data
+                ? std::optional<RetryFeatureData>{retry_from_dto(in.feature_data->get_retry())}
+                : std::optional<RetryFeatureData>{inferred.second};
+        update.feature = in.feature.value_or(inferred.first);
         return update;
     }
 
@@ -594,58 +593,56 @@ public:
     }
 
     // ForeignFrom<GatewayStatusMap> for GsmResponse (transformers.rs:2155-2186).
-    [[nodiscard]] ::app::dto::gsm::GsmResponse
-    response_from_domain(const GatewayStatusMap& domain) const
+    [[nodiscard]] ::app::dto::gsm::Gsm response_from_domain(const GatewayStatusMap& domain) const
     {
-        ::app::dto::gsm::GsmResponse response;
-        response.set_connector(domain.connector);
-        response.set_flow(domain.flow);
-        response.set_sub_flow(domain.sub_flow);
-        response.set_code(domain.code);
-        response.set_message(domain.message);
-        response.set_decision(domain.feature_data.decision);
-        response.set_status(domain.status);
-        response.set_router_error(domain.router_error);
-        response.set_step_up_possible(domain.feature_data.step_up_possible);
-        response.set_unified_code(domain.unified_code);
-        response.set_unified_message(domain.unified_message);
-        response.set_error_category(domain.error_category);
-        response.set_clear_pan_possible(domain.feature_data.clear_pan_possible);
-        response.set_feature(domain.feature);
-        response.set_feature_data(retry_to_dto(domain.feature_data));
-        response.set_standardised_code(domain.standardised_code);
-        response.set_description(domain.description);
-        response.set_user_guidance_message(domain.user_guidance_message);
+        ::app::dto::gsm::Gsm response;
+        response.connector = domain.connector;
+        response.flow = domain.flow;
+        response.sub_flow = domain.sub_flow;
+        response.code = domain.code;
+        response.message = domain.message;
+        response.decision = domain.feature_data.decision;
+        response.status = domain.status;
+        response.router_error = domain.router_error;
+        response.step_up_possible = domain.feature_data.step_up_possible;
+        response.unified_code = domain.unified_code;
+        response.unified_message = domain.unified_message;
+        response.error_category = domain.error_category;
+        response.clear_pan_possible = domain.feature_data.clear_pan_possible;
+        response.feature = domain.feature;
+        response.feature_data = retry_to_dto(domain.feature_data);
+        response.standardised_code = domain.standardised_code;
+        response.description = domain.description;
+        response.user_guidance_message = domain.user_guidance_message;
         return response;
     }
 
-    [[nodiscard]] GatewayStatusMap
-    domain_from_response(const ::app::dto::gsm::GsmResponse& response) const
+    [[nodiscard]] GatewayStatusMap domain_from_response(const ::app::dto::gsm::Gsm& response) const
     {
         GatewayStatusMap domain;
-        domain.connector = response.get_connector();
-        domain.flow = response.get_flow();
-        domain.sub_flow = response.get_sub_flow();
-        domain.code = response.get_code();
-        domain.message = response.get_message();
-        domain.status = response.get_status();
-        domain.router_error = response.get_router_error();
-        domain.unified_code = response.get_unified_code();
-        domain.unified_message = response.get_unified_message();
-        domain.error_category = response.get_error_category();
-        domain.feature = response.get_feature();
-        domain.standardised_code = response.get_standardised_code();
-        domain.description = response.get_description();
-        domain.user_guidance_message = response.get_user_guidance_message();
-        if (response.get_feature_data()) {
-            domain.feature_data = retry_from_dto(response.get_feature_data()->get_retry());
+        domain.connector = response.connector.value_or("");
+        domain.flow = response.flow;
+        domain.sub_flow = response.sub_flow;
+        domain.code = response.code;
+        domain.message = response.message;
+        domain.status = response.status.value_or("");
+        domain.router_error = response.router_error.value_or("");
+        domain.unified_code = response.unified_code.value_or("");
+        domain.unified_message = response.unified_message.value_or("");
+        domain.error_category = response.error_category.value_or("");
+        domain.feature = response.feature.value_or("");
+        domain.standardised_code = response.standardised_code.value_or("");
+        domain.description = response.description.value_or("");
+        domain.user_guidance_message = response.user_guidance_message.value_or("");
+        if (response.feature_data) {
+            domain.feature_data = retry_from_dto(response.feature_data->get_retry());
         } else {
             // Legacy records with null feature_data (domain try_from :108-125).
             domain.feature_data = RetryFeatureData{
-                response.get_step_up_possible(),
-                response.get_clear_pan_possible(),
+                response.step_up_possible.value_or(false),
+                response.clear_pan_possible.value_or(false),
                 false,
-                response.get_decision()
+                response.decision.value_or("")
             };
         }
         return domain;
@@ -671,7 +668,7 @@ public:
         if (record.get_program_json().empty()) {
             return std::nullopt;
         }
-        auto response = serde::Ser::deserialize<::app::dto::gsm::GsmResponse>(
+        auto response = serde::Ser::deserialize<::app::dto::gsm::Gsm>(
             "application/json",
             record.get_program_json()
         );

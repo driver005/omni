@@ -39,14 +39,14 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> change_password(
-        const ::app::model::user::ChangePasswordRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         std::string set_cookie{};
 
 
-        if (request.get_old_password() == request.get_new_password()) {
+        if (request.old_password == request.new_password) {
             return std::unexpected{m_support.wire_error(
                 "UR_29",
                 "Old and new password cannot be same",
@@ -66,7 +66,7 @@ public:
             )};
         }
         const auto old_hash = m_context.key_store().get("user-password", email);
-        const ::app::crypto::SecretString old_secret{request.get_old_password()};
+        const ::app::crypto::SecretString old_secret{request.old_password};
         if (!old_hash || !::app::crypto::KeyedHasher{"user-password-pepper"}
                               .verify(old_secret.value(), old_hash->value())) {
             return std::unexpected{m_support.wire_error(
@@ -75,7 +75,7 @@ public:
                 core::error::AppErrorKind::INVALID_REQUEST
             )};
         }
-        const ::app::crypto::SecretString new_secret{request.get_new_password()};
+        const ::app::crypto::SecretString new_secret{request.new_password};
         m_support.store_password(
             email,
             ::app::crypto::KeyedHasher{"user-password-pepper"}.hash(new_secret.value())

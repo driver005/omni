@@ -544,7 +544,7 @@ namespace role_tables {
     }
 
     // Upstream `Resource::entities()` (permissions.rs:4-143) + `filter_resources_by_entity_type`
-    // (permissions.rs:196-206). Entity rank: tenant=3, organization=2, merchant=1, profile=0.
+    // (permissions.rs:196-206). UserRole rank: tenant=3, organization=2, merchant=1, profile=0.
     inline int entity_rank(std::string_view entity)
     {
         if (entity == "tenant") {
@@ -644,8 +644,8 @@ namespace role_tables {
                 }
             }
             ParentGroupDescriptionWire item{};
-            item.set_name(std::string{def.parent});
-            item.set_description(std::move(description));
+            item.name = std::string{def.parent};
+            item.description = std::move(description);
             item.set_scopes(std::move(scopes));
             out.push_back(std::move(item));
         }
@@ -682,7 +682,7 @@ namespace role_tables {
                 continue;
             }
             ParentGroupInfoWire item{};
-            item.set_name(parent);
+            item.name = parent;
             item.set_resources(*filtered);
             item.set_scopes(scopes_by_parent[parent]);
             out.push_back(std::move(item));
@@ -1527,12 +1527,12 @@ public:
         const RequestIdentity& identity
     ) const noexcept
     {
-        if (!identity.merchant_id.empty() && !assignment.get_merchant_id().empty() &&
-            assignment.get_merchant_id() != identity.merchant_id) {
+        if (!identity.merchant_id.empty() && !assignment.merchant_id.empty() &&
+            assignment.merchant_id != identity.merchant_id) {
             return false;
         }
-        if (!identity.org_id.empty() && !assignment.get_organization_id().empty() &&
-            assignment.get_organization_id() != identity.org_id) {
+        if (!identity.org_id.empty() && !assignment.organization_id.empty() &&
+            assignment.organization_id != identity.org_id) {
             return false;
         }
         return true;
@@ -1638,7 +1638,7 @@ public:
             out.push_back(role);
         }
         for (const auto& record: m_context.repository().list_roles()) {
-            auto info = role_info_from_id(identity, record.get_role_id());
+            auto info = role_info_from_id(identity, record.role_id);
             if (!info) {
                 continue;
             }
@@ -1668,10 +1668,10 @@ public:
             }
         }
         for (const auto& record: m_context.repository().list_roles()) {
-            if (record.get_role_id() == exclude_role_id) {
+            if (record.role_id == exclude_role_id) {
                 continue;
             }
-            if (!entity_type.empty() && record.get_entity_type() != entity_type) {
+            if (!entity_type.empty() && record.entity_type != entity_type) {
                 continue;
             }
             if (record.get_role_name() == name) {
@@ -1689,7 +1689,7 @@ public:
     ) const
     {
         (void)identity;
-        const auto role_entity_input = normalize_entity(input.get_entity_type());
+        const auto role_entity_input = normalize_entity(input.entity_type);
         const auto role_entity =
             role_entity_input.empty() ? std::string{"merchant"} : role_entity_input;
         if (role_entity == "organization") {
@@ -1727,7 +1727,7 @@ public:
                 };
             }
             for (const auto& def: role_tables::perm_groups()) {
-                if (def.parent != parent.get_name()) {
+                if (def.parent != parent.name) {
                     continue;
                 }
                 const std::string scope{def.scope};
@@ -1758,8 +1758,8 @@ public:
                 continue;
             }
             GroupInfoWire item{};
-            item.set_group(std::string{def.name});
-            item.set_description(std::string{def.description});
+            item.group = std::string{def.name};
+            item.description = std::string{def.description};
             out.push_back(std::move(item));
         }
         return out;
@@ -1778,7 +1778,7 @@ public:
                 out.end(),
                 [&](const ParentInfoWire& item)
                 {
-                    return item.get_name() == parent;
+                    return item.name == parent;
                 }
             );
             if (it != out.end()) {
@@ -1787,9 +1787,9 @@ public:
                 it->set_groups(std::move(groups));
             } else {
                 ParentInfoWire item{};
-                item.set_name(parent);
-                item.set_description(parent_description(parent));
-                item.set_groups({std::string{def.name}});
+                item.name = parent;
+                item.description = parent_description(parent);
+                item.groups = {std::string{def.name}};
                 out.push_back(std::move(item));
             }
         }
@@ -1858,7 +1858,7 @@ public:
     active_user_by_email(std::string_view email) const
     {
         for (const auto& user: m_context.database().all<::app::store::users::UserRecord>()) {
-            if (user.get_email() == email && user.get_status() == "active") {
+            if (user.email == email && user.status == "active") {
                 return user;
             }
         }
@@ -1869,7 +1869,7 @@ public:
     active_user_by_id(std::string_view user_id) const
     {
         for (const auto& user: m_context.database().all<::app::store::users::UserRecord>()) {
-            if (user.get_user_id() == user_id && user.get_status() == "active") {
+            if (user.get_user_id() == user_id && user.status == "active") {
                 return user;
             }
         }
@@ -1885,29 +1885,25 @@ public:
     {
         std::vector<Lineage> out{};
         for (const auto& entity: entities) {
-            const auto entity_type = normalize_entity(entity.get_entity_type());
+            const auto entity_type = normalize_entity(entity.entity_type);
             if (entity_type.empty()) {
                 continue;
             }
             for (const auto& assignment: m_context.repository().list_user_roles()) {
                 if (assignment.get_user_id() != identity.user_id ||
-                    assignment.get_status() != "invitation_sent") {
+                    assignment.status != "invitation_sent") {
                     continue;
                 }
                 Lineage lineage{
-                    assignment.get_organization_id(),
-                    assignment.get_merchant_id(),
-                    assignment.get_profile_id()
+                    assignment.organization_id,
+                    assignment.merchant_id,
+                    assignment.profile_id
                 };
-                if (entity_type == "organization" && lineage.org_id == entity.get_entity_id()) {
+                if (entity_type == "organization" && lineage.org_id == entity.entity_id) {
                     out.push_back(lineage);
-                } else if (
-                    entity_type == "merchant" && lineage.merchant_id == entity.get_entity_id()
-                ) {
+                } else if (entity_type == "merchant" && lineage.merchant_id == entity.entity_id) {
                     out.push_back(lineage);
-                } else if (
-                    entity_type == "profile" && lineage.profile_id == entity.get_entity_id()
-                ) {
+                } else if (entity_type == "profile" && lineage.profile_id == entity.entity_id) {
                     out.push_back(lineage);
                 }
             }
@@ -1921,10 +1917,9 @@ public:
     ) const noexcept
     {
         for (const auto& lineage: lineages) {
-            if ((lineage.org_id.empty() || lineage.org_id == assignment.get_organization_id()) &&
-                (lineage.merchant_id.empty() ||
-                 lineage.merchant_id == assignment.get_merchant_id()) &&
-                (lineage.profile_id.empty() || lineage.profile_id == assignment.get_profile_id())) {
+            if ((lineage.org_id.empty() || lineage.org_id == assignment.organization_id) &&
+                (lineage.merchant_id.empty() || lineage.merchant_id == assignment.merchant_id) &&
+                (lineage.profile_id.empty() || lineage.profile_id == assignment.profile_id)) {
                 return true;
             }
         }
@@ -1940,13 +1935,13 @@ public:
             return true;
         }
         if (entity == "organization") {
-            return !assignment.get_organization_id().empty();
+            return !assignment.organization_id.empty();
         }
         if (entity == "merchant") {
-            return !assignment.get_merchant_id().empty();
+            return !assignment.merchant_id.empty();
         }
         if (entity == "profile") {
-            return !assignment.get_profile_id().empty();
+            return !assignment.profile_id.empty();
         }
         return true;
     }
@@ -1954,14 +1949,14 @@ public:
     [[nodiscard]] std::pair<std::string, std::string>
     entity_id_and_type(const ::app::store::user_roles::UserRoleRecord& assignment) const noexcept
     {
-        if (!assignment.get_profile_id().empty()) {
-            return {assignment.get_profile_id(), "profile"};
+        if (!assignment.profile_id.empty()) {
+            return {assignment.profile_id, "profile"};
         }
-        if (!assignment.get_merchant_id().empty()) {
-            return {assignment.get_merchant_id(), "merchant"};
+        if (!assignment.merchant_id.empty()) {
+            return {assignment.merchant_id, "merchant"};
         }
-        if (!assignment.get_organization_id().empty()) {
-            return {assignment.get_organization_id(), "organization"};
+        if (!assignment.organization_id.empty()) {
+            return {assignment.organization_id, "organization"};
         }
         return {};
     }
@@ -1971,25 +1966,23 @@ public:
         std::string_view entity_type
     ) const
     {
-        if (entity_type == "merchant" && !assignment.get_merchant_id().empty()) {
-            const auto merchant = m_context.repository().find_merchant_account_by_string(
-                assignment.get_merchant_id()
-            );
+        if (entity_type == "merchant" && !assignment.merchant_id.empty()) {
+            const auto merchant =
+                m_context.repository().find_merchant_account_by_string(assignment.merchant_id);
             if (merchant) {
                 return merchant->get_merchant_name();
             }
         }
-        if (entity_type == "organization" && !assignment.get_organization_id().empty()) {
-            const auto org = m_context.repository().find_organization_by_string(
-                assignment.get_organization_id()
-            );
+        if (entity_type == "organization" && !assignment.organization_id.empty()) {
+            const auto org =
+                m_context.repository().find_organization_by_string(assignment.organization_id);
             if (org) {
                 return org->get_organization_name();
             }
         }
-        if (entity_type == "profile" && !assignment.get_profile_id().empty()) {
+        if (entity_type == "profile" && !assignment.profile_id.empty()) {
             const auto profile =
-                m_context.repository().find_profile_by_string(assignment.get_profile_id());
+                m_context.repository().find_profile_by_string(assignment.profile_id);
             if (profile) {
                 return profile->get_profile_name();
             }

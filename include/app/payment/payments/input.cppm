@@ -313,7 +313,7 @@ public:
     [[nodiscard]] PaymentsApiError
     api_error(const core::error::AppError& error, std::string_view payment_id = {}) const
     {
-        return api_error(error.get_kind(), error.get_message(), payment_id);
+        return api_error(error.get_kind(), error.message, payment_id);
     }
 
     [[nodiscard]] std::string metadata_value(std::string_view metadata, std::string_view key) const

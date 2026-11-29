@@ -254,7 +254,7 @@ public:
         Iterator& operator=(const Iterator& other) noexcept
         {
             if (this != &other) {
-                // Order matters here — acquire the new node's ref BEFORE releasing the old one.
+                // Payments matters here — acquire the new node's ref BEFORE releasing the old one.
                 // Flip that order and a self-referential edge case could drop the last reference
                 // and free the node out from under this same assignment.
                 if (other.m_node != nullptr) {

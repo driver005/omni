@@ -38,8 +38,8 @@ public:
     }
 
     /** @brief core::api_keys::update_api_key (278-369). */
-    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::RetrieveApiKeyResponse> update(
-        const ::app::dto::api_keys::UpdateApiKeyRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::api_keys::ApiKeys> update(
+        const ::app::dto::api_keys::ApiKeys& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -52,31 +52,30 @@ public:
         }
 
         ::app::store::api_keys::ApiKeyRecord record = *found;
-        if (request.get_name()) {
-            record.set_name(*request.get_name());
+        if (request.name) {
+            record.name = *request.name;
         }
-        if (request.get_description()) {
-            record.set_description(*request.get_description());
+        if (request.description) {
+            record.description = *request.description;
         }
-        const bool expiration_changed = request.get_expiration().has_value();
+        const bool expiration_changed = request.expiration.has_value();
         if (expiration_changed) {
-            record.set_expiration(m_support.expiration_string(*request.get_expiration()));
+            record.expiration = m_support.expiration_string(*request.expiration);
         }
-        record.set_key_id((ctx.path_segments.size() > 2 ? ctx.path_segments[2] : std::string{}));
-        record.set_merchant_id(ctx.merchant_id);
+        record.key_id = (ctx.path_segments.size(> 2 ? ctx.path_segments[2] : std::string{}));
+        record.merchant_id = ctx.merchant_id;
         if (!m_context.repository().update_api_key(record)) {
             return std::unexpected{m_support.api_key_not_found_error()};
         }
 
         const ::app::dto::api_keys::ApiKeyExpiration effective =
-            expiration_changed ? *request.get_expiration()
-                               : m_support.expiration_enum(record.get_expiration());
+            expiration_changed ? *request.expiration : m_support.expiration_enum(record.expiration);
         const std::optional<std::string> expires = m_support.expires_at(effective);
         m_support.upsert_expiry_record(record, expires);
 
         // decision ADD on update (core/api_keys.rs:300-312).
         m_support.add_api_key_decision(
-            record.get_api_key(),
+            record.api_key,
             ctx.merchant_id,
             (ctx.path_segments.size() > 2 ? ctx.path_segments[2] : std::string{}),
             expires

@@ -37,11 +37,11 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethodResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     create_payment_method_intent_api(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = CreatePaymentMethodIntentApiData{dto, ctx};
-        const std::string& customer_id = input.request.get_customer_id().get_value();
+        const std::string& customer_id = input.request.customer_id.value;
         if (!customer_id.empty() && !m_support.customer_exists(customer_id)) {
             return std::unexpected{m_support.error(
                 core::error::AppErrorKind::NOT_FOUND,
@@ -50,12 +50,12 @@ public:
         }
         const std::string payment_method_id =
             m_support.global_id("pmi_", input.merchant_id + customer_id);
-        ::app::store::payment_methods::PaymentMethodRecord record{};
+        ::app::store::payment_methods::PaymentMethods record{};
         record.set_payment_method_id(payment_method_id);
-        record.set_merchant_id(input.merchant_id);
-        record.set_customer_id(customer_id);
-        record.set_status("requires_confirmation");
-        record.set_created_at(m_support.now_value());
+        record.merchant_id = input.merchant_id;
+        record.customer_id = customer_id;
+        record.status = "requires_confirmation";
+        record.created_at = m_support.now_value();
         auto stored = m_context.repository().create_payment_method(std::move(record));
         if (!stored) {
             return std::unexpected{m_support.error(
@@ -69,11 +69,11 @@ public:
         m_context.logger().record_flow("create_payment_method_intent_api");
         m_context.logger().counter("PAYMENT_METHOD_CREATE_PAYMENT_METHOD_INTENT_API").increment();
         auto response = m_support.response_from_record(*stored);
-        if (input.request.get_metadata()) {
-            response.set_metadata(*input.request.get_metadata());
+        if (input.request.metadata) {
+            response.metadata = *input.request.metadata;
         }
-        response.set_client_secret(client_secret);
-        return ::app::model::payment_methods::PaymentMethodResponse{std::move(response)};
+        response.client_secret = client_secret;
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

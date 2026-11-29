@@ -57,9 +57,9 @@ public:
         m_context.logger().record_flow("launch_sage");
         m_context.logger().counter("user.launch_sage").increment();
 
-        using Response = ::app::dto::launch_sage::LaunchSageResponse;
+        using Response = ::app::dto::launch_sage::LaunchSage;
         Response response{};
-        response.set_handoff_url("/sage/session/" + session_id);
+        response.handoff_url = "/sage/session/" + session_id;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

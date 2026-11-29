@@ -36,7 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::RetrievePaymentLinkResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     retrieve(const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentLinkRetrieveData{ctx};
@@ -83,25 +83,25 @@ public:
             };
         }
 
-        using Response = ::app::model::payments::RetrievePaymentLinkResponse;
+        using Response = ::app::model::payments::Payments;
         Response response{};
         response.set_payment_link_id(input.payment_link_id);
 
         ::app::model::payments::PaymentIdValue payment{};
-        payment.set_value(input.payment_link_id);
+        payment.value = input.payment_link_id;
         response.set_payment_id(std::move(payment));
 
-        ::app::model::payments::MerchantIdValue merchant{};
-        merchant.set_value(owner);
-        response.set_merchant_id(std::move(merchant));
-        ::app::model::payments::MerchantIdValue processor{};
-        processor.set_value(owner);
+        ::app::model::payments::ApiKeys merchant{};
+        merchant.value = owner;
+        response.merchant_id = std::move(merchant);
+        ::app::model::payments::ApiKeys processor{};
+        processor.value = owner;
         response.set_processor_merchant_id(std::move(processor));
 
         if (link && !link->get_profile_id().empty()) {
             ::app::model::payments::ProfileIdValue profile{};
-            profile.set_value(link->get_profile_id());
-            response.set_profile_id(std::move(profile));
+            profile.value = link->get_profile_id();
+            response.profile_id = std::move(profile);
         }
 
         const std::string link_url =
@@ -115,37 +115,37 @@ public:
 
         const std::int64_t amount_minor =
             link ? link->get_amount() : (intent ? intent->get_amount() : 0);
-        ::app::model::payments::MinorUnitValue amount{};
+        ::app::model::payments::SurchargeDecisionConfigs amount{};
         // StringMajorUnitForCore (core:201-207).
-        amount.set_value(m_support.major_unit_amount(amount_minor, currency));
-        response.set_amount(std::move(amount));
+        amount.value = m_support.major_unit_amount(amount_minor, currency);
+        response.amount = std::move(amount);
 
         const std::string created = link && !link->get_created_at().empty()
                                         ? link->get_created_at()
                                         : (intent ? intent->get_created_at() : std::string{});
-        ::app::model::payments::PrimitiveDateTimeValue created_value{};
-        created_value.set_value(created);
-        response.set_created_at(std::move(created_value));
+        ::app::model::payments::ApiKeys created_value{};
+        created_value.value = created;
+        response.created_at = std::move(created_value);
 
         // expiry is the raw fulfilment_time (transformers.rs:1990); only the
         // status uses session_expiry = fulfilment_time.unwrap_or(created_at +
         // DEFAULT_SESSION_EXPIRY) via check_payment_link_status (core:71-81,621-631).
         const std::string expiry = link ? link->get_expires_at() : std::string{};
         if (!expiry.empty()) {
-            ::app::model::payments::PrimitiveDateTimeValue expiry_value{};
-            expiry_value.set_value(expiry);
+            ::app::model::payments::ApiKeys expiry_value{};
+            expiry_value.value = expiry;
             response.set_expiry(std::move(expiry_value));
         }
 
         if (intent && !intent->get_description().empty() &&
             !m_support.unsafe_text(intent->get_description())) {
-            response.set_description(intent->get_description());
+            response.description = intent->get_description();
         }
 
         if (!currency.empty()) {
-            ::app::model::payments::CurrencyValue currency_value{};
-            currency_value.set_value(currency);
-            response.set_currency(std::move(currency_value));
+            ::app::model::payments::OfferEngine currency_value{};
+            currency_value.value = currency;
+            response.currency = std::move(currency_value);
         }
 
         std::int64_t status_expiry_epoch{};
@@ -155,13 +155,12 @@ public:
             status_expiry_epoch = m_support.iso_to_epoch(created).value_or(m_support.now_epoch()) +
                                   default_session_expiry;
         }
-        response.set_status(
-            m_support.now_epoch() > status_expiry_epoch
-                ? ::app::model::payments::PaymentLinkStatus::Expired
-                : ::app::model::payments::PaymentLinkStatus::Active
+        response.status = m_support.now_epoch(
+            > status_expiry_epoch ? ::app::model::payments::PaymentLinkStatus::Expired
+                                  : ::app::model::payments::PaymentLinkStatus::Active
         );
 
-        return ::app::model::payments::RetrievePaymentLinkResponse{std::move(response)};
+        return ::app::model::payments::Payments{std::move(response)};
     }
 
 private:

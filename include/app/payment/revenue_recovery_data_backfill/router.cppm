@@ -71,7 +71,7 @@ public:
             return;
         }
 
-        using Input = ::app::dto::revenue_recovery_data_backfill::CsvParsingResult;
+        using Input = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         std::optional<Input> parsed{};
         std::string parse_error{};
         if (m_input_support.is_json_body(body)) {
@@ -86,7 +86,7 @@ public:
             }
             parsed = std::move(*decoded);
         } else {
-            // Local substitute for MultipartForm<RevenueRecoveryDataBackfillForm>:
+            // Local substitute for MultipartForm<RevenueRecoveryDataBackfill>:
             // validate_and_get_records_with_errors (api_models:298-331), run in-process.
             parsed = m_input_support.parse_backfill_csv(
                 m_input_support.unwrap_multipart_file(body),
@@ -144,7 +144,7 @@ public:
             return;
         }
 
-        using Input = ::app::dto::revenue_recovery_data_backfill::RetryStatsMigrationCsvResult;
+        using Input = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         std::optional<Input> parsed{};
         std::string parse_error{};
         if (m_input_support.is_json_body(body)) {
@@ -249,7 +249,7 @@ public:
             scheduled_update = std::move(*parsed_schedule);
         }
 
-        using Input = ::app::dto::revenue_recovery_data_backfill::UpdateTokenStatusRequest;
+        using Input = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         auto parsed = serde::Ser::from_value<Input>(*generic);
         if (!parsed) {
             const auto error = core::error::AppErrorBuilder{}(

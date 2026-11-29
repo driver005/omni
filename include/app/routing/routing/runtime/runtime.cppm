@@ -76,7 +76,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> routing_create_config(
-        const ::app::model::routing::RoutingConfigRequest& config_request,
+        const ::app::model::routing::Routing& config_request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -84,8 +84,8 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> routing_link_config(
-        const std::optional<::app::model::routing::RoutingLinkWrapper>& link,
-        const std::optional<::app::model::routing::RoutingActivatePayload>& activate,
+        const std::optional<::app::model::routing::Routing>& link,
+        const std::optional<::app::model::routing::Routing>& activate,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -111,7 +111,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> routing_unlink_config(
-        const std::optional<::app::model::routing::RoutingConfigRequest>& config_request,
+        const std::optional<::app::model::routing::Routing>& config_request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -133,7 +133,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> upsert_surcharge_decision_manager_config(
-        const ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigReq& request,
+        const ::app::dto::surcharge_decision_configs::SurchargeDecisionConfigs& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -243,7 +243,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> migrate_routing_rules(
-        const ::app::model::routing::RuleMigrationRequest& request,
+        const ::app::model::routing::Routing& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {

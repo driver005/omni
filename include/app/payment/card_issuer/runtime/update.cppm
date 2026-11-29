@@ -30,7 +30,7 @@ public:
     {
         const auto input = CardIssuerUpdateData{dto, ctx};
         const std::string& id = input.id;
-        const std::string issuer_name = input.request.get_issuer_name().get_value();
+        const std::string issuer_name = input.request.issuer_name;
         if (const auto invalid = m_support.validate_issuer_name(issuer_name)) {
             return std::unexpected{*invalid};
         }

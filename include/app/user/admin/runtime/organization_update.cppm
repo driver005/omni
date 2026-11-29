@@ -36,8 +36,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::organization::OrganizationResponse> update(
-        const ::app::model::organization::OrganizationUpdateRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::model::organization::Organization> update(
+        const ::app::model::organization::Organization& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -50,17 +50,17 @@ public:
             )};
         }
         auto record = std::move(*found);
-        if (request.get_organization_name().has_value()) {
-            record.set_organization_name(*request.get_organization_name());
+        if (request.organization_name.has_value()) {
+            record.organization_name = *request.organization_name;
         }
-        if (request.get_organization_details().has_value()) {
-            record.set_organization_details(request.get_organization_details()->get_value());
+        if (request.organization_details.has_value()) {
+            record.organization_details = request.organization_details->get_value();
         }
-        if (request.get_metadata().has_value()) {
-            record.set_metadata(request.get_metadata()->get_value());
+        if (request.metadata.has_value()) {
+            record.metadata = request.metadata->get_value();
         }
-        if (request.get_platform_merchant_id().has_value()) {
-            record.set_platform_merchant_id(request.get_platform_merchant_id()->get_value());
+        if (request.platform_merchant_id.has_value()) {
+            record.platform_merchant_id = request.platform_merchant_id->get_value();
         }
         if (const auto duplicate = m_support.acquire_operation_lock(
                 "organization_update",
@@ -71,20 +71,20 @@ public:
         m_context.repository().update_organization(record);
         m_support.release_operation_lock("organization_update", ctx_string(ctx, "organization_id"));
 
-        ::app::model::organization::OrganizationResponse response;
-        ::app::model::organization::OrganizationIdValue id;
-        id.set_value(record.get_organization_id());
-        response.set_organization_id(std::move(id));
-        response.set_organization_name(record.get_organization_name());
-        if (!record.get_organization_details().empty()) {
+        ::app::model::organization::Organization response;
+        ::app::model::organization::OrganizationValue id;
+        id.value = record.organization_id;
+        response.organization_id = std::move(id);
+        response.organization_name = record.organization_name;
+        if (!record.organization_details.empty()) {
             ::app::model::organization::SecretSerdeValueValue details;
-            details.set_value(record.get_organization_details());
-            response.set_organization_details(std::move(details));
+            details.value = record.organization_details;
+            response.organization_details = std::move(details);
         }
-        if (!record.get_metadata().empty()) {
+        if (!record.metadata.empty()) {
             ::app::model::organization::SecretSerdeValueValue metadata;
-            metadata.set_value(record.get_metadata());
-            response.set_metadata(std::move(metadata));
+            metadata.value = record.metadata;
+            response.metadata = std::move(metadata);
         }
 
         m_context.logger().record_flow("organization_update");

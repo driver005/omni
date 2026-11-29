@@ -37,27 +37,27 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::TokenDataResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     get_payment_method_token_data(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = GetPaymentMethodTokenDataData{dto, ctx};
         const auto& record = input.record;
         const auto vault = m_support.call_connector(
-            record.get_merchant_id(),
+            record.merchant_id,
             "sync",
             input.payment_method_id,
             record.get_vault_id()
         );
         const std::string token =
-            vault.get_reference_id().empty() ? record.get_vault_id() : vault.get_reference_id();
+            vault.reference_id.empty() ? record.get_vault_id() : vault.reference_id;
         m_context.logger().record_flow("get_payment_method_token_data");
         m_context.logger().counter("PAYMENT_METHOD_GET_PAYMENT_METHOD_TOKEN_DATA").increment();
-        ::app::model::payment_methods::TokenDataResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         ::app::model::payment_methods::GlobalPaymentMethodIdValue id{};
-        id.set_value(input.payment_method_id);
+        id.value = input.payment_method_id;
         response.set_payment_method_id(std::move(id));
         ::app::model::payment_methods::TokenDataTypeValue type{};
-        type.set_value(input.token_type);
+        type.value = input.token_type;
         response.set_token_type(std::move(type));
         const auto encrypted =
             m_context.cache().get("payment_methods.card:" + input.payment_method_id);
@@ -66,14 +66,12 @@ public:
                 m_support.decrypt_data(core::cache::value_as<std::string>(encrypted.value));
             (void)card_token;
         }
-        response.set_token_details(
-            ::app::model::payment_methods::TokenDetailsResponse::NetworkTokenDetails
-        );
+        response.set_token_details(::app::model::payment_methods::TokenDetailsResponse::Mandates);
         m_context.cache().put(
             "payment_methods.token:" + token,
             core::cache::to_cache_value(input.payment_method_id)
         );
-        return ::app::model::payment_methods::TokenDataResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

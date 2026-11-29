@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_auth:authentication_runtime_common;
 
 import std;
@@ -259,7 +262,7 @@ public:
     [[nodiscard]] ConnectorOutcome perform_authentication(
         const AuthenticationRecordData& record,
         AuthFlowKind flow,
-        const ::app::dto::authentication::AuthenticationAuthenticateRequest& req
+        const ::app::dto::authentication::Authentication& req
     ) const
     {
         (void)req;
@@ -665,45 +668,47 @@ public:
     }
 
     // ───────────────────────── Response builders ─────────────────────────
-    [[nodiscard]] ::app::dto::authentication::AuthenticationResponse build_create_response(
+    [[nodiscard]] ::app::dto::authentication::Authentication build_create_response(
         const AuthenticationRecordData& record,
-        const ::app::dto::authentication::AuthenticationCreateRequest& req
+        const ::app::dto::authentication::Authentication& req
     ) const
     {
-        using Response = ::app::dto::authentication::AuthenticationResponse;
+        using Response = ::app::dto::authentication::Authentication;
         Response response{};
-        response.set_authentication_id(make_id_value(record.get_authentication_id()));
-        response.set_merchant_id(make_merchant_value(record.get_merchant_id()));
-        response.set_status(make_status_value(record.get_status()));
-        response.set_client_secret(std::optional<std::string>{record.get_client_secret()});
-        response.set_amount(make_unit_value(record.get_amount()));
-        response.set_currency(make_currency_value(record.get_currency()));
+        response.authentication_id =
+            uuids::uuid::from_string(make_id_value(record.get_authentication_id()).get_value())
+                .value_or(uuids::uuid{});
+        response.merchant_id = make_merchant_value(record.get_merchant_id());
+        response.status = make_status_value(record.get_status());
+        response.client_secret = std::optional<std::string>{record.get_client_secret()};
+        response.amount = make_unit_value(record.get_amount());
+        response.currency = make_currency_value(record.get_currency());
         if (!record.get_authentication_connector().empty()) {
             ::app::dto::authentication::AuthenticationConnectorsValue connector{};
             connector.set_value(record.get_authentication_connector());
-            response.set_authentication_connector(connector);
+            response.authentication_connector = connector;
         }
-        if (req.get_force_3ds_challenge().has_value()) {
-            response.set_force_3ds_challenge(req.get_force_3ds_challenge());
+        if (req.force_3ds_challenge.has_value()) {
+            response.force_3ds_challenge = req.force_3ds_challenge;
         } else {
-            response.set_force_3ds_challenge(std::optional<bool>{record.get_force_3ds() == "true"});
+            response.force_3ds_challenge = std::optional<bool>{record.get_force_3ds() == "true"};
         }
         if (!record.get_return_url().empty()) {
-            response.set_return_url(record.get_return_url());
+            response.return_url = record.get_return_url();
         }
         ::app::dto::authentication::PrimitiveDateTimeValue created_at{};
         created_at.set_value(record.get_created_at());
-        response.set_created_at(created_at);
+        response.created_at = created_at.get_value();
         ::app::dto::authentication::ProfileIdValue profile{};
         profile.set_value(record.get_profile_id());
-        response.set_profile_id(profile);
-        response.set_psd2_sca_exemption_type(req.get_psd2_sca_exemption_type());
-        response.set_acquirer_details(req.get_acquirer_details());
-        response.set_profile_acquirer_id(req.get_profile_acquirer_id());
+        response.profile_id = uuids::uuid::from_string(profile.get_value()).value_or(uuids::uuid{});
+        response.psd2_sca_exemption_type = req.psd2_sca_exemption_type;
+        response.acquirer_details = req.acquirer_details;
+        response.profile_acquirer_id = req.profile_acquirer_id;
         if (!record.get_customer_details().empty()) {
             ::app::dto::authentication::CustomerDetailsValue customer{};
             customer.set_value(record.get_customer_details());
-            response.set_customer_details(customer);
+            response.customer_details = customer;
         }
         return response;
     }
@@ -713,7 +718,7 @@ public:
     [[nodiscard]] serde::Value build_eligibility_response(
         const AuthenticationRecordData& record,
         std::string_view authentication_id,
-        const ::app::dto::authentication::AuthenticationEligibilityRequest& req,
+        const ::app::dto::authentication::Authentication& req,
         std::string_view /*notification_url*/,
         std::string_view body
     ) const
@@ -778,50 +783,45 @@ public:
     }
 
     // unified_authentication_service.rs:1802-1848 AuthenticationAuthenticateResponse transformer.
-    [[nodiscard]] ::app::dto::authentication::AuthenticationAuthenticateResponse
-    build_authenticate_response(
+    [[nodiscard]] ::app::dto::authentication::Authentication build_authenticate_response(
         const AuthenticationRecordData& record,
         bool include_cavv,
         const ConnectorOutcome& outcome
     ) const
     {
-        using Response = ::app::dto::authentication::AuthenticationAuthenticateResponse;
+        using Response = ::app::dto::authentication::Authentication;
         Response response{};
-        response.set_authentication_id(make_id_value(record.get_authentication_id()));
-        response.set_status(make_status_value(record.get_status()));
+        response.authentication_id =
+            uuids::uuid::from_string(make_id_value(record.get_authentication_id()).get_value())
+                .value_or(uuids::uuid{});
+        response.status = make_status_value(record.get_status());
         if (!record.get_trans_status().empty()) {
             ::app::dto::authentication::TransactionStatusValue transaction_status{};
             transaction_status.set_value(std::string{trans_status_wire(record.get_trans_status())});
-            response.set_transaction_status(transaction_status);
+            response.transaction_status = transaction_status;
         }
         if (!record.get_acs_url().empty()) {
             ::app::dto::authentication::UrlValue acs{};
             acs.set_value(record.get_acs_url());
-            response.set_acs_url(acs);
+            response.acs_url = ::app::dto::authentication::SecretSerdeValueValue{acs.get_value()};
         }
-        response.set_challenge_request(string_opt(record.get_challenge_request()));
-        response.set_acs_reference_number(string_opt(record.get_acs_reference_number()));
-        response.set_acs_trans_id(string_opt(record.get_acs_trans_id()));
-        response.set_three_ds_server_transaction_id(
-            string_opt(record.get_threeds_server_transaction_id())
-        );
-        response.set_acs_signed_content(string_opt(record.get_acs_signed_content()));
-        response.set_three_ds_requestor_url(record.get_three_ds_requestor_url());
-        response.set_three_ds_requestor_app_url(
-            string_opt(record.get_three_ds_requestor_app_url())
-        );
-        response.set_error_message(string_opt(record.get_error_message()));
-        response.set_error_code(string_opt(record.get_error_code()));
-        response.set_authentication_value(
-            include_cavv ? string_opt(record.get_cavv()) : std::optional<std::string>{}
-        );
-        response.set_eci(
-            include_cavv ? string_opt(record.get_eci()) : std::optional<std::string>{}
-        );
+        response.challenge_request = string_opt(record.get_challenge_request());
+        response.acs_reference_number = string_opt(record.get_acs_reference_number());
+        response.acs_trans_id = string_opt(record.get_acs_trans_id());
+        response.three_ds_server_transaction_id =
+            string_opt(record.get_threeds_server_transaction_id());
+        response.acs_signed_content = string_opt(record.get_acs_signed_content());
+        response.three_ds_requestor_url = record.get_three_ds_requestor_url();
+        response.three_ds_requestor_app_url = string_opt(record.get_three_ds_requestor_app_url());
+        response.error_message = string_opt(record.get_error_message());
+        response.error_code = string_opt(record.get_error_code());
+        response.authentication_value =
+            include_cavv ? string_opt(record.get_cavv()) : std::optional<std::string>{};
+        response.eci = include_cavv ? string_opt(record.get_eci()) : std::optional<std::string>{};
         if (!record.get_authentication_connector().empty()) {
             ::app::dto::authentication::AuthenticationConnectorsValue connector{};
             connector.set_value(record.get_authentication_connector());
-            response.set_authentication_connector(connector);
+            response.authentication_connector = connector;
         }
         if (!record.get_acquirer_bin().empty() || !record.get_acquirer_merchant_id().empty() ||
             !record.get_acquirer_country_code().empty()) {
@@ -829,67 +829,79 @@ public:
             acquirer.set_acquirer_bin(string_opt(record.get_acquirer_bin()));
             acquirer.set_acquirer_merchant_id(string_opt(record.get_acquirer_merchant_id()));
             acquirer.set_merchant_country_code(string_opt(record.get_acquirer_country_code()));
-            response.set_acquirer_details(acquirer);
+            response.acquirer_details = acquirer;
         }
         (void)outcome;
         return response;
     }
 
     // unified_authentication_service.rs:2331-2379 AuthenticationSyncResponse.
-    [[nodiscard]] ::app::dto::authentication::AuthenticationSyncResponse build_sync_response(
+    [[nodiscard]] ::app::dto::authentication::Authentication build_sync_response(
         const AuthenticationRecordData& record,
         std::string_view merchant_id,
         AuthFlowKind flow,
         const ConnectorOutcome& outcome
     ) const
     {
-        using Response = ::app::dto::authentication::AuthenticationSyncResponse;
+        using Response = ::app::dto::authentication::Authentication;
         Response response{};
-        response.set_authentication_id(make_id_value(record.get_authentication_id()));
-        response.set_merchant_id(make_merchant_value(
+        response.authentication_id =
+            uuids::uuid::from_string(make_id_value(record.get_authentication_id()).get_value())
+                .value_or(uuids::uuid{});
+        response.merchant_id = make_merchant_value(
             merchant_id.empty() ? record.get_merchant_id() : std::string{merchant_id}
-        ));
-        response.set_status(make_status_value(record.get_status()));
-        response.set_client_secret(string_opt(record.get_client_secret()));
-        response.set_amount(make_unit_value(record.get_amount()));
-        response.set_currency(make_currency_value(record.get_currency()));
-        response.set_created_at(make_datetime_value(record.get_created_at()));
-        response.set_profile_id(make_profile_value(record.get_profile_id()));
-        response.set_threeds_server_transaction_id(
-            string_opt(record.get_threeds_server_transaction_id())
         );
-        response.set_connector_authentication_id(
-            string_opt(record.get_connector_authentication_id())
-        );
-        response.set_three_ds_method_data(string_opt(record.get_three_ds_method_data()));
-        response.set_three_ds_method_url(string_opt(record.get_three_ds_method_url()));
-        response.set_message_version(make_version_value(record.get_message_version()));
-        response.set_maximum_supported_3ds_version(
-            make_version_value(record.get_maximum_supported_version())
-        );
-        response.set_directory_server_id(string_opt(record.get_directory_server_id()));
-        response.set_eci(
-            flow == AuthFlowKind::Merchant && record.get_status() == "success"
-                ? string_opt(record.get_eci())
-                : std::optional<std::string>{}
-        );
-        response.set_email(make_email_value(record.get_email()));
-        response.set_error_message(string_opt(record.get_error_message()));
-        response.set_error_code(string_opt(record.get_error_code()));
-        response.set_transaction_status(make_transaction_status_value(record.get_trans_status()));
-        response.set_acs_url(string_opt(record.get_acs_url()));
-        response.set_challenge_request(string_opt(record.get_challenge_request()));
-        response.set_acs_reference_number(string_opt(record.get_acs_reference_number()));
-        response.set_acs_trans_id(string_opt(record.get_acs_trans_id()));
-        response.set_acs_signed_content(string_opt(record.get_acs_signed_content()));
-        response.set_three_ds_requestor_url(string_opt(record.get_three_ds_requestor_url()));
-        response.set_three_ds_requestor_app_url(
-            string_opt(record.get_three_ds_requestor_app_url())
-        );
+        response.status = make_status_value(record.get_status());
+        response.client_secret = string_opt(record.get_client_secret());
+        response.amount = make_unit_value(record.get_amount());
+        response.currency = make_currency_value(record.get_currency());
+        response.created_at = make_datetime_value(record.get_created_at()).get_value();
+        response.profile_id =
+            uuids::uuid::from_string(make_profile_value(record.get_profile_id()).get_value())
+                .value_or(uuids::uuid{});
+        response.threeds_server_transaction_id =
+            string_opt(record.get_threeds_server_transaction_id());
+        response.connector_authentication_id = string_opt(record.get_connector_authentication_id());
+        response.three_ds_method_data = string_opt(record.get_three_ds_method_data());
+        response.three_ds_method_url =
+            string_opt(record.get_three_ds_method_url())
+                ? std::optional<
+                      ::app::dto::authentication::
+                          SecretSerdeValueValue>{::app::dto::authentication::SecretSerdeValueValue{
+                      *string_opt(record.get_three_ds_method_url())
+                  }}
+                : std::nullopt;
+        response.message_version = make_version_value(record.get_message_version());
+        response.maximum_supported_3ds_version =
+            make_version_value(record.get_maximum_supported_version());
+        response.directory_server_id = string_opt(record.get_directory_server_id());
+        response.eci = flow == AuthFlowKind::Merchant && record.get_status() == "success"
+                           ? string_opt(record.get_eci())
+                           : std::optional<std::string>{};
+        response.email = ::app::dto::authentication::SecretSerdeValueValue{
+            make_email_value(record.get_email()).get_value()
+        };
+        response.error_message = string_opt(record.get_error_message());
+        response.error_code = string_opt(record.get_error_code());
+        response.transaction_status = make_transaction_status_value(record.get_trans_status());
+        response.acs_url =
+            string_opt(record.get_acs_url())
+                ? std::optional<
+                      ::app::dto::authentication::
+                          SecretSerdeValueValue>{::app::dto::authentication::SecretSerdeValueValue{
+                      *string_opt(record.get_acs_url())
+                  }}
+                : std::nullopt;
+        response.challenge_request = string_opt(record.get_challenge_request());
+        response.acs_reference_number = string_opt(record.get_acs_reference_number());
+        response.acs_trans_id = string_opt(record.get_acs_trans_id());
+        response.acs_signed_content = string_opt(record.get_acs_signed_content());
+        response.three_ds_requestor_url = string_opt(record.get_three_ds_requestor_url());
+        response.three_ds_requestor_app_url = string_opt(record.get_three_ds_requestor_app_url());
         if (!record.get_profile_acquirer_id().empty()) {
             ::app::dto::authentication::ProfileAcquirerIdValue pa{};
             pa.set_value(record.get_profile_acquirer_id());
-            response.set_profile_acquirer_id(pa);
+            response.profile_acquirer_id = pa;
         }
         (void)outcome;
         return response;

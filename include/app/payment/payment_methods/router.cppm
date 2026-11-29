@@ -168,7 +168,7 @@ public:
             return;
         }
         auto parsed =
-            core::behavior::Serializer<::app::model::payment_methods::PaymentMethodMigrate>::pass(
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
                 req,
                 sink
             );
@@ -177,7 +177,7 @@ public:
         }
         std::string merchant_id = ::app::http::merchant_id_from_header{}(req);
         if (merchant_id.empty()) {
-            merchant_id = parsed->get_merchant_id().get_value();
+            merchant_id = parsed->get_merchant_id().value;
         }
         if (merchant_id.empty()) {
             const auto error = m_input_support.error(
@@ -218,7 +218,7 @@ public:
             return;
         }
         auto parsed = core::behavior::Serializer<
-            std::vector<::app::model::payment_methods::PaymentMethodMigrate>>::pass(req, sink);
+            std::vector<::app::model::payment_methods::PaymentMethods>>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -266,7 +266,7 @@ public:
             return;
         }
         auto parsed = core::behavior::Serializer<
-            std::vector<::app::model::payment_methods::UpdatePaymentMethodRecord>>::pass(req, sink);
+            std::vector<::app::model::payment_methods::PaymentMethods>>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -314,7 +314,7 @@ public:
             return;
         }
         auto parsed = core::behavior::Serializer<
-            std::vector<::app::model::payment_methods::PaymentMethodMigrate>>::pass(req, sink);
+            std::vector<::app::model::payment_methods::PaymentMethods>>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -434,8 +434,11 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<
-            ::app::model::payment_methods::PaymentMethodSessionRequest>::pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
+                req,
+                sink
+            );
         if (!parsed) {
             return;
         }
@@ -569,7 +572,7 @@ public:
             return;
         }
         auto parsed =
-            core::behavior::Serializer<::app::model::payment_methods::TokenizeCardRequest>::pass(
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
                 req,
                 sink
             );
@@ -616,8 +619,11 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<
-            ::app::model::payment_methods::TokenizePaymentMethodRequest>::pass(req, sink);
+        auto parsed =
+            core::behavior::Serializer<::app::model::payment_methods::PaymentMethods>::pass(
+                req,
+                sink
+            );
         if (!parsed) {
             return;
         }

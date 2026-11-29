@@ -91,8 +91,8 @@ public:
         // instead of fixed placeholders (parity: core/user.rs:139-226).
         bool two_factor_setup{false};
         for (const auto& record: m_context.repository().list_authentication_records()) {
-            if (record.get_merchant_id() == effective_merchant_id &&
-                record.get_method() == "TOTP" && record.get_status() == "active") {
+            if (record.merchant_id == effective_merchant_id && record.get_method() == "TOTP" &&
+                record.status == "active") {
                 two_factor_setup = true;
                 break;
             }
@@ -104,55 +104,55 @@ public:
         const auto credential_source =
             m_context.repository().get_config("user.offer_engine_credential_source");
 
-        using Response = ::app::model::user::GetUserDetailsResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        ::app::model::user::MerchantIdValue mid{};
-        mid.set_value(effective_merchant_id);
-        response.set_merchant_id(mid);
+        ::app::model::user::ApiKeys mid{};
+        mid.value = effective_merchant_id;
+        response.merchant_id = mid;
         ::app::model::user::OrganizationIdValue oid{};
-        oid.set_value(effective_org_id);
-        response.set_name(merchant_name);
-        response.set_org_id(oid);
-        response.set_is_two_factor_auth_setup(two_factor_setup);
+        oid.value = effective_org_id;
+        response.name = merchant_name;
+        response.org_id = oid;
+        response.is_two_factor_auth_setup = two_factor_setup;
 
         // Port of core/user.rs:211-227: identity fields come from the active
         // user row; role/profile/entity come from the verified token context.
         if (user) {
-            response.set_user_id(user->get_user_id());
+            response.user_id = user->get_user_id();
             ::app::model::user::EmailValue email{};
-            email.set_value(user->get_email());
-            response.set_email(email);
+            email.value = user->get_email();
+            response.email = email;
             if (!user->get_name().empty()) {
-                response.set_name(user->get_name());
+                response.name = user->get_name();
             }
-            response.set_role_id(user->get_role());
+            response.role_id = user->get_role();
         } else {
-            response.set_user_id(owner);
+            response.user_id = owner;
             const auto email_entry = m_context.cache().get("user.token_email:" + owner);
             ::app::model::user::EmailValue email{};
-            email.set_value(
-                email_entry.hit ? core::cache::value_as<std::string>(email_entry.value, owner)
-                                : owner
+            email.value = email_entry.hit
+                ? core::cache::value_as<std::string>(email_entry.value, owner : owner);
+            response.email = email;
+            response.role_id = m_context.repository(
+                    .get_config("user.role." + owner)
+                    .value_or(std::string{"role_org_admin"})
             );
-            response.set_email(email);
-            response.set_role_id(m_context.repository()
-                                     .get_config("user.role." + owner)
-                                     .value_or(std::string{"role_org_admin"}));
         }
         ::app::model::user::ProfileIdValue pid{};
-        pid.set_value(auth_ctx.profile_id());
-        response.set_profile_id(pid);
+        pid.value = auth_ctx.profile_id();
+        response.profile_id = pid;
         ::app::model::user::EntityTypeValue entity{};
-        entity.set_value(m_context.repository()
-                             .get_config("user.entity_type." + effective_merchant_id)
-                             .value_or(std::string{"merchant"}));
-        response.set_entity_type(entity);
+        entity.value = m_context.repository(
+                .get_config("user.entity_type." + effective_merchant_id)
+                .value_or(std::string{"merchant"})
+        );
+        response.entity_type = entity;
 
         const auto recovery = m_context.repository().get_config("user.recovery_codes." + owner);
         if (recovery) {
             std::size_t count{0};
             std::from_chars(recovery->data(), recovery->data() + recovery->size(), count);
-            response.set_recovery_codes_left(count);
+            response.recovery_codes_left = count;
         }
 
         if (verification_days) {
@@ -162,17 +162,17 @@ public:
                 verification_days->data() + verification_days->size(),
                 days
             );
-            response.set_verification_days_left(days);
+            response.verification_days_left = days;
         }
         if (theme_id) {
-            response.set_theme_id(*theme_id);
+            response.theme_id = *theme_id;
         }
         ::app::model::user::ApiVersionValue version{};
-        version.set_value(m_context.key_store().get("jwt", "user-jwt-v2") ? "V2" : "V1");
-        response.set_version(version);
+        version.value = m_context.key_store(.get("jwt", "user-jwt-v2") ? "V2" : "V1");
+        response.version = version;
         ::app::model::user::OfferEngineCredentialSourceValue source{};
-        source.set_value(credential_source.value_or(std::string{"config"}));
-        response.set_offer_engine_credential_source(source);
+        source.value = credential_source.value_or(std::string{"config"});
+        response.offer_engine_credential_source = source;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

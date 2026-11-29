@@ -1215,7 +1215,7 @@ suite<"app_store_ops_records"> ops_records_suite = []
     {
         process_trackers::ProcessTrackerRecord record{};
         record.set_task_id("task_1");
-        record.set_status("scheduled");
+        record.status = "scheduled";
         expect(record.get_task_id() == "task_1");
         expect(
             serde::Serializable<process_trackers::ProcessTrackerRecord>::table_name() ==

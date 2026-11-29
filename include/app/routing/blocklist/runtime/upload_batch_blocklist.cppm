@@ -37,7 +37,7 @@ public:
     }
 
     // batch.rs:348-510 initiate_batch_blocklist_upload.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BatchBlocklistUploadResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     upload_batch_blocklist(
         const std::vector<CsvRow>& rows,
         std::string_view file_name,
@@ -112,12 +112,10 @@ public:
             rows.size()
         );
 
-        ::app::model::blocklist::BatchBlocklistUploadResponse response;
-        response.set_job_id(job_id);
-        response.set_total_rows(total_rows);
-        response.set_status(
-            m_support.wrap<::app::model::blocklist::BatchBlocklistJobStatusValue>("initiated")
-        );
+        ::app::model::blocklist::Blocklist response;
+        response.job_id = job_id;
+        response.total_rows = total_rows;
+        response.status = true;
         m_support.emit("blocklist.batch.upload", response);
         m_support.track("upload_batch_blocklist");
         return response;

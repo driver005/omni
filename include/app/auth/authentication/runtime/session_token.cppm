@@ -40,7 +40,7 @@ public:
     // ───────────────────────── Core: session token ─────────────────────────
     // unified_authentication_service.rs:2516-2583 authentication_session_core.
     [[nodiscard]] core::behavior::Outcome<serde::Value> session_token(
-        const ::app::dto::authentication::AuthenticationSessionTokenRequest& request,
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {

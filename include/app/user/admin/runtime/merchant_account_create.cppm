@@ -36,12 +36,10 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::MerchantAccountResponse> create(
-        const ::app::dto::admin::MerchantAccountCreate& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
+    create(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
-        std::string merchant_id{request.get_merchant_id().get_value()};
+        std::string merchant_id{request.merchant_id.value};
         if (merchant_id.empty()) {
             merchant_id = "merchant_" + m_support.uuid_simple();
         }
@@ -56,8 +54,8 @@ public:
             return std::unexpected{*duplicate};
         }
         std::string organization_id{ctx_string(ctx, "organization_id")};
-        if (organization_id.empty() && request.get_organization_id().has_value()) {
-            organization_id = request.get_organization_id()->get_value();
+        if (organization_id.empty() && request.organization_id.has_value()) {
+            organization_id = request.organization_id->get_value();
         }
 
         const std::string simple_uuid{m_support.uuid_simple()};
@@ -82,51 +80,46 @@ public:
         );
 
         ::app::store::merchant_accounts::MerchantAccountRecord record;
-        record.set_merchant_id(merchant_id);
-        record.set_merchant_name(request.get_merchant_name().value_or(""));
-        record.set_organization_id(organization_id);
-        if (request.get_parent_merchant_id().has_value()) {
-            record.set_parent_merchant_id(request.get_parent_merchant_id()->get_value());
+        record.merchant_id = merchant_id;
+        record.merchant_name = request.merchant_name.value_or("");
+        record.organization_id = organization_id;
+        if (request.parent_merchant_id.has_value()) {
+            record.parent_merchant_id = request.parent_merchant_id->get_value();
         }
-        if (request.get_return_url().has_value()) {
-            record.set_return_url(request.get_return_url()->get_value());
+        if (request.return_url.has_value()) {
+            record.return_url = request.return_url->get_value();
         }
-        record.set_publishable_key(publishable_key.value());
-        record.set_locker_id(locker_id);
-        record.set_payment_response_hash_key(response_hash);
-        record.set_sub_merchants_enabled(request.get_sub_merchants_enabled().value_or(false));
-        record.set_enable_payment_response_hash(
-            request.get_enable_payment_response_hash().value_or(false)
-        );
-        record.set_redirect_to_merchant_with_http_post(
-            request.get_redirect_to_merchant_with_http_post().value_or(false)
-        );
-        if (request.get_merchant_account_type().has_value()) {
-            record.set_merchant_account_type(request.get_merchant_account_type()->get_value());
+        record.publishable_key = publishable_key.value();
+        record.locker_id = locker_id;
+        record.payment_response_hash_key = response_hash;
+        record.sub_merchants_enabled = request.sub_merchants_enabled.value_or(false);
+        record.enable_payment_response_hash = request.enable_payment_response_hash.value_or(false);
+        record.redirect_to_merchant_with_http_post =
+            request.redirect_to_merchant_with_http_post.value_or(false);
+        if (request.merchant_account_type.has_value()) {
+            record.merchant_account_type = request.merchant_account_type->get_value();
         }
         const auto saved = m_context.repository().save_merchant_account(std::move(record));
         m_support.release_operation_lock("merchant_account_create", merchant_id);
 
-        ::app::dto::admin::MerchantAccountResponse response;
-        response.set_merchant_id(m_support.merchant_id_value(saved.get_merchant_id()));
-        response.set_merchant_name(m_support.encryptable_name(saved.get_merchant_name()));
-        response.set_organization_id(m_support.organization_id_value(saved.get_organization_id()));
-        if (!saved.get_return_url().empty()) {
-            response.set_return_url(saved.get_return_url());
+        ::app::dto::admin::Admin response;
+        response.merchant_id = m_support.merchant_id_value(saved.merchant_id);
+        response.merchant_name = m_support.encryptable_name(saved.merchant_name);
+        response.organization_id = m_support.organization_id_value(saved.organization_id);
+        if (!saved.return_url.empty()) {
+            response.return_url = saved.return_url;
         }
-        if (!saved.get_publishable_key().empty()) {
-            response.set_publishable_key(saved.get_publishable_key());
+        if (!saved.publishable_key.empty()) {
+            response.publishable_key = saved.publishable_key;
         }
-        if (!saved.get_locker_id().empty()) {
-            response.set_locker_id(saved.get_locker_id());
+        if (!saved.locker_id.empty()) {
+            response.locker_id = saved.locker_id;
         }
-        response.set_sub_merchants_enabled(saved.get_sub_merchants_enabled());
-        response.set_enable_payment_response_hash(saved.get_enable_payment_response_hash());
-        response.set_redirect_to_merchant_with_http_post(
-            saved.get_redirect_to_merchant_with_http_post()
-        );
-        if (!saved.get_payment_response_hash_key().empty()) {
-            response.set_payment_response_hash_key(saved.get_payment_response_hash_key());
+        response.sub_merchants_enabled = saved.sub_merchants_enabled;
+        response.enable_payment_response_hash = saved.enable_payment_response_hash;
+        response.redirect_to_merchant_with_http_post = saved.redirect_to_merchant_with_http_post;
+        if (!saved.payment_response_hash_key.empty()) {
+            response.payment_response_hash_key = saved.payment_response_hash_key;
         }
 
         m_context.logger().record_flow("merchant_account_create");

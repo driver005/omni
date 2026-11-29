@@ -41,11 +41,10 @@ public:
                 m_support.error(core::error::AppErrorKind::NOT_FOUND, "conditional config")
             };
         }
-        auto parsed =
-            serde::Ser::deserialize<::app::dto::conditional_configs::DecisionManagerRecord>(
-                "application/json",
-                stored->get_config_json()
-            );
+        auto parsed = serde::Ser::deserialize<::app::dto::conditional_configs::ConditionalConfigs>(
+            "application/json",
+            stored->get_config_json()
+        );
         if (!parsed) {
             return std::unexpected{m_support.error(
                 core::error::AppErrorKind::INTERNAL,

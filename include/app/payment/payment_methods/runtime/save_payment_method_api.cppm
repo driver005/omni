@@ -37,7 +37,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethodResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     save_payment_method_api(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = SavePaymentMethodApiData{dto, ctx};
@@ -50,18 +50,18 @@ public:
                     "missing merchant id"
                 )};
             }
-            ::app::store::payment_methods::PaymentMethodRecord created{};
+            ::app::store::payment_methods::PaymentMethods created{};
             created.set_payment_method_id(input.payment_method_id);
-            created.set_merchant_id(input.merchant_id);
-            if (input.request.get_customer_id()) {
-                created.set_customer_id(input.request.get_customer_id()->get_value());
+            created.merchant_id = input.merchant_id;
+            if (input.request.customer_id) {
+                created.customer_id = input.request.customer_id->get_value();
             }
             created.set_type(
-                input.request.get_payment_method() ? input.request.get_payment_method()->get_value()
-                                                   : std::string{"card"}
+                input.request.payment_method ? input.request.payment_method->get_value()
+                                             : std::string{"card"}
             );
-            created.set_status("active");
-            created.set_created_at(m_support.now_value());
+            created.status = "active";
+            created.created_at = m_support.now_value();
             auto stored = repository.create_payment_method(std::move(created));
             if (!stored) {
                 return std::unexpected{m_support.error(
@@ -78,8 +78,8 @@ public:
                 input.payment_method_id,
                 serde::Ser::encode_json(*input.request.get_card())
             );
-            if (!vault.get_reference_id().empty()) {
-                record->set_vault_id(vault.get_reference_id());
+            if (!vault.reference_id.empty()) {
+                record->set_vault_id(vault.reference_id);
             }
             m_context.cache().put(
                 "payment_methods.card:" + input.payment_method_id,
@@ -93,7 +93,7 @@ public:
         m_support.publish_pm_event("payment_method.save", input.payment_method_id);
         m_context.logger().record_flow("save_payment_method_api");
         m_context.logger().counter("PAYMENT_METHOD_SAVE_PAYMENT_METHOD_API").increment();
-        return ::app::model::payment_methods::PaymentMethodResponse{
+        return ::app::model::payment_methods::PaymentMethods{
             m_support.response_from_record(*record)
         };
     }

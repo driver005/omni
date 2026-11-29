@@ -52,16 +52,16 @@ public:
         }
         const auto key = m_support.decision_key(profile, "decision");
         const auto existing = m_support.find_config(key);
-        ::app::dto::conditional_configs::DecisionManagerRecord record;
+        ::app::dto::conditional_configs::ConditionalConfigs record;
         const auto timestamp = m_support.now_unix();
         if (existing) {
             auto previous =
-                serde::Ser::deserialize<::app::dto::conditional_configs::DecisionManagerRecord>(
+                serde::Ser::deserialize<::app::dto::conditional_configs::ConditionalConfigs>(
                     "application/json",
                     existing->get_config_json()
                 );
             record = previous ? std::move(*previous) : record;
-            record.set_modified_at(timestamp);
+            record.modified_at = timestamp;
         } else {
             if (name.empty()) {
                 return std::unexpected{m_support.error(
@@ -69,19 +69,19 @@ public:
                     "name of the config not found"
                 )};
             }
-            record.set_name(name);
-            record.set_created_at(timestamp);
-            record.set_modified_at(timestamp);
+            record.name = name;
+            record.created_at = timestamp;
+            record.modified_at = timestamp;
         }
         if (!name.empty()) {
-            record.set_name(name);
+            record.name = name;
         }
-        record.set_program(m_support.wrap<::app::dto::conditional_configs::ProgramValue>(program));
+        record.program = m_support.wrap<::app::dto::conditional_configs::ProgramValue>(program);
 
         auto stored = m_support.config_record(
             ctx.merchant_id,
             key,
-            record.get_name(),
+            record.name,
             "decision manager",
             "decision",
             profile,

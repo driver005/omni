@@ -39,7 +39,7 @@ public:
 
     // routes/hypersense.rs:51 -> core/external_service_auth.rs:55-63. NoAuth.
     [[nodiscard]] core::behavior::Outcome<void> signout_token(
-        const ::app::dto::external_service_auth::ExternalSignoutTokenRequest& request,
+        const ::app::dto::external_service_auth::ExternalServiceAuth& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -49,7 +49,7 @@ public:
 
         // core/external_service_auth.rs:55-57 — decode_jwt::<ExternalToken> ->
         // Unauthorized.
-        const auto claims = m_support.decode_jwt_external(request.get_token());
+        const auto claims = m_support.decode_jwt_external(request.token);
         if (!claims) {
             return std::unexpected{
                 m_support.make_error(core::error::AppErrorKind::UNAUTHORIZED, "Unauthorized")

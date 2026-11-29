@@ -36,7 +36,7 @@ public:
     }
 
     // utils.rs:271-314 lookup_blocklist_entry.
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistLookupResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     lookup_blocklist_entry(const ::core::behavior::CallContext& ctx) const
     {
         const std::string data = m_support.query_value(ctx, "data").value_or("");
@@ -67,8 +67,8 @@ public:
                 m_support.wrap<::app::model::blocklist::BlocklistTransactionTypeValue>(tt)
             );
         }
-        ::app::model::blocklist::BlocklistLookupResponse response;
-        response.set_data(data);
+        ::app::model::blocklist::Blocklist response;
+        response.data = data;
         response.set_blocked(!types.empty());
         response.set_transaction_types(std::move(types));
         m_support.emit("blocklist.lookup", response);

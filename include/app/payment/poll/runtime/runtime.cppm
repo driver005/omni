@@ -21,7 +21,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::poll::PollResponseWire>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::poll::Poll>
     retrieve_poll_status(const core::behavior::CallContext& ctx) const
     {
         return m_retrieve_poll_status.retrieve_poll_status(ctx);

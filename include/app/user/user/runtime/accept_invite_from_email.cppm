@@ -40,14 +40,14 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     accept_invite_from_email(
-        const ::app::model::user::AcceptInviteFromEmailRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         std::string set_cookie{};
 
 
-        if (!m_support.user_signer().verify(request.get_token())) {
+        if (!m_support.user_signer().verify(request.token)) {
             return std::unexpected{m_support.wire_error(
                 "UR_04",
                 "Invalid or expired link",
@@ -55,8 +55,7 @@ public:
             )};
         }
 
-        const auto email_entry =
-            m_context.cache().get("user.invite_token_email:" + request.get_token());
+        const auto email_entry = m_context.cache().get("user.invite_token_email:" + request.token);
         if (email_entry.hit) {
             const auto email = core::cache::value_as<std::string>(email_entry.value, std::string{});
             m_support.set_user_status_by_email(email, "active");
@@ -66,12 +65,12 @@ public:
         m_context.logger().record_flow("accept_invite_from_email");
         m_context.logger().counter("user.accept_invite_from_email").increment();
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("LOGIN");
-        response.set_token(request.get_token());
-        response.set_token_type(purpose);
+        purpose.value = "LOGIN";
+        response.token = request.token;
+        response.token_type = purpose;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

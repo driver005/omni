@@ -59,25 +59,25 @@ public:
         m_context.logger().record_flow("list_user_authentication_methods");
         m_context.logger().counter("user.list_user_authentication_methods").increment();
 
-        using Response = std::vector<::app::model::user::UserAuthenticationMethodResponse>;
+        using Response = std::vector<::app::model::user::User>;
         Response response{};
         for (const auto& record: m_context.repository().list_authentication_records()) {
-            if (auth_id && record.get_auth_id() != *auth_id) {
+            if (auth_id && record.auth_id != *auth_id) {
                 continue;
             }
-            if (email_domain && record.get_user_id() != *email_domain &&
-                record.get_merchant_id() != *email_domain) {
+            if (email_domain && record.user_id != *email_domain &&
+                record.merchant_id != *email_domain) {
                 continue;
             }
-            ::app::model::user::UserAuthenticationMethodResponse item{};
-            item.set_id(record.get_auth_id());
-            item.set_auth_id(record.get_auth_id());
-            ::app::model::user::AuthMethodDetails details{};
+            ::app::model::user::User item{};
+            item.id = record.auth_id;
+            item.auth_id = record.auth_id;
+            ::app::model::user::User details{};
             ::app::model::user::UserAuthTypeValue type{};
-            type.set_value(record.get_method());
-            details.set_auth_type(type);
-            item.set_auth_method(details);
-            item.set_allow_signup(record.get_status() == "active");
+            type.value = record.get_method();
+            details.auth_type = type;
+            item.auth_method = details;
+            item.allow_signup = record.status == "active";
             response.push_back(std::move(item));
         }
         auto document = ResponseDocument::from(response);

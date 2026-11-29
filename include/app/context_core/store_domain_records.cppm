@@ -1026,8 +1026,8 @@ suite<"app_store_domain_records"> domain_records_suite = []
     "profile fields and table"_test = []
     {
         profiles::ProfileRecord record{};
-        record.set_profile_id("pro_1");
-        expect(record.get_profile_id() == "pro_1");
+        record.profile_id = "pro_1";
+        expect(record.profile_id == "pro_1");
         expect(serde::Serializable<profiles::ProfileRecord>::table_name() == "profiles");
     };
 

@@ -38,14 +38,14 @@ public:
 
     /** @brief Port of `verify_merchant_creds_for_applepay`
      *  (core/verification.rs:11-93). */
-    [[nodiscard]] core::behavior::Outcome<::app::dto::verifications::ApplepayMerchantResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::verifications::Verifications>
     verify_merchant_creds_for_applepay(
         const VerificationRequestWire& wire,
         const ::core::behavior::CallContext& ctx
     ) const
     {
-        const auto& domain_names = wire.get_domain_names();
-        const auto& merchant_connector_id = wire.get_merchant_connector_account_id();
+        const auto& domain_names = wire.domain_names;
+        const auto& merchant_connector_id = wire.merchant_connector_account_id;
 
         // core/verification.rs:18-24 — resolve key store + MCA first.
         auto account = m_support.get_apple_pay_merchant_connector_account(
@@ -64,11 +64,11 @@ public:
             m_context.config_store()
                 .get_value("applepay_merchant_configs", "common_merchant_identifier")
                 .value_or(std::string{"Applepay_merchant"});
-        ::app::dto::verifications::ApplepayMerchantVerificationConfigs configs{};
-        configs.set_domain_names(domain_names);
-        configs.set_encrypt_to(common_identifier);
-        configs.set_partner_internal_merchant_identifier(common_identifier);
-        configs.set_partner_merchant_name("Applepay_merchant");
+        ::app::dto::verifications::Verifications configs{};
+        configs.domain_names = domain_names;
+        configs.encrypt_to = common_identifier;
+        configs.partner_internal_merchant_identifier = common_identifier;
+        configs.partner_merchant_name = "Applepay_merchant";
 
         // core/verification.rs:43-54 — POST, JSON content type, cert + cert key.
         // The in-process transport is a local substitute for the Apple HTTPS
@@ -103,8 +103,8 @@ public:
             return std::unexpected(added.error());
         }
 
-        ::app::dto::verifications::ApplepayMerchantResponse response_dto{};
-        response_dto.set_status_message("Applepay verification Completed");
+        ::app::dto::verifications::Verifications response_dto{};
+        response_dto.status_message = "Applepay verification Completed";
 
         // #[instrument(fields(flow = ?Flow::Verification))] on the route.
         m_context.logger().record_flow("Verification");

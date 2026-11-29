@@ -272,7 +272,7 @@ private:
      * @brief Grabs the operation for whichever method's currently active.
      * @warning unordered_map::at() under the hood — call a metadata method before any
      * get()/post()/etc. call and m_current_method's still its default 0 with no operation
-     * seeded there, straight out_of_range L. Order matters, don't skip the method call.
+     * seeded there, straight out_of_range L. Payments matters, don't skip the method call.
      * @return mutable reference to the current method's operation.
      * @throws std::out_of_range if no operation's registered for the current method.
      */

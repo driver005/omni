@@ -37,8 +37,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::CardNetworkTokenizeResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     tokenize_card_api(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = TokenizeCardApiData{dto, ctx};
@@ -46,31 +45,31 @@ public:
         const auto vault =
             m_support
                 .call_connector(input.merchant_id, "tokenize", m_context.ids().uuid_v4(), payload);
-        const std::string token = vault.get_reference_id().empty()
+        const std::string token = vault.reference_id.empty()
                                       ? m_support.issued_token(m_context.ids().uuid_v4())
-                                      : vault.get_reference_id();
+                                      : vault.reference_id;
         m_context.cache().put(
             "payment_methods.card:" + token,
             core::cache::to_cache_value(m_support.encrypt_data(payload))
         );
         m_context.logger().record_flow("tokenize_card_api");
         m_context.logger().counter("PAYMENT_METHOD_TOKENIZE_CARD_API").increment();
-        ::app::model::payment_methods::CardNetworkTokenizeResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         response.set_card_tokenized(true);
-        ::app::model::payment_methods::PaymentMethodResponse card_response =
+        ::app::model::payment_methods::PaymentMethods card_response =
             m_support.response_from_record(
                 [&]()
                 {
-                    ::app::store::payment_methods::PaymentMethodRecord record{};
-                    record.set_merchant_id(input.merchant_id);
+                    ::app::store::payment_methods::PaymentMethods record{};
+                    record.merchant_id = input.merchant_id;
                     record.set_payment_method_id(token);
                     record.set_vault_id(token);
                     return record;
                 }()
             );
-        card_response.set_client_secret(token);
+        card_response.client_secret = token;
         response.set_payment_method_response(std::move(card_response));
-        return ::app::model::payment_methods::CardNetworkTokenizeResponse{std::move(response)};
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

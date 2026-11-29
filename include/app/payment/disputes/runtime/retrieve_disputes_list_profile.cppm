@@ -40,7 +40,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::DisputeResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::model::disputes::Disputes>>
     retrieve_disputes_list_profile(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = RetrieveDisputesListProfileData{dto, ctx};
@@ -50,7 +50,7 @@ public:
         if (!result) {
             return std::unexpected{result.error()};
         }
-        return std::vector<::app::model::disputes::DisputeResponse>{std::move(*result)};
+        return std::vector<::app::model::disputes::Disputes>{std::move(*result)};
     }
 
 private:

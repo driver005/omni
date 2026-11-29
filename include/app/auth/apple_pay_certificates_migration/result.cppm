@@ -5,7 +5,7 @@ import std;
 export namespace app::handlers::apple_pay_certificates_migration {
 
 /**
- * @brief Exact wire fields of ApplePayCertificatesMigrationResponse, in declaration order.
+ * @brief Exact wire fields of ApplePayCertificatesMigration, in declaration order.
  *
  * Captured from the retired ApplePayCertificatesMigrationResult Serializable field list so the
  * handler can emit the same document through Serializer<T>::serialize(fields).

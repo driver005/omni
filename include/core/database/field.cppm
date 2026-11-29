@@ -90,8 +90,8 @@ struct SerdeDataField
 };
 
 /** @brief Write a field described by either member pointer or serde setter. */
-template<typename Entity, typename FieldDesc, typename Value>
-void set_field(Entity& entity, FieldDesc, const Value& value)
+template<typename UserRole, typename FieldDesc, typename Value>
+void set_field(UserRole& entity, FieldDesc, const Value& value)
 {
     if constexpr (requires { entity.*FieldDesc::member; }) {
         entity.*FieldDesc::member = value;
@@ -101,8 +101,8 @@ void set_field(Entity& entity, FieldDesc, const Value& value)
 }
 
 /** @brief Read a field described by either member pointer or serde getter. */
-template<typename Entity, typename FieldDesc>
-[[nodiscard]] decltype(auto) get_field(const Entity& entity, FieldDesc)
+template<typename UserRole, typename FieldDesc>
+[[nodiscard]] decltype(auto) get_field(const UserRole& entity, FieldDesc)
 {
     if constexpr (requires { entity.*FieldDesc::member; }) {
         return (entity.*FieldDesc::member);

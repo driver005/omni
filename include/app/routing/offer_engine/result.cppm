@@ -59,7 +59,7 @@ public:
     std::string detail{};
 };
 
-// The removed BrowseOffersResult wrapped the typed BrowseOffersResponse DTO;
+// The removed BrowseOffersResult wrapped the typed OfferEngine DTO;
 // runtimes now return that DTO directly. Both wrappers' field lists are captured
 // here so handlers keep the original wire keys and declaration order.
 template<class T>

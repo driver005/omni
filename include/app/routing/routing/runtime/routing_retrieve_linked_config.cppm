@@ -40,10 +40,10 @@ public:
         std::vector<DictionaryRecord> active;
         const auto active_id = m_support.active_id_for(ctx_query(ctx, "active_id"), profile, txn);
         for (auto& record: m_context.repository().list_routing_configs()) {
-            if (!merchant.empty() && record.get_merchant_id() != merchant) {
+            if (!merchant.empty() && record.merchant_id != merchant) {
                 continue;
             }
-            if (!profile.empty() && record.get_profile_id() != profile) {
+            if (!profile.empty() && record.profile_id != profile) {
                 continue;
             }
             if (!ctx_is_v2(ctx)) {

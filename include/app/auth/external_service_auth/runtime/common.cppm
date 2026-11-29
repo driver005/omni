@@ -571,7 +571,7 @@ public:
 
     /** @brief core/offer_engine/config.rs:111-147 resolve_merchant_offer_config.
      *
-     *  Upstream reads merchant_account.get_offer_engine_config(). The shared
+     *  Upstream reads merchant_account.offer_engine_config. The shared
      *  offer_engine module persists that same JSON under ConfigStore namespace
      *  `offer_engine_merchant_config`, keyed by merchant id
      *  (offer_engine.cppm:673-705). Reading it here keeps both routes on one

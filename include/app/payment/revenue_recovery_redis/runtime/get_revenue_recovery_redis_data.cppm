@@ -23,7 +23,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::RedisDataResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     get_revenue_recovery_redis_data(const core::behavior::CallContext& ctx) const
     {
         const auto input = GetRevenueRecoveryRedisDataData{ctx};
@@ -58,13 +58,16 @@ public:
             .increment();
 
         // Upstream core/revenue_recovery_data_backfill.rs:130-144:
-        // Ok((exists, ttl_seconds, data)) -> RedisDataResponse -> ApplicationResponse::Json.
-        using Response = ::app::dto::revenue_recovery_data_backfill::RedisDataResponse;
+        // Ok((exists, ttl_seconds, data)) -> RevenueRecoveryDataBackfill ->
+        // ApplicationResponse::Json.
+        using Response = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         Response response;
-        response.set_exists(raw.exists);
-        response.set_ttl_seconds(raw.ttl_seconds);
-        response.set_data(raw.data);
-        return ::app::dto::revenue_recovery_data_backfill::RedisDataResponse{std::move(response)};
+        response.exists = raw.exists;
+        response.ttl_seconds = raw.ttl_seconds;
+        response.data = raw.data;
+        return ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill{
+            std::move(response)
+        };
     }
 
 private:

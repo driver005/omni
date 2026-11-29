@@ -356,7 +356,7 @@ public:
 struct WireUse
 {
     WireView views{};
-    std::uint8_t order{};
+    std::uint16_t order{};
     FieldWireName name{};
 };
 
@@ -832,7 +832,7 @@ consteval auto wire_fields()
     struct Entry
     {
         std::string_view name;
-        std::uint8_t order;
+        std::uint16_t order;
         std::uint8_t declaration;
     };
 
@@ -857,7 +857,7 @@ consteval auto wire_fields()
                         use->name.empty() ? Meta::name.string_view()
                                           : static_cast<std::string_view>(use->name),
                         use->order,
-                        static_cast<std::uint8_t>(I)
+                        static_cast<std::uint16_t>(I)
                     };
                 }
             }(),
@@ -929,6 +929,23 @@ constexpr void set_field_value(T& object, V&& value)
 
 template<typename T>
 struct Serializable;
+
+/** @brief Serialization source for any model declaring field_metadata() and table_name(). */
+template<typename T>
+struct Serializable
+{
+    [[nodiscard]] static constexpr auto fields()
+        requires requires { T::field_metadata(); }
+    {
+        return generated_fields<T>();
+    }
+
+    [[nodiscard]] static constexpr std::string_view table_name()
+        requires requires { T::table_name(); }
+    {
+        return T::table_name();
+    }
+};
 
 template<typename T>
 concept ISerializable = requires {

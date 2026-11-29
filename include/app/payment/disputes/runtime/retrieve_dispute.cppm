@@ -38,7 +38,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::DisputeResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     retrieve_dispute(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = RetrieveDisputeData{dto, ctx};
@@ -46,27 +46,25 @@ public:
         const auto& scope = input.scope;
         const auto& request = input.request;
         const auto& db = m_context.repository();
-        auto dispute = m_support.find_dispute_by_processor_merchant_id_dispute_id(
-            scope,
-            request.get_dispute_id()
-        );
+        auto dispute =
+            m_support.find_dispute_by_processor_merchant_id_dispute_id(scope, request.dispute_id);
         if (!dispute) {
-            return std::unexpected{m_support.dispute_not_found(request.get_dispute_id())};
+            return std::unexpected{m_support.dispute_not_found(request.dispute_id)};
         }
         if (const auto invalid = m_support.validate_profile_id_from_auth_layer(scope, *dispute)) {
             return std::unexpected{*invalid};
         }
 
-        ::app::model::disputes::DisputeResponse response{};
+        ::app::model::disputes::Disputes response{};
         const bool force = m_support.should_call_connector_for_dispute_sync(
-            request.get_force_sync().value_or(false),
+            request.force_sync.value_or(false),
             m_support.canonical_status(dispute->get_status())
         );
         if (force) {
             // Force-sync Dsync substitute: short-lived dedupe marker + connector sync +
             // update_dispute_data + outgoing webhook (update_dispute_data writes the
             // connector fields back into the local record and emits the event).
-            const std::string key = std::string{"disputes.sync."} + request.get_dispute_id();
+            const std::string key = std::string{"disputes.sync."} + request.dispute_id;
             if (!m_context.cache().get(key).hit) {
                 m_context.cache().put(
                     key,
@@ -75,7 +73,7 @@ public:
                 );
                 m_support.call_connector(
                     "sync",
-                    request.get_dispute_id(),
+                    request.dispute_id,
                     scope,
                     *dispute,
                     serde::Ser::encode_json(request)
@@ -89,8 +87,8 @@ public:
         response = m_support.to_response(*dispute);
 
         // core/disputes.rs:166-177 — validation_result.is_err() -> is_already_refunded.
-        response.set_is_already_refunded(m_support.is_already_refunded(db, *dispute));
-        return ::app::model::disputes::DisputeResponse{response};
+        response.is_already_refunded = m_support.is_already_refunded(db, *dispute);
+        return ::app::model::disputes::Disputes{response};
     }
 
 private:

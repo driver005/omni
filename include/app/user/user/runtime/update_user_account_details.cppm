@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     update_user_account_details(
-        const ::app::model::user::UpdateUserAccountDetailsRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -56,8 +56,8 @@ public:
         const auto user_id =
             index_entry.hit ? core::cache::value_as<std::string>(index_entry.value, email) : email;
         if (auto user = m_context.repository().find_user_by_string(user_id)) {
-            if (request.get_name()) {
-                user->set_name(*request.get_name());
+            if (request.name) {
+                user->set_name(request.name.get_value());
             }
             m_context.repository().update_user(*user);
             m_support.publish_identity_event("user.details_updated", user_id);

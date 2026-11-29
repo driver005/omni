@@ -28,7 +28,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::TotalEventsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::WebhookEvents>
     list_initial_with_jwtauth(
         const ::app::dto::webhook_events::EventListConstraints& constraints,
         const ::core::behavior::CallContext& ctx
@@ -37,8 +37,7 @@ public:
         return m_list_initial_with_jwtauth.list_initial_with_jwtauth(constraints, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::TotalEventsResponse>
-    list_initial(
+    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::WebhookEvents> list_initial(
         const ::app::dto::webhook_events::EventListConstraints& constraints,
         const ::core::behavior::CallContext& ctx
     ) const
@@ -46,14 +45,13 @@ public:
         return m_list_initial.list_initial(constraints, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::dto::webhook_events::EventRetrieveResponse>>
+    [[nodiscard]] core::behavior::Outcome<std::vector<::app::dto::webhook_events::WebhookEvents>>
     list_attempts(const ::core::behavior::CallContext& ctx) const
     {
         return m_list_attempts.list_attempts(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::EventRetrieveResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::webhook_events::WebhookEvents>
     retry(const ::core::behavior::CallContext& ctx) const
     {
         return m_retry.retry(ctx);

@@ -89,21 +89,19 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethodListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     list_payment_method_api(const core::behavior::CallContext& ctx) const
     {
         return m_list_payment_method_api.list_payment_method_api(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::CustomerPaymentMethodsListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     list_customer_payment_method_api(const core::behavior::CallContext& ctx) const
     {
         return m_list_customer_payment_method_api.list_customer_payment_method_api(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::ClientPaymentMethodsListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     list_customer_payment_method_api_client(const core::behavior::CallContext& ctx) const
     {
         return m_list_customer_payment_method_api_client.list_customer_payment_method_api_client(
@@ -112,21 +110,19 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<
-        std::vector<::app::model::payment_methods::PaymentMethodsBatchRetrieveResponse>>
+        std::vector<::app::model::payment_methods::PaymentMethods>>
     payment_methods_batch_retrieve_api(const core::behavior::CallContext& ctx) const
     {
         return m_payment_methods_batch_retrieve_api.payment_methods_batch_retrieve_api(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::TotalPaymentMethodCountResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     get_total_payment_method_count(const core::behavior::CallContext& ctx) const
     {
         return m_get_total_payment_method_count.get_total_payment_method_count(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::ListCountriesCurrenciesResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     list_countries_currencies_for_connector_payment_method(
         const core::behavior::CallContext& ctx
     ) const
@@ -135,7 +131,7 @@ public:
             .list_countries_currencies_for_connector_payment_method(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::payments::PaymentsClientMethodsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payments::Payments>
     list_payment_methods_for_payments_client(const core::behavior::CallContext& ctx) const
     {
         return m_list_payment_methods_for_payments_client.list_payment_methods_for_payments_client(
@@ -143,29 +139,25 @@ public:
         );
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::ModularPaymentMethodMigrationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     migrate_payment_methods(const core::behavior::CallContext& ctx) const
     {
         return m_migrate_payment_methods.migrate_payment_methods(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodRecordUpdateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     update_payment_methods(const core::behavior::CallContext& ctx) const
     {
         return m_update_payment_methods.update_payment_methods(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::ModularPaymentMethodMigrationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     modular_migrate_payment_methods(const core::behavior::CallContext& ctx) const
     {
         return m_modular_migrate_payment_methods.modular_migrate_payment_methods(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::GetNetworkTokenEiligibilityResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     get_pm_nt_eligibility_api(const core::behavior::CallContext& ctx) const
     {
         return m_get_pm_nt_eligibility_api.get_pm_nt_eligibility_api(ctx);
@@ -178,8 +170,7 @@ public:
         return m_tokenize_card_batch_api.tokenize_card_batch_api(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodGetTokenDetailsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_method_get_token_details_api(const core::behavior::CallContext& ctx) const
     {
         return m_payment_method_get_token_details_api.payment_method_get_token_details_api(ctx);
@@ -195,134 +186,70 @@ public:
         return m_##method.method(dto, ctx);                                                        \
     }
 
-    OMNI_PM_FORWARD(create_payment_method_api, ::app::model::payment_methods::PaymentMethodResponse)
-    OMNI_PM_FORWARD(
-        get_pm_nt_eligibility_api,
-        ::app::model::payment_methods::GetNetworkTokenEiligibilityResponse
-    )
-    OMNI_PM_FORWARD(
-        create_payment_method_intent_api,
-        ::app::model::payment_methods::PaymentMethodResponse
-    )
-    OMNI_PM_FORWARD(
-        payment_method_update_api,
-        ::app::model::payment_methods::PaymentMethodUpdateResponse
-    )
-    OMNI_PM_FORWARD(
-        payment_method_retrieve_api,
-        ::app::model::payment_methods::PaymentMethodResponse
-    )
-    OMNI_PM_FORWARD(
-        payment_method_delete_api,
-        ::app::model::payment_methods::PaymentMethodDeleteResponse
-    )
-    OMNI_PM_FORWARD(
-        migrate_payment_method_api,
-        ::app::model::payment_methods::PaymentMethodMigrateResponse
-    )
-    OMNI_PM_FORWARD(
-        migrate_payment_methods,
-        ::app::model::payment_methods::ModularPaymentMethodMigrationResponse
-    )
-    OMNI_PM_FORWARD(
-        update_payment_methods,
-        ::app::model::payment_methods::PaymentMethodRecordUpdateResponse
-    )
+    OMNI_PM_FORWARD(create_payment_method_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(get_pm_nt_eligibility_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(create_payment_method_intent_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(payment_method_update_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(payment_method_retrieve_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(payment_method_delete_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(migrate_payment_method_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(migrate_payment_methods, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(update_payment_methods, ::app::model::payment_methods::PaymentMethods)
     OMNI_PM_FORWARD(
         payment_methods_batch_retrieve_api,
-        std::vector<::app::model::payment_methods::PaymentMethodsBatchRetrieveResponse>
+        std::vector<::app::model::payment_methods::PaymentMethods>
     )
-    OMNI_PM_FORWARD(save_payment_method_api, ::app::model::payment_methods::PaymentMethodResponse)
-    OMNI_PM_FORWARD(
-        list_payment_method_api,
-        ::app::model::payment_methods::PaymentMethodListResponse
-    )
-    OMNI_PM_FORWARD(
-        list_customer_payment_method_api,
-        ::app::model::payment_methods::CustomerPaymentMethodsListResponse
-    )
+    OMNI_PM_FORWARD(save_payment_method_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(list_payment_method_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(list_customer_payment_method_api, ::app::model::payment_methods::PaymentMethods)
     OMNI_PM_FORWARD(
         list_customer_payment_method_api_client,
-        ::app::model::payment_methods::ClientPaymentMethodsListResponse
+        ::app::model::payment_methods::PaymentMethods
     )
-    OMNI_PM_FORWARD(
-        initiate_pm_collect_link_flow,
-        ::app::model::payment_methods::PaymentMethodCollectLinkResponse
-    )
-    OMNI_PM_FORWARD(
-        payment_method_retrieve_olap_api,
-        ::app::model::payment_methods::PaymentMethodDetailsResponse
-    )
-    OMNI_PM_FORWARD(get_payment_method_token_data, ::app::model::payment_methods::TokenDataResponse)
-    OMNI_PM_FORWARD(
-        get_total_payment_method_count,
-        ::app::model::payment_methods::TotalPaymentMethodCountResponse
-    )
+    OMNI_PM_FORWARD(initiate_pm_collect_link_flow, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(payment_method_retrieve_olap_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(get_payment_method_token_data, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(get_total_payment_method_count, ::app::model::payment_methods::PaymentMethods)
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodCollectLinkRenderRequest>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     render_pm_collect_link(const core::behavior::CallContext& ctx) const
     {
         return m_render_pm_collect_link.render_pm_collect_link(ctx);
     }
     OMNI_PM_FORWARD(
         list_countries_currencies_for_connector_payment_method,
-        ::app::model::payment_methods::ListCountriesCurrenciesResponse
+        ::app::model::payment_methods::PaymentMethods
     )
-    OMNI_PM_FORWARD(
-        default_payment_method_set_api,
-        ::app::model::payment_methods::CustomerDefaultPaymentMethodResponse
-    )
-    OMNI_PM_FORWARD(tokenize_card_api, ::app::model::payment_methods::CardNetworkTokenizeResponse)
+    OMNI_PM_FORWARD(default_payment_method_set_api, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(tokenize_card_api, ::app::model::payment_methods::PaymentMethods)
     OMNI_PM_FORWARD(tokenize_card_using_pm_api, ::app::model::payment_methods::TokenizedCardValue1)
     OMNI_PM_FORWARD(
         tokenize_card_batch_api,
         std::vector<::app::model::payment_methods::TokenizedCardValue1>
     )
-    OMNI_PM_FORWARD(
-        payment_methods_session_create,
-        ::app::model::payment_methods::PaymentMethodSessionResponse
-    )
-    OMNI_PM_FORWARD(
-        payment_methods_session_update,
-        ::app::model::payment_methods::PaymentMethodSessionResponse
-    )
-    OMNI_PM_FORWARD(
-        payment_methods_session_retrieve,
-        ::app::model::payment_methods::PaymentMethodSessionResponse
-    )
+    OMNI_PM_FORWARD(payment_methods_session_create, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(payment_methods_session_update, ::app::model::payment_methods::PaymentMethods)
+    OMNI_PM_FORWARD(payment_methods_session_retrieve, ::app::model::payment_methods::PaymentMethods)
     OMNI_PM_FORWARD(
         payment_method_session_list_payment_methods,
-        ::app::model::payment_methods::PaymentMethodListResponseForSession
+        ::app::model::payment_methods::PaymentMethods
     )
-    OMNI_PM_FORWARD(
-        payment_method_session_confirm,
-        ::app::model::payment_methods::PaymentMethodSessionResponse
-    )
+    OMNI_PM_FORWARD(payment_method_session_confirm, ::app::model::payment_methods::PaymentMethods)
     OMNI_PM_FORWARD(
         payment_method_session_update_saved_payment_method,
-        ::app::model::payment_methods::PaymentMethodResponse
+        ::app::model::payment_methods::PaymentMethods
     )
     OMNI_PM_FORWARD(
         payment_method_session_delete_saved_payment_method,
-        ::app::model::payment_methods::PaymentMethodDeleteSessionResponse
+        ::app::model::payment_methods::PaymentMethods
     )
-    OMNI_PM_FORWARD(
-        network_token_status_check_api,
-        ::app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse
-    )
+    OMNI_PM_FORWARD(network_token_status_check_api, ::app::model::payment_methods::PaymentMethods)
     OMNI_PM_FORWARD(
         payment_method_get_token_details_api,
-        ::app::model::payment_methods::PaymentMethodGetTokenDetailsResponse
+        ::app::model::payment_methods::PaymentMethods
     )
-    OMNI_PM_FORWARD(
-        list_payment_methods_for_payments_client,
-        ::app::model::payments::PaymentsClientMethodsResponse
-    )
-    OMNI_PM_FORWARD(
-        modular_migrate_payment_methods,
-        ::app::model::payment_methods::ModularPaymentMethodMigrationResponse
-    )
+    OMNI_PM_FORWARD(list_payment_methods_for_payments_client, ::app::model::payments::Payments)
+    OMNI_PM_FORWARD(modular_migrate_payment_methods, ::app::model::payment_methods::PaymentMethods)
 
 #undef OMNI_PM_FORWARD
 

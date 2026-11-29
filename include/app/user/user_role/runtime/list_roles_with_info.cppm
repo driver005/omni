@@ -87,9 +87,9 @@ public:
             std::vector<RoleInfoResponseWithParentsGroupWire> with_parents{};
             for (const auto& role: roles) {
                 RoleInfoResponseWithParentsGroupWire item{};
-                item.set_role_id(role.role_id);
+                item.role_id = role.role_id;
                 item.set_role_name(role.role_name);
-                item.set_entity_type(role.entity_type);
+                item.entity_type = role.entity_type;
                 item.set_parent_groups(
                     role_tables::descriptions_for_groups(role.entity_type, role.permission_groups())
                 );
@@ -102,11 +102,11 @@ public:
         std::vector<RoleInfoResponseNewWire> response{};
         for (const auto& role: roles) {
             RoleInfoResponseNewWire item{};
-            item.set_role_id(role.role_id);
+            item.role_id = role.role_id;
             item.set_role_name(role.role_name);
-            item.set_entity_type(role.entity_type);
-            item.set_groups(role.permission_groups());
-            item.set_scope(role.scope);
+            item.entity_type = role.entity_type;
+            item.groups = role.permission_groups();
+            item.scope = role.scope;
             response.push_back(std::move(item));
         }
         m_support.track_flow("list_roles_with_info", "user_role.list_roles_with_info");

@@ -37,14 +37,14 @@ public:
     }
 
     // ───────────────────────── Core: get_payout_filters ─────────────────────────
-    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::PayoutListFiltersV2>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payouts::Payouts>
     get_payout_filters(const core::behavior::CallContext& ctx) const
     {
         const auto input = PayoutsGetFiltersData{ctx};
         m_context.logger().record_flow("get_payout_filters");
         m_context.logger().counter("payouts_get_filters_total").increment();
 
-        return ::app::model::payouts::PayoutListFiltersV2{
+        return ::app::model::payouts::Payouts{
             m_support.filters_v2_from_mcas("", input.merchant_id)
         };
     }

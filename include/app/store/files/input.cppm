@@ -76,7 +76,7 @@ public:
         return m_context.authorizer().authorize_route(::app::auth::AuthContextBuilder{}(req), rule);
     }
 
-    /** @brief Upstream `platform.get_processor().get_account().get_id()` substitute. */
+    /** @brief Upstream `platform.get_processor().get_account().id` substitute. */
     [[nodiscard]] std::string
     scope_merchant_id(interfaces::io::IRequest& req, const ::app::auth::AuthContext& auth) const
     {

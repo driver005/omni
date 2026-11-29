@@ -36,8 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::GetNetworkTokenEiligibilityResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     get_pm_nt_eligibility_api(const core::behavior::CallContext& ctx) const
     {
         const auto input = GetPmNtEligibilityApiData{ctx};
@@ -72,13 +71,11 @@ public:
             }
         }
         if (raw.empty()) {
-            eligible = !connector_response.get_status().empty();
+            eligible = !connector_response.status.empty();
         }
-        ::app::model::payment_methods::GetNetworkTokenEiligibilityResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         response.set_eligible_for_network_tokenization(eligible);
-        return ::app::model::payment_methods::GetNetworkTokenEiligibilityResponse{
-            std::move(response)
-        };
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

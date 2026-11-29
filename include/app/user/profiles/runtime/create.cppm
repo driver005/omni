@@ -24,10 +24,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<ProfileWireResponse> create(
-        const ::app::dto::admin::ProfileCreate& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<ProfileWireResponse>
+    create(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
         auto repository = m_context.repository();
         auto account = repository.find_merchant_account_by_string(ctx_string(ctx, "merchant_id"));
@@ -37,8 +35,8 @@ public:
         // core/admin.rs:4066-4070.
         if (const auto error = m_support.validate_external_vault_config_for_merchant_account_type(
                 account_type,
-                request.get_is_external_vault_enabled(),
-                request.get_external_vault_connector_details().has_value()
+                request.is_external_vault_enabled,
+                request.external_vault_connector_details.has_value()
             )) {
             return std::unexpected(*error);
         }
@@ -78,7 +76,7 @@ public:
         const auto payload = serde::Ser::encode_json(*domain);
         m_support.emit_event("create", payload);
         m_context.logger().record_flow("profiles.create");
-        m_context.logger().record_flow("Flow::ProfileCreate");
+        m_context.logger().record_flow("Flow::Admin");
         m_context.logger().counter("profiles_create").increment();
         return std::move(*domain);
     }

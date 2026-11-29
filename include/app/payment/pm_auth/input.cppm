@@ -258,7 +258,7 @@ private:
 
 struct LinkTokenCreateData
 {
-    ::app::dto::pm_auth::LinkTokenCreateRequest request{};
+    ::app::dto::pm_auth::PmAuth request{};
     std::string merchant_id{};
     AuthResult auth{};
     std::string client_platform{};
@@ -267,7 +267,7 @@ struct LinkTokenCreateData
 
     template<class Dto>
     explicit LinkTokenCreateData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{::app::payment::detail::as_dto<::app::dto::pm_auth::LinkTokenCreateRequest>(dto)},
+        request{::app::payment::detail::as_dto<::app::dto::pm_auth::PmAuth>(dto)},
         merchant_id{ctx.merchant_id},
         auth{},
         client_platform{::app::payment::detail::last_path(ctx)},
@@ -279,16 +279,14 @@ struct LinkTokenCreateData
 
 struct ExchangeTokenData
 {
-    ::app::dto::pm_auth::ExchangeTokenCreateRequest request{};
+    ::app::dto::pm_auth::PmAuth request{};
     std::string merchant_id{};
     AuthResult auth{};
     std::string body{};
 
     template<class Dto>
     explicit ExchangeTokenData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::dto::pm_auth::ExchangeTokenCreateRequest>(dto)
-        },
+        request{::app::payment::detail::as_dto<::app::dto::pm_auth::PmAuth>(dto)},
         merchant_id{ctx.merchant_id},
         auth{},
         body{::app::payment::detail::body_of(dto)}

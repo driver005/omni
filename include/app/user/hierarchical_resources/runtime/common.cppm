@@ -81,15 +81,14 @@ public:
     resource_id_value(std::string v) const
     {
         ::app::dto::hierarchical_resources::ResourceIdValue out;
-        out.set_value(std::move(v));
+        out.value = std::move(v);
         return out;
     }
 
-    [[nodiscard]] ::app::dto::hierarchical_resources::PrimitiveDateTimeValue
-    datetime_value(std::string v) const
+    [[nodiscard]] ::app::dto::hierarchical_resources::ApiKeys datetime_value(std::string v) const
     {
-        ::app::dto::hierarchical_resources::PrimitiveDateTimeValue out;
-        out.set_value(std::move(v));
+        ::app::dto::hierarchical_resources::ApiKeys out;
+        out.value = std::move(v);
         return out;
     }
 

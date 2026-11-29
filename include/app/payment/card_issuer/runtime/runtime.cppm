@@ -28,26 +28,26 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuerResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuer>
     add(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_add.add(dto, ctx);
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuerResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuer>
     update(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_update.update(dto, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuerDeleteResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuer>
     remove(const core::behavior::CallContext& ctx) const
     {
         return m_delete.remove(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuerListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::card_issuer::CardIssuer>
     list(const core::behavior::CallContext& ctx) const
     {
         return m_list.list(ctx);

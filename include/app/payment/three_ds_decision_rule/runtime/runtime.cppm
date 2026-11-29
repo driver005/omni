@@ -21,8 +21,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::three_ds_decision_rule::ThreeDsDecisionRuleExecuteResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::three_ds_decision_rule::ThreeDsDecisionRule>
     execute_decision_rule(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         return m_execute_decision_rule.execute_decision_rule(dto, ctx);

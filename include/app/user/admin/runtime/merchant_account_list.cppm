@@ -39,16 +39,16 @@ public:
     [[nodiscard]] core::behavior::Outcome<serde::Value>
     list(const ::core::behavior::CallContext& ctx) const
     {
-        std::vector<::app::dto::admin::MerchantAccountResponse> response;
+        std::vector<::app::dto::admin::Admin> response;
         const auto accounts = m_context.repository().list_merchant_accounts();
         std::size_t emitted{0};
         for (const auto& account: accounts) {
             if (!ctx_string(ctx, "organization_id").empty() &&
-                account.get_organization_id() != ctx_string(ctx, "organization_id")) {
+                account.organization_id != ctx_string(ctx, "organization_id")) {
                 continue;
             }
             if (!ctx_string(ctx, "merchant_filter").empty() &&
-                account.get_merchant_id() != ctx_string(ctx, "merchant_filter")) {
+                account.merchant_id != ctx_string(ctx, "merchant_filter")) {
                 continue;
             }
             if (emitted < ctx_size(ctx, "offset")) {
@@ -58,14 +58,12 @@ public:
             if (ctx_size(ctx, "limit") != 0 && response.size() >= ctx_size(ctx, "limit")) {
                 break;
             }
-            ::app::dto::admin::MerchantAccountResponse item;
-            item.set_merchant_id(m_support.merchant_id_value(account.get_merchant_id()));
-            item.set_merchant_name(m_support.encryptable_name(account.get_merchant_name()));
-            item.set_organization_id(
-                m_support.organization_id_value(account.get_organization_id())
-            );
-            if (!account.get_publishable_key().empty()) {
-                item.set_publishable_key(account.get_publishable_key());
+            ::app::dto::admin::Admin item;
+            item.merchant_id = m_support.merchant_id_value(account.merchant_id);
+            item.merchant_name = m_support.encryptable_name(account.merchant_name);
+            item.organization_id = m_support.organization_id_value(account.organization_id);
+            if (!account.publishable_key.empty()) {
+                item.publishable_key = account.publishable_key;
             }
             response.push_back(std::move(item));
         }
@@ -75,7 +73,7 @@ public:
         serde::Value::Array array{};
         for (const auto& item: response) {
             array.push_back(
-                serde::Serializer<::app::dto::admin::MerchantAccountResponse>::build_value(
+                serde::Serializer<::app::dto::admin::Admin>::build_value(
                     item,
                     kMerchantAccountResponseWireFields
                 )

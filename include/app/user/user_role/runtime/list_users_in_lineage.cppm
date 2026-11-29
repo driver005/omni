@@ -61,7 +61,7 @@ public:
                 continue;
             }
             const auto role =
-                m_support.role_info_from_id(identity_from_context(ctx), assignment.get_role_id());
+                m_support.role_info_from_id(identity_from_context(ctx), assignment.role_id);
             if (!role) {
                 continue;
             }
@@ -70,7 +70,7 @@ public:
                 continue;
             }
             MinimalRoleInfoWire info{};
-            info.set_role_id(role->role_id);
+            info.role_id = role->role_id;
             info.set_role_name(role->role_name);
             by_user[assignment.get_user_id()].push_back(std::move(info));
         }
@@ -81,8 +81,8 @@ public:
                 continue;
             }
             ListUsersInEntityWire item{};
-            item.set_email(user->get_email());
-            item.set_roles(roles);
+            item.email = user->get_email();
+            item.roles = roles;
             response.push_back(std::move(item));
         }
         m_support.track_flow("list_users_in_lineage", "user_role.list_users_in_lineage");

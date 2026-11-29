@@ -36,7 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ToggleKVResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     toggle(const ::core::behavior::CallContext& ctx) const
     {
         const auto found =
@@ -69,9 +69,9 @@ public:
             ctx_string(ctx, "merchant_id")
         );
 
-        ::app::dto::admin::ToggleKVResponse response;
-        response.set_merchant_id(m_support.merchant_id_value(found->get_merchant_id()));
-        response.set_kv_enabled(ctx_bool(ctx, "kv_enabled"));
+        ::app::dto::admin::Admin response;
+        response.merchant_id = m_support.merchant_id_value(found->get_merchant_id());
+        response.kv_enabled = ctx_bool(ctx, "kv_enabled");
 
         m_context.logger().record_flow("merchant_account_toggle_kv");
         m_context.logger().counter("admin.merchant_account_toggle_kv").increment();

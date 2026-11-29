@@ -399,7 +399,6 @@ public:
             for (const auto& [experience, connectors]: pe_map) {
                 rules.rules.push_back(
                     SdkCriteriaRule{
-                        {},
                         format_criteria_value(std::nullopt, std::nullopt, experience),
                         connectors
                     }
@@ -412,7 +411,6 @@ public:
             for (const auto& [network, connectors]: network_map) {
                 rules.rules.push_back(
                     SdkCriteriaRule{
-                        {},
                         format_criteria_value(network, std::nullopt, std::nullopt),
                         connectors
                     }
@@ -428,7 +426,6 @@ public:
                     has_banks = true;
                     rules.rules.push_back(
                         SdkCriteriaRule{
-                            {},
                             format_criteria_value(std::nullopt, bank_name, std::nullopt),
                             bank_code.eligible_connectors
                         }
@@ -439,7 +436,6 @@ public:
                 rules.criteria = std::nullopt;
                 rules.rules.push_back(
                     SdkCriteriaRule{
-                        {},
                         format_criteria_value(std::nullopt, std::nullopt, std::nullopt),
                         connectors
                     }
@@ -451,7 +447,6 @@ public:
             auto& rules = entry_for(PmKey{"bank_debit", pmt}, std::nullopt);
             rules.rules.push_back(
                 SdkCriteriaRule{
-                    {},
                     format_criteria_value(std::nullopt, std::nullopt, std::nullopt),
                     connectors
                 }
@@ -462,7 +457,6 @@ public:
             auto& rules = entry_for(PmKey{"bank_transfer", pmt}, std::nullopt);
             rules.rules.push_back(
                 SdkCriteriaRule{
-                    {},
                     format_criteria_value(std::nullopt, std::nullopt, std::nullopt),
                     connectors
                 }

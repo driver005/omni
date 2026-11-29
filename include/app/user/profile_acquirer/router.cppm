@@ -42,7 +42,7 @@ public:
         interfaces::io::ResponseSink sink{res, std::move(send)};
         const auto body = req.body_as_string();
         auto parsed =
-            core::behavior::Serializer<::app::dto::profile_acquirer::ProfileAcquirerCreate>::pass(
+            core::behavior::Serializer<::app::dto::profile_acquirer::ProfileAcquirer>::pass(
                 req,
                 sink
             );
@@ -52,7 +52,7 @@ public:
 
         // Upstream extracts payload.profile_id before `server_wrap` and binds it to
         // JWTAuthProfileFromRoute (routes/profile_acquirer.rs:20,39-44).
-        const std::string profile_id = std::string{parsed->get_profile_id().get_value()};
+        const std::string profile_id = std::string{parsed->get_profile_id().value};
         m_policy.bind_profile_id(profile_id);
         if (const auto denied = m_support.authorize(req, "create_profile_acquirer", {})) {
             const auto& error = *denied;
@@ -86,7 +86,7 @@ public:
         const std::string profile_acquirer_id = ids->second;
 
         auto parsed =
-            core::behavior::Serializer<::app::dto::profile_acquirer::ProfileAcquirerUpdate>::pass(
+            core::behavior::Serializer<::app::dto::profile_acquirer::ProfileAcquirer>::pass(
                 req,
                 sink
             );

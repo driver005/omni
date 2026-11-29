@@ -36,8 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::model::payment_methods::PaymentMethodGetTokenDetailsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::payment_methods::PaymentMethods>
     payment_method_get_token_details_api(const core::behavior::CallContext& ctx) const
     {
         const auto input = PaymentMethodGetTokenDetailsApiData{ctx};
@@ -45,14 +44,12 @@ public:
         m_context.logger()
             .counter("PAYMENT_METHOD_PAYMENT_METHOD_GET_TOKEN_DETAILS_API")
             .increment();
-        ::app::model::payment_methods::PaymentMethodGetTokenDetailsResponse response{};
+        ::app::model::payment_methods::PaymentMethods response{};
         ::app::model::payment_methods::GlobalPaymentMethodIdValue id{};
-        id.set_value(input.payment_method_id);
-        response.set_id(std::move(id));
+        id.value = input.payment_method_id;
+        response.id = std::move(id);
         response.set_payment_method_token(input.temporary_token);
-        return ::app::model::payment_methods::PaymentMethodGetTokenDetailsResponse{
-            std::move(response)
-        };
+        return ::app::model::payment_methods::PaymentMethods{std::move(response)};
     }
 
 private:

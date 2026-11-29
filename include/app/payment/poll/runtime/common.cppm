@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_payment:poll_runtime_common;
 
 import std;
@@ -74,12 +77,12 @@ public:
     }
 
     // api_models/poll.rs:5-28 wire shape with snake_case status.
-    [[nodiscard]] ::app::dto::poll::PollResponseWire
+    [[nodiscard]] ::app::dto::poll::Poll
     encode_poll_response(std::string_view poll_id, ::app::dto::poll::PollStatus status) const
     {
-        ::app::dto::poll::PollResponseWire wire;
-        wire.set_poll_id(std::string{poll_id});
-        wire.set_status(std::string{::app::dto::poll::PollStatusWireName{}(status)});
+        ::app::dto::poll::Poll wire;
+        wire.poll_id = uuids::uuid::from_string(poll_id).value_or(uuids::uuid{});
+        wire.status.set_value(::app::dto::poll::PollStatusWireName{}(status));
         return wire;
     }
 

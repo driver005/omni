@@ -1,46 +1,21 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_dto:launch_sage;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
+
 export namespace app::dto::launch_sage {
 
-class LaunchSageResponse : public core::behavior::Serializer<LaunchSageResponse>
-{
-public:
-    void set_handoff_url(std::string value)
-    {
-        handoff_url = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_handoff_url() const noexcept
-    {
-        return handoff_url;
-    }
-
-    void set_expires_at(std::optional<std::string> value)
-    {
-        expires_at = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_expires_at() const noexcept
-    {
-        return expires_at;
-    }
-
-    std::string handoff_url{};
-    std::optional<std::string> expires_at{};
-};
-
-class ScopeEntry : public core::behavior::Serializer<ScopeEntry>
+// ─── helper enums / value types retained from the original DTO ───
+class ScopeEntry
 {
 public:
     void set_entity_type(std::string value)
@@ -90,227 +65,248 @@ public:
     std::unordered_map<std::string, serde::Value> constraints{};
 };
 
-class SageSessionRequest : public core::behavior::Serializer<SageSessionRequest>
+// ─── unified model ───
+
+class LaunchSage : public core::behavior::Query<LaunchSage>
 {
 public:
-    void set_user_id(std::string value)
-    {
-        user_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_user_id() const noexcept
-    {
-        return user_id;
-    }
-
-    void set_launch_merchant_id(std::string value)
-    {
-        launch_merchant_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_launch_merchant_id() const noexcept
-    {
-        return launch_merchant_id;
-    }
-
-    void set_launch_profile_id(std::string value)
-    {
-        launch_profile_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_launch_profile_id() const noexcept
-    {
-        return launch_profile_id;
-    }
-
-    void set_org_id(std::string value)
-    {
-        org_id = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_org_id() const noexcept
-    {
-        return org_id;
-    }
-
-    void set_role(std::string value)
-    {
-        role = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_role() const noexcept
-    {
-        return role;
-    }
-
-    void set_source(std::string value)
-    {
-        source = std::move(value);
-    }
-
-    [[nodiscard]] const std::string& get_source() const noexcept
-    {
-        return source;
-    }
-
-    void set_subject_jti(std::optional<std::string> value)
-    {
-        subject_jti = std::move(value);
-    }
-
-    [[nodiscard]] const std::optional<std::string>& get_subject_jti() const noexcept
-    {
-        return subject_jti;
-    }
-
-    void set_scope(std::vector<ScopeEntry> value)
-    {
-        scope = std::move(value);
-    }
-
-    [[nodiscard]] const std::vector<ScopeEntry>& get_scope() const noexcept
-    {
-        return scope;
-    }
-
-    std::string user_id{};
+    std::unordered_map<std::string, serde::Value> constraints{};
+    std::string entity_id{};
+    std::string entity_type{};
+    std::optional<std::string> expires_at{};
+    std::string handoff_url{};
     std::string launch_merchant_id{};
     std::string launch_profile_id{};
     std::string org_id{};
+    std::unordered_map<std::string, std::string> path{};
     std::string role{};
+    std::vector<ScopeEntry> scope{};
     std::string source{};
     std::optional<std::string> subject_jti{};
-    std::vector<ScopeEntry> scope{};
-};
-} // namespace app::dto::launch_sage
+    std::string user_id{};
 
-template<>
-struct serde::Serializable<app::dto::launch_sage::LaunchSageResponse>
-{
-    static constexpr auto fields()
+    std::vector<serde::Value> data{};
+    std::int64_t count{};
+    std::int64_t total_count{};
+    std::optional<bool> has_more{};
+    uuids::uuid merchant_id{};
+    uuids::uuid profile_id{};
+    uuids::uuid customer_id{};
+    uuids::uuid merchant_reference_id{};
+    std::optional<std::string> merchant_name{};
+    std::optional<std::string> connector{};
+    uuids::uuid merchant_connector_id{};
+    uuids::uuid attempt_id{};
+    uuids::uuid connector_transaction_id{};
+    uuids::uuid connector_refund_id{};
+    std::int64_t amount{};
+    std::int64_t net_amount{};
+    std::optional<std::string> currency{};
+    std::optional<std::string> surcharge_refund_amount{};
+    std::optional<std::string> error_code{};
+    std::optional<std::string> error_message{};
+    std::optional<std::string> unified_code{};
+    std::optional<std::string> unified_message{};
+    std::optional<std::string> email{};
+    std::optional<std::string> name{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> address{};
+    std::optional<std::string> billing{};
+    std::optional<std::string> shipping{};
+    std::optional<std::string> payment_method_type{};
+    std::optional<std::string> payment_method{};
+    std::optional<std::string> payment_method_data{};
+    std::optional<std::string> card_network{};
+    std::optional<std::string> card_type{};
+    std::optional<std::string> client_secret{};
+    std::optional<std::string> return_url{};
+    uuids::uuid authentication_id{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "handoff_url",
-                &app::dto::launch_sage::LaunchSageResponse::get_handoff_url,
-                &app::dto::launch_sage::LaunchSageResponse::set_handoff_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expires_at",
-                &app::dto::launch_sage::LaunchSageResponse::get_expires_at,
-                &app::dto::launch_sage::LaunchSageResponse::set_expires_at,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<LaunchSage>::audit_metadata(),
+            core::behavior::Query<LaunchSage>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"constraints", &LaunchSage::constraints, serde::FieldOptions{}>{},
+                serde::FieldMeta<"entity_id", &LaunchSage::entity_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"entity_type", &LaunchSage::entity_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"expires_at", &LaunchSage::expires_at, serde::FieldOptions{}>{},
+                serde::FieldMeta<"handoff_url", &LaunchSage::handoff_url, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "launch_merchant_id",
+                    &LaunchSage::launch_merchant_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "launch_profile_id",
+                    &LaunchSage::launch_profile_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"org_id", &LaunchSage::org_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"path", &LaunchSage::path, serde::FieldOptions{}>{},
+                serde::FieldMeta<"role", &LaunchSage::role, serde::FieldOptions{}>{},
+                serde::FieldMeta<"scope", &LaunchSage::scope, serde::FieldOptions{}>{},
+                serde::FieldMeta<"source", &LaunchSage::source, serde::FieldOptions{}>{},
+                serde::FieldMeta<"subject_jti", &LaunchSage::subject_jti, serde::FieldOptions{}>{},
+                serde::FieldMeta<"user_id", &LaunchSage::user_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "data",
+                    &LaunchSage::data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 14}>()>{},
+                serde::FieldMeta<
+                    "count",
+                    &LaunchSage::count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 15}>()>{},
+                serde::FieldMeta<
+                    "total_count",
+                    &LaunchSage::total_count,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 16}>()>{},
+                serde::FieldMeta<
+                    "has_more",
+                    &LaunchSage::has_more,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 17}>()>{},
+                serde::FieldMeta<
+                    "merchant_id",
+                    &LaunchSage::merchant_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 18}>()>{},
+                serde::FieldMeta<
+                    "profile_id",
+                    &LaunchSage::profile_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 19}>()>{},
+                serde::FieldMeta<
+                    "customer_id",
+                    &LaunchSage::customer_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 20}>()>{},
+                serde::FieldMeta<
+                    "merchant_reference_id",
+                    &LaunchSage::merchant_reference_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 21}>()>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &LaunchSage::merchant_name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 22}>()>{},
+                serde::FieldMeta<
+                    "connector",
+                    &LaunchSage::connector,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 23}>()>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &LaunchSage::merchant_connector_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 24}>()>{},
+                serde::FieldMeta<
+                    "attempt_id",
+                    &LaunchSage::attempt_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 25}>()>{},
+                serde::FieldMeta<
+                    "connector_transaction_id",
+                    &LaunchSage::connector_transaction_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 26}>()>{},
+                serde::FieldMeta<
+                    "connector_refund_id",
+                    &LaunchSage::connector_refund_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 27}>()>{},
+                serde::FieldMeta<
+                    "amount",
+                    &LaunchSage::amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 28}>()>{},
+                serde::FieldMeta<
+                    "net_amount",
+                    &LaunchSage::net_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 29}>()>{},
+                serde::FieldMeta<
+                    "currency",
+                    &LaunchSage::currency,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 30}>()>{},
+                serde::FieldMeta<
+                    "surcharge_refund_amount",
+                    &LaunchSage::surcharge_refund_amount,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 31}>()>{},
+                serde::FieldMeta<
+                    "error_code",
+                    &LaunchSage::error_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 32}>()>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &LaunchSage::error_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 33}>()>{},
+                serde::FieldMeta<
+                    "unified_code",
+                    &LaunchSage::unified_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 34}>()>{},
+                serde::FieldMeta<
+                    "unified_message",
+                    &LaunchSage::unified_message,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 35}>()>{},
+                serde::FieldMeta<
+                    "email",
+                    &LaunchSage::email,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 36}>()>{},
+                serde::FieldMeta<
+                    "name",
+                    &LaunchSage::name,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 37}>()>{},
+                serde::FieldMeta<
+                    "phone",
+                    &LaunchSage::phone,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 38}>()>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &LaunchSage::phone_country_code,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 39}>()>{},
+                serde::FieldMeta<
+                    "address",
+                    &LaunchSage::address,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 40}>()>{},
+                serde::FieldMeta<
+                    "billing",
+                    &LaunchSage::billing,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 41}>()>{},
+                serde::FieldMeta<
+                    "shipping",
+                    &LaunchSage::shipping,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 42}>()>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &LaunchSage::payment_method_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 43}>()>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &LaunchSage::payment_method,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 44}>()>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &LaunchSage::payment_method_data,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 45}>()>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &LaunchSage::card_network,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 46}>()>{},
+                serde::FieldMeta<
+                    "card_type",
+                    &LaunchSage::card_type,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 47}>()>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &LaunchSage::client_secret,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 48}>()>{},
+                serde::FieldMeta<
+                    "return_url",
+                    &LaunchSage::return_url,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 49}>()>{},
+                serde::FieldMeta<
+                    "authentication_id",
+                    &LaunchSage::authentication_id,
+                    serde::FieldOptions::init().wire<serde::WireUse{serde::WireView::get, 50}>()>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "launch_sage_response";
     }
 };
 
-template<>
-struct serde::Serializable<app::dto::launch_sage::ScopeEntry>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "entity_type",
-                &app::dto::launch_sage::ScopeEntry::get_entity_type,
-                &app::dto::launch_sage::ScopeEntry::set_entity_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "entity_id",
-                &app::dto::launch_sage::ScopeEntry::get_entity_id,
-                &app::dto::launch_sage::ScopeEntry::set_entity_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "path",
-                &app::dto::launch_sage::ScopeEntry::get_path,
-                &app::dto::launch_sage::ScopeEntry::set_path,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "constraints",
-                &app::dto::launch_sage::ScopeEntry::get_constraints,
-                &app::dto::launch_sage::ScopeEntry::set_constraints,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "scope_entry";
-    }
-};
-
-template<>
-struct serde::Serializable<app::dto::launch_sage::SageSessionRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "user_id",
-                &app::dto::launch_sage::SageSessionRequest::get_user_id,
-                &app::dto::launch_sage::SageSessionRequest::set_user_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "launch_merchant_id",
-                &app::dto::launch_sage::SageSessionRequest::get_launch_merchant_id,
-                &app::dto::launch_sage::SageSessionRequest::set_launch_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "launch_profile_id",
-                &app::dto::launch_sage::SageSessionRequest::get_launch_profile_id,
-                &app::dto::launch_sage::SageSessionRequest::set_launch_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "org_id",
-                &app::dto::launch_sage::SageSessionRequest::get_org_id,
-                &app::dto::launch_sage::SageSessionRequest::set_org_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "role",
-                &app::dto::launch_sage::SageSessionRequest::get_role,
-                &app::dto::launch_sage::SageSessionRequest::set_role,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "source",
-                &app::dto::launch_sage::SageSessionRequest::get_source,
-                &app::dto::launch_sage::SageSessionRequest::set_source,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "subject_jti",
-                &app::dto::launch_sage::SageSessionRequest::get_subject_jti,
-                &app::dto::launch_sage::SageSessionRequest::set_subject_jti,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "scope",
-                &app::dto::launch_sage::SageSessionRequest::get_scope,
-                &app::dto::launch_sage::SageSessionRequest::set_scope,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "sage_session_request";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::dto::launch_sage::tests {
-using namespace boost::ut;
-suite<"app_dto_launch_sage"> app_dto_launch_sage_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<decltype(serde::Serializable<
-                                       app::dto::launch_sage::LaunchSageResponse>::fields())> > 0
-        );
-    };
-};
-} // namespace app::dto::launch_sage::tests
-#endif
+} // namespace app::dto::launch_sage

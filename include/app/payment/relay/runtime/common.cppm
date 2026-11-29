@@ -252,12 +252,12 @@ public:
     }
 
     /**
-     * @brief Upstream RelayResponse.data: Some(RelayData) externally tagged.
+     * @brief Upstream Relay.data: Some(RelayData) externally tagged.
      * Decodes the persisted generic request payload into the typed response DTO
      * (include/app/dto/relay.cppm); `RelayResponseData::to_wire` emits the exact
      * `{"<variant>": {...}}` shape through its serde field converter.
      */
-    [[nodiscard]] std::optional<::app::dto::relay::RelayResponseData>
+    [[nodiscard]] std::optional<::app::dto::relay::RelayData>
     tagged_relay_data(RelayKind kind, const serde::Value& inner) const
     {
         namespace DTO = ::app::dto::relay;
@@ -265,93 +265,88 @@ public:
         switch (kind) {
             case RelayKind::Refund:
                 {
-                    DTO::RelayRefundRequestData data{};
-                    DTO::MinorUnitValue amount{};
-                    amount.set_value(std::to_string(field_number(inner, "amount").value_or(0)));
-                    data.set_amount(std::move(amount));
-                    DTO::CurrencyValue currency{};
-                    currency.set_value(field_string(inner, "currency").value_or(""));
-                    data.set_currency(std::move(currency));
-                    data.set_reason(field_string(inner, "reason"));
-                    result.set_refund(data);
+                    DTO::Relay data{};
+                    DTO::SurchargeDecisionConfigs amount{};
+                    amount.value = std::to_string(field_number(inner, "amount".value_or(0)));
+                    data.amount = std::move(amount);
+                    DTO::OfferEngine currency{};
+                    currency.value = field_string(inner, "currency".value_or(""));
+                    data.currency = std::move(currency);
+                    data.reason = field_string(inner, "reason");
+                    result.refund = data;
                     break;
                 }
             case RelayKind::Capture:
                 {
-                    DTO::RelayCaptureRequestData data{};
-                    DTO::MinorUnitValue authorized{};
-                    authorized.set_value(
-                        std::to_string(field_number(inner, "authorized_amount").value_or(0))
-                    );
-                    data.set_authorized_amount(std::move(authorized));
-                    DTO::MinorUnitValue to_capture{};
-                    to_capture.set_value(
-                        std::to_string(field_number(inner, "amount_to_capture").value_or(0))
-                    );
-                    data.set_amount_to_capture(std::move(to_capture));
-                    DTO::CurrencyValue currency{};
-                    currency.set_value(field_string(inner, "currency").value_or(""));
-                    data.set_currency(std::move(currency));
+                    DTO::Relay data{};
+                    DTO::SurchargeDecisionConfigs authorized{};
+                    authorized.value =
+                        std::to_string(field_number(inner, "authorized_amount".value_or(0)));
+                    data.authorized_amount = std::move(authorized);
+                    DTO::SurchargeDecisionConfigs to_capture{};
+                    to_capture.value =
+                        std::to_string(field_number(inner, "amount_to_capture".value_or(0)));
+                    data.amount_to_capture = std::move(to_capture);
+                    DTO::OfferEngine currency{};
+                    currency.value = field_string(inner, "currency".value_or(""));
+                    data.currency = std::move(currency);
                     if (const auto method = field_string(inner, "capture_method")) {
                         DTO::CaptureMethodValue value{};
-                        value.set_value(*method);
-                        data.set_capture_method(std::move(value));
+                        value.value = *method;
+                        data.capture_method = std::move(value);
                     }
-                    result.set_capture(data);
+                    result.capture = data;
                     break;
                 }
             case RelayKind::IncrementalAuthorization:
                 {
-                    DTO::RelayIncrementalAuthorizationRequestData data{};
-                    DTO::MinorUnitValue total{};
-                    total.set_value(
-                        std::to_string(field_number(inner, "total_amount").value_or(0))
-                    );
-                    data.set_total_amount(std::move(total));
-                    DTO::MinorUnitValue additional{};
-                    additional.set_value(
-                        std::to_string(field_number(inner, "additional_amount").value_or(0))
-                    );
-                    data.set_additional_amount(std::move(additional));
-                    DTO::CurrencyValue currency{};
-                    currency.set_value(field_string(inner, "currency").value_or(""));
-                    data.set_currency(std::move(currency));
-                    result.set_incremental_authorization(data);
+                    DTO::Relay data{};
+                    DTO::SurchargeDecisionConfigs total{};
+                    total.value = std::to_string(field_number(inner, "total_amount".value_or(0)));
+                    data.total_amount = std::move(total);
+                    DTO::SurchargeDecisionConfigs additional{};
+                    additional.value =
+                        std::to_string(field_number(inner, "additional_amount".value_or(0)));
+                    data.additional_amount = std::move(additional);
+                    DTO::OfferEngine currency{};
+                    currency.value = field_string(inner, "currency".value_or(""));
+                    data.currency = std::move(currency);
+                    result.incremental_authorization = data;
                     break;
                 }
             case RelayKind::Void:
                 {
-                    DTO::RelayVoidRequestData data{};
+                    DTO::Relay data{};
                     if (const auto parsed = field_number(inner, "amount")) {
-                        DTO::MinorUnitValue amount{};
-                        amount.set_value(std::to_string(*parsed));
-                        data.set_amount(std::move(amount));
+                        DTO::SurchargeDecisionConfigs amount{};
+                        amount.value = std::to_string(*parsed);
+                        data.amount = std::move(amount);
                     }
                     if (const auto currency = field_string(inner, "currency")) {
-                        DTO::CurrencyValue value{};
-                        value.set_value(*currency);
-                        data.set_currency(std::move(value));
+                        DTO::OfferEngine value{};
+                        value.value = *currency;
+                        data.currency = std::move(value);
                     }
-                    data.set_cancellation_reason(field_string(inner, "cancellation_reason"));
-                    result.set_void(data);
+                    data.cancellation_reason = field_string(inner, "cancellation_reason");
+                    result.void = data;
                     break;
                 }
             case RelayKind::UnreferencedRefund:
                 {
-                    DTO::RelayUnreferencedRefundData data{};
-                    DTO::MinorUnitValue amount{};
-                    amount.set_value(std::to_string(field_number(inner, "amount").value_or(0)));
-                    data.set_amount(std::move(amount));
-                    DTO::CurrencyValue currency{};
-                    currency.set_value(field_string(inner, "currency").value_or(""));
-                    data.set_currency(std::move(currency));
-                    data.set_customer_id(field_string(inner, "customer_id"));
+                    DTO::Relay data{};
+                    DTO::SurchargeDecisionConfigs amount{};
+                    amount.value = std::to_string(field_number(inner, "amount".value_or(0)));
+                    data.amount = std::move(amount);
+                    DTO::OfferEngine currency{};
+                    currency.value = field_string(inner, "currency".value_or(""));
+                    data.currency = std::move(currency);
+                    data.customer_id = field_string(inner, "customer_id");
                     if (const auto method = field_value(inner, "recipient_payment_method_data")) {
                         DTO::RecipientPaymentMethodDataValue value{};
-                        value.set_value(serde::Ser::encode_json(*method));
-                        data.set_recipient_payment_method_data(std::move(value));
+                        value.value = serde::Ser::encode_json(*method);
+                        data.recipient_payment_method_data = std::move(value);
                     }
-                    result.set_unreferenced_refund(data);
+                    result.unreferenced_refund = data;
                     break;
                 }
             default:
@@ -362,9 +357,9 @@ public:
 
     /**
      * @brief Rebuilds the typed response data from the persisted
-     * "Kind|<request body>" payload on retrieve (RelayResponse::from).
+     * "Kind|<request body>" payload on retrieve (Relay::from).
      */
-    [[nodiscard]] std::optional<::app::dto::relay::RelayResponseData>
+    [[nodiscard]] std::optional<::app::dto::relay::RelayData>
     reconstruct_relay_data(RelayKind kind, std::string_view payload) const
     {
         const auto separator = payload.find('|');
@@ -519,7 +514,7 @@ public:
     {
         // The relay table has no connector-name column; the merchant id carries the
         // connector account id, which the router accepts for deterministic selection.
-        return record.get_merchant_id();
+        return record.merchant_id;
     }
 
     // ───────────────────────── Webhook pipeline helpers ─────────────────────────
@@ -544,17 +539,16 @@ public:
             return result;
         }
         for (const auto& record: m_context.repository().list_merchant_connectors()) {
-            if (record.get_merchant_id() != std::string{merchant_id}) {
+            if (record.merchant_id != std::string{merchant_id}) {
                 continue;
             }
-            if (record.get_merchant_connector_id() != std::string{connector_id} &&
-                record.get_connector_name() != std::string{connector_id}) {
+            if (record.merchant_connector_id != std::string{connector_id} &&
+                record.connector_name != std::string{connector_id}) {
                 continue;
             }
-            result.connector_name = record.get_connector_name().empty()
-                                        ? std::string{connector_id}
-                                        : record.get_connector_name();
-            result.profile_id = record.get_profile_id();
+            result.connector_name =
+                record.connector_name.empty() ? std::string{connector_id} : record.connector_name;
+            result.profile_id = record.profile_id;
             return result;
         }
         if (auto selected = m_context.connector_router().select_checked(std::string{merchant_id});
@@ -602,10 +596,10 @@ public:
         if (auto connector = select_connector(connector_id, connector_name); connector) {
             ::app::connector::ConnectorRequest request{};
             request.set_operation("webhook_source_verify");
-            request.set_merchant_id(std::string{merchant_id});
+            request.merchant_id = std::string{merchant_id};
             request.set_raw_payload(std::string{body});
             const auto response = connector->webhook_source_verify(request);
-            if (!response.get_status().empty() || !response.get_reference_id().empty()) {
+            if (!response.status.empty() || !response.reference_id.empty()) {
                 result.verified = true;
                 result.method = std::string{"connector:"} + std::string{connector->name()};
             }
@@ -749,8 +743,8 @@ public:
                 if (record.get_refund_id() != id) {
                     continue;
                 }
-                if (!profile_id.empty() && !record.get_profile_id().empty() &&
-                    record.get_profile_id() != profile_id) {
+                if (!profile_id.empty() && !record.profile_id.empty() &&
+                    record.profile_id != profile_id) {
                     continue;
                 }
                 selected = record;
@@ -780,7 +774,7 @@ public:
     {
         // Upstream: should_call_connector_for_relay_refund_status /
         // should_call_connector_for_relay_capture_status (core/relay.rs:947-957).
-        if (!force_sync || is_terminal_relay_status(record.get_status())) {
+        if (!force_sync || is_terminal_relay_status(record.status)) {
             return;
         }
 
@@ -792,41 +786,35 @@ public:
             now_string()
         );
         auto connector =
-            select_connector(record.get_merchant_id(), std::string{connector_name_hint(record)});
+            select_connector(record.merchant_id, std::string{connector_name_hint(record)});
         ::app::connector::ConnectorResponse sync_response{};
         if (connector) {
             ::app::connector::ConnectorRequest request{};
             request.set_operation("sync");
-            request.set_merchant_id(record.get_merchant_id());
+            request.merchant_id = record.merchant_id;
             request.set_resource_id(record.get_payment_id());
-            request.set_payment_method_type(record.get_status());
+            request.payment_method_type = record.status;
             sync_response = connector->sync(request);
-            if (!sync_response.get_status().empty()) {
-                record.set_status(sync_response.get_status());
-                if (record.get_id() != 0) {
+            if (!sync_response.status.empty()) {
+                record.status = sync_response.status;
+                if (record.id != 0) {
                     (void)m_context.repository().update_relay_record(record);
                 }
                 if (!record.get_refund_id().empty()) {
                     (void)m_context.refunds().update_refund_status(
                         record.get_refund_id(),
-                        sync_response.get_status()
+                        sync_response.status
                     );
                 }
             }
         }
         (void)m_context.process_trackers().mark_terminal(
             tracker_id,
-            sync_response.get_status().empty() ? record.get_status() : sync_response.get_status()
+            sync_response.status.empty() ? record.status : sync_response.status
         );
         (void)m_context.events().publish(
             "relay.synced",
-            event_payload(
-                record.get_relay_id(),
-                merchant_id,
-                profile_id,
-                "sync",
-                record.get_status()
-            )
+            event_payload(record.get_relay_id(), merchant_id, profile_id, "sync", record.status)
         );
     }
 

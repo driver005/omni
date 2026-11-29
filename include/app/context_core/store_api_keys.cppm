@@ -204,12 +204,12 @@ suite<"app_store_api_key_record"> api_key_record_suite = []
     "stores API key fields and reports its table"_test = []
     {
         ApiKeyRecord record{};
-        record.set_key_id("key_test");
-        record.set_merchant_id("merchant_test");
+        record.key_id = "key_test";
+        record.merchant_id = "merchant_test";
         record.set_revoked(true);
 
-        expect(record.get_key_id() == "key_test");
-        expect(record.get_merchant_id() == "merchant_test");
+        expect(record.key_id == "key_test");
+        expect(record.merchant_id == "merchant_test");
         expect(record.get_revoked());
         expect(serde::Serializable<ApiKeyRecord>::table_name() == "api_keys");
     };

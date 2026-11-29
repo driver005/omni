@@ -34,10 +34,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::oidc::OidcTokenResponse> token(
-        const ::app::dto::oidc::OidcTokenRequest& request,
-        const core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::oidc::Oidc>
+    token(const ::app::dto::oidc::Oidc& request, const core::behavior::CallContext& ctx) const
     {
         // Upstream applies OIDC_CLIENT_AUTH (HTTP Basic), not a dashboard JWT.
         // The exact Basic client validation is enforced here (see input support).
@@ -59,14 +57,14 @@ public:
             };
         }
         // validate_token_request
-        if (oidc_support::trim(request.get_redirect_uri()).empty()) {
+        if (oidc_support::trim(request.redirect_uri).empty()) {
             return std::unexpected{
                 oidc_wire::oidc_error(oidc_wire::OidcErrorKind::InvalidTokenRequest)
             };
         }
         if (!oidc_support::validate_redirect_uri_match(
                 client->redirect_uri,
-                request.get_redirect_uri()
+                request.redirect_uri
             )) {
             return std::unexpected{
                 oidc_wire::oidc_error(oidc_wire::OidcErrorKind::InvalidTokenRequest)
@@ -74,7 +72,7 @@ public:
         }
 
         // validate_and_consume_authorization_code
-        const auto code_key = std::string{REDIS_AUTH_CODE_PREFIX} + request.get_code();
+        const auto code_key = std::string{REDIS_AUTH_CODE_PREFIX} + request.code;
         const auto cached = m_context.cache().get(code_key);
         if (!cached.hit) {
             return std::unexpected{oidc_wire::oidc_error(oidc_wire::OidcErrorKind::InvalidGrant)};
@@ -91,7 +89,7 @@ public:
         }
         if (!oidc_support::validate_redirect_uri_match(
                 auth_data->get_redirect_uri(),
-                request.get_redirect_uri()
+                request.redirect_uri
             )) {
             return std::unexpected{oidc_wire::oidc_error(oidc_wire::OidcErrorKind::InvalidGrant)};
         }
@@ -114,12 +112,12 @@ public:
         );
 
         const auto signer = m_support.token_signer();
-        using Response = ::app::dto::oidc::OidcTokenResponse;
+        using Response = ::app::dto::oidc::Oidc;
         Response response{};
-        response.set_access_token(signer.sign(access_claims));
-        response.set_id_token(signer.sign(id_claims));
-        response.set_token_type(std::string{TOKEN_TYPE_BEARER});
-        response.set_expires_in(ACCESS_TOKEN_TTL_IN_SECS);
+        response.access_token = signer.sign(access_claims);
+        response.id_token = signer.sign(id_claims);
+        response.token_type = std::string{TOKEN_TYPE_BEARER};
+        response.expires_in = ACCESS_TOKEN_TTL_IN_SECS;
         return std::move(response);
     }
 

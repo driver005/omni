@@ -12,7 +12,7 @@ export namespace app::handlers::three_ds_decision_rule {
 namespace Dto = ::app::dto::three_ds_decision_rule;
 
 using Decision = Dto::ThreeDSDecision;
-using Request = Dto::ThreeDsDecisionRuleExecuteRequest;
+using Request = Dto::ThreeDsDecisionRule;
 using Value = interfaces::Value;
 
 // ---------------------------------------------------------------------------
@@ -98,8 +98,8 @@ public:
     [[nodiscard]] PaymentInput payment_input_from(const Dto::PaymentData& p) const
     {
         PaymentInput in{};
-        in.amount = p.get_amount().get_value();
-        in.currency = p.get_currency().get_value();
+        in.amount = p.amount.value;
+        in.currency = p.currency.value;
         // transaction_initiator/authentication_type/capture_method/billing_country/
         // business_label/setup_future_usage/surcharge_amount are None upstream (utils.rs:59-68).
         if (p.get_card_bin()) {
@@ -108,8 +108,8 @@ public:
         if (p.get_extended_card_bin()) {
             in.extended_card_bin = *p.get_extended_card_bin();
         }
-        if (p.get_business_country()) {
-            in.business_country = p.get_business_country()->get_value();
+        if (p.business_country) {
+            in.business_country = p.business_country->get_value();
         }
         return in;
     }
@@ -152,8 +152,8 @@ public:
     [[nodiscard]] IssuerDataInput issuer_input_from(const Dto::IssuerData& i) const
     {
         IssuerDataInput in{};
-        if (i.get_name()) {
-            in.name = *i.get_name();
+        if (i.name) {
+            in.name = *i.name;
         }
         if (i.get_country()) {
             in.country = i.get_country()->get_value();
@@ -199,8 +199,8 @@ public:
     [[nodiscard]] BackendInput backend_input_from(const Request& request) const
     {
         BackendInput in{};
-        if (request.get_metadata()) {
-            const Value& metadata = *request.get_metadata();
+        if (request.metadata) {
+            const Value& metadata = *request.metadata;
             // routing_parameters namespace wins; fall back to the flat root object.
             std::optional<Value> nested_storage{};
             const Value* root = &metadata;
@@ -212,16 +212,16 @@ public:
             }
             in.metadata = parse_string_map(*root);
         }
-        in.payment = payment_input_from(request.get_payment());
-        in.payment_method = payment_method_input_from(request.get_payment_method());
-        if (request.get_acquirer()) {
-            in.acquirer_data = acquirer_input_from(*request.get_acquirer());
+        in.payment = payment_input_from(request.payment);
+        in.payment_method = payment_method_input_from(request.payment_method);
+        if (request.acquirer) {
+            in.acquirer_data = acquirer_input_from(*request.acquirer);
         }
-        if (request.get_customer_device()) {
-            in.customer_device_data = customer_device_input_from(*request.get_customer_device());
+        if (request.customer_device) {
+            in.customer_device_data = customer_device_input_from(*request.customer_device);
         }
-        if (request.get_issuer()) {
-            in.issuer_data = issuer_input_from(*request.get_issuer());
+        if (request.issuer) {
+            in.issuer_data = issuer_input_from(*request.issuer);
         }
         return in;
     }
@@ -295,12 +295,12 @@ public:
     apply_sca_validations_during_execute(Decision decision, const Request& request) const
     {
         std::optional<std::string> issuer_country{};
-        if (request.get_issuer() && request.get_issuer()->get_country()) {
-            issuer_country = request.get_issuer()->get_country()->get_value();
+        if (request.issuer && request.issuer->get_country()) {
+            issuer_country = request.issuer->get_country()->get_value();
         }
         std::optional<std::string> acquirer_country{};
-        if (request.get_acquirer() && request.get_acquirer()->get_country()) {
-            acquirer_country = request.get_acquirer()->get_country()->get_value();
+        if (request.acquirer && request.acquirer->get_country()) {
+            acquirer_country = request.acquirer->get_country()->get_value();
         }
         const bool issuer_sca = in_sca_country(issuer_country);
         const bool acquirer_sca = in_sca_country(acquirer_country);

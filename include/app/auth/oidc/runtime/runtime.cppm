@@ -29,7 +29,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::oidc::OidcDiscoveryResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::oidc::Oidc>
     discovery(const core::behavior::CallContext& ctx) const
     {
         return m_discovery.discovery(ctx);
@@ -41,18 +41,14 @@ public:
         return m_jwks.jwks(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> authorize(
-        const ::app::dto::oidc::OidcAuthorizeQuery& payload,
-        const core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
+    authorize(const ::app::dto::oidc::Oidc& payload, const core::behavior::CallContext& ctx) const
     {
         return m_authorize.authorize(payload, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::oidc::OidcTokenResponse> token(
-        const ::app::dto::oidc::OidcTokenRequest& request,
-        const core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<::app::dto::oidc::Oidc>
+    token(const ::app::dto::oidc::Oidc& request, const core::behavior::CallContext& ctx) const
     {
         return m_token.token(request, ctx);
     }

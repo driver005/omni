@@ -68,11 +68,11 @@ public:
             return;
         }
 
-        // Upstream treats a missing body as FeatureMatrixRequest::default (routes:26-28).
-        ::app::dto::feature_matrix::FeatureMatrixRequest request{};
+        // Upstream treats a missing body as FeatureMatrix::default (routes:26-28).
+        ::app::dto::feature_matrix::FeatureMatrix request{};
         if (!req.body_as_string().empty()) {
             auto parsed =
-                core::behavior::Serializer<::app::dto::feature_matrix::FeatureMatrixRequest>::pass(
+                core::behavior::Serializer<::app::dto::feature_matrix::FeatureMatrix>::pass(
                     req,
                     sink
                 );

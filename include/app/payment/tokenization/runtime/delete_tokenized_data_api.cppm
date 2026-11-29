@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_payment:tokenization_runtime_delete_tokenized_data_api;
 import core_behavior;
 
@@ -37,7 +40,7 @@ public:
     }
 
     /** Port of core::tokenization::delete_tokenized_data_core (core/tokenization.rs:100-163). */
-    [[nodiscard]] core::behavior::Outcome<::app::dto::tokenization::DeleteTokenDataResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::tokenization::Tokenization>
     delete_tokenized_data(const core::behavior::CallContext& ctx) const
     {
         const auto input = DeleteTokenizedDataData{ctx};
@@ -93,9 +96,9 @@ public:
 
         // core:158-161 — DeleteTokenDataResponse { id: token_id }.
         // Real typed DTO with a transparent plain-string id field.
-        ::app::dto::tokenization::DeleteTokenDataResponse response{};
-        response.set_id(std::string{input.token_id});
-        return ::app::dto::tokenization::DeleteTokenDataResponse{response};
+        ::app::dto::tokenization::Tokenization response{};
+        response.id = uuids::uuid::from_string(input.token_id).value_or(uuids::uuid{});
+        return ::app::dto::tokenization::Tokenization{response};
     }
 
 private:

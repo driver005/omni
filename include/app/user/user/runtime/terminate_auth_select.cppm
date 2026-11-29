@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>>
     terminate_auth_select(
-        const ::app::model::user::AuthSelectRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -51,7 +51,7 @@ public:
         // auth method id must resolve to a known method, then a purpose-bound
         // token for the next login flow is issued together with a cookie.
         const auto owner = ctx_token(ctx).value();
-        const auto selected = request.get_id();
+        const auto selected = request.id;
         if (selected && !selected->empty() &&
             !m_context.repository().find_authentication_record_by_string(*selected)) {
             return std::unexpected{m_support.wire_error(
@@ -73,12 +73,12 @@ public:
         m_context.logger().record_flow("terminate_auth_select");
         m_context.logger().counter("user.terminate_auth_select").increment();
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("LOGIN");
-        response.set_token(token);
-        response.set_token_type(purpose);
+        purpose.value = "LOGIN";
+        response.token = token;
+        response.token_type = purpose;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

@@ -1,3 +1,6 @@
+module;
+#include <uuid.h>
+
 export module app_payment:tokenization_input;
 
 import std;
@@ -40,7 +43,7 @@ public:
     // A typed Ser::deserialize<GenericTokenizationRequest> cannot express this, so the
     // original parse shape is preserved here. Empty-body / decode / shape failures are
     // all reported by the handler as INVALID_JSON "invalid JSON".
-    [[nodiscard]] std::optional<::app::dto::tokenization::GenericTokenizationRequest>
+    [[nodiscard]] std::optional<::app::dto::tokenization::Tokenization>
     parse_create_request(std::string_view body) const
     {
         auto parsed = serde::Ser::decode_generic("application/json", body);
@@ -51,21 +54,21 @@ public:
         if (object == nullptr) {
             return std::nullopt;
         }
-        ::app::dto::tokenization::GenericTokenizationRequest request{};
+        ::app::dto::tokenization::Tokenization request{};
         if (const auto field = object->get("customer_id")) {
             if (const auto* text = std::get_if<std::string>(&field.value().get())) {
-                request.set_customer_id(*text);
+                request.customer_id = uuids::uuid::from_string(*text).value_or(uuids::uuid{});
             }
         }
         if (const auto field = object->get("token_request")) {
-            request.set_token_request(serde::Ser::encode_json(field.value()));
+            request.token_request = serde::Ser::encode_json(field.value());
         } else {
-            request.set_token_request("null");
+            request.token_request = "null";
         }
         return request;
     }
 
-    [[nodiscard]] std::optional<::app::dto::tokenization::DeleteTokenDataRequest>
+    [[nodiscard]] std::optional<::app::dto::tokenization::Tokenization>
     parse_delete_request(std::string_view body) const
     {
         auto parsed = serde::Ser::decode_generic("application/json", body);
@@ -76,15 +79,15 @@ public:
         if (object == nullptr) {
             return std::nullopt;
         }
-        ::app::dto::tokenization::DeleteTokenDataRequest request{};
+        ::app::dto::tokenization::Tokenization request{};
         if (const auto field = object->get("customer_id")) {
             if (const auto* text = std::get_if<std::string>(&field.value().get())) {
-                request.set_customer_id(*text);
+                request.customer_id = uuids::uuid::from_string(*text).value_or(uuids::uuid{});
             }
         }
         if (const auto field = object->get("session_id")) {
             if (const auto* text = std::get_if<std::string>(&field.value().get())) {
-                request.set_session_id(*text);
+                request.session_id = *text;
             }
         }
         return request;
@@ -92,7 +95,7 @@ public:
 
     // ───────────────────────── Auth ─────────────────────────
     // routes/tokenization.rs:56-65 / :92-101 — api_or_client_auth(
-    // V2ApiKeyAuth{false,false}, V2ClientAuth(ResourceId::Customer / PaymentMethodSession)).
+    // V2ApiKeyAuth{false,false}, V2ClientAuth(Subscription::Customer / PaymentMethodSession)).
     [[nodiscard]] AuthorizedRequest authorize_request(
         interfaces::io::IRequest& req,
         std::string_view operation,
@@ -104,7 +107,7 @@ public:
         return AuthorizedRequest{std::move(error), context};
     }
 
-    // Upstream: provider.get_account().get_id() (core/tokenization.rs:72). The local
+    // Upstream: provider.get_account().id (core/tokenization.rs:72). The local
     // substitute uses the auth-derived merchant id (header-backed) canonicalized via
     // the repository to its stored provider-account value.
     [[nodiscard]] std::string
@@ -151,7 +154,7 @@ private:
             return enforce_no_connected_no_platform(context, rule);
         }
 
-        // Fallback branch: V2ClientAuth(ResourceId::Customer / PaymentMethodSession).
+        // Fallback branch: V2ClientAuth(Subscription::Customer / PaymentMethodSession).
         if (bound_resource.empty()) {
             return denied;
         }
@@ -204,16 +207,12 @@ private:
 
 struct CreateTokenVaultData
 {
-    ::app::dto::tokenization::GenericTokenizationRequest request{};
+    ::app::dto::tokenization::Tokenization request{};
     std::string merchant_id{};
 
     template<class Dto>
     explicit CreateTokenVaultData(const Dto& dto, const core::behavior::CallContext& ctx) :
-        request{
-            ::app::payment::detail::as_dto<::app::dto::tokenization::GenericTokenizationRequest>(
-                dto
-            )
-        },
+        request{::app::payment::detail::as_dto<::app::dto::tokenization::Tokenization>(dto)},
         merchant_id{ctx.merchant_id}
     {
     }

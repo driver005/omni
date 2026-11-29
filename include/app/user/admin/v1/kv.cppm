@@ -41,7 +41,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto error = m_support.authorize(req, "merchant_account_toggle_kv", {})) {
-            sink.set_status(error->get_status());
+            sink.status = error->get_status();
             sink.set_body(serde::Ser::serialize("application/json", *error));
             sink.send();
             return;
@@ -56,8 +56,7 @@ public:
             return;
         }
         const auto body = req.body_as_string();
-        auto parsed =
-            core::behavior::Serializer<::app::dto::admin::ToggleKVRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::admin::Admin>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -75,7 +74,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto error = m_support.authorize(req, "merchant_account_kv_status", {})) {
-            sink.set_status(error->get_status());
+            sink.status = error->get_status();
             sink.set_body(serde::Ser::serialize("application/json", *error));
             sink.send();
             return;
@@ -102,13 +101,12 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto error = m_support.authorize(req, "merchant_account_toggle_all_kv", {})) {
-            sink.set_status(error->get_status());
+            sink.status = error->get_status();
             sink.set_body(serde::Ser::serialize("application/json", *error));
             sink.send();
             return;
         }
-        auto parsed =
-            core::behavior::Serializer<::app::dto::admin::ToggleAllKVRequest>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::admin::Admin>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -122,7 +120,7 @@ public:
         using Route = utils::openapi::ApiRoute;
         using Router = utils::openapi::ApiRouter;
 
-        // routes/app.rs:2181-2207 (MerchantAccount::server, v1).
+        // routes/app.rs:2181-2207 (OpenRouter::server, v1).
         Router{router, "accounts"}
             .add_router(
                 Router{router, ":id"}.add_route(
@@ -164,7 +162,7 @@ public:
         using Route = utils::openapi::ApiRoute;
         using Router = utils::openapi::ApiRouter;
 
-        // routes/app.rs:2181-2207 (MerchantAccount::server, v1).
+        // routes/app.rs:2181-2207 (OpenRouter::server, v1).
         Router{router, "accounts"}.add_route(
             Route{"kv"}
                 .post(

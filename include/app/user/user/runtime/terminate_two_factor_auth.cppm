@@ -49,8 +49,8 @@ public:
 
         const auto owner = ctx_token(ctx).value();
         for (auto& record: m_context.repository().list_authentication_records()) {
-            if (record.get_user_id() == owner && record.get_method() == "TOTP") {
-                record.set_status("disabled");
+            if (record.user_id == owner && record.get_method() == "TOTP") {
+                record.status = "disabled";
                 m_context.repository().update_authentication_record(record);
             }
         }
@@ -67,12 +67,12 @@ public:
         m_context.logger().record_flow("terminate_two_factor_auth");
         m_context.logger().counter("user.terminate_two_factor_auth").increment();
 
-        using Response = ::app::model::user::TokenResponse;
+        using Response = ::app::model::user::User;
         Response response{};
         ::app::model::user::TokenPurposeValue purpose{};
-        purpose.set_value("LOGIN");
-        response.set_token(token);
-        response.set_token_type(purpose);
+        purpose.value = "LOGIN";
+        response.token = token;
+        response.token_type = purpose;
         return std::pair{ResponseDocument::from(response), set_cookie};
     }
 

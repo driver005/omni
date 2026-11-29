@@ -52,7 +52,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<::app::dto::admin::ProfileCreate>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::admin::Admin>::pass(req, sink);
         if (!parsed) {
             return;
         }
@@ -125,7 +125,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<::app::dto::admin::ProfileUpdate>::pass(req, sink);
+        auto parsed = core::behavior::Serializer<::app::dto::admin::Admin>::pass(req, sink);
         if (!parsed) {
             return;
         }

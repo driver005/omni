@@ -22,28 +22,26 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<serde::Value> routing_create_config(
-        const ::app::model::routing::RoutingConfigRequest& config_request,
+        const ::app::model::routing::Routing& config_request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         const auto& typed = config_request;
         // Required fields in upstream order (core:840-873).
-        if (typed.get_name().empty()) {
+        if (typed.name.empty()) {
             return std::unexpected{m_support.error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "Name of config not given"
             )};
         }
-        if (typed.get_description().empty()) {
+        if (typed.description.empty()) {
             return std::unexpected{m_support.error(
                 core::error::AppErrorKind::INVALID_REQUEST,
                 "Description of config not given"
             )};
         }
         const auto txn = ctx_transaction_type(ctx);
-        auto profile = typed.get_profile_id().get_value().empty()
-                           ? ctx.profile_id
-                           : typed.get_profile_id().get_value();
+        auto profile = typed.profile_id.value.empty() ? ctx.profile_id : typed.profile_id.value;
         if (profile.empty()) {
             return std::unexpected{m_support.error(
                 core::error::AppErrorKind::INVALID_REQUEST,
@@ -67,22 +65,22 @@ public:
         auto record = m_support.config_record(
             ctx.merchant_id,
             algorithm_id,
-            typed.get_name(),
-            typed.get_description(),
-            m_support.algorithm_name(typed.get_algorithm()),
+            typed.name,
+            typed.description,
+            m_support.algorithm_name(typed.algorithm),
             profile,
             config_json
         );
         record.set_algorithm_id(algorithm_id);
         m_support.upsert_config(std::move(record));
 
-        // v1/v2 response: RoutingDictionaryRecord (foreign_into).
+        // v1/v2 response: Routing (foreign_into).
         auto response = m_support.dictionary_record(
             algorithm_id,
             profile,
-            typed.get_name(),
-            typed.get_description(),
-            m_support.algorithm_name(typed.get_algorithm()),
+            typed.name,
+            typed.description,
+            m_support.algorithm_name(typed.algorithm),
             txn
         );
         m_support.track("routing_create_config");

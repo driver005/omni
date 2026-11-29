@@ -214,28 +214,27 @@ public:
      *  newtypes, serde-omitted empty Options (upstream skip_serializing_if), and verbatim
      *  card/acceptance objects. `serde::Ser::serialize` is the only wire encoder.
      */
-    [[nodiscard]] ::app::model::mandates::MandateResponse
-    from_db_mandate(const Record& record) const
+    [[nodiscard]] ::app::model::mandates::Mandates from_db_mandate(const Record& record) const
     {
-        using DTO = ::app::model::mandates::MandateResponse;
+        using DTO = ::app::model::mandates::Mandates;
 
         DTO dto{};
-        dto.set_mandate_id(record.get_mandate_id());
+        dto.mandate_id = record.get_mandate_id();
         // original_payment_id, Option -> omitted by serde when absent.
         if (!record.get_payment_id().empty()) {
             ::app::model::mandates::PaymentIdValue payment_id{};
             payment_id.set_value(record.get_payment_id());
-            dto.set_payment_id(std::move(payment_id));
+            dto.payment_id = std::move(payment_id);
         }
         // amount / currency / profile_id / mandate_metadata: always None in v1, left
         // empty so serde omits them (upstream `skip_serializing_if = Option::is_none`).
         ::app::model::mandates::MandateStatusValue status{};
         status.set_value(record.get_status());
-        dto.set_status(std::move(status));
-        dto.set_payment_method_id(record.get_payment_method_id());
-        dto.set_payment_method(record.get_payment_method());
+        dto.status = std::move(status);
+        dto.payment_method_id = record.get_payment_method_id();
+        dto.payment_method = record.get_payment_method();
         if (!record.get_payment_method_type().empty()) {
-            dto.set_payment_method_type(record.get_payment_method_type());
+            dto.payment_method_type = record.get_payment_method_type();
         }
 
         // "card": null unless the method is Card and the locker stand-in holds an object.
@@ -247,7 +246,7 @@ public:
                 card = secret->value();
             }
         }
-        dto.set_card_wire(std::move(card));
+        dto.card_wire = std::move(card);
 
         // "customer_acceptance" is always emitted (types/api/mandates.rs:117-128).
         // acceptance_type from ip address (unavailable locally -> offline), accepted_at
@@ -259,19 +258,19 @@ public:
             secret.has_value() && !secret->value().empty() && secret->value().front() == '{') {
             acceptance = secret->value();
         }
-        dto.set_acceptance_wire(std::move(acceptance));
+        dto.acceptance_wire = std::move(acceptance);
         return dto;
     }
 
     /** @brief MandateRevokedResponse (api_models/mandates.rs:15-33). */
-    [[nodiscard]] ::app::model::mandates::MandateRevokedResponse
+    [[nodiscard]] ::app::model::mandates::Mandates
     revoked_response(std::string_view mandate_id, std::string_view status) const
     {
-        ::app::model::mandates::MandateRevokedResponse dto{};
-        dto.set_mandate_id(std::string{mandate_id});
+        ::app::model::mandates::Mandates dto{};
+        dto.mandate_id = std::string{mandate_id};
         ::app::model::mandates::MandateStatusValue value{};
         value.set_value(std::string{status});
-        dto.set_status(std::move(value));
+        dto.status = std::move(value);
         // error_code / error_message remain empty -> wire accessors emit null, matching
         // upstream's `Option<String>` fields (no skip_serializing_if) on the Ok(_) path.
         return dto;
@@ -339,14 +338,14 @@ public:
 
     [[nodiscard]] bool matches_created_time(
         std::string_view actual,
-        const ::app::model::mandates::MandateListConstraints& constraints
+        const ::app::model::mandates::Mandates& constraints
     ) const
     {
-        const auto& exact = constraints.get_created_time();
-        const auto& lt = constraints.get_created_time_lt();
-        const auto& gt = constraints.get_created_time_gt();
-        const auto& lte = constraints.get_created_time_lte();
-        const auto& gte = constraints.get_created_time_gte();
+        const auto& exact = constraints.created_time;
+        const auto& lt = constraints.created_time_lt;
+        const auto& gt = constraints.created_time_gt;
+        const auto& lte = constraints.created_time_lte;
+        const auto& gte = constraints.created_time_gte;
         if (!exact && !lt && !gt && !lte && !gte) {
             return true;
         }

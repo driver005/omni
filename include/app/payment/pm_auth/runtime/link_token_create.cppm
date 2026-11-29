@@ -37,15 +37,14 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::dto::pm_auth::LinkTokenCreateResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::pm_auth::PmAuth>
     link_token_create(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = LinkTokenCreateData{dto, ctx};
         const auto& request = input.request;
-        const std::string& payment_id = input.request.get_payment_id().get_value();
-        const std::string& payment_method = input.request.get_payment_method().get_value();
-        const std::string& payment_method_type =
-            input.request.get_payment_method_type().get_value();
+        const std::string& payment_id = input.request.payment_id.value;
+        const std::string& payment_method = input.request.payment_method.value;
+        const std::string& payment_method_type = input.request.payment_method_type.value;
 
         // core/pm_auth.rs:105-110 — verify the stored payment intent and its client secret
         // (state + time-to-live) before minting a link token.
@@ -53,7 +52,7 @@ public:
         if (const auto intent_error = m_support.verify_payment_intent(
                 payment_id,
                 input.merchant_id,
-                request.get_client_secret().has_value(),
+                request.client_secret.has_value(),
                 payment_intent
             )) {
             return std::unexpected{*intent_error};
@@ -64,14 +63,14 @@ public:
             }
         }
         if (const auto secret_error =
-                m_support.verify_client_secret(payment_id, request.get_client_secret())) {
+                m_support.verify_client_secret(payment_id, request.client_secret.value_or(""))) {
             return std::unexpected{*secret_error};
         }
-        if (request.get_client_secret().has_value()) {
+        if (request.client_secret.has_value()) {
             const auto secret_hash =
                 ::app::crypto::KeyedHasher{"pm_auth.client_secret"}.hash_with_domain(
-                    ::app::crypto::HashDomain::ClientSecret,
-                    *request.get_client_secret()
+                    ::app::crypto::HashDomain::Subscription,
+                    *request.client_secret
                 );
             m_context.cache().put(
                 "pm_auth.client_secret_hash:" + payment_id,
@@ -127,9 +126,9 @@ public:
             serde::Ser::encode_json(payment_id) + std::string{",\"payment_method\":"} +
             serde::Ser::encode_json(payment_method) + std::string{",\"payment_method_type\":"} +
             serde::Ser::encode_json(payment_method_type);
-        if (request.get_language().has_value()) {
+        if (request.language.has_value()) {
             connector_payload +=
-                std::string{",\"language\":"} + serde::Ser::encode_json(*request.get_language());
+                std::string{",\"language\":"} + serde::Ser::encode_json(*request.language);
         }
         if (!client_platform.empty()) {
             connector_payload +=
@@ -183,10 +182,10 @@ public:
         m_context.logger().record_flow("PmAuthLinkTokenCreate");
         m_context.logger().counter("PM_AUTH_LINK_TOKEN_CREATE").increment();
 
-        ::app::dto::pm_auth::LinkTokenCreateResponse response{};
-        response.set_link_token(token_secret.value());
-        response.set_connector(std::move(connector_name));
-        return ::app::dto::pm_auth::LinkTokenCreateResponse{std::move(response)};
+        ::app::dto::pm_auth::PmAuth response{};
+        response.link_token = token_secret.value();
+        response.connector = std::move(connector_name);
+        return ::app::dto::pm_auth::PmAuth{std::move(response)};
     }
 
 private:

@@ -43,9 +43,9 @@ public:
         m_support.store_default_config(ctx.merchant_id, profile, connectors);
 
         if (ctx_is_v2(ctx)) {
-            ::app::model::routing::ProfileDefaultRoutingConfig response;
-            response.set_profile_id(m_support.wrap<::app::model::routing::ProfileIdValue>(profile));
-            response.set_connectors(connectors);
+            ::app::model::routing::Routing response;
+            response.profile_id = m_support.wrap<::app::model::routing::ProfileIdValue>(profile);
+            response.connectors = connectors;
             m_support.track("routing_update_default_config");
             return ResponseDocument::from(response);
         }

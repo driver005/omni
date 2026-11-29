@@ -92,7 +92,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "clone_connector", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.set_status((*auth_error.status));
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -115,7 +115,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "issue_embedded_token", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.set_status((*auth_error.status));
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;
@@ -152,7 +152,7 @@ public:
     {
         interfaces::io::ResponseSink sink{res, std::move(send)};
         if (const auto auth_error = m_support.authorize(req, "embedded_token_info", {})) {
-            sink.set_status((*auth_error).get_status());
+            sink.set_status((*auth_error.status));
             sink.set_body(serde::Ser::serialize("application/json", *auth_error));
             sink.send();
             return;

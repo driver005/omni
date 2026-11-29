@@ -38,8 +38,7 @@ public:
 
     /** @brief Port of `get_verified_apple_domains_with_mid_mca_id`
      *  (core/verification.rs:95-119). */
-    [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::verifications::ApplepayVerifiedDomainsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::verifications::Verifications>
     get_verified_apple_domains_with_mid_mca_id(const ::core::behavior::CallContext& ctx) const
     {
         const auto connector = ctx.query.find("merchant_connector_account_id");
@@ -53,10 +52,9 @@ public:
         }
 
         // `.applepay_verified_domains.unwrap_or_default()` (:112-114).
-        ::app::dto::verifications::ApplepayVerifiedDomainsResponse response{};
-        response.set_verified_domains(
-            m_support.decode_domains(account->account.get_applepay_verified_domains())
-        );
+        ::app::dto::verifications::Verifications response{};
+        response.verified_domains =
+            m_support.decode_domains(account->account.get_applepay_verified_domains());
 
         // #[instrument(fields(flow = ?Flow::Verification))] on the route.
         m_context.logger().record_flow("Verification");

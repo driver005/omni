@@ -1,12 +1,12 @@
 module;
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
 export module app_model:payment_methods;
 
 import core_serde;
 import core_behavior;
 
 import std;
-import core_serde;
-import core_behavior;
 import app_connector;
 #ifdef CONGELADO_TEST
 import boost.ut;
@@ -14,7 +14,7 @@ import boost.ut;
 
 export namespace app::model::payment_methods {
 
-class AcceptedCountriesValue : public core::behavior::Serializer<AcceptedCountriesValue>
+class AcceptedCountriesValue
 {
 public:
     void set_value(std::string val)
@@ -30,7 +30,7 @@ public:
     std::string value{};
 };
 
-class AcceptedCurrenciesValue : public core::behavior::Serializer<AcceptedCurrenciesValue>
+class AcceptedCurrenciesValue
 {
 public:
     void set_value(std::string val)
@@ -46,7 +46,7 @@ public:
     std::string value{};
 };
 
-class AcknowledgementStatusValue : public core::behavior::Serializer<AcknowledgementStatusValue>
+class AcknowledgementStatusValue
 {
 public:
     void set_value(std::string val)
@@ -62,7 +62,7 @@ public:
     std::string value{};
 };
 
-class AddressValue : public core::behavior::Serializer<AddressValue>
+class AddressValue
 {
 public:
     void set_value(std::string val)
@@ -78,8 +78,7 @@ public:
     std::string value{};
 };
 
-class AssociatedPaymentMethodsValue :
-    public core::behavior::Serializer<AssociatedPaymentMethodsValue>
+class AssociatedPaymentMethodsValue
 {
 public:
     void set_value(std::string val)
@@ -95,7 +94,7 @@ public:
     std::string value{};
 };
 
-class BankHolderTypeValue : public core::behavior::Serializer<BankHolderTypeValue>
+class BankHolderTypeValue
 {
 public:
     void set_value(std::string val)
@@ -111,7 +110,7 @@ public:
     std::string value{};
 };
 
-class BankTypeValue : public core::behavior::Serializer<BankTypeValue>
+class BankTypeValue
 {
 public:
     void set_value(std::string val)
@@ -127,7 +126,7 @@ public:
     std::string value{};
 };
 
-class BankValue : public core::behavior::Serializer<BankValue>
+class BankValue
 {
 public:
     void set_value(std::string val)
@@ -143,7 +142,7 @@ public:
     std::string value{};
 };
 
-class BillingFrequencyValue : public core::behavior::Serializer<BillingFrequencyValue>
+class BillingFrequencyValue
 {
 public:
     void set_value(std::string val)
@@ -159,7 +158,7 @@ public:
     std::string value{};
 };
 
-class CaptureMethodValue : public core::behavior::Serializer<CaptureMethodValue>
+class CaptureMethodValue
 {
 public:
     void set_value(std::string val)
@@ -182,7 +181,7 @@ enum class CardType
     Debit
 };
 
-class CoBadgedCardNetworksValue : public core::behavior::Serializer<CoBadgedCardNetworksValue>
+class CoBadgedCardNetworksValue
 {
 public:
     void set_value(std::string val)
@@ -198,7 +197,7 @@ public:
     std::string value{};
 };
 
-class CountryValue : public core::behavior::Serializer<CountryValue>
+class CountryValue
 {
 public:
     void set_value(std::string val)
@@ -214,8 +213,7 @@ public:
     std::string value{};
 };
 
-class CustomerAcceptanceSupportValue :
-    public core::behavior::Serializer<CustomerAcceptanceSupportValue>
+class CustomerAcceptanceSupportValue
 {
 public:
     void set_value(std::string val)
@@ -231,7 +229,7 @@ public:
     std::string value{};
 };
 
-class CustomerAcceptanceValue : public core::behavior::Serializer<CustomerAcceptanceValue>
+class CustomerAcceptanceValue
 {
 public:
     void set_value(std::string val)
@@ -247,7 +245,7 @@ public:
     std::string value{};
 };
 
-class CustomerDetailsValue : public core::behavior::Serializer<CustomerDetailsValue>
+class CustomerDetailsValue
 {
 public:
     void set_value(std::string val)
@@ -263,7 +261,7 @@ public:
     std::string value{};
 };
 
-class DeleteTokenizeByDateRequest : public core::behavior::Serializer<DeleteTokenizeByDateRequest>
+class DeleteTokenizeByDateRequest
 {
 public:
     void set_buffer_minutes(std::int32_t value)
@@ -301,7 +299,7 @@ public:
     std::int32_t max_rows{};
 };
 
-class DeleteTokenizeByTokenRequest : public core::behavior::Serializer<DeleteTokenizeByTokenRequest>
+class DeleteTokenizeByTokenRequest
 {
 public:
     void set_lookup_key(std::string value)
@@ -328,7 +326,7 @@ public:
     std::string service_name{};
 };
 
-class EnabledPaymentMethodValue : public core::behavior::Serializer<EnabledPaymentMethodValue>
+class EnabledPaymentMethodValue
 {
 public:
     void set_value(std::string val)
@@ -344,7 +342,7 @@ public:
     std::string value{};
 };
 
-class ErrorDetailsValue : public core::behavior::Serializer<ErrorDetailsValue>
+class ErrorDetailsValue
 {
 public:
     void set_value(std::string val)
@@ -360,7 +358,7 @@ public:
     std::string value{};
 };
 
-class ExternalVaultTokenData : public core::behavior::Serializer<ExternalVaultTokenData>
+class ExternalVaultTokenData
 {
 public:
     void set_tokenized_card_number(std::string value)
@@ -376,7 +374,7 @@ public:
     std::string tokenized_card_number{};
 };
 
-class FieldTypeValue : public core::behavior::Serializer<FieldTypeValue>
+class FieldTypeValue
 {
 public:
     void set_value(std::string val)
@@ -392,7 +390,7 @@ public:
     std::string value{};
 };
 
-class FloatMajorUnitValue : public core::behavior::Serializer<FloatMajorUnitValue>
+class FloatMajorUnitValue
 {
 public:
     void set_value(std::string val)
@@ -408,7 +406,7 @@ public:
     std::string value{};
 };
 
-class FutureUsageValue : public core::behavior::Serializer<FutureUsageValue>
+class FutureUsageValue
 {
 public:
     void set_value(std::string val)
@@ -424,8 +422,7 @@ public:
     std::string value{};
 };
 
-class GenericLinkUiConfigFormDataValue :
-    public core::behavior::Serializer<GenericLinkUiConfigFormDataValue>
+class GenericLinkUiConfigFormDataValue
 {
 public:
     void set_value(std::string val)
@@ -441,7 +438,7 @@ public:
     std::string value{};
 };
 
-class GenericLinkUiConfigValue : public core::behavior::Serializer<GenericLinkUiConfigValue>
+class GenericLinkUiConfigValue
 {
 public:
     void set_value(std::string val)
@@ -457,8 +454,7 @@ public:
     std::string value{};
 };
 
-class GetNetworkTokenEiligibilityResponse :
-    public core::behavior::Serializer<GetNetworkTokenEiligibilityResponse>
+class GetNetworkTokenEiligibilityResponse
 {
 public:
     void set_eligible_for_network_tokenization(bool value)
@@ -474,7 +470,7 @@ public:
     bool eligible_for_network_tokenization{};
 };
 
-class GetTokenizePayloadRequest : public core::behavior::Serializer<GetTokenizePayloadRequest>
+class GetTokenizePayloadRequest
 {
 public:
     void set_lookup_key(std::string value)
@@ -512,7 +508,7 @@ public:
     bool get_value2{};
 };
 
-class GetTokenizePayloadResponse : public core::behavior::Serializer<GetTokenizePayloadResponse>
+class GetTokenizePayloadResponse
 {
 public:
     void set_lookup_key(std::string value)
@@ -539,7 +535,7 @@ public:
     std::optional<bool> get_value2{};
 };
 
-class GlobalCustomerIdValue : public core::behavior::Serializer<GlobalCustomerIdValue>
+class GlobalCustomerIdValue
 {
 public:
     void set_value(std::string val)
@@ -555,7 +551,7 @@ public:
     std::string value{};
 };
 
-class GlobalPaymentMethodIdValue : public core::behavior::Serializer<GlobalPaymentMethodIdValue>
+class GlobalPaymentMethodIdValue
 {
 public:
     void set_value(std::string val)
@@ -571,8 +567,7 @@ public:
     std::string value{};
 };
 
-class GlobalPaymentMethodSessionIdValue :
-    public core::behavior::Serializer<GlobalPaymentMethodSessionIdValue>
+class GlobalPaymentMethodSessionIdValue
 {
 public:
     void set_value(std::string val)
@@ -588,7 +583,7 @@ public:
     std::string value{};
 };
 
-class GlobalTokenIdValue : public core::behavior::Serializer<GlobalTokenIdValue>
+class GlobalTokenIdValue
 {
 public:
     void set_value(std::string val)
@@ -604,7 +599,7 @@ public:
     std::string value{};
 };
 
-class InstallmentInterestRateValue : public core::behavior::Serializer<InstallmentInterestRateValue>
+class InstallmentInterestRateValue
 {
 public:
     void set_value(std::string val)
@@ -620,7 +615,7 @@ public:
     std::string value{};
 };
 
-class IntentStatusValue : public core::behavior::Serializer<IntentStatusValue>
+class IntentStatusValue
 {
 public:
     void set_value(std::string val)
@@ -636,7 +631,7 @@ public:
     std::string value{};
 };
 
-class MandateDataValue : public core::behavior::Serializer<MandateDataValue>
+class MandateDataValue
 {
 public:
     void set_value(std::string val)
@@ -652,7 +647,7 @@ public:
     std::string value{};
 };
 
-class MandateTypeValue : public core::behavior::Serializer<MandateTypeValue>
+class MandateTypeValue
 {
 public:
     void set_value(std::string val)
@@ -668,7 +663,7 @@ public:
     std::string value{};
 };
 
-class MaskedBankDetails : public core::behavior::Serializer<MaskedBankDetails>
+class MaskedBankDetails
 {
 public:
     void set_mask(std::string value)
@@ -706,7 +701,7 @@ public:
     std::optional<std::string> bank_name{};
 };
 
-class MerchantIdValue : public core::behavior::Serializer<MerchantIdValue>
+class MerchantIdValue
 {
 public:
     void set_value(std::string val)
@@ -728,8 +723,7 @@ enum class MigrationStatus
     Failed
 };
 
-class NetworkTokenEligibilityRequest :
-    public core::behavior::Serializer<NetworkTokenEligibilityRequest>
+class NetworkTokenEligibilityRequest
 {
 public:
     void set_card_bin(std::string value)
@@ -745,8 +739,7 @@ public:
     std::string card_bin{};
 };
 
-class NetworkTokenStatusCheckFailureResponse :
-    public core::behavior::Serializer<NetworkTokenStatusCheckFailureResponse>
+class NetworkTokenStatusCheckFailureResponse
 {
 public:
     void set_error_message(std::string value)
@@ -768,7 +761,7 @@ enum class NetworkTokenStatusCheckResponse
     FailureResponse
 };
 
-class NetworkTokenValue : public core::behavior::Serializer<NetworkTokenValue>
+class NetworkTokenValue
 {
 public:
     void set_value(std::string val)
@@ -784,7 +777,7 @@ public:
     std::string value{};
 };
 
-class NetworkTokenizationValue : public core::behavior::Serializer<NetworkTokenizationValue>
+class NetworkTokenizationValue
 {
 public:
     void set_value(std::string val)
@@ -800,7 +793,7 @@ public:
     std::string value{};
 };
 
-class NextActionDataValue : public core::behavior::Serializer<NextActionDataValue>
+class NextActionDataValue
 {
 public:
     void set_value(std::string val)
@@ -816,7 +809,7 @@ public:
     std::string value{};
 };
 
-class NonZeroU8Value : public core::behavior::Serializer<NonZeroU8Value>
+class NonZeroU8Value
 {
 public:
     void set_value(std::string val)
@@ -832,7 +825,7 @@ public:
     std::string value{};
 };
 
-class OptionalEncryptableNameValue : public core::behavior::Serializer<OptionalEncryptableNameValue>
+class OptionalEncryptableNameValue
 {
 public:
     void set_value(std::string val)
@@ -848,7 +841,7 @@ public:
     std::string value{};
 };
 
-class PayViaSingleUseTokenValue : public core::behavior::Serializer<PayViaSingleUseTokenValue>
+class PayViaSingleUseTokenValue
 {
 public:
     void set_value(std::string val)
@@ -864,7 +857,7 @@ public:
     std::string value{};
 };
 
-class PaymentExperienceValue : public core::behavior::Serializer<PaymentExperienceValue>
+class PaymentExperienceValue
 {
 public:
     void set_value(std::string val)
@@ -880,7 +873,7 @@ public:
     std::string value{};
 };
 
-class PaymentIdValue : public core::behavior::Serializer<PaymentIdValue>
+class PaymentIdValue
 {
 public:
     void set_value(std::string val)
@@ -896,8 +889,7 @@ public:
     std::string value{};
 };
 
-class PaymentMethodCollectStatusValue :
-    public core::behavior::Serializer<PaymentMethodCollectStatusValue>
+class PaymentMethodCollectStatusValue
 {
 public:
     void set_value(std::string val)
@@ -913,7 +905,7 @@ public:
     std::string value{};
 };
 
-class PaymentMethodDeleteResponse : public core::behavior::Serializer<PaymentMethodDeleteResponse>
+class PaymentMethodDeleteResponse
 {
 public:
     void set_payment_method_id(std::string value)
@@ -940,8 +932,7 @@ public:
     bool deleted{};
 };
 
-class PaymentMethodDeleteSessionResponse :
-    public core::behavior::Serializer<PaymentMethodDeleteSessionResponse>
+class PaymentMethodDeleteSessionResponse
 {
 public:
     void set_payment_method_token(std::string value)
@@ -957,7 +948,7 @@ public:
     std::string payment_method_token{};
 };
 
-class PaymentMethodId : public core::behavior::Serializer<PaymentMethodId>
+class PaymentMethodId
 {
 public:
     void set_payment_method_id(std::string value)
@@ -973,7 +964,7 @@ public:
     std::string payment_method_id{};
 };
 
-class PaymentMethodIssuerCodeValue : public core::behavior::Serializer<PaymentMethodIssuerCodeValue>
+class PaymentMethodIssuerCodeValue
 {
 public:
     void set_value(std::string val)
@@ -995,7 +986,7 @@ enum class PaymentMethodListResult
     Failed
 };
 
-class PaymentMethodRetrieveRequest : public core::behavior::Serializer<PaymentMethodRetrieveRequest>
+class PaymentMethodRetrieveRequest
 {
 public:
     void set_fetch_raw_detail(bool value)
@@ -1022,8 +1013,7 @@ public:
     bool force_sync{};
 };
 
-class PaymentMethodSessionDeleteSavedPaymentMethod :
-    public core::behavior::Serializer<PaymentMethodSessionDeleteSavedPaymentMethod>
+class PaymentMethodSessionDeleteSavedPaymentMethod
 {
 public:
     void set_payment_method_token(std::string value)
@@ -1039,7 +1029,7 @@ public:
     std::string payment_method_token{};
 };
 
-class PaymentMethodStatusValue : public core::behavior::Serializer<PaymentMethodStatusValue>
+class PaymentMethodStatusValue
 {
 public:
     void set_value(std::string val)
@@ -1055,7 +1045,7 @@ public:
     std::string value{};
 };
 
-class PaymentMethodsBatchRecord : public core::behavior::Serializer<PaymentMethodsBatchRecord>
+class PaymentMethodsBatchRecord
 {
 public:
     void set_payment_method_id(std::string value)
@@ -1082,7 +1072,7 @@ public:
     std::optional<std::int64_t> line_number{};
 };
 
-class PaymentTypeValue : public core::behavior::Serializer<PaymentTypeValue>
+class PaymentTypeValue
 {
 public:
     void set_value(std::string val)
@@ -1098,8 +1088,7 @@ public:
     std::string value{};
 };
 
-class PayoutsMandateReferenceRecord :
-    public core::behavior::Serializer<PayoutsMandateReferenceRecord>
+class PayoutsMandateReferenceRecord
 {
 public:
     void set_transfer_method_id(std::optional<std::string> value)
@@ -1115,7 +1104,7 @@ public:
     std::optional<std::string> transfer_method_id{};
 };
 
-class PrimitiveDateTimeValue : public core::behavior::Serializer<PrimitiveDateTimeValue>
+class PrimitiveDateTimeValue
 {
 public:
     void set_value(std::string val)
@@ -1131,7 +1120,7 @@ public:
     std::string value{};
 };
 
-class ProfileIdValue : public core::behavior::Serializer<ProfileIdValue>
+class ProfileIdValue
 {
 public:
     void set_value(std::string val)
@@ -1147,7 +1136,7 @@ public:
     std::string value{};
 };
 
-class RawProxyCardDataResponse : public core::behavior::Serializer<RawProxyCardDataResponse>
+class RawProxyCardDataResponse
 {
 public:
     void set_card_number(std::string value)
@@ -1185,7 +1174,7 @@ public:
     std::optional<std::string> card_exp_month{};
 };
 
-class SdkNextActionValue : public core::behavior::Serializer<SdkNextActionValue>
+class SdkNextActionValue
 {
 public:
     void set_value(std::string val)
@@ -1201,7 +1190,7 @@ public:
     std::string value{};
 };
 
-class StorageTypeValue : public core::behavior::Serializer<StorageTypeValue>
+class StorageTypeValue
 {
 public:
     void set_value(std::string val)
@@ -1217,7 +1206,7 @@ public:
     std::string value{};
 };
 
-class SurchargeErrorDetailsValue : public core::behavior::Serializer<SurchargeErrorDetailsValue>
+class SurchargeErrorDetailsValue
 {
 public:
     void set_value(std::string val)
@@ -1233,7 +1222,7 @@ public:
     std::string value{};
 };
 
-class SurchargePercentage : public core::behavior::Serializer<SurchargePercentage>
+class SurchargePercentage
 {
 public:
     void set_percentage(double value)
@@ -1255,7 +1244,7 @@ enum class SurchargeResponse
     Rate
 };
 
-class TokenDataTypeValue : public core::behavior::Serializer<TokenDataTypeValue>
+class TokenDataTypeValue
 {
 public:
     void set_value(std::string val)
@@ -1276,7 +1265,7 @@ enum class TokenDetailsResponse
     NetworkTokenDetails
 };
 
-class TokenStatusValue : public core::behavior::Serializer<TokenStatusValue>
+class TokenStatusValue
 {
 public:
     void set_value(std::string val)
@@ -1292,7 +1281,7 @@ public:
     std::string value{};
 };
 
-class TokenizePayloadEncrypted : public core::behavior::Serializer<TokenizePayloadEncrypted>
+class TokenizePayloadEncrypted
 {
 public:
     void set_payload(std::string value)
@@ -1330,7 +1319,7 @@ public:
     std::optional<std::string> version{};
 };
 
-class TokenizePayloadRequest : public core::behavior::Serializer<TokenizePayloadRequest>
+class TokenizePayloadRequest
 {
 public:
     void set_value1(std::string value)
@@ -1379,7 +1368,7 @@ public:
     std::string service_name{};
 };
 
-class TokenizePaymentMethodRequest : public core::behavior::Serializer<TokenizePaymentMethodRequest>
+class TokenizePaymentMethodRequest
 {
 public:
     void set_payment_method_id(std::string value)
@@ -1406,8 +1395,7 @@ public:
     std::optional<std::string> card_cvc{};
 };
 
-class TotalPaymentMethodCountResponse :
-    public core::behavior::Serializer<TotalPaymentMethodCountResponse>
+class TotalPaymentMethodCountResponse
 {
 public:
     void set_total_count(std::int64_t value)
@@ -1429,7 +1417,7 @@ enum class UpdateStatus
     Failed
 };
 
-class UrlValue : public core::behavior::Serializer<UrlValue>
+class UrlValue
 {
 public:
     void set_value(std::string val)
@@ -1445,7 +1433,7 @@ public:
     std::string value{};
 };
 
-class VaultSessionDetailsValue : public core::behavior::Serializer<VaultSessionDetailsValue>
+class VaultSessionDetailsValue
 {
 public:
     void set_value(std::string val)
@@ -1473,7 +1461,7 @@ enum class WalletDetailUpdate
     PayPal
 };
 
-class WalletValue : public core::behavior::Serializer<WalletValue>
+class WalletValue
 {
 public:
     void set_value(std::string val)
@@ -1489,7 +1477,7 @@ public:
     std::string value{};
 };
 
-class AuthenticationDetails : public core::behavior::Serializer<AuthenticationDetails>
+class AuthenticationDetails
 {
 public:
     void set_status(IntentStatusValue value)
@@ -1516,7 +1504,7 @@ public:
     std::optional<ErrorDetailsValue> error{};
 };
 
-class CardCVCTokenStorageDetails : public core::behavior::Serializer<CardCVCTokenStorageDetails>
+class CardCVCTokenStorageDetails
 {
 public:
     void set_is_stored(bool value)
@@ -1543,7 +1531,7 @@ public:
     std::optional<PrimitiveDateTimeValue> expires_at{};
 };
 
-class CardDetail : public core::behavior::Serializer<CardDetail>
+class CardDetail
 {
 public:
     void set_card_number(CardNumberValue value)
@@ -1702,7 +1690,7 @@ public:
     std::optional<FundingSourceValue> funding_source{};
 };
 
-class CardDetailFromLocker : public core::behavior::Serializer<CardDetailFromLocker>
+class CardDetailFromLocker
 {
 public:
     void set_scheme(std::optional<std::string> value)
@@ -1916,7 +1904,7 @@ public:
     bool saved_to_locker{};
 };
 
-class CardDetailUpdate : public core::behavior::Serializer<CardDetailUpdate>
+class CardDetailUpdate
 {
 public:
     void set_card_exp_month(std::optional<std::string> value)
@@ -2020,7 +2008,7 @@ public:
     std::optional<CardNetworkValue> card_network{};
 };
 
-class CoBadgedCardData : public core::behavior::Serializer<CoBadgedCardData>
+class CoBadgedCardData
 {
 public:
     void set_co_badged_card_networks_info(CoBadgedCardNetworksValue value)
@@ -2069,7 +2057,7 @@ public:
     std::optional<RegulatedNameValue> regulated_name{};
 };
 
-class CountryCodeWithName : public core::behavior::Serializer<CountryCodeWithName>
+class CountryCodeWithName
 {
 public:
     void set_code(CountryAlpha2Value value)
@@ -2096,8 +2084,7 @@ public:
     CountryValue name{};
 };
 
-class CustomerDefaultPaymentMethodResponse :
-    public core::behavior::Serializer<CustomerDefaultPaymentMethodResponse>
+class CustomerDefaultPaymentMethodResponse
 {
 public:
     void set_default_payment_method_id(std::optional<std::string> value)
@@ -2147,7 +2134,7 @@ public:
     std::optional<PaymentMethodTypeValue> payment_method_type{};
 };
 
-class DefaultPaymentMethod : public core::behavior::Serializer<DefaultPaymentMethod>
+class DefaultPaymentMethod
 {
 public:
     void set_customer_id(CustomerIdValue value)
@@ -2174,7 +2161,7 @@ public:
     std::string payment_method_id{};
 };
 
-class GetTokenDataRequest : public core::behavior::Serializer<GetTokenDataRequest>
+class GetTokenDataRequest
 {
 public:
     void set_token_type(TokenDataTypeValue value)
@@ -2190,8 +2177,7 @@ public:
     TokenDataTypeValue token_type{};
 };
 
-class ListCountriesCurrenciesRequest :
-    public core::behavior::Serializer<ListCountriesCurrenciesRequest>
+class ListCountriesCurrenciesRequest
 {
 public:
     void set_connector(ConnectorValue value)
@@ -2218,8 +2204,7 @@ public:
     PaymentMethodTypeValue payment_method_type{};
 };
 
-class ListMethodsForPaymentMethodsRequest :
-    public core::behavior::Serializer<ListMethodsForPaymentMethodsRequest>
+class ListMethodsForPaymentMethodsRequest
 {
 public:
     void set_client_secret(std::optional<std::string> value)
@@ -2311,11 +2296,11 @@ public:
     std::optional<std::vector<CurrencyValue>> accepted_currencies{};
     std::optional<bool> recurring_enabled{};
     std::optional<std::vector<CardNetworkValue>> card_networks{};
-    std::optional<std::int64_t> limit{};
     std::optional<bool> include_new{};
+    std::optional<std::int64_t> limit{};
 };
 
-class MigrateCardDetail : public core::behavior::Serializer<MigrateCardDetail>
+class MigrateCardDetail
 {
 public:
     void set_card_number(std::string value)
@@ -2463,7 +2448,7 @@ public:
     std::optional<FundingSourceValue> funding_source{};
 };
 
-class MigrateNetworkTokenData : public core::behavior::Serializer<MigrateNetworkTokenData>
+class MigrateNetworkTokenData
 {
 public:
     void set_network_token_number(CardNumberValue value)
@@ -2611,8 +2596,7 @@ public:
     std::optional<FundingSourceValue> funding_source{};
 };
 
-class ModularPaymentMethodMigrationRecord :
-    public core::behavior::Serializer<ModularPaymentMethodMigrationRecord>
+class ModularPaymentMethodMigrationRecord
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -2650,8 +2634,7 @@ public:
     std::optional<std::int64_t> line_number{};
 };
 
-class ModularPaymentMethodMigrationRowResult :
-    public core::behavior::Serializer<ModularPaymentMethodMigrationRowResult>
+class ModularPaymentMethodMigrationRowResult
 {
 public:
     void set_row_number(std::size_t value)
@@ -2733,8 +2716,7 @@ public:
     std::optional<std::string> error_message{};
 };
 
-class NetworkTokenDetailsPaymentMethod :
-    public core::behavior::Serializer<NetworkTokenDetailsPaymentMethod>
+class NetworkTokenDetailsPaymentMethod
 {
 public:
     void set_last4_digits(std::optional<std::string> value)
@@ -2871,7 +2853,7 @@ public:
     std::optional<std::string> par{};
 };
 
-class NetworkTokenDetailsResponse : public core::behavior::Serializer<NetworkTokenDetailsResponse>
+class NetworkTokenDetailsResponse
 {
 public:
     void set_network_token(NetworkTokenValue value)
@@ -3008,8 +2990,7 @@ public:
     std::optional<std::string> eci{};
 };
 
-class NetworkTokenStatusCheckSuccessResponse :
-    public core::behavior::Serializer<NetworkTokenStatusCheckSuccessResponse>
+class NetworkTokenStatusCheckSuccessResponse
 {
 public:
     void set_status(TokenStatusValue value)
@@ -3113,7 +3094,7 @@ public:
     GlobalCustomerIdValue customer_id{};
 };
 
-class PaymentExperienceTypes : public core::behavior::Serializer<PaymentExperienceTypes>
+class PaymentExperienceTypes
 {
 public:
     void set_payment_experience_type(PaymentExperienceValue value)
@@ -3140,8 +3121,7 @@ public:
     std::vector<std::string> eligible_connectors{};
 };
 
-class PaymentMethodCollectLinkDetails :
-    public core::behavior::Serializer<PaymentMethodCollectLinkDetails>
+class PaymentMethodCollectLinkDetails
 {
 public:
     void set_publishable_key(std::string value)
@@ -3235,8 +3215,7 @@ public:
     std::optional<std::vector<EnabledPaymentMethodValue>> enabled_payment_methods{};
 };
 
-class PaymentMethodCollectLinkRenderRequest :
-    public core::behavior::Serializer<PaymentMethodCollectLinkRenderRequest>
+class PaymentMethodCollectLinkRenderRequest
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -3263,8 +3242,7 @@ public:
     std::string pm_collect_link_id{};
 };
 
-class PaymentMethodCollectLinkRequest :
-    public core::behavior::Serializer<PaymentMethodCollectLinkRequest>
+class PaymentMethodCollectLinkRequest
 {
 public:
     void set_pm_collect_link_id(std::optional<std::string> value)
@@ -3336,8 +3314,7 @@ public:
     std::optional<std::vector<EnabledPaymentMethodValue>> enabled_payment_methods{};
 };
 
-class PaymentMethodCollectLinkResponse :
-    public core::behavior::Serializer<PaymentMethodCollectLinkResponse>
+class PaymentMethodCollectLinkResponse
 {
 public:
     void set_pm_collect_link_id(std::string value)
@@ -3420,8 +3397,7 @@ public:
     std::optional<std::vector<EnabledPaymentMethodValue>> enabled_payment_methods{};
 };
 
-class PaymentMethodCollectLinkStatusDetails :
-    public core::behavior::Serializer<PaymentMethodCollectLinkStatusDetails>
+class PaymentMethodCollectLinkStatusDetails
 {
 public:
     void set_pm_collect_link_id(std::string value)
@@ -3492,8 +3468,7 @@ public:
     GenericLinkUiConfigFormDataValue ui_config{};
 };
 
-class PaymentMethodGetTokenDetailsResponse :
-    public core::behavior::Serializer<PaymentMethodGetTokenDetailsResponse>
+class PaymentMethodGetTokenDetailsResponse
 {
 public:
     void set_id(GlobalPaymentMethodIdValue value)
@@ -3516,11 +3491,11 @@ public:
         return payment_method_token;
     }
 
-    GlobalPaymentMethodIdValue id{};
     std::string payment_method_token{};
+    GlobalPaymentMethodIdValue id{};
 };
 
-class PaymentMethodIntentCreate : public core::behavior::Serializer<PaymentMethodIntentCreate>
+class PaymentMethodIntentCreate
 {
 public:
     void set_metadata(std::optional<SecretSerdeValueValue> value)
@@ -3558,8 +3533,7 @@ public:
     GlobalCustomerIdValue customer_id{};
 };
 
-class PaymentMethodListInstallmentAmountDetails :
-    public core::behavior::Serializer<PaymentMethodListInstallmentAmountDetails>
+class PaymentMethodListInstallmentAmountDetails
 {
 public:
     void set_amount_per_installment(FloatMajorUnitValue value)
@@ -3586,8 +3560,7 @@ public:
     FloatMajorUnitValue total_amount{};
 };
 
-class PaymentMethodListIntentDataInput :
-    public core::behavior::Serializer<PaymentMethodListIntentDataInput>
+class PaymentMethodListIntentDataInput
 {
 public:
     void set_merchant_name(std::optional<std::string> value)
@@ -3636,7 +3609,7 @@ public:
     std::optional<CaptureMethodValue> capture_method{};
 };
 
-class PaymentMethodListRequest : public core::behavior::Serializer<PaymentMethodListRequest>
+class PaymentMethodListRequest
 {
 public:
     void set_client_secret(std::optional<std::string> value)
@@ -3732,8 +3705,7 @@ public:
     std::optional<std::int64_t> limit{};
 };
 
-class PaymentMethodMigrationResponse :
-    public core::behavior::Serializer<PaymentMethodMigrationResponse>
+class PaymentMethodMigrationResponse
 {
 public:
     void set_line_number(std::optional<std::int64_t> value)
@@ -3882,7 +3854,7 @@ public:
     std::optional<bool> network_transaction_id_migrated{};
 };
 
-class PaymentMethodRecord : public core::behavior::Serializer<PaymentMethodRecord>
+class PaymentMethodRecord
 {
 public:
     void set_customer_id(CustomerIdValue value)
@@ -4367,8 +4339,7 @@ public:
     std::optional<BankNamesValue> bank_name{};
 };
 
-class PaymentMethodRecordUpdateResponse :
-    public core::behavior::Serializer<PaymentMethodRecordUpdateResponse>
+class PaymentMethodRecordUpdateResponse
 {
 public:
     void set_payment_method_id(std::string value)
@@ -4429,8 +4400,7 @@ public:
     std::optional<bool> updated_payment_method_data{};
 };
 
-class PaymentMethodSessionConfirmRequest :
-    public core::behavior::Serializer<PaymentMethodSessionConfirmRequest>
+class PaymentMethodSessionConfirmRequest
 {
 public:
     void set_payment_method_type(PaymentMethodValue value)
@@ -4492,7 +4462,7 @@ public:
     std::optional<CustomerAcceptanceValue> customer_acceptance{};
 };
 
-class PaymentMethodSessionRequest : public core::behavior::Serializer<PaymentMethodSessionRequest>
+class PaymentMethodSessionRequest
 {
 public:
     void set_customer_id(std::optional<GlobalCustomerIdValue> value)
@@ -4586,7 +4556,7 @@ public:
     std::optional<bool> keep_alive{};
 };
 
-class PaymentMethodUpdateResponse : public core::behavior::Serializer<PaymentMethodUpdateResponse>
+class PaymentMethodUpdateResponse
 {
 public:
     void set_payment_method_id(std::string value)
@@ -4680,8 +4650,7 @@ public:
     std::optional<std::int64_t> line_number{};
 };
 
-class PaymentMethodsSessionUpdateRequest :
-    public core::behavior::Serializer<PaymentMethodsSessionUpdateRequest>
+class PaymentMethodsSessionUpdateRequest
 {
 public:
     void set_billing(std::optional<AddressValue> value)
@@ -4720,8 +4689,7 @@ public:
     std::optional<SecretSerdeValueValue> tokenization_data{};
 };
 
-class PaymentsMandateReferenceRecord :
-    public core::behavior::Serializer<PaymentsMandateReferenceRecord>
+class PaymentsMandateReferenceRecord
 {
 public:
     void set_connector_mandate_id(std::string value)
@@ -4796,7 +4764,7 @@ public:
     std::optional<std::string> connector_mandate_request_reference_id{};
 };
 
-class PayoutsMandateReference : public core::behavior::Serializer<PayoutsMandateReference>
+class PayoutsMandateReference
 {
 public:
     void set_field0(std::unordered_map<std::string, PayoutsMandateReferenceRecord> value)
@@ -4813,7 +4781,7 @@ public:
     std::unordered_map<std::string, PayoutsMandateReferenceRecord> field0{};
 };
 
-class RequestPaymentMethodTypes : public core::behavior::Serializer<RequestPaymentMethodTypes>
+class RequestPaymentMethodTypes
 {
 public:
     void set_payment_method_type(PaymentMethodTypeValue value)
@@ -4933,7 +4901,7 @@ public:
     std::optional<PayViaSingleUseTokenValue> pay_via_single_use_token{};
 };
 
-class RequiredFieldInfo : public core::behavior::Serializer<RequiredFieldInfo>
+class RequiredFieldInfo
 {
 public:
     void set_required_field(std::string value)
@@ -4982,8 +4950,7 @@ public:
     std::optional<std::string> value{};
 };
 
-class ResponsePaymentMethodIntermediate :
-    public core::behavior::Serializer<ResponsePaymentMethodIntermediate>
+class ResponsePaymentMethodIntermediate
 {
 public:
     void set_payment_method_type(PaymentMethodTypeValue value)
@@ -5056,7 +5023,7 @@ public:
     std::string merchant_connector_id{};
 };
 
-class SurchargeDetailsResponse : public core::behavior::Serializer<SurchargeDetailsResponse>
+class SurchargeDetailsResponse
 {
 public:
     void set_surcharge(SurchargeResponse value)
@@ -5139,7 +5106,7 @@ public:
     std::optional<SurchargeErrorDetailsValue> error_details{};
 };
 
-class TokenDataResponse : public core::behavior::Serializer<TokenDataResponse>
+class TokenDataResponse
 {
 public:
     void set_payment_method_id(GlobalPaymentMethodIdValue value)
@@ -5177,7 +5144,7 @@ public:
     TokenDetailsResponse token_details{};
 };
 
-class TokenizeCardRequest : public core::behavior::Serializer<TokenizeCardRequest>
+class TokenizeCardRequest
 {
 public:
     void set_raw_card_number(CardNumberValue value)
@@ -5336,7 +5303,7 @@ public:
     std::optional<FundingSourceValue> funding_source{};
 };
 
-class UpdatePaymentMethodRecord : public core::behavior::Serializer<UpdatePaymentMethodRecord>
+class UpdatePaymentMethodRecord
 {
 public:
     void set_payment_method_id(std::string value)
@@ -5485,7 +5452,7 @@ public:
     std::optional<std::string> card_issuer{};
 };
 
-class CardNetworkTypes : public core::behavior::Serializer<CardNetworkTypes>
+class CardNetworkTypes
 {
 public:
     void set_card_network(CardNetworkValue value)
@@ -5524,7 +5491,7 @@ public:
     std::vector<std::string> eligible_connectors{};
 };
 
-class CustomerPaymentMethod : public core::behavior::Serializer<CustomerPaymentMethod>
+class CustomerPaymentMethod
 {
 public:
     void set_payment_token(std::string value)
@@ -5765,8 +5732,7 @@ public:
     std::optional<AddressValue> billing{};
 };
 
-class CustomerPaymentMethodUpdateResponse :
-    public core::behavior::Serializer<CustomerPaymentMethodUpdateResponse>
+class CustomerPaymentMethodUpdateResponse
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -5938,8 +5904,7 @@ public:
     std::optional<std::string> client_secret{};
 };
 
-class ListCountriesCurrenciesResponse :
-    public core::behavior::Serializer<ListCountriesCurrenciesResponse>
+class ListCountriesCurrenciesResponse
 {
 public:
     void set_currencies(std::vector<CurrencyValue> value)
@@ -5968,7 +5933,7 @@ public:
 
 /** @brief Full ISO-4217 currency set — local substitute for api_enums::Currency::iter()
  *  (upstream core/payment_methods/cards.rs:7841-7855). */
-class AllCurrencyCodes : public core::behavior::Serializer<AllCurrencyCodes>
+class AllCurrencyCodes
 {
 public:
     std::vector<CurrencyValue> operator()() const
@@ -6003,7 +5968,7 @@ public:
 
 /** @brief Full ISO-3166-1 alpha-2 set — local substitute for api_enums::CountryAlpha2::iter()
  *  and common_enums::Country::from_alpha2 (upstream cards.rs:7843-7854). */
-class AllCountryCodes : public core::behavior::Serializer<AllCountryCodes>
+class AllCountryCodes
 {
 public:
     std::vector<CountryCodeWithName> operator()() const
@@ -6275,7 +6240,7 @@ public:
     }
 };
 
-class LockerCardResponse : public core::behavior::Serializer<LockerCardResponse>
+class LockerCardResponse
 {
 public:
     void set_card(Card value)
@@ -6302,7 +6267,7 @@ public:
     std::optional<SecretSerdeValueValue> metadata{};
 };
 
-class MigrateNetworkTokenDetail : public core::behavior::Serializer<MigrateNetworkTokenDetail>
+class MigrateNetworkTokenDetail
 {
 public:
     void set_network_token_data(MigrateNetworkTokenData value)
@@ -6329,8 +6294,7 @@ public:
     std::string network_token_requestor_ref_id{};
 };
 
-class ModularPaymentMethodMigrationResponse :
-    public core::behavior::Serializer<ModularPaymentMethodMigrationResponse>
+class ModularPaymentMethodMigrationResponse
 {
 public:
     void set_total_rows(std::size_t value)
@@ -6380,7 +6344,7 @@ public:
     std::vector<ModularPaymentMethodMigrationRowResult> results{};
 };
 
-class NetworkTokenResponse : public core::behavior::Serializer<NetworkTokenResponse>
+class NetworkTokenResponse
 {
 public:
     void set_payment_method_data(NetworkTokenDetailsPaymentMethod value)
@@ -6414,8 +6378,7 @@ enum class PaymentMethodListData
     Wallet
 };
 
-class PaymentMethodListInstallmentPlan :
-    public core::behavior::Serializer<PaymentMethodListInstallmentPlan>
+class PaymentMethodListInstallmentPlan
 {
 public:
     void set_number_of_installments(NonZeroU8Value value)
@@ -6465,7 +6428,7 @@ public:
     PaymentMethodListInstallmentAmountDetails amount_details{};
 };
 
-class PaymentMethodResponse : public core::behavior::Serializer<PaymentMethodResponse>
+class PaymentMethodResponse
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -6645,7 +6608,7 @@ enum class PaymentMethodSubtypeSpecificDataForClient
     Bank
 };
 
-class PaymentMethodUpdate : public core::behavior::Serializer<PaymentMethodUpdate>
+class PaymentMethodUpdate
 {
 public:
     void set_update_last_used_at(std::optional<bool> value)
@@ -6709,7 +6672,7 @@ enum class PaymentMethodsData
     BankDebit
 };
 
-class PaymentsMandateReference : public core::behavior::Serializer<PaymentsMandateReference>
+class PaymentsMandateReference
 {
 public:
     void set_field0(std::unordered_map<std::string, PaymentsMandateReferenceRecord> value)
@@ -6726,7 +6689,7 @@ public:
     std::unordered_map<std::string, PaymentsMandateReferenceRecord> field0{};
 };
 
-class RawCardWithNTDetails : public core::behavior::Serializer<RawCardWithNTDetails>
+class RawCardWithNTDetails
 {
 public:
     void set_card_details(CardDetail value)
@@ -6753,7 +6716,7 @@ public:
     CardDetail network_token_details{};
 };
 
-class CardNetworkTokenizeRequest : public core::behavior::Serializer<CardNetworkTokenizeRequest>
+class CardNetworkTokenizeRequest
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -6824,7 +6787,7 @@ public:
     std::optional<std::string> payment_method_issuer{};
 };
 
-class CardNetworkTokenizeResponse : public core::behavior::Serializer<CardNetworkTokenizeResponse>
+class CardNetworkTokenizeResponse
 {
 public:
     void set_payment_method_response(std::optional<PaymentMethodResponse> value)
@@ -6896,7 +6859,7 @@ public:
     std::optional<TokenizeDataRequest> tokenization_data{};
 };
 
-class CommonMandateReference : public core::behavior::Serializer<CommonMandateReference>
+class CommonMandateReference
 {
 public:
     void set_payments(std::optional<PaymentsMandateReference> value)
@@ -6923,8 +6886,7 @@ public:
     std::optional<PayoutsMandateReference> payouts{};
 };
 
-class CustomerPaymentMethodForClient :
-    public core::behavior::Serializer<CustomerPaymentMethodForClient>
+class CustomerPaymentMethodForClient
 {
 public:
     void set_payment_token(std::string value)
@@ -7030,8 +6992,7 @@ public:
     std::optional<CustomerPaymentMethodDataForClient> payment_method_data{};
 };
 
-class CustomerPaymentMethodResponseItem :
-    public core::behavior::Serializer<CustomerPaymentMethodResponseItem>
+class CustomerPaymentMethodResponseItem
 {
 public:
     void set_payment_method_token(std::string value)
@@ -7170,8 +7131,7 @@ public:
     std::optional<AddressValue> billing{};
 };
 
-class CustomerPaymentMethodsListResponse :
-    public core::behavior::Serializer<CustomerPaymentMethodsListResponse>
+class CustomerPaymentMethodsListResponse
 {
 public:
     void set_customer_payment_methods(std::vector<CustomerPaymentMethod> value)
@@ -7199,7 +7159,7 @@ public:
     std::optional<bool> is_guest_customer{};
 };
 
-class PaymentMethodCreate : public core::behavior::Serializer<PaymentMethodCreate>
+class PaymentMethodCreate
 {
 public:
     void set_payment_method(std::optional<PaymentMethodValue> value)
@@ -7384,7 +7344,7 @@ public:
     std::optional<std::string> network_transaction_id{};
 };
 
-class PaymentMethodDetailsResponse : public core::behavior::Serializer<PaymentMethodDetailsResponse>
+class PaymentMethodDetailsResponse
 {
 public:
     void set_id(GlobalPaymentMethodIdValue value)
@@ -7541,7 +7501,6 @@ public:
         return acknowledgement_status;
     }
 
-    GlobalPaymentMethodIdValue id{};
     MerchantIdValue merchant_id{};
     std::optional<GlobalCustomerIdValue> customer_id{};
     std::optional<PaymentMethodValue> payment_method_type{};
@@ -7556,9 +7515,10 @@ public:
     std::optional<std::string> network_transaction_id{};
     std::optional<AddressValue> billing{};
     std::optional<AcknowledgementStatusValue> acknowledgement_status{};
+    GlobalPaymentMethodIdValue id{};
 };
 
-class PaymentMethodIntentConfirm : public core::behavior::Serializer<PaymentMethodIntentConfirm>
+class PaymentMethodIntentConfirm
 {
 public:
     void set_customer_id(std::optional<CustomerIdValue> value)
@@ -7607,8 +7567,7 @@ public:
     PaymentMethodTypeValue payment_method_subtype{};
 };
 
-class PaymentMethodListInstallmentOption :
-    public core::behavior::Serializer<PaymentMethodListInstallmentOption>
+class PaymentMethodListInstallmentOption
 {
 public:
     void set_payment_method(PaymentMethodValue value)
@@ -7636,7 +7595,7 @@ public:
     std::vector<PaymentMethodListInstallmentPlan> available_plans{};
 };
 
-class PaymentMethodMigrateResponse : public core::behavior::Serializer<PaymentMethodMigrateResponse>
+class PaymentMethodMigrateResponse
 {
 public:
     void set_payment_method_response(PaymentMethodResponse value)
@@ -7707,7 +7666,7 @@ public:
     std::optional<bool> network_transaction_id_migrated{};
 };
 
-class PaymentMethodResponseItem : public core::behavior::Serializer<PaymentMethodResponseItem>
+class PaymentMethodResponseItem
 {
 public:
     void set_id(GlobalPaymentMethodIdValue value)
@@ -7865,7 +7824,6 @@ public:
         return network_transaction_id;
     }
 
-    GlobalPaymentMethodIdValue id{};
     GlobalCustomerIdValue customer_id{};
     std::optional<CustomerIdValue> merchant_customer_reference_id{};
     PaymentMethodValue payment_method_type{};
@@ -7880,9 +7838,10 @@ public:
     std::optional<NetworkTokenResponse> network_tokenization{};
     std::optional<std::vector<ConnectorTokenDetails>> connector_tokens{};
     std::optional<std::string> network_transaction_id{};
+    GlobalPaymentMethodIdValue id{};
 };
 
-class PaymentMethodSessionResponse : public core::behavior::Serializer<PaymentMethodSessionResponse>
+class PaymentMethodSessionResponse
 {
 public:
     void set_id(GlobalPaymentMethodSessionIdValue value)
@@ -8084,7 +8043,6 @@ public:
         return external_vault_details;
     }
 
-    GlobalPaymentMethodSessionIdValue id{};
     std::optional<GlobalCustomerIdValue> customer_id{};
     std::optional<AddressValue> billing{};
     std::optional<NetworkTokenizationValue> network_tokenization{};
@@ -8103,10 +8061,10 @@ public:
     bool keep_alive{};
     std::optional<NetworkTokenResponse> network_tokenization_data{};
     std::optional<VaultSessionDetailsValue> external_vault_details{};
+    GlobalPaymentMethodSessionIdValue id{};
 };
 
-class PaymentMethodSessionUpdateSavedPaymentMethod :
-    public core::behavior::Serializer<PaymentMethodSessionUpdateSavedPaymentMethod>
+class PaymentMethodSessionUpdateSavedPaymentMethod
 {
 public:
     void set_payment_method_token(std::optional<std::string> value)
@@ -8133,8 +8091,7 @@ public:
     PaymentMethodUpdate payment_method_update_request{};
 };
 
-class PaymentMethodsBatchRetrieveResponse :
-    public core::behavior::Serializer<PaymentMethodsBatchRetrieveResponse>
+class PaymentMethodsBatchRetrieveResponse
 {
 public:
     void set_payment_method_id(std::string value)
@@ -8206,7 +8163,7 @@ public:
     std::optional<std::int64_t> line_number{};
 };
 
-class ResponsePaymentMethodTypes : public core::behavior::Serializer<ResponsePaymentMethodTypes>
+class ResponsePaymentMethodTypes
 {
 public:
     void set_payment_method_type(PaymentMethodTypeValue value)
@@ -8329,8 +8286,7 @@ public:
     CustomerAcceptanceSupportValue customer_acceptance_support{};
 };
 
-class ResponsePaymentMethodsEnabledForClient :
-    public core::behavior::Serializer<ResponsePaymentMethodsEnabledForClient>
+class ResponsePaymentMethodsEnabledForClient
 {
 public:
     void set_payment_method(PaymentMethodValue value)
@@ -8417,8 +8373,7 @@ public:
     CustomerAcceptanceSupportValue customer_acceptance_support{};
 };
 
-class PaymentMethodIntentConfirmInternal :
-    public core::behavior::Serializer<PaymentMethodIntentConfirmInternal>
+class PaymentMethodIntentConfirmInternal
 {
 public:
     void set_id(GlobalPaymentMethodIdValue value)
@@ -8441,11 +8396,11 @@ public:
         return request;
     }
 
-    GlobalPaymentMethodIdValue id{};
     PaymentMethodIntentConfirm request{};
+    GlobalPaymentMethodIdValue id{};
 };
 
-class PaymentMethodListIntentData : public core::behavior::Serializer<PaymentMethodListIntentData>
+class PaymentMethodListIntentData
 {
 public:
     void set_payment_id(PaymentIdValue value)
@@ -8751,8 +8706,7 @@ public:
     std::optional<bool> is_guest_customer{};
 };
 
-class PaymentMethodListResponseForSession :
-    public core::behavior::Serializer<PaymentMethodListResponseForSession>
+class PaymentMethodListResponseForSession
 {
 public:
     void set_payment_methods_enabled(std::vector<ResponsePaymentMethodTypes> value)
@@ -8781,7 +8735,7 @@ public:
     std::vector<CustomerPaymentMethodResponseItem> customer_payment_methods{};
 };
 
-class PaymentMethodMigrate : public core::behavior::Serializer<PaymentMethodMigrate>
+class PaymentMethodMigrate
 {
 public:
     void set_merchant_id(MerchantIdValue value)
@@ -8977,8 +8931,7 @@ public:
     std::optional<std::string> network_transaction_id{};
 };
 
-class ResponsePaymentMethodsEnabled :
-    public core::behavior::Serializer<ResponsePaymentMethodsEnabled>
+class ResponsePaymentMethodsEnabled
 {
 public:
     void set_payment_method(PaymentMethodValue value)
@@ -9006,8 +8959,7 @@ public:
     std::vector<ResponsePaymentMethodTypes> payment_method_types{};
 };
 
-class ClientPaymentMethodsListResponse :
-    public core::behavior::Serializer<ClientPaymentMethodsListResponse>
+class ClientPaymentMethodsListResponse
 {
 public:
     void set_payment_methods_enabled(std::vector<ResponsePaymentMethodsEnabledForClient> value)
@@ -9058,7 +9010,7 @@ public:
     PaymentMethodListIntentData intent_data{};
 };
 
-class PaymentMethodListResponse : public core::behavior::Serializer<PaymentMethodListResponse>
+class PaymentMethodListResponse
 {
 public:
     void set_redirect_url(std::optional<std::string> value)
@@ -9219,5182 +9171,1115 @@ public:
     bool is_guest_customer{};
     std::optional<PaymentMethodListIntentData> intent_data{};
 };
-} // namespace app::model::payment_methods
 
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentsMandateReferenceRecord>
+// ─── unified model ───
+
+class PaymentMethods : public core::behavior::Query<PaymentMethods>
 {
-    static constexpr auto fields()
+public:
+    std::optional<std::string> value{};
+    std::int32_t buffer_minutes{};
+    std::string service_name{};
+    std::int32_t max_rows{};
+    std::string lookup_key{};
+    std::string tokenized_card_number{};
+    bool eligible_for_network_tokenization{};
+    std::optional<bool> get_value2{};
+    std::string mask{};
+    std::optional<std::string> account_holder_name{};
+    std::optional<SecretSerdeValueValue> bank_name{};
+    std::string card_bin{};
+    std::optional<std::string> error_message{};
+    std::optional<uuids::uuid> payment_method_id{};
+    std::optional<std::string> payment_method_token{};
+    bool fetch_raw_detail{};
+    bool force_sync{};
+    std::optional<std::int64_t> line_number{};
+    std::optional<std::string> transfer_method_id{};
+    std::optional<SecretSerdeValueValue> card_number{};
+    std::optional<std::string> card_exp_year{};
+    std::optional<std::string> card_exp_month{};
+    double percentage{};
+    std::string payload{};
+    std::string key_id{};
+    std::optional<std::string> version{};
+    std::string value1{};
+    std::string value2{};
+    std::optional<std::string> card_cvc{};
+    std::int64_t total_count{};
+    std::optional<IntentStatusValue> status{};
+    std::optional<ErrorDetailsValue> error{};
+    bool is_stored{};
+    std::optional<PrimitiveDateTimeValue> expires_at{};
+    std::optional<std::string> card_holder_name{};
+    std::optional<std::string> nick_name{};
+    std::optional<SecretSerdeValueValue> card_issuing_country{};
+    std::optional<std::string> card_issuing_country_code{};
+    std::optional<SecretSerdeValueValue> card_network{};
+    std::optional<std::string> card_issuer{};
+    std::optional<SecretSerdeValueValue> card_type{};
+    std::optional<std::string> card_subtype{};
+    std::optional<CardSegmentTypeValue> card_segment_type{};
+    std::optional<FundingSourceValue> funding_source{};
+    std::optional<std::string> scheme{};
+    std::optional<SecretSerdeValueValue> issuer_country{};
+    std::optional<SecretSerdeValueValue> issuer_country_code{};
+    std::optional<std::string> last4_digits{};
+    std::optional<std::string> expiry_month{};
+    std::optional<std::string> expiry_year{};
+    std::optional<std::string> card_token{};
+    std::optional<std::string> card_fingerprint{};
+    std::optional<std::string> card_isin{};
+    bool saved_to_locker{};
+    CoBadgedCardNetworksValue co_badged_card_networks_info{};
+    bool is_regulated{};
+    std::optional<RegulatedNameValue> regulated_name{};
+    CountryAlpha2Value code{};
+    std::optional<SecretSerdeValueValue> name{};
+    std::optional<std::string> default_payment_method_id{};
+    std::optional<uuids::uuid> customer_id{};
+    std::optional<PaymentMethodValue> payment_method{};
+    std::optional<PaymentMethodTypeValue> payment_method_type{};
+    TokenDataTypeValue token_type{};
+    SecretSerdeValueValue connector{};
+    std::optional<std::string> client_secret{};
+    std::vector<CountryAlpha2Value> accepted_countries{};
+    std::optional<MinorUnitValue> amount{};
+    std::vector<CurrencyValue> accepted_currencies{};
+    std::optional<bool> recurring_enabled{};
+    std::vector<serde::Value> card_networks{};
+    std::optional<bool> include_new{};
+    std::optional<CardNumberValue> network_token_number{};
+    std::string network_token_exp_month{};
+    std::string network_token_exp_year{};
+    std::optional<uuids::uuid> merchant_id{};
+    std::size_t row_number{};
+    std::optional<std::string> old_fingerprint_id{};
+    std::optional<std::string> new_fingerprint_id{};
+    MigrationStatus migration_status{};
+    std::optional<std::string> network_token_expiry_month{};
+    std::optional<std::string> network_token_expiry_year{};
+    std::optional<std::string> par{};
+    std::optional<NetworkTokenValue> network_token{};
+    std::optional<std::string> cryptogram{};
+    std::optional<std::string> bank_code{};
+    std::optional<std::string> eci{};
+    std::optional<std::string> token_expiry_month{};
+    std::optional<std::string> token_expiry_year{};
+    std::optional<std::string> card_last_four{};
+    std::optional<std::string> token_last_four{};
+    std::optional<std::string> card_expiry_month{};
+    std::optional<std::string> card_expiry_year{};
+    PaymentExperienceValue payment_experience_type{};
+    std::vector<std::string> eligible_connectors{};
+    std::string publishable_key{};
+    std::optional<uuids::uuid> pm_collect_link_id{};
+    std::optional<PrimitiveDateTimeValue> session_expiry{};
+    std::optional<SecretSerdeValueValue> return_url{};
+    std::optional<GenericLinkUiConfigFormDataValue> ui_config{};
+    std::optional<std::vector<EnabledPaymentMethodValue>> enabled_payment_methods{};
+    PrimitiveDateTimeValue expiry{};
+    std::string link{};
+    std::optional<SecretSerdeValueValue> metadata{};
+    std::optional<AddressValue> billing{};
+    FloatMajorUnitValue amount_per_installment{};
+    FloatMajorUnitValue total_amount{};
+    std::optional<SecretSerdeValueValue> merchant_name{};
+    std::optional<MandateDataValue> mandate_payment{};
+    std::optional<PaymentTypeValue> payment_type{};
+    std::optional<CaptureMethodValue> capture_method{};
+    std::optional<bool> installment_payment_enabled{};
+    std::optional<std::string> migration_error{};
+    std::optional<std::string> card_number_masked{};
+    std::optional<bool> card_migrated{};
+    std::optional<bool> payment_method_migrated{};
+    std::optional<bool> network_token_migrated{};
+    std::optional<bool> connector_mandate_details_migrated{};
+    std::optional<bool> network_transaction_id_migrated{};
+    std::optional<EmailValue> email{};
+    std::optional<std::string> phone{};
+    std::optional<std::string> phone_country_code{};
+    std::optional<std::string> payment_instrument_id{};
+    std::optional<std::string> connector_customer_id{};
+    std::optional<std::string> connector_mandate_request_reference_id{};
+    std::optional<std::string> card_scheme{};
+    std::optional<std::string> original_transaction_id{};
+    std::optional<std::string> billing_address_zip{};
+    std::optional<std::string> billing_address_state{};
+    std::optional<std::string> billing_address_first_name{};
+    std::optional<std::string> billing_address_last_name{};
+    std::optional<std::string> billing_address_city{};
+    std::optional<CountryAlpha2Value> billing_address_country{};
+    std::optional<std::string> billing_address_line1{};
+    std::optional<std::string> billing_address_line2{};
+    std::optional<std::string> billing_address_line3{};
+    std::optional<SecretSerdeValueValue> raw_card_number{};
+    std::optional<uuids::uuid> merchant_connector_id{};
+    std::optional<std::string> merchant_connector_ids{};
+    std::optional<std::int64_t> original_transaction_amount{};
+    std::optional<CurrencyValue> original_transaction_currency{};
+    std::optional<uuids::uuid> network_token_requestor_ref_id{};
+    std::optional<std::string> account_number{};
+    std::optional<std::string> routing_number{};
+    std::optional<std::string> bank_account_holder_name{};
+    std::optional<BankTypeValue> bank_type{};
+    std::optional<BankHolderTypeValue> bank_holder_type{};
+    std::optional<std::string> network_transaction_id{};
+    std::optional<SecretSerdeValueValue> connector_mandate_details{};
+    std::optional<bool> updated_payment_method_data{};
+    std::optional<PaymentMethodTypeValue> payment_method_subtype{};
+    std::optional<PaymentMethodDataRequestValue> payment_method_data{};
+    std::optional<CustomerAcceptanceValue> customer_acceptance{};
+    std::optional<NetworkTokenizationValue> network_tokenization{};
+    std::optional<std::uint32_t> expires_in{};
+    std::optional<SecretSerdeValueValue> tokenization_data{};
+    StorageTypeValue storage_type{};
+    std::optional<bool> keep_alive{};
+    UpdateStatus update_status{};
+    std::optional<std::string> update_error{};
+    std::string connector_mandate_id{};
+    std::optional<std::int64_t> original_payment_authorized_amount{};
+    std::optional<CurrencyValue> original_payment_authorized_currency{};
+    std::unordered_map<std::string, PayoutsMandateReferenceRecord> field0{};
+    std::vector<serde::Value> payment_experience{};
+    std::optional<MinorUnitValue> minimum_amount{};
+    std::optional<MinorUnitValue> maximum_amount{};
+    std::optional<PayViaSingleUseTokenValue> pay_via_single_use_token{};
+    std::string required_field{};
+    std::string display_name{};
+    FieldTypeValue field_type{};
+    SurchargeResponse surcharge{};
+    std::optional<SurchargePercentage> tax_on_surcharge{};
+    double display_surcharge_amount{};
+    double display_tax_on_surcharge_amount{};
+    double display_total_surcharge_amount{};
+    std::optional<double> surcharge_percentage{};
+    std::optional<SurchargeErrorDetailsValue> error_details{};
+    TokenDetailsResponse token_details{};
+    std::optional<SurchargeDetailsResponse> surcharge_details{};
+    std::string payment_token{};
+    std::optional<std::string> payment_method_issuer{};
+    std::optional<PaymentMethodIssuerCodeValue> payment_method_issuer_code{};
+    std::optional<CardDetailFromLocker> card{};
+    std::optional<WalletPaymentMethodDataForClient> wallets{};
+    std::optional<PrimitiveDateTimeValue> created{};
+    std::optional<BankValue> bank_transfer{};
+    std::optional<MaskedBankDetails> bank{};
+    bool requires_cvv{};
+    std::optional<PrimitiveDateTimeValue> last_used_at{};
+    bool default_payment_method_set{};
+    std::optional<PaymentMethodDataWalletInfo> wallet{};
+    std::vector<CurrencyValue> currencies{};
+    std::vector<CountryCodeWithName> countries{};
+    MigrateNetworkTokenData network_token_data{};
+    std::size_t total_rows{};
+    std::size_t successful_count{};
+    std::size_t failed_count{};
+    std::vector<ModularPaymentMethodMigrationRowResult> results{};
+    NonZeroU8Value number_of_installments{};
+    BillingFrequencyValue billing_frequency{};
+    InstallmentInterestRateValue interest_rate{};
+    PaymentMethodListInstallmentAmountDetails amount_details{};
+    std::optional<bool> update_last_used_at{};
+    CardDetail card_details{};
+    CardDetail network_token_details{};
+    std::optional<TokenizeDataRequest> data{};
+    std::optional<CustomerDetailsValue> customer{};
+    std::optional<PaymentMethodResponse> payment_method_response{};
+    bool card_tokenized{};
+    std::optional<std::string> error_code{};
+    std::optional<PaymentsMandateReference> payments{};
+    std::optional<PayoutsMandateReference> payouts{};
+    bool is_default{};
+    std::vector<serde::Value> customer_payment_methods{};
+    std::optional<bool> is_guest_customer{};
+    std::optional<BankTransferValue> bank_transfer_data{};
+    std::optional<std::vector<ConnectorTokenDetails>> connector_tokens{};
+    std::optional<AcknowledgementStatusValue> acknowledgement_status{};
+    std::vector<PaymentMethodListInstallmentPlan> available_plans{};
+    std::optional<CustomerIdValue> merchant_customer_reference_id{};
+    std::optional<NextActionDataValue> next_action{};
+    std::optional<AuthenticationDetails> authentication_details{};
+    std::optional<std::vector<AssociatedPaymentMethodsValue>> associated_payment_methods{};
+    std::optional<GlobalTokenIdValue> associated_token_id{};
+    std::optional<CardCVCTokenStorageDetails> card_cvc_token_storage{};
+    std::optional<std::string> sdk_authorization{};
+    std::optional<NetworkTokenResponse> network_tokenization_data{};
+    std::optional<VaultSessionDetailsValue> external_vault_details{};
+    PaymentMethodUpdate payment_method_update_request{};
+    std::optional<std::vector<BankCodeResponseValue>> bank_names{};
+    std::optional<BankDebitTypes> bank_debits{};
+    std::optional<BankTransferTypes> bank_transfers{};
+    std::optional<std::unordered_map<std::string, RequiredFieldInfo>> required_fields{};
+    std::optional<std::string> pm_auth_connector{};
+    CustomerAcceptanceSupportValue customer_acceptance_support{};
+    std::optional<bool> collect_shipping_details_from_wallets{};
+    std::optional<bool> collect_billing_details_from_wallets{};
+    PaymentMethodIntentConfirm request{};
+    PaymentIdValue payment_id{};
+    std::optional<CurrencyValue> currency{};
+    std::optional<std::string> description{};
+    std::optional<FutureUsageValue> setup_future_usage{};
+    std::optional<AddressValue> shipping{};
+    std::optional<std::vector<std::string>> order_details{};
+    std::optional<PrimitiveDateTimeValue> expires_on{};
+    std::optional<ProfileIdValue> profile_id{};
+    std::optional<std::string> merchant_order_reference_id{};
+    std::int16_t attempt_count{};
+    std::optional<std::vector<PaymentMethodListInstallmentOption>> installment_options{};
+    std::optional<bool> request_external_three_ds_authentication{};
+    std::optional<bool> is_tax_calculation_enabled{};
+    std::vector<serde::Value> payment_methods_enabled{};
+    std::vector<ResponsePaymentMethodTypes> payment_method_types{};
+    SdkNextActionValue sdk_next_action{};
+    std::optional<PaymentMethodListIntentData> intent_data{};
+    std::optional<std::string> redirect_url{};
+    std::vector<ResponsePaymentMethodsEnabled> payment_methods{};
+    bool show_surcharge_breakup_screen{};
+    PaymentMethodTypeValue paymentMethodType{};
+
+    /** @brief Reflection source; every entry names a plain public data member. */
+    [[nodiscard]] static constexpr auto field_metadata()
     {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector_mandate_id",
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    get_connector_mandate_id,
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    set_connector_mandate_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    get_payment_method_type,
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "original_payment_authorized_amount",
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    get_original_payment_authorized_amount,
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    set_original_payment_authorized_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "original_payment_authorized_currency",
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    get_original_payment_authorized_currency,
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    set_original_payment_authorized_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_customer_id",
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    get_connector_customer_id,
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    set_connector_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_mandate_request_reference_id",
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    get_connector_mandate_request_reference_id,
-                &app::model::payment_methods::PaymentsMandateReferenceRecord::
-                    set_connector_mandate_request_reference_id,
-                serde::FieldOptions{}>{}
-        };
+        return std::tuple_cat(
+            core::behavior::Audit<PaymentMethods>::audit_metadata(),
+            core::behavior::Query<PaymentMethods>::query_metadata(),
+            std::tuple{
+                serde::FieldMeta<"value", &PaymentMethods::value, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "buffer_minutes",
+                    &PaymentMethods::buffer_minutes,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "service_name",
+                    &PaymentMethods::service_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"max_rows", &PaymentMethods::max_rows, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"lookup_key", &PaymentMethods::lookup_key, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "tokenized_card_number",
+                    &PaymentMethods::tokenized_card_number,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "eligible_for_network_tokenization",
+                    &PaymentMethods::eligible_for_network_tokenization,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"get_value2", &PaymentMethods::get_value2, serde::FieldOptions{}>{},
+                serde::FieldMeta<"mask", &PaymentMethods::mask, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "account_holder_name",
+                    &PaymentMethods::account_holder_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"bank_name", &PaymentMethods::bank_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<"card_bin", &PaymentMethods::card_bin, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "error_message",
+                    &PaymentMethods::error_message,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_id",
+                    &PaymentMethods::payment_method_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_token",
+                    &PaymentMethods::payment_method_token,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "fetch_raw_detail",
+                    &PaymentMethods::fetch_raw_detail,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"force_sync", &PaymentMethods::force_sync, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"line_number", &PaymentMethods::line_number, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "transfer_method_id",
+                    &PaymentMethods::transfer_method_id,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"card_number", &PaymentMethods::card_number, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_exp_year",
+                    &PaymentMethods::card_exp_year,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_exp_month",
+                    &PaymentMethods::card_exp_month,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"percentage", &PaymentMethods::percentage, serde::FieldOptions{}>{},
+                serde::FieldMeta<"payload", &PaymentMethods::payload, serde::FieldOptions{}>{},
+                serde::FieldMeta<"key_id", &PaymentMethods::key_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"version", &PaymentMethods::version, serde::FieldOptions{}>{},
+                serde::FieldMeta<"value1", &PaymentMethods::value1, serde::FieldOptions{}>{},
+                serde::FieldMeta<"value2", &PaymentMethods::value2, serde::FieldOptions{}>{},
+                serde::FieldMeta<"card_cvc", &PaymentMethods::card_cvc, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"total_count", &PaymentMethods::total_count, serde::FieldOptions{}>{},
+                serde::FieldMeta<"status", &PaymentMethods::status, serde::FieldOptions{}>{},
+                serde::FieldMeta<"error", &PaymentMethods::error, serde::FieldOptions{}>{},
+                serde::FieldMeta<"is_stored", &PaymentMethods::is_stored, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"expires_at", &PaymentMethods::expires_at, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_holder_name",
+                    &PaymentMethods::card_holder_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"nick_name", &PaymentMethods::nick_name, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_issuing_country",
+                    &PaymentMethods::card_issuing_country,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_issuing_country_code",
+                    &PaymentMethods::card_issuing_country_code,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_network",
+                    &PaymentMethods::card_network,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"card_issuer", &PaymentMethods::card_issuer, serde::FieldOptions{}>{},
+                serde::FieldMeta<"card_type", &PaymentMethods::card_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_subtype",
+                    &PaymentMethods::card_subtype,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_segment_type",
+                    &PaymentMethods::card_segment_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "funding_source",
+                    &PaymentMethods::funding_source,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"scheme", &PaymentMethods::scheme, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "issuer_country",
+                    &PaymentMethods::issuer_country,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "issuer_country_code",
+                    &PaymentMethods::issuer_country_code,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "last4_digits",
+                    &PaymentMethods::last4_digits,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "expiry_month",
+                    &PaymentMethods::expiry_month,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"expiry_year", &PaymentMethods::expiry_year, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"card_token", &PaymentMethods::card_token, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_fingerprint",
+                    &PaymentMethods::card_fingerprint,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"card_isin", &PaymentMethods::card_isin, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "saved_to_locker",
+                    &PaymentMethods::saved_to_locker,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "co_badged_card_networks_info",
+                    &PaymentMethods::co_badged_card_networks_info,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_regulated",
+                    &PaymentMethods::is_regulated,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "regulated_name",
+                    &PaymentMethods::regulated_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"code", &PaymentMethods::code, serde::FieldOptions{}>{},
+                serde::FieldMeta<"name", &PaymentMethods::name, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "default_payment_method_id",
+                    &PaymentMethods::default_payment_method_id,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"customer_id", &PaymentMethods::customer_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method",
+                    &PaymentMethods::payment_method,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_type",
+                    &PaymentMethods::payment_method_type,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"token_type", &PaymentMethods::token_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"connector", &PaymentMethods::connector, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "client_secret",
+                    &PaymentMethods::client_secret,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "accepted_countries",
+                    &PaymentMethods::accepted_countries,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"amount", &PaymentMethods::amount, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "accepted_currencies",
+                    &PaymentMethods::accepted_currencies,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "recurring_enabled",
+                    &PaymentMethods::recurring_enabled,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_networks",
+                    &PaymentMethods::card_networks,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"include_new", &PaymentMethods::include_new, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_number",
+                    &PaymentMethods::network_token_number,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_exp_month",
+                    &PaymentMethods::network_token_exp_month,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_exp_year",
+                    &PaymentMethods::network_token_exp_year,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"merchant_id", &PaymentMethods::merchant_id, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"row_number", &PaymentMethods::row_number, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "old_fingerprint_id",
+                    &PaymentMethods::old_fingerprint_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "new_fingerprint_id",
+                    &PaymentMethods::new_fingerprint_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "migration_status",
+                    &PaymentMethods::migration_status,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_expiry_month",
+                    &PaymentMethods::network_token_expiry_month,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_expiry_year",
+                    &PaymentMethods::network_token_expiry_year,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"par", &PaymentMethods::par, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token",
+                    &PaymentMethods::network_token,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"cryptogram", &PaymentMethods::cryptogram, serde::FieldOptions{}>{},
+                serde::FieldMeta<"bank_code", &PaymentMethods::bank_code, serde::FieldOptions{}>{},
+                serde::FieldMeta<"eci", &PaymentMethods::eci, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "token_expiry_month",
+                    &PaymentMethods::token_expiry_month,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "token_expiry_year",
+                    &PaymentMethods::token_expiry_year,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_last_four",
+                    &PaymentMethods::card_last_four,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "token_last_four",
+                    &PaymentMethods::token_last_four,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_expiry_month",
+                    &PaymentMethods::card_expiry_month,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_expiry_year",
+                    &PaymentMethods::card_expiry_year,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_experience_type",
+                    &PaymentMethods::payment_experience_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "eligible_connectors",
+                    &PaymentMethods::eligible_connectors,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "publishable_key",
+                    &PaymentMethods::publishable_key,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "pm_collect_link_id",
+                    &PaymentMethods::pm_collect_link_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "session_expiry",
+                    &PaymentMethods::session_expiry,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"return_url", &PaymentMethods::return_url, serde::FieldOptions{}>{},
+                serde::FieldMeta<"ui_config", &PaymentMethods::ui_config, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "enabled_payment_methods",
+                    &PaymentMethods::enabled_payment_methods,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"expiry", &PaymentMethods::expiry, serde::FieldOptions{}>{},
+                serde::FieldMeta<"link", &PaymentMethods::link, serde::FieldOptions{}>{},
+                serde::FieldMeta<"metadata", &PaymentMethods::metadata, serde::FieldOptions{}>{},
+                serde::FieldMeta<"billing", &PaymentMethods::billing, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "amount_per_installment",
+                    &PaymentMethods::amount_per_installment,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "total_amount",
+                    &PaymentMethods::total_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_name",
+                    &PaymentMethods::merchant_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "mandate_payment",
+                    &PaymentMethods::mandate_payment,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_type",
+                    &PaymentMethods::payment_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "capture_method",
+                    &PaymentMethods::capture_method,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "installment_payment_enabled",
+                    &PaymentMethods::installment_payment_enabled,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "migration_error",
+                    &PaymentMethods::migration_error,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_number_masked",
+                    &PaymentMethods::card_number_masked,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_migrated",
+                    &PaymentMethods::card_migrated,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_migrated",
+                    &PaymentMethods::payment_method_migrated,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_migrated",
+                    &PaymentMethods::network_token_migrated,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_mandate_details_migrated",
+                    &PaymentMethods::connector_mandate_details_migrated,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_transaction_id_migrated",
+                    &PaymentMethods::network_transaction_id_migrated,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"email", &PaymentMethods::email, serde::FieldOptions{}>{},
+                serde::FieldMeta<"phone", &PaymentMethods::phone, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "phone_country_code",
+                    &PaymentMethods::phone_country_code,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_instrument_id",
+                    &PaymentMethods::payment_instrument_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_customer_id",
+                    &PaymentMethods::connector_customer_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_mandate_request_reference_id",
+                    &PaymentMethods::connector_mandate_request_reference_id,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"card_scheme", &PaymentMethods::card_scheme, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "original_transaction_id",
+                    &PaymentMethods::original_transaction_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_zip",
+                    &PaymentMethods::billing_address_zip,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_state",
+                    &PaymentMethods::billing_address_state,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_first_name",
+                    &PaymentMethods::billing_address_first_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_last_name",
+                    &PaymentMethods::billing_address_last_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_city",
+                    &PaymentMethods::billing_address_city,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_country",
+                    &PaymentMethods::billing_address_country,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_line1",
+                    &PaymentMethods::billing_address_line1,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_line2",
+                    &PaymentMethods::billing_address_line2,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_address_line3",
+                    &PaymentMethods::billing_address_line3,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "raw_card_number",
+                    &PaymentMethods::raw_card_number,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_connector_id",
+                    &PaymentMethods::merchant_connector_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_connector_ids",
+                    &PaymentMethods::merchant_connector_ids,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "original_transaction_amount",
+                    &PaymentMethods::original_transaction_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "original_transaction_currency",
+                    &PaymentMethods::original_transaction_currency,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_requestor_ref_id",
+                    &PaymentMethods::network_token_requestor_ref_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "account_number",
+                    &PaymentMethods::account_number,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "routing_number",
+                    &PaymentMethods::routing_number,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "bank_account_holder_name",
+                    &PaymentMethods::bank_account_holder_name,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"bank_type", &PaymentMethods::bank_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "bank_holder_type",
+                    &PaymentMethods::bank_holder_type,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_transaction_id",
+                    &PaymentMethods::network_transaction_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_mandate_details",
+                    &PaymentMethods::connector_mandate_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "updated_payment_method_data",
+                    &PaymentMethods::updated_payment_method_data,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_subtype",
+                    &PaymentMethods::payment_method_subtype,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_data",
+                    &PaymentMethods::payment_method_data,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "customer_acceptance",
+                    &PaymentMethods::customer_acceptance,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_tokenization",
+                    &PaymentMethods::network_tokenization,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"expires_in", &PaymentMethods::expires_in, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "tokenization_data",
+                    &PaymentMethods::tokenization_data,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "storage_type",
+                    &PaymentMethods::storage_type,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"keep_alive", &PaymentMethods::keep_alive, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "update_status",
+                    &PaymentMethods::update_status,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "update_error",
+                    &PaymentMethods::update_error,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_mandate_id",
+                    &PaymentMethods::connector_mandate_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "original_payment_authorized_amount",
+                    &PaymentMethods::original_payment_authorized_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "original_payment_authorized_currency",
+                    &PaymentMethods::original_payment_authorized_currency,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"field0", &PaymentMethods::field0, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_experience",
+                    &PaymentMethods::payment_experience,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "minimum_amount",
+                    &PaymentMethods::minimum_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "maximum_amount",
+                    &PaymentMethods::maximum_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "pay_via_single_use_token",
+                    &PaymentMethods::pay_via_single_use_token,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "required_field",
+                    &PaymentMethods::required_field,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "display_name",
+                    &PaymentMethods::display_name,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"field_type", &PaymentMethods::field_type, serde::FieldOptions{}>{},
+                serde::FieldMeta<"surcharge", &PaymentMethods::surcharge, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "tax_on_surcharge",
+                    &PaymentMethods::tax_on_surcharge,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "display_surcharge_amount",
+                    &PaymentMethods::display_surcharge_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "display_tax_on_surcharge_amount",
+                    &PaymentMethods::display_tax_on_surcharge_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "display_total_surcharge_amount",
+                    &PaymentMethods::display_total_surcharge_amount,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "surcharge_percentage",
+                    &PaymentMethods::surcharge_percentage,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "error_details",
+                    &PaymentMethods::error_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "token_details",
+                    &PaymentMethods::token_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "surcharge_details",
+                    &PaymentMethods::surcharge_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_token",
+                    &PaymentMethods::payment_token,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_issuer",
+                    &PaymentMethods::payment_method_issuer,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_issuer_code",
+                    &PaymentMethods::payment_method_issuer_code,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"card", &PaymentMethods::card, serde::FieldOptions{}>{},
+                serde::FieldMeta<"wallets", &PaymentMethods::wallets, serde::FieldOptions{}>{},
+                serde::FieldMeta<"created", &PaymentMethods::created, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "bank_transfer",
+                    &PaymentMethods::bank_transfer,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"bank", &PaymentMethods::bank, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "requires_cvv",
+                    &PaymentMethods::requires_cvv,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "last_used_at",
+                    &PaymentMethods::last_used_at,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "default_payment_method_set",
+                    &PaymentMethods::default_payment_method_set,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"wallet", &PaymentMethods::wallet, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"currencies", &PaymentMethods::currencies, serde::FieldOptions{}>{},
+                serde::FieldMeta<"countries", &PaymentMethods::countries, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_data",
+                    &PaymentMethods::network_token_data,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"total_rows", &PaymentMethods::total_rows, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "successful_count",
+                    &PaymentMethods::successful_count,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "failed_count",
+                    &PaymentMethods::failed_count,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"results", &PaymentMethods::results, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "number_of_installments",
+                    &PaymentMethods::number_of_installments,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "billing_frequency",
+                    &PaymentMethods::billing_frequency,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "interest_rate",
+                    &PaymentMethods::interest_rate,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "amount_details",
+                    &PaymentMethods::amount_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "update_last_used_at",
+                    &PaymentMethods::update_last_used_at,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_details",
+                    &PaymentMethods::card_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_token_details",
+                    &PaymentMethods::network_token_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"data", &PaymentMethods::data, serde::FieldOptions{}>{},
+                serde::FieldMeta<"customer", &PaymentMethods::customer, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_response",
+                    &PaymentMethods::payment_method_response,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_tokenized",
+                    &PaymentMethods::card_tokenized,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"error_code", &PaymentMethods::error_code, serde::FieldOptions{}>{},
+                serde::FieldMeta<"payments", &PaymentMethods::payments, serde::FieldOptions{}>{},
+                serde::FieldMeta<"payouts", &PaymentMethods::payouts, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"is_default", &PaymentMethods::is_default, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "customer_payment_methods",
+                    &PaymentMethods::customer_payment_methods,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_guest_customer",
+                    &PaymentMethods::is_guest_customer,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "bank_transfer_data",
+                    &PaymentMethods::bank_transfer_data,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "connector_tokens",
+                    &PaymentMethods::connector_tokens,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "acknowledgement_status",
+                    &PaymentMethods::acknowledgement_status,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "available_plans",
+                    &PaymentMethods::available_plans,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_customer_reference_id",
+                    &PaymentMethods::merchant_customer_reference_id,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"next_action", &PaymentMethods::next_action, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "authentication_details",
+                    &PaymentMethods::authentication_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "associated_payment_methods",
+                    &PaymentMethods::associated_payment_methods,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "associated_token_id",
+                    &PaymentMethods::associated_token_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "card_cvc_token_storage",
+                    &PaymentMethods::card_cvc_token_storage,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "sdk_authorization",
+                    &PaymentMethods::sdk_authorization,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "network_tokenization_data",
+                    &PaymentMethods::network_tokenization_data,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "external_vault_details",
+                    &PaymentMethods::external_vault_details,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_update_request",
+                    &PaymentMethods::payment_method_update_request,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"bank_names", &PaymentMethods::bank_names, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"bank_debits", &PaymentMethods::bank_debits, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "bank_transfers",
+                    &PaymentMethods::bank_transfers,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "required_fields",
+                    &PaymentMethods::required_fields,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "pm_auth_connector",
+                    &PaymentMethods::pm_auth_connector,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "customer_acceptance_support",
+                    &PaymentMethods::customer_acceptance_support,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "collect_shipping_details_from_wallets",
+                    &PaymentMethods::collect_shipping_details_from_wallets,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "collect_billing_details_from_wallets",
+                    &PaymentMethods::collect_billing_details_from_wallets,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"request", &PaymentMethods::request, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"payment_id", &PaymentMethods::payment_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<"currency", &PaymentMethods::currency, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"description", &PaymentMethods::description, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "setup_future_usage",
+                    &PaymentMethods::setup_future_usage,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<"shipping", &PaymentMethods::shipping, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "order_details",
+                    &PaymentMethods::order_details,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"expires_on", &PaymentMethods::expires_on, serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"profile_id", &PaymentMethods::profile_id, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "merchant_order_reference_id",
+                    &PaymentMethods::merchant_order_reference_id,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "attempt_count",
+                    &PaymentMethods::attempt_count,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "installment_options",
+                    &PaymentMethods::installment_options,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "request_external_three_ds_authentication",
+                    &PaymentMethods::request_external_three_ds_authentication,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "is_tax_calculation_enabled",
+                    &PaymentMethods::is_tax_calculation_enabled,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_methods_enabled",
+                    &PaymentMethods::payment_methods_enabled,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_method_types",
+                    &PaymentMethods::payment_method_types,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "sdk_next_action",
+                    &PaymentMethods::sdk_next_action,
+                    serde::FieldOptions{}>{},
+                serde::
+                    FieldMeta<"intent_data", &PaymentMethods::intent_data, serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "redirect_url",
+                    &PaymentMethods::redirect_url,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "payment_methods",
+                    &PaymentMethods::payment_methods,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "show_surcharge_breakup_screen",
+                    &PaymentMethods::show_surcharge_breakup_screen,
+                    serde::FieldOptions{}>{},
+                serde::FieldMeta<
+                    "paymentMethodType",
+                    &PaymentMethods::paymentMethodType,
+                    serde::FieldOptions{}>{}
+            }
+        );
     }
 
-    static constexpr std::string_view table_name()
+    static constexpr auto wire_view = serde::WireView::get;
+
+    [[nodiscard]] static constexpr std::string_view table_name()
     {
         return "payments_mandate_reference_record";
     }
 };
 
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentsMandateReference>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "field0",
-            &app::model::payment_methods::PaymentsMandateReference::get_field0,
-            &app::model::payment_methods::PaymentsMandateReference::set_field0,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payments_mandate_reference";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CardDetail>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card_number",
-                &app::model::payment_methods::CardDetail::get_card_number,
-                &app::model::payment_methods::CardDetail::set_card_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_month",
-                &app::model::payment_methods::CardDetail::get_card_exp_month,
-                &app::model::payment_methods::CardDetail::set_card_exp_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_year",
-                &app::model::payment_methods::CardDetail::get_card_exp_year,
-                &app::model::payment_methods::CardDetail::set_card_exp_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_cvc",
-                &app::model::payment_methods::CardDetail::get_card_cvc,
-                &app::model::payment_methods::CardDetail::set_card_cvc,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::CardDetail::get_card_holder_name,
-                &app::model::payment_methods::CardDetail::set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::CardDetail::get_nick_name,
-                &app::model::payment_methods::CardDetail::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country",
-                &app::model::payment_methods::CardDetail::get_card_issuing_country,
-                &app::model::payment_methods::CardDetail::set_card_issuing_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country_code",
-                &app::model::payment_methods::CardDetail::get_card_issuing_country_code,
-                &app::model::payment_methods::CardDetail::set_card_issuing_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::CardDetail::get_card_network,
-                &app::model::payment_methods::CardDetail::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::CardDetail::get_card_issuer,
-                &app::model::payment_methods::CardDetail::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_type",
-                &app::model::payment_methods::CardDetail::get_card_type,
-                &app::model::payment_methods::CardDetail::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_subtype",
-                &app::model::payment_methods::CardDetail::get_card_subtype,
-                &app::model::payment_methods::CardDetail::set_card_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_segment_type",
-                &app::model::payment_methods::CardDetail::get_card_segment_type,
-                &app::model::payment_methods::CardDetail::set_card_segment_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "funding_source",
-                &app::model::payment_methods::CardDetail::get_funding_source,
-                &app::model::payment_methods::CardDetail::set_funding_source,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card_detail";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodCreate>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::PaymentMethodCreate::get_payment_method,
-                &app::model::payment_methods::PaymentMethodCreate::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodCreate::get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodCreate::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_issuer",
-                &app::model::payment_methods::PaymentMethodCreate::get_payment_method_issuer,
-                &app::model::payment_methods::PaymentMethodCreate::set_payment_method_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_issuer_code",
-                &app::model::payment_methods::PaymentMethodCreate::get_payment_method_issuer_code,
-                &app::model::payment_methods::PaymentMethodCreate::set_payment_method_issuer_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card",
-                &app::model::payment_methods::PaymentMethodCreate::get_card,
-                &app::model::payment_methods::PaymentMethodCreate::set_card,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::PaymentMethodCreate::get_metadata,
-                &app::model::payment_methods::PaymentMethodCreate::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodCreate::get_customer_id,
-                &app::model::payment_methods::PaymentMethodCreate::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::PaymentMethodCreate::get_card_network,
-                &app::model::payment_methods::PaymentMethodCreate::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_transfer",
-                &app::model::payment_methods::PaymentMethodCreate::get_bank_transfer,
-                &app::model::payment_methods::PaymentMethodCreate::set_bank_transfer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_transfer_data",
-                &app::model::payment_methods::PaymentMethodCreate::get_bank_transfer_data,
-                &app::model::payment_methods::PaymentMethodCreate::set_bank_transfer_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "wallet",
-                &app::model::payment_methods::PaymentMethodCreate::get_wallet,
-                &app::model::payment_methods::PaymentMethodCreate::set_wallet,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::PaymentMethodCreate::get_client_secret,
-                &app::model::payment_methods::PaymentMethodCreate::set_client_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::PaymentMethodCreate::get_payment_method_data,
-                &app::model::payment_methods::PaymentMethodCreate::set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodCreate::get_billing,
-                &app::model::payment_methods::PaymentMethodCreate::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_mandate_details",
-                &app::model::payment_methods::PaymentMethodCreate::get_connector_mandate_details,
-                &app::model::payment_methods::PaymentMethodCreate::set_connector_mandate_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id",
-                &app::model::payment_methods::PaymentMethodCreate::get_network_transaction_id,
-                &app::model::payment_methods::PaymentMethodCreate::set_network_transaction_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_create";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodRetrieveRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "fetch_raw_detail",
-                &app::model::payment_methods::PaymentMethodRetrieveRequest::get_fetch_raw_detail,
-                &app::model::payment_methods::PaymentMethodRetrieveRequest::set_fetch_raw_detail,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "force_sync",
-                &app::model::payment_methods::PaymentMethodRetrieveRequest::get_force_sync,
-                &app::model::payment_methods::PaymentMethodRetrieveRequest::set_force_sync,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_retrieve_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodIntentCreate>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::PaymentMethodIntentCreate::get_metadata,
-                &app::model::payment_methods::PaymentMethodIntentCreate::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodIntentCreate::get_billing,
-                &app::model::payment_methods::PaymentMethodIntentCreate::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodIntentCreate::get_customer_id,
-                &app::model::payment_methods::PaymentMethodIntentCreate::set_customer_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_intent_create";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodIntentConfirm>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodIntentConfirm::get_customer_id,
-                &app::model::payment_methods::PaymentMethodIntentConfirm::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::PaymentMethodIntentConfirm::get_payment_method_data,
-                &app::model::payment_methods::PaymentMethodIntentConfirm::set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodIntentConfirm::get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodIntentConfirm::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_subtype",
-                &app::model::payment_methods::PaymentMethodIntentConfirm::
-                    get_payment_method_subtype,
-                &app::model::payment_methods::PaymentMethodIntentConfirm::
-                    set_payment_method_subtype,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_intent_confirm";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodIntentConfirmInternal>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::payment_methods::PaymentMethodIntentConfirmInternal::get_id,
-                &app::model::payment_methods::PaymentMethodIntentConfirmInternal::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "request",
-                &app::model::payment_methods::PaymentMethodIntentConfirmInternal::get_request,
-                &app::model::payment_methods::PaymentMethodIntentConfirmInternal::set_request,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_intent_confirm_internal";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::MigrateNetworkTokenData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "network_token_number",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_network_token_number,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_network_token_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_exp_month",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_network_token_exp_month,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_network_token_exp_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_exp_year",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_network_token_exp_year,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_network_token_exp_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_card_holder_name,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_nick_name,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_card_issuing_country,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_card_issuing_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country_code",
-                &app::model::payment_methods::MigrateNetworkTokenData::
-                    get_card_issuing_country_code,
-                &app::model::payment_methods::MigrateNetworkTokenData::
-                    set_card_issuing_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_card_network,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_card_issuer,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_type",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_card_type,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_subtype",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_card_subtype,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_card_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_segment_type",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_card_segment_type,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_card_segment_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "funding_source",
-                &app::model::payment_methods::MigrateNetworkTokenData::get_funding_source,
-                &app::model::payment_methods::MigrateNetworkTokenData::set_funding_source,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "migrate_network_token_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::MigrateNetworkTokenDetail>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "network_token_data",
-                &app::model::payment_methods::MigrateNetworkTokenDetail::get_network_token_data,
-                &app::model::payment_methods::MigrateNetworkTokenDetail::set_network_token_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_requestor_ref_id",
-                &app::model::payment_methods::MigrateNetworkTokenDetail::
-                    get_network_token_requestor_ref_id,
-                &app::model::payment_methods::MigrateNetworkTokenDetail::
-                    set_network_token_requestor_ref_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "migrate_network_token_detail";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::MigrateCardDetail>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card_number",
-                &app::model::payment_methods::MigrateCardDetail::get_card_number,
-                &app::model::payment_methods::MigrateCardDetail::set_card_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_month",
-                &app::model::payment_methods::MigrateCardDetail::get_card_exp_month,
-                &app::model::payment_methods::MigrateCardDetail::set_card_exp_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_year",
-                &app::model::payment_methods::MigrateCardDetail::get_card_exp_year,
-                &app::model::payment_methods::MigrateCardDetail::set_card_exp_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::MigrateCardDetail::get_card_holder_name,
-                &app::model::payment_methods::MigrateCardDetail::set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::MigrateCardDetail::get_nick_name,
-                &app::model::payment_methods::MigrateCardDetail::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country",
-                &app::model::payment_methods::MigrateCardDetail::get_card_issuing_country,
-                &app::model::payment_methods::MigrateCardDetail::set_card_issuing_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country_code",
-                &app::model::payment_methods::MigrateCardDetail::get_card_issuing_country_code,
-                &app::model::payment_methods::MigrateCardDetail::set_card_issuing_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::MigrateCardDetail::get_card_network,
-                &app::model::payment_methods::MigrateCardDetail::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::MigrateCardDetail::get_card_issuer,
-                &app::model::payment_methods::MigrateCardDetail::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_type",
-                &app::model::payment_methods::MigrateCardDetail::get_card_type,
-                &app::model::payment_methods::MigrateCardDetail::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_subtype",
-                &app::model::payment_methods::MigrateCardDetail::get_card_subtype,
-                &app::model::payment_methods::MigrateCardDetail::set_card_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_segment_type",
-                &app::model::payment_methods::MigrateCardDetail::get_card_segment_type,
-                &app::model::payment_methods::MigrateCardDetail::set_card_segment_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "funding_source",
-                &app::model::payment_methods::MigrateCardDetail::get_funding_source,
-                &app::model::payment_methods::MigrateCardDetail::set_funding_source,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "migrate_card_detail";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PayoutsMandateReferenceRecord>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "transfer_method_id",
-            &app::model::payment_methods::PayoutsMandateReferenceRecord::get_transfer_method_id,
-            &app::model::payment_methods::PayoutsMandateReferenceRecord::set_transfer_method_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payouts_mandate_reference_record";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PayoutsMandateReference>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "field0",
-            &app::model::payment_methods::PayoutsMandateReference::get_field0,
-            &app::model::payment_methods::PayoutsMandateReference::set_field0,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payouts_mandate_reference";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CommonMandateReference>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payments",
-                &app::model::payment_methods::CommonMandateReference::get_payments,
-                &app::model::payment_methods::CommonMandateReference::set_payments,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payouts",
-                &app::model::payment_methods::CommonMandateReference::get_payouts,
-                &app::model::payment_methods::CommonMandateReference::set_payouts,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "common_mandate_reference";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodMigrate>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::PaymentMethodMigrate::get_merchant_id,
-                &app::model::payment_methods::PaymentMethodMigrate::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::PaymentMethodMigrate::get_payment_method,
-                &app::model::payment_methods::PaymentMethodMigrate::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodMigrate::get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodMigrate::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_issuer",
-                &app::model::payment_methods::PaymentMethodMigrate::get_payment_method_issuer,
-                &app::model::payment_methods::PaymentMethodMigrate::set_payment_method_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_issuer_code",
-                &app::model::payment_methods::PaymentMethodMigrate::get_payment_method_issuer_code,
-                &app::model::payment_methods::PaymentMethodMigrate::set_payment_method_issuer_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card",
-                &app::model::payment_methods::PaymentMethodMigrate::get_card,
-                &app::model::payment_methods::PaymentMethodMigrate::set_card,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token",
-                &app::model::payment_methods::PaymentMethodMigrate::get_network_token,
-                &app::model::payment_methods::PaymentMethodMigrate::set_network_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::PaymentMethodMigrate::get_metadata,
-                &app::model::payment_methods::PaymentMethodMigrate::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodMigrate::get_customer_id,
-                &app::model::payment_methods::PaymentMethodMigrate::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::PaymentMethodMigrate::get_card_network,
-                &app::model::payment_methods::PaymentMethodMigrate::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_transfer",
-                &app::model::payment_methods::PaymentMethodMigrate::get_bank_transfer,
-                &app::model::payment_methods::PaymentMethodMigrate::set_bank_transfer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_transfer_data",
-                &app::model::payment_methods::PaymentMethodMigrate::get_bank_transfer_data,
-                &app::model::payment_methods::PaymentMethodMigrate::set_bank_transfer_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "wallet",
-                &app::model::payment_methods::PaymentMethodMigrate::get_wallet,
-                &app::model::payment_methods::PaymentMethodMigrate::set_wallet,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::PaymentMethodMigrate::get_payment_method_data,
-                &app::model::payment_methods::PaymentMethodMigrate::set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodMigrate::get_billing,
-                &app::model::payment_methods::PaymentMethodMigrate::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_mandate_details",
-                &app::model::payment_methods::PaymentMethodMigrate::get_connector_mandate_details,
-                &app::model::payment_methods::PaymentMethodMigrate::set_connector_mandate_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id",
-                &app::model::payment_methods::PaymentMethodMigrate::get_network_transaction_id,
-                &app::model::payment_methods::PaymentMethodMigrate::set_network_transaction_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_migrate";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CardDetailFromLocker>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "scheme",
-                &app::model::payment_methods::CardDetailFromLocker::get_scheme,
-                &app::model::payment_methods::CardDetailFromLocker::set_scheme,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "issuer_country",
-                &app::model::payment_methods::CardDetailFromLocker::get_issuer_country,
-                &app::model::payment_methods::CardDetailFromLocker::set_issuer_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "issuer_country_code",
-                &app::model::payment_methods::CardDetailFromLocker::get_issuer_country_code,
-                &app::model::payment_methods::CardDetailFromLocker::set_issuer_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last4_digits",
-                &app::model::payment_methods::CardDetailFromLocker::get_last4_digits,
-                &app::model::payment_methods::CardDetailFromLocker::set_last4_digits,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_number",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_number,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expiry_month",
-                &app::model::payment_methods::CardDetailFromLocker::get_expiry_month,
-                &app::model::payment_methods::CardDetailFromLocker::set_expiry_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expiry_year",
-                &app::model::payment_methods::CardDetailFromLocker::get_expiry_year,
-                &app::model::payment_methods::CardDetailFromLocker::set_expiry_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_token",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_token,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_holder_name,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_fingerprint",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_fingerprint,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_fingerprint,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::CardDetailFromLocker::get_nick_name,
-                &app::model::payment_methods::CardDetailFromLocker::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_network,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_isin",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_isin,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_isin,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_issuer,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_type",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_type,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_subtype",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_subtype,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_segment_type",
-                &app::model::payment_methods::CardDetailFromLocker::get_card_segment_type,
-                &app::model::payment_methods::CardDetailFromLocker::set_card_segment_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "funding_source",
-                &app::model::payment_methods::CardDetailFromLocker::get_funding_source,
-                &app::model::payment_methods::CardDetailFromLocker::set_funding_source,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "saved_to_locker",
-                &app::model::payment_methods::CardDetailFromLocker::get_saved_to_locker,
-                &app::model::payment_methods::CardDetailFromLocker::set_saved_to_locker,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card_detail_from_locker";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::PaymentMethodResponse::get_merchant_id,
-                &app::model::payment_methods::PaymentMethodResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodResponse::get_customer_id,
-                &app::model::payment_methods::PaymentMethodResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::PaymentMethodResponse::get_payment_method_id,
-                &app::model::payment_methods::PaymentMethodResponse::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::PaymentMethodResponse::get_payment_method,
-                &app::model::payment_methods::PaymentMethodResponse::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodResponse::get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodResponse::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card",
-                &app::model::payment_methods::PaymentMethodResponse::get_card,
-                &app::model::payment_methods::PaymentMethodResponse::set_card,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::PaymentMethodResponse::get_recurring_enabled,
-                &app::model::payment_methods::PaymentMethodResponse::set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "installment_payment_enabled",
-                &app::model::payment_methods::PaymentMethodResponse::
-                    get_installment_payment_enabled,
-                &app::model::payment_methods::PaymentMethodResponse::
-                    set_installment_payment_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_experience",
-                &app::model::payment_methods::PaymentMethodResponse::get_payment_experience,
-                &app::model::payment_methods::PaymentMethodResponse::set_payment_experience,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::PaymentMethodResponse::get_metadata,
-                &app::model::payment_methods::PaymentMethodResponse::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::model::payment_methods::PaymentMethodResponse::get_created,
-                &app::model::payment_methods::PaymentMethodResponse::set_created,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_transfer",
-                &app::model::payment_methods::PaymentMethodResponse::get_bank_transfer,
-                &app::model::payment_methods::PaymentMethodResponse::set_bank_transfer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_used_at",
-                &app::model::payment_methods::PaymentMethodResponse::get_last_used_at,
-                &app::model::payment_methods::PaymentMethodResponse::set_last_used_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::PaymentMethodResponse::get_client_secret,
-                &app::model::payment_methods::PaymentMethodResponse::set_client_secret,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodMigrateResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_response",
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    get_payment_method_response,
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    set_payment_method_response,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_migrated",
-                &app::model::payment_methods::PaymentMethodMigrateResponse::get_card_migrated,
-                &app::model::payment_methods::PaymentMethodMigrateResponse::set_card_migrated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_migrated",
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    get_payment_method_migrated,
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    set_payment_method_migrated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_migrated",
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    get_network_token_migrated,
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    set_network_token_migrated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_mandate_details_migrated",
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    get_connector_mandate_details_migrated,
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    set_connector_mandate_details_migrated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id_migrated",
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    get_network_transaction_id_migrated,
-                &app::model::payment_methods::PaymentMethodMigrateResponse::
-                    set_network_transaction_id_migrated,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_migrate_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodRecordUpdateResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::
-                    get_payment_method_id,
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::
-                    set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::get_status,
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id",
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::
-                    get_network_transaction_id,
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::
-                    set_network_transaction_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_mandate_details",
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::
-                    get_connector_mandate_details,
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::
-                    set_connector_mandate_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "updated_payment_method_data",
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::
-                    get_updated_payment_method_data,
-                &app::model::payment_methods::PaymentMethodRecordUpdateResponse::
-                    set_updated_payment_method_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_record_update_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CardDetailUpdate>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card_exp_month",
-                &app::model::payment_methods::CardDetailUpdate::get_card_exp_month,
-                &app::model::payment_methods::CardDetailUpdate::set_card_exp_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_year",
-                &app::model::payment_methods::CardDetailUpdate::get_card_exp_year,
-                &app::model::payment_methods::CardDetailUpdate::set_card_exp_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::CardDetailUpdate::get_card_holder_name,
-                &app::model::payment_methods::CardDetailUpdate::set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::CardDetailUpdate::get_nick_name,
-                &app::model::payment_methods::CardDetailUpdate::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last4_digits",
-                &app::model::payment_methods::CardDetailUpdate::get_last4_digits,
-                &app::model::payment_methods::CardDetailUpdate::set_last4_digits,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::CardDetailUpdate::get_card_issuer,
-                &app::model::payment_methods::CardDetailUpdate::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "issuer_country",
-                &app::model::payment_methods::CardDetailUpdate::get_issuer_country,
-                &app::model::payment_methods::CardDetailUpdate::set_issuer_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "issuer_country_code",
-                &app::model::payment_methods::CardDetailUpdate::get_issuer_country_code,
-                &app::model::payment_methods::CardDetailUpdate::set_issuer_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::CardDetailUpdate::get_card_network,
-                &app::model::payment_methods::CardDetailUpdate::set_card_network,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card_detail_update";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodUpdate>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "update_last_used_at",
-                &app::model::payment_methods::PaymentMethodUpdate::get_update_last_used_at,
-                &app::model::payment_methods::PaymentMethodUpdate::set_update_last_used_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card",
-                &app::model::payment_methods::PaymentMethodUpdate::get_card,
-                &app::model::payment_methods::PaymentMethodUpdate::set_card,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "wallet",
-                &app::model::payment_methods::PaymentMethodUpdate::get_wallet,
-                &app::model::payment_methods::PaymentMethodUpdate::set_wallet,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::PaymentMethodUpdate::get_client_secret,
-                &app::model::payment_methods::PaymentMethodUpdate::set_client_secret,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_update";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::RawCardWithNTDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card_details",
-                &app::model::payment_methods::RawCardWithNTDetails::get_card_details,
-                &app::model::payment_methods::RawCardWithNTDetails::set_card_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_details",
-                &app::model::payment_methods::RawCardWithNTDetails::get_network_token_details,
-                &app::model::payment_methods::RawCardWithNTDetails::set_network_token_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "raw_card_with_nt_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::RawProxyCardDataResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card_number",
-                &app::model::payment_methods::RawProxyCardDataResponse::get_card_number,
-                &app::model::payment_methods::RawProxyCardDataResponse::set_card_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_year",
-                &app::model::payment_methods::RawProxyCardDataResponse::get_card_exp_year,
-                &app::model::payment_methods::RawProxyCardDataResponse::set_card_exp_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_exp_month",
-                &app::model::payment_methods::RawProxyCardDataResponse::get_card_exp_month,
-                &app::model::payment_methods::RawProxyCardDataResponse::set_card_exp_month,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "raw_proxy_card_data_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CustomerPaymentMethodUpdateResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::get_merchant_id,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::get_customer_id,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    get_payment_method_id,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    get_payment_method,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    get_payment_method_type,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::get_card,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::set_card,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "wallet",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::get_wallet,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::set_wallet,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    get_recurring_enabled,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "installment_payment_enabled",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    get_installment_payment_enabled,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    set_installment_payment_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_experience",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    get_payment_experience,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    set_payment_experience,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::get_metadata,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::get_created,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::set_created,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_transfer",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    get_bank_transfer,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    set_bank_transfer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_used_at",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::get_last_used_at,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::set_last_used_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    get_client_secret,
-                &app::model::payment_methods::CustomerPaymentMethodUpdateResponse::
-                    set_client_secret,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_payment_method_update_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::NetworkTokenDetailsPaymentMethod>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "last4_digits",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_last4_digits,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_last4_digits,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "issuer_country",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_issuer_country,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_issuer_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_expiry_month",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::
-                    get_network_token_expiry_month,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::
-                    set_network_token_expiry_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_expiry_year",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::
-                    get_network_token_expiry_year,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::
-                    set_network_token_expiry_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_nick_name,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::
-                    get_card_holder_name,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::
-                    set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_isin",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_card_isin,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_card_isin,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_card_issuer,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_card_network,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_type",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_card_type,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "saved_to_locker",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_saved_to_locker,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_saved_to_locker,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "par",
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::get_par,
-                &app::model::payment_methods::NetworkTokenDetailsPaymentMethod::set_par,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "network_token_details_payment_method";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::NetworkTokenResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "payment_method_data",
-            &app::model::payment_methods::NetworkTokenResponse::get_payment_method_data,
-            &app::model::payment_methods::NetworkTokenResponse::set_payment_method_data,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "network_token_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodDetailsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_id,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_merchant_id,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_customer_id,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_subtype",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::
-                    get_payment_method_subtype,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::
-                    set_payment_method_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_recurring_enabled,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_created,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_created,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_used_at",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_last_used_at,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_last_used_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_payment_method_data,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_tokens",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_connector_tokens,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_connector_tokens,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_network_token,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_network_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "storage_type",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_storage_type,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_storage_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::
-                    get_network_transaction_id,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::
-                    set_network_transaction_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::get_billing,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "acknowledgement_status",
-                &app::model::payment_methods::PaymentMethodDetailsResponse::
-                    get_acknowledgement_status,
-                &app::model::payment_methods::PaymentMethodDetailsResponse::
-                    set_acknowledgement_status,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_details_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CardCVCTokenStorageDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "is_stored",
-                &app::model::payment_methods::CardCVCTokenStorageDetails::get_is_stored,
-                &app::model::payment_methods::CardCVCTokenStorageDetails::set_is_stored,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expires_at",
-                &app::model::payment_methods::CardCVCTokenStorageDetails::get_expires_at,
-                &app::model::payment_methods::CardCVCTokenStorageDetails::set_expires_at,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card_cvc_token_storage_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ExternalVaultTokenData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "tokenized_card_number",
-            &app::model::payment_methods::ExternalVaultTokenData::get_tokenized_card_number,
-            &app::model::payment_methods::ExternalVaultTokenData::set_tokenized_card_number,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "external_vault_token_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CoBadgedCardData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "co_badged_card_networks_info",
-                &app::model::payment_methods::CoBadgedCardData::get_co_badged_card_networks_info,
-                &app::model::payment_methods::CoBadgedCardData::set_co_badged_card_networks_info,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "issuer_country_code",
-                &app::model::payment_methods::CoBadgedCardData::get_issuer_country_code,
-                &app::model::payment_methods::CoBadgedCardData::set_issuer_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_regulated",
-                &app::model::payment_methods::CoBadgedCardData::get_is_regulated,
-                &app::model::payment_methods::CoBadgedCardData::set_is_regulated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "regulated_name",
-                &app::model::payment_methods::CoBadgedCardData::get_regulated_name,
-                &app::model::payment_methods::CoBadgedCardData::set_regulated_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "co_badged_card_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::LockerCardResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card",
-                &app::model::payment_methods::LockerCardResponse::get_card,
-                &app::model::payment_methods::LockerCardResponse::set_card,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::LockerCardResponse::get_metadata,
-                &app::model::payment_methods::LockerCardResponse::set_metadata,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "locker_card_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::MaskedBankDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "mask",
-                &app::model::payment_methods::MaskedBankDetails::get_mask,
-                &app::model::payment_methods::MaskedBankDetails::set_mask,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "account_holder_name",
-                &app::model::payment_methods::MaskedBankDetails::get_account_holder_name,
-                &app::model::payment_methods::MaskedBankDetails::set_account_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_name",
-                &app::model::payment_methods::MaskedBankDetails::get_bank_name,
-                &app::model::payment_methods::MaskedBankDetails::set_bank_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "masked_bank_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CustomerPaymentMethodResponseItem>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_token",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    get_payment_method_token,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    set_payment_method_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::get_customer_id,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    get_payment_method_type,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_subtype",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    get_payment_method_subtype,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    set_payment_method_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    get_recurring_enabled,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    get_payment_method_data,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::
-                    set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::get_bank,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::set_bank,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::get_created,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::set_created,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "requires_cvv",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::get_requires_cvv,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::set_requires_cvv,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_used_at",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::get_last_used_at,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::set_last_used_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_default",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::get_is_default,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::set_is_default,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::get_billing,
-                &app::model::payment_methods::CustomerPaymentMethodResponseItem::set_billing,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_payment_method_response_item";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::RequiredFieldInfo>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "required_field",
-                &app::model::payment_methods::RequiredFieldInfo::get_required_field,
-                &app::model::payment_methods::RequiredFieldInfo::set_required_field,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "display_name",
-                &app::model::payment_methods::RequiredFieldInfo::get_display_name,
-                &app::model::payment_methods::RequiredFieldInfo::set_display_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "field_type",
-                &app::model::payment_methods::RequiredFieldInfo::get_field_type,
-                &app::model::payment_methods::RequiredFieldInfo::set_field_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value",
-                &app::model::payment_methods::RequiredFieldInfo::get_value,
-                &app::model::payment_methods::RequiredFieldInfo::set_value,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "required_field_info";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentExperienceTypes>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_experience_type",
-                &app::model::payment_methods::PaymentExperienceTypes::get_payment_experience_type,
-                &app::model::payment_methods::PaymentExperienceTypes::set_payment_experience_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "eligible_connectors",
-                &app::model::payment_methods::PaymentExperienceTypes::get_eligible_connectors,
-                &app::model::payment_methods::PaymentExperienceTypes::set_eligible_connectors,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_experience_types";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::SurchargePercentage>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "percentage",
-            &app::model::payment_methods::SurchargePercentage::get_percentage,
-            &app::model::payment_methods::SurchargePercentage::set_percentage,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "surcharge_percentage";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::SurchargeDetailsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "surcharge",
-                &app::model::payment_methods::SurchargeDetailsResponse::get_surcharge,
-                &app::model::payment_methods::SurchargeDetailsResponse::set_surcharge,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tax_on_surcharge",
-                &app::model::payment_methods::SurchargeDetailsResponse::get_tax_on_surcharge,
-                &app::model::payment_methods::SurchargeDetailsResponse::set_tax_on_surcharge,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "display_surcharge_amount",
-                &app::model::payment_methods::SurchargeDetailsResponse::
-                    get_display_surcharge_amount,
-                &app::model::payment_methods::SurchargeDetailsResponse::
-                    set_display_surcharge_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "display_tax_on_surcharge_amount",
-                &app::model::payment_methods::SurchargeDetailsResponse::
-                    get_display_tax_on_surcharge_amount,
-                &app::model::payment_methods::SurchargeDetailsResponse::
-                    set_display_tax_on_surcharge_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "display_total_surcharge_amount",
-                &app::model::payment_methods::SurchargeDetailsResponse::
-                    get_display_total_surcharge_amount,
-                &app::model::payment_methods::SurchargeDetailsResponse::
-                    set_display_total_surcharge_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "surcharge_percentage",
-                &app::model::payment_methods::SurchargeDetailsResponse::get_surcharge_percentage,
-                &app::model::payment_methods::SurchargeDetailsResponse::set_surcharge_percentage,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_details",
-                &app::model::payment_methods::SurchargeDetailsResponse::get_error_details,
-                &app::model::payment_methods::SurchargeDetailsResponse::set_error_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "surcharge_details_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CardNetworkTypes>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::CardNetworkTypes::get_card_network,
-                &app::model::payment_methods::CardNetworkTypes::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "surcharge_details",
-                &app::model::payment_methods::CardNetworkTypes::get_surcharge_details,
-                &app::model::payment_methods::CardNetworkTypes::set_surcharge_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "eligible_connectors",
-                &app::model::payment_methods::CardNetworkTypes::get_eligible_connectors,
-                &app::model::payment_methods::CardNetworkTypes::set_eligible_connectors,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card_network_types";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ResponsePaymentMethodTypes>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_payment_method_type,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_experience",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_payment_experience,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_payment_experience,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_networks",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_card_networks,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_card_networks,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_names",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_bank_names,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_bank_names,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_debits",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_bank_debits,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_bank_debits,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_transfers",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_bank_transfers,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_bank_transfers,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "required_fields",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_required_fields,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_required_fields,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "surcharge_details",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_surcharge_details,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_surcharge_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "pm_auth_connector",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::get_pm_auth_connector,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::set_pm_auth_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_acceptance_support",
-                &app::model::payment_methods::ResponsePaymentMethodTypes::
-                    get_customer_acceptance_support,
-                &app::model::payment_methods::ResponsePaymentMethodTypes::
-                    set_customer_acceptance_support,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "response_payment_method_types";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodListResponseForSession>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_methods_enabled",
-                &app::model::payment_methods::PaymentMethodListResponseForSession::
-                    get_payment_methods_enabled,
-                &app::model::payment_methods::PaymentMethodListResponseForSession::
-                    set_payment_methods_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_payment_methods",
-                &app::model::payment_methods::PaymentMethodListResponseForSession::
-                    get_customer_payment_methods,
-                &app::model::payment_methods::PaymentMethodListResponseForSession::
-                    set_customer_payment_methods,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_list_response_for_session";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ResponsePaymentMethodsEnabled>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabled::get_payment_method,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabled::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_types",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabled::
-                    get_payment_method_types,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabled::
-                    set_payment_method_types,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "response_payment_methods_enabled";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ResponsePaymentMethodIntermediate>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::
-                    get_payment_method_type,
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_experience",
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::
-                    get_payment_experience,
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::
-                    set_payment_experience,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_networks",
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::get_card_networks,
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::set_card_networks,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::get_payment_method,
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector",
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::get_connector,
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_connector_id",
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::
-                    get_merchant_connector_id,
-                &app::model::payment_methods::ResponsePaymentMethodIntermediate::
-                    set_merchant_connector_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "response_payment_method_intermediate";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::RequestPaymentMethodTypes>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::RequestPaymentMethodTypes::get_payment_method_type,
-                &app::model::payment_methods::RequestPaymentMethodTypes::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_experience",
-                &app::model::payment_methods::RequestPaymentMethodTypes::get_payment_experience,
-                &app::model::payment_methods::RequestPaymentMethodTypes::set_payment_experience,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_networks",
-                &app::model::payment_methods::RequestPaymentMethodTypes::get_card_networks,
-                &app::model::payment_methods::RequestPaymentMethodTypes::set_card_networks,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "accepted_currencies",
-                &app::model::payment_methods::RequestPaymentMethodTypes::get_accepted_currencies,
-                &app::model::payment_methods::RequestPaymentMethodTypes::set_accepted_currencies,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "accepted_countries",
-                &app::model::payment_methods::RequestPaymentMethodTypes::get_accepted_countries,
-                &app::model::payment_methods::RequestPaymentMethodTypes::set_accepted_countries,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "minimum_amount",
-                &app::model::payment_methods::RequestPaymentMethodTypes::get_minimum_amount,
-                &app::model::payment_methods::RequestPaymentMethodTypes::set_minimum_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "maximum_amount",
-                &app::model::payment_methods::RequestPaymentMethodTypes::get_maximum_amount,
-                &app::model::payment_methods::RequestPaymentMethodTypes::set_maximum_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::RequestPaymentMethodTypes::get_recurring_enabled,
-                &app::model::payment_methods::RequestPaymentMethodTypes::set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "installment_payment_enabled",
-                &app::model::payment_methods::RequestPaymentMethodTypes::
-                    get_installment_payment_enabled,
-                &app::model::payment_methods::RequestPaymentMethodTypes::
-                    set_installment_payment_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "pay_via_single_use_token",
-                &app::model::payment_methods::RequestPaymentMethodTypes::
-                    get_pay_via_single_use_token,
-                &app::model::payment_methods::RequestPaymentMethodTypes::
-                    set_pay_via_single_use_token,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "request_payment_method_types";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodListRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::PaymentMethodListRequest::get_client_secret,
-                &app::model::payment_methods::PaymentMethodListRequest::set_client_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "accepted_countries",
-                &app::model::payment_methods::PaymentMethodListRequest::get_accepted_countries,
-                &app::model::payment_methods::PaymentMethodListRequest::set_accepted_countries,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "accepted_currencies",
-                &app::model::payment_methods::PaymentMethodListRequest::get_accepted_currencies,
-                &app::model::payment_methods::PaymentMethodListRequest::set_accepted_currencies,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "amount",
-                &app::model::payment_methods::PaymentMethodListRequest::get_amount,
-                &app::model::payment_methods::PaymentMethodListRequest::set_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::PaymentMethodListRequest::get_recurring_enabled,
-                &app::model::payment_methods::PaymentMethodListRequest::set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "installment_payment_enabled",
-                &app::model::payment_methods::PaymentMethodListRequest::
-                    get_installment_payment_enabled,
-                &app::model::payment_methods::PaymentMethodListRequest::
-                    set_installment_payment_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_networks",
-                &app::model::payment_methods::PaymentMethodListRequest::get_card_networks,
-                &app::model::payment_methods::PaymentMethodListRequest::set_card_networks,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::model::payment_methods::PaymentMethodListRequest::get_limit,
-                &app::model::payment_methods::PaymentMethodListRequest::set_limit,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_list_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ListMethodsForPaymentMethodsRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    get_client_secret,
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    set_client_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "accepted_countries",
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    get_accepted_countries,
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    set_accepted_countries,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "amount",
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::get_amount,
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::set_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "accepted_currencies",
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    get_accepted_currencies,
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    set_accepted_currencies,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    get_recurring_enabled,
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_networks",
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    get_card_networks,
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::
-                    set_card_networks,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "limit",
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::get_limit,
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::set_limit,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "include_new",
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::get_include_new,
-                &app::model::payment_methods::ListMethodsForPaymentMethodsRequest::set_include_new,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_methods_for_payment_methods_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodListInstallmentAmountDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "amount_per_installment",
-                &app::model::payment_methods::PaymentMethodListInstallmentAmountDetails::
-                    get_amount_per_installment,
-                &app::model::payment_methods::PaymentMethodListInstallmentAmountDetails::
-                    set_amount_per_installment,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "total_amount",
-                &app::model::payment_methods::PaymentMethodListInstallmentAmountDetails::
-                    get_total_amount,
-                &app::model::payment_methods::PaymentMethodListInstallmentAmountDetails::
-                    set_total_amount,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_list_installment_amount_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodListInstallmentPlan>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "number_of_installments",
-                &app::model::payment_methods::PaymentMethodListInstallmentPlan::
-                    get_number_of_installments,
-                &app::model::payment_methods::PaymentMethodListInstallmentPlan::
-                    set_number_of_installments,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_frequency",
-                &app::model::payment_methods::PaymentMethodListInstallmentPlan::
-                    get_billing_frequency,
-                &app::model::payment_methods::PaymentMethodListInstallmentPlan::
-                    set_billing_frequency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "interest_rate",
-                &app::model::payment_methods::PaymentMethodListInstallmentPlan::get_interest_rate,
-                &app::model::payment_methods::PaymentMethodListInstallmentPlan::set_interest_rate,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "amount_details",
-                &app::model::payment_methods::PaymentMethodListInstallmentPlan::get_amount_details,
-                &app::model::payment_methods::PaymentMethodListInstallmentPlan::set_amount_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_list_installment_plan";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodListInstallmentOption>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::PaymentMethodListInstallmentOption::
-                    get_payment_method,
-                &app::model::payment_methods::PaymentMethodListInstallmentOption::
-                    set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "available_plans",
-                &app::model::payment_methods::PaymentMethodListInstallmentOption::
-                    get_available_plans,
-                &app::model::payment_methods::PaymentMethodListInstallmentOption::
-                    set_available_plans,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_list_installment_option";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodListIntentData>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_id",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_payment_id,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_payment_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_status,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "amount",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_amount,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_currency,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_client_secret,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_client_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "description",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_description,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_description,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_customer_id,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "return_url",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_return_url,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_return_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "setup_future_usage",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_setup_future_usage,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_setup_future_usage,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_billing,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "shipping",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_shipping,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_shipping,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_email,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_metadata,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "order_details",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_order_details,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_order_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_created,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_created,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expires_on",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_expires_on,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_expires_on,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "profile_id",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_profile_id,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_profile_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_order_reference_id",
-                &app::model::payment_methods::PaymentMethodListIntentData::
-                    get_merchant_order_reference_id,
-                &app::model::payment_methods::PaymentMethodListIntentData::
-                    set_merchant_order_reference_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "attempt_count",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_attempt_count,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_attempt_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "installment_options",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_installment_options,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_installment_options,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "capture_method",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_capture_method,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_capture_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_name",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_merchant_name,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_merchant_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "mandate_payment",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_mandate_payment,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_mandate_payment,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_type",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_payment_type,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_payment_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "request_external_three_ds_authentication",
-                &app::model::payment_methods::PaymentMethodListIntentData::
-                    get_request_external_three_ds_authentication,
-                &app::model::payment_methods::PaymentMethodListIntentData::
-                    set_request_external_three_ds_authentication,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_tax_calculation_enabled",
-                &app::model::payment_methods::PaymentMethodListIntentData::
-                    get_is_tax_calculation_enabled,
-                &app::model::payment_methods::PaymentMethodListIntentData::
-                    set_is_tax_calculation_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_guest_customer",
-                &app::model::payment_methods::PaymentMethodListIntentData::get_is_guest_customer,
-                &app::model::payment_methods::PaymentMethodListIntentData::set_is_guest_customer,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_list_intent_data";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodListResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "redirect_url",
-                &app::model::payment_methods::PaymentMethodListResponse::get_redirect_url,
-                &app::model::payment_methods::PaymentMethodListResponse::set_redirect_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "currency",
-                &app::model::payment_methods::PaymentMethodListResponse::get_currency,
-                &app::model::payment_methods::PaymentMethodListResponse::set_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_methods",
-                &app::model::payment_methods::PaymentMethodListResponse::get_payment_methods,
-                &app::model::payment_methods::PaymentMethodListResponse::set_payment_methods,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "mandate_payment",
-                &app::model::payment_methods::PaymentMethodListResponse::get_mandate_payment,
-                &app::model::payment_methods::PaymentMethodListResponse::set_mandate_payment,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_name",
-                &app::model::payment_methods::PaymentMethodListResponse::get_merchant_name,
-                &app::model::payment_methods::PaymentMethodListResponse::set_merchant_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "show_surcharge_breakup_screen",
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    get_show_surcharge_breakup_screen,
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    set_show_surcharge_breakup_screen,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_type",
-                &app::model::payment_methods::PaymentMethodListResponse::get_payment_type,
-                &app::model::payment_methods::PaymentMethodListResponse::set_payment_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "request_external_three_ds_authentication",
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    get_request_external_three_ds_authentication,
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    set_request_external_three_ds_authentication,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "collect_shipping_details_from_wallets",
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    get_collect_shipping_details_from_wallets,
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    set_collect_shipping_details_from_wallets,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "collect_billing_details_from_wallets",
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    get_collect_billing_details_from_wallets,
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    set_collect_billing_details_from_wallets,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_tax_calculation_enabled",
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    get_is_tax_calculation_enabled,
-                &app::model::payment_methods::PaymentMethodListResponse::
-                    set_is_tax_calculation_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sdk_next_action",
-                &app::model::payment_methods::PaymentMethodListResponse::get_sdk_next_action,
-                &app::model::payment_methods::PaymentMethodListResponse::set_sdk_next_action,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_guest_customer",
-                &app::model::payment_methods::PaymentMethodListResponse::get_is_guest_customer,
-                &app::model::payment_methods::PaymentMethodListResponse::set_is_guest_customer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "intent_data",
-                &app::model::payment_methods::PaymentMethodListResponse::get_intent_data,
-                &app::model::payment_methods::PaymentMethodListResponse::set_intent_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_list_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodListIntentDataInput>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_name",
-                &app::model::payment_methods::PaymentMethodListIntentDataInput::get_merchant_name,
-                &app::model::payment_methods::PaymentMethodListIntentDataInput::set_merchant_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "mandate_payment",
-                &app::model::payment_methods::PaymentMethodListIntentDataInput::get_mandate_payment,
-                &app::model::payment_methods::PaymentMethodListIntentDataInput::set_mandate_payment,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_type",
-                &app::model::payment_methods::PaymentMethodListIntentDataInput::get_payment_type,
-                &app::model::payment_methods::PaymentMethodListIntentDataInput::set_payment_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "capture_method",
-                &app::model::payment_methods::PaymentMethodListIntentDataInput::get_capture_method,
-                &app::model::payment_methods::PaymentMethodListIntentDataInput::set_capture_method,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_list_intent_data_input";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ResponsePaymentMethodsEnabledForClient>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    get_payment_method,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    get_payment_method_type,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::get_data,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_experience",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    get_payment_experience,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    set_payment_experience,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "collect_shipping_details_from_wallets",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    get_collect_shipping_details_from_wallets,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    set_collect_shipping_details_from_wallets,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "collect_billing_details_from_wallets",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    get_collect_billing_details_from_wallets,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    set_collect_billing_details_from_wallets,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_acceptance_support",
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    get_customer_acceptance_support,
-                &app::model::payment_methods::ResponsePaymentMethodsEnabledForClient::
-                    set_customer_acceptance_support,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "response_payment_methods_enabled_for_client";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CustomerPaymentMethodForClient>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_token",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::get_payment_token,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::set_payment_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::get_payment_method,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::
-                    get_payment_method_type,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_payment_method_set",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::
-                    get_default_payment_method_set,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::
-                    set_default_payment_method_set,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "requires_cvv",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::get_requires_cvv,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::set_requires_cvv,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::get_created,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::set_created,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_used_at",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::get_last_used_at,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::set_last_used_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::get_recurring_enabled,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::CustomerPaymentMethodForClient::
-                    get_payment_method_data,
-                &app::model::payment_methods::CustomerPaymentMethodForClient::
-                    set_payment_method_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_payment_method_for_client";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ClientPaymentMethodsListResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_methods_enabled",
-                &app::model::payment_methods::ClientPaymentMethodsListResponse::
-                    get_payment_methods_enabled,
-                &app::model::payment_methods::ClientPaymentMethodsListResponse::
-                    set_payment_methods_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_payment_methods",
-                &app::model::payment_methods::ClientPaymentMethodsListResponse::
-                    get_customer_payment_methods,
-                &app::model::payment_methods::ClientPaymentMethodsListResponse::
-                    set_customer_payment_methods,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sdk_next_action",
-                &app::model::payment_methods::ClientPaymentMethodsListResponse::get_sdk_next_action,
-                &app::model::payment_methods::ClientPaymentMethodsListResponse::set_sdk_next_action,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "intent_data",
-                &app::model::payment_methods::ClientPaymentMethodsListResponse::get_intent_data,
-                &app::model::payment_methods::ClientPaymentMethodsListResponse::set_intent_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "client_payment_methods_list_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CustomerPaymentMethod>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_token",
-                &app::model::payment_methods::CustomerPaymentMethod::get_payment_token,
-                &app::model::payment_methods::CustomerPaymentMethod::set_payment_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::CustomerPaymentMethod::get_payment_method_id,
-                &app::model::payment_methods::CustomerPaymentMethod::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::CustomerPaymentMethod::get_customer_id,
-                &app::model::payment_methods::CustomerPaymentMethod::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::CustomerPaymentMethod::get_payment_method,
-                &app::model::payment_methods::CustomerPaymentMethod::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::CustomerPaymentMethod::get_payment_method_type,
-                &app::model::payment_methods::CustomerPaymentMethod::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_issuer",
-                &app::model::payment_methods::CustomerPaymentMethod::get_payment_method_issuer,
-                &app::model::payment_methods::CustomerPaymentMethod::set_payment_method_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_issuer_code",
-                &app::model::payment_methods::CustomerPaymentMethod::get_payment_method_issuer_code,
-                &app::model::payment_methods::CustomerPaymentMethod::set_payment_method_issuer_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::CustomerPaymentMethod::get_recurring_enabled,
-                &app::model::payment_methods::CustomerPaymentMethod::set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "installment_payment_enabled",
-                &app::model::payment_methods::CustomerPaymentMethod::
-                    get_installment_payment_enabled,
-                &app::model::payment_methods::CustomerPaymentMethod::
-                    set_installment_payment_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_experience",
-                &app::model::payment_methods::CustomerPaymentMethod::get_payment_experience,
-                &app::model::payment_methods::CustomerPaymentMethod::set_payment_experience,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card",
-                &app::model::payment_methods::CustomerPaymentMethod::get_card,
-                &app::model::payment_methods::CustomerPaymentMethod::set_card,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "wallets",
-                &app::model::payment_methods::CustomerPaymentMethod::get_wallets,
-                &app::model::payment_methods::CustomerPaymentMethod::set_wallets,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::CustomerPaymentMethod::get_metadata,
-                &app::model::payment_methods::CustomerPaymentMethod::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::model::payment_methods::CustomerPaymentMethod::get_created,
-                &app::model::payment_methods::CustomerPaymentMethod::set_created,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_transfer",
-                &app::model::payment_methods::CustomerPaymentMethod::get_bank_transfer,
-                &app::model::payment_methods::CustomerPaymentMethod::set_bank_transfer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank",
-                &app::model::payment_methods::CustomerPaymentMethod::get_bank,
-                &app::model::payment_methods::CustomerPaymentMethod::set_bank,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "surcharge_details",
-                &app::model::payment_methods::CustomerPaymentMethod::get_surcharge_details,
-                &app::model::payment_methods::CustomerPaymentMethod::set_surcharge_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "requires_cvv",
-                &app::model::payment_methods::CustomerPaymentMethod::get_requires_cvv,
-                &app::model::payment_methods::CustomerPaymentMethod::set_requires_cvv,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_used_at",
-                &app::model::payment_methods::CustomerPaymentMethod::get_last_used_at,
-                &app::model::payment_methods::CustomerPaymentMethod::set_last_used_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "default_payment_method_set",
-                &app::model::payment_methods::CustomerPaymentMethod::get_default_payment_method_set,
-                &app::model::payment_methods::CustomerPaymentMethod::set_default_payment_method_set,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::CustomerPaymentMethod::get_billing,
-                &app::model::payment_methods::CustomerPaymentMethod::set_billing,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_payment_method";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CustomerPaymentMethodsListResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_payment_methods",
-                &app::model::payment_methods::CustomerPaymentMethodsListResponse::
-                    get_customer_payment_methods,
-                &app::model::payment_methods::CustomerPaymentMethodsListResponse::
-                    set_customer_payment_methods,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_guest_customer",
-                &app::model::payment_methods::CustomerPaymentMethodsListResponse::
-                    get_is_guest_customer,
-                &app::model::payment_methods::CustomerPaymentMethodsListResponse::
-                    set_is_guest_customer,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_payment_methods_list_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::GetTokenDataRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "token_type",
-            &app::model::payment_methods::GetTokenDataRequest::get_token_type,
-            &app::model::payment_methods::GetTokenDataRequest::set_token_type,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_token_data_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::TokenDataResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::TokenDataResponse::get_payment_method_id,
-                &app::model::payment_methods::TokenDataResponse::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "token_type",
-                &app::model::payment_methods::TokenDataResponse::get_token_type,
-                &app::model::payment_methods::TokenDataResponse::set_token_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "token_details",
-                &app::model::payment_methods::TokenDataResponse::get_token_details,
-                &app::model::payment_methods::TokenDataResponse::set_token_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "token_data_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::NetworkTokenDetailsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "network_token",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_network_token,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_network_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_exp_month",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::
-                    get_network_token_exp_month,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::
-                    set_network_token_exp_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_exp_year",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::
-                    get_network_token_exp_year,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::
-                    set_network_token_exp_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "cryptogram",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_cryptogram,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_cryptogram,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_card_issuer,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_card_network,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_type",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_card_type,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_card_issuing_country,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_card_issuing_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_code",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_bank_code,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_bank_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_card_holder_name,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_nick_name,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "eci",
-                &app::model::payment_methods::NetworkTokenDetailsResponse::get_eci,
-                &app::model::payment_methods::NetworkTokenDetailsResponse::set_eci,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "network_token_details_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::TotalPaymentMethodCountResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "total_count",
-            &app::model::payment_methods::TotalPaymentMethodCountResponse::get_total_count,
-            &app::model::payment_methods::TotalPaymentMethodCountResponse::set_total_count,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "total_payment_method_count_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodDeleteResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::PaymentMethodDeleteResponse::get_payment_method_id,
-                &app::model::payment_methods::PaymentMethodDeleteResponse::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "deleted",
-                &app::model::payment_methods::PaymentMethodDeleteResponse::get_deleted,
-                &app::model::payment_methods::PaymentMethodDeleteResponse::set_deleted,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_delete_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodDeleteSessionResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "payment_method_token",
-            &app::model::payment_methods::PaymentMethodDeleteSessionResponse::
-                get_payment_method_token,
-            &app::model::payment_methods::PaymentMethodDeleteSessionResponse::
-                set_payment_method_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_delete_session_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CustomerDefaultPaymentMethodResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "default_payment_method_id",
-                &app::model::payment_methods::CustomerDefaultPaymentMethodResponse::
-                    get_default_payment_method_id,
-                &app::model::payment_methods::CustomerDefaultPaymentMethodResponse::
-                    set_default_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::CustomerDefaultPaymentMethodResponse::get_customer_id,
-                &app::model::payment_methods::CustomerDefaultPaymentMethodResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::CustomerDefaultPaymentMethodResponse::
-                    get_payment_method,
-                &app::model::payment_methods::CustomerDefaultPaymentMethodResponse::
-                    set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::CustomerDefaultPaymentMethodResponse::
-                    get_payment_method_type,
-                &app::model::payment_methods::CustomerDefaultPaymentMethodResponse::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "customer_default_payment_method_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodResponseItem>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_id,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_customer_id,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_customer_reference_id",
-                &app::model::payment_methods::PaymentMethodResponseItem::
-                    get_merchant_customer_reference_id,
-                &app::model::payment_methods::PaymentMethodResponseItem::
-                    set_merchant_customer_reference_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_subtype",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_payment_method_subtype,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_payment_method_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "recurring_enabled",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_recurring_enabled,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_recurring_enabled,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_payment_method_data,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "created",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_created,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_created,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "requires_cvv",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_requires_cvv,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_requires_cvv,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "last_used_at",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_last_used_at,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_last_used_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "is_default",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_is_default,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_is_default,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_billing,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_tokenization",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_network_tokenization,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_network_tokenization,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_tokens",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_connector_tokens,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_connector_tokens,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id",
-                &app::model::payment_methods::PaymentMethodResponseItem::get_network_transaction_id,
-                &app::model::payment_methods::PaymentMethodResponseItem::set_network_transaction_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_response_item";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodCollectLinkRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "pm_collect_link_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::
-                    get_pm_collect_link_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::
-                    set_pm_collect_link_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::get_customer_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "ui_config",
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::get_ui_config,
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::set_ui_config,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "session_expiry",
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::get_session_expiry,
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::set_session_expiry,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "return_url",
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::get_return_url,
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::set_return_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "enabled_payment_methods",
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::
-                    get_enabled_payment_methods,
-                &app::model::payment_methods::PaymentMethodCollectLinkRequest::
-                    set_enabled_payment_methods,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_collect_link_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodCollectLinkResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "pm_collect_link_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::
-                    get_pm_collect_link_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::
-                    set_pm_collect_link_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::get_customer_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expiry",
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::get_expiry,
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::set_expiry,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "link",
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::get_link,
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::set_link,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "return_url",
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::get_return_url,
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::set_return_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "ui_config",
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::get_ui_config,
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::set_ui_config,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "enabled_payment_methods",
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::
-                    get_enabled_payment_methods,
-                &app::model::payment_methods::PaymentMethodCollectLinkResponse::
-                    set_enabled_payment_methods,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_collect_link_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodCollectLinkRenderRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkRenderRequest::
-                    get_merchant_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkRenderRequest::
-                    set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "pm_collect_link_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkRenderRequest::
-                    get_pm_collect_link_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkRenderRequest::
-                    set_pm_collect_link_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_collect_link_render_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodCollectLinkDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "publishable_key",
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::get_publishable_key,
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::set_publishable_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::get_client_secret,
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::set_client_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "pm_collect_link_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::
-                    get_pm_collect_link_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::
-                    set_pm_collect_link_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::get_customer_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "session_expiry",
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::get_session_expiry,
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::set_session_expiry,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "return_url",
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::get_return_url,
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::set_return_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "ui_config",
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::get_ui_config,
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::set_ui_config,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "enabled_payment_methods",
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::
-                    get_enabled_payment_methods,
-                &app::model::payment_methods::PaymentMethodCollectLinkDetails::
-                    set_enabled_payment_methods,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_collect_link_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodCollectLinkStatusDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "pm_collect_link_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::
-                    get_pm_collect_link_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::
-                    set_pm_collect_link_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::
-                    get_customer_id,
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::
-                    set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "session_expiry",
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::
-                    get_session_expiry,
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::
-                    set_session_expiry,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "return_url",
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::get_return_url,
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::set_return_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::get_status,
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "ui_config",
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::get_ui_config,
-                &app::model::payment_methods::PaymentMethodCollectLinkStatusDetails::set_ui_config,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_collect_link_status_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodId>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "payment_method_id",
-            &app::model::payment_methods::PaymentMethodId::get_payment_method_id,
-            &app::model::payment_methods::PaymentMethodId::set_payment_method_id,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_id";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ModularPaymentMethodMigrationRecord>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRecord::get_merchant_id,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRecord::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRecord::
-                    get_payment_method_id,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRecord::
-                    set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line_number",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRecord::get_line_number,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRecord::set_line_number,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "modular_payment_method_migration_record";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::DefaultPaymentMethod>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::DefaultPaymentMethod::get_customer_id,
-                &app::model::payment_methods::DefaultPaymentMethod::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::DefaultPaymentMethod::get_payment_method_id,
-                &app::model::payment_methods::DefaultPaymentMethod::set_payment_method_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "default_payment_method";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::TokenizePayloadEncrypted>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payload",
-                &app::model::payment_methods::TokenizePayloadEncrypted::get_payload,
-                &app::model::payment_methods::TokenizePayloadEncrypted::set_payload,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "key_id",
-                &app::model::payment_methods::TokenizePayloadEncrypted::get_key_id,
-                &app::model::payment_methods::TokenizePayloadEncrypted::set_key_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "version",
-                &app::model::payment_methods::TokenizePayloadEncrypted::get_version,
-                &app::model::payment_methods::TokenizePayloadEncrypted::set_version,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "tokenize_payload_encrypted";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::TokenizePayloadRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "value1",
-                &app::model::payment_methods::TokenizePayloadRequest::get_value1,
-                &app::model::payment_methods::TokenizePayloadRequest::set_value1,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "value2",
-                &app::model::payment_methods::TokenizePayloadRequest::get_value2,
-                &app::model::payment_methods::TokenizePayloadRequest::set_value2,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "lookup_key",
-                &app::model::payment_methods::TokenizePayloadRequest::get_lookup_key,
-                &app::model::payment_methods::TokenizePayloadRequest::set_lookup_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "service_name",
-                &app::model::payment_methods::TokenizePayloadRequest::get_service_name,
-                &app::model::payment_methods::TokenizePayloadRequest::set_service_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "tokenize_payload_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::GetTokenizePayloadRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "lookup_key",
-                &app::model::payment_methods::GetTokenizePayloadRequest::get_lookup_key,
-                &app::model::payment_methods::GetTokenizePayloadRequest::set_lookup_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "service_name",
-                &app::model::payment_methods::GetTokenizePayloadRequest::get_service_name,
-                &app::model::payment_methods::GetTokenizePayloadRequest::set_service_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "get_value2",
-                &app::model::payment_methods::GetTokenizePayloadRequest::get_get_value2,
-                &app::model::payment_methods::GetTokenizePayloadRequest::set_get_value2,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_tokenize_payload_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::DeleteTokenizeByTokenRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "lookup_key",
-                &app::model::payment_methods::DeleteTokenizeByTokenRequest::get_lookup_key,
-                &app::model::payment_methods::DeleteTokenizeByTokenRequest::set_lookup_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "service_name",
-                &app::model::payment_methods::DeleteTokenizeByTokenRequest::get_service_name,
-                &app::model::payment_methods::DeleteTokenizeByTokenRequest::set_service_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "delete_tokenize_by_token_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::DeleteTokenizeByDateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "buffer_minutes",
-                &app::model::payment_methods::DeleteTokenizeByDateRequest::get_buffer_minutes,
-                &app::model::payment_methods::DeleteTokenizeByDateRequest::set_buffer_minutes,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "service_name",
-                &app::model::payment_methods::DeleteTokenizeByDateRequest::get_service_name,
-                &app::model::payment_methods::DeleteTokenizeByDateRequest::set_service_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "max_rows",
-                &app::model::payment_methods::DeleteTokenizeByDateRequest::get_max_rows,
-                &app::model::payment_methods::DeleteTokenizeByDateRequest::set_max_rows,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "delete_tokenize_by_date_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::GetTokenizePayloadResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "lookup_key",
-                &app::model::payment_methods::GetTokenizePayloadResponse::get_lookup_key,
-                &app::model::payment_methods::GetTokenizePayloadResponse::set_lookup_key,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "get_value2",
-                &app::model::payment_methods::GetTokenizePayloadResponse::get_get_value2,
-                &app::model::payment_methods::GetTokenizePayloadResponse::set_get_value2,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_tokenize_payload_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ListCountriesCurrenciesRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "connector",
-                &app::model::payment_methods::ListCountriesCurrenciesRequest::get_connector,
-                &app::model::payment_methods::ListCountriesCurrenciesRequest::set_connector,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "paymentMethodType",
-                &app::model::payment_methods::ListCountriesCurrenciesRequest::
-                    get_payment_method_type,
-                &app::model::payment_methods::ListCountriesCurrenciesRequest::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_countries_currencies_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CountryCodeWithName>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "code",
-                &app::model::payment_methods::CountryCodeWithName::get_code,
-                &app::model::payment_methods::CountryCodeWithName::set_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::payment_methods::CountryCodeWithName::get_name,
-                &app::model::payment_methods::CountryCodeWithName::set_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "country_code_with_name";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ListCountriesCurrenciesResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "currencies",
-                &app::model::payment_methods::ListCountriesCurrenciesResponse::get_currencies,
-                &app::model::payment_methods::ListCountriesCurrenciesResponse::set_currencies,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "countries",
-                &app::model::payment_methods::ListCountriesCurrenciesResponse::get_countries,
-                &app::model::payment_methods::ListCountriesCurrenciesResponse::set_countries,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "list_countries_currencies_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodRecord>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodRecord::get_customer_id,
-                &app::model::payment_methods::PaymentMethodRecord::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "name",
-                &app::model::payment_methods::PaymentMethodRecord::get_name,
-                &app::model::payment_methods::PaymentMethodRecord::set_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::PaymentMethodRecord::get_card_holder_name,
-                &app::model::payment_methods::PaymentMethodRecord::set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "email",
-                &app::model::payment_methods::PaymentMethodRecord::get_email,
-                &app::model::payment_methods::PaymentMethodRecord::set_email,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone",
-                &app::model::payment_methods::PaymentMethodRecord::get_phone,
-                &app::model::payment_methods::PaymentMethodRecord::set_phone,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "phone_country_code",
-                &app::model::payment_methods::PaymentMethodRecord::get_phone_country_code,
-                &app::model::payment_methods::PaymentMethodRecord::set_phone_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::PaymentMethodRecord::get_merchant_id,
-                &app::model::payment_methods::PaymentMethodRecord::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::PaymentMethodRecord::get_payment_method,
-                &app::model::payment_methods::PaymentMethodRecord::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodRecord::get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodRecord::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::PaymentMethodRecord::get_nick_name,
-                &app::model::payment_methods::PaymentMethodRecord::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_instrument_id",
-                &app::model::payment_methods::PaymentMethodRecord::get_payment_instrument_id,
-                &app::model::payment_methods::PaymentMethodRecord::set_payment_instrument_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_customer_id",
-                &app::model::payment_methods::PaymentMethodRecord::get_connector_customer_id,
-                &app::model::payment_methods::PaymentMethodRecord::set_connector_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_mandate_request_reference_id",
-                &app::model::payment_methods::PaymentMethodRecord::
-                    get_connector_mandate_request_reference_id,
-                &app::model::payment_methods::PaymentMethodRecord::
-                    set_connector_mandate_request_reference_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_number_masked",
-                &app::model::payment_methods::PaymentMethodRecord::get_card_number_masked,
-                &app::model::payment_methods::PaymentMethodRecord::set_card_number_masked,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_expiry_month",
-                &app::model::payment_methods::PaymentMethodRecord::get_card_expiry_month,
-                &app::model::payment_methods::PaymentMethodRecord::set_card_expiry_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_expiry_year",
-                &app::model::payment_methods::PaymentMethodRecord::get_card_expiry_year,
-                &app::model::payment_methods::PaymentMethodRecord::set_card_expiry_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_scheme",
-                &app::model::payment_methods::PaymentMethodRecord::get_card_scheme,
-                &app::model::payment_methods::PaymentMethodRecord::set_card_scheme,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "original_transaction_id",
-                &app::model::payment_methods::PaymentMethodRecord::get_original_transaction_id,
-                &app::model::payment_methods::PaymentMethodRecord::set_original_transaction_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_zip",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_zip,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_zip,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_state",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_state,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_state,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_first_name",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_first_name,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_first_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_last_name",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_last_name,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_last_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_city",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_city,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_city,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_country",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_country,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_line1",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_line1,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_line1,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_line2",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_line2,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_line2,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing_address_line3",
-                &app::model::payment_methods::PaymentMethodRecord::get_billing_address_line3,
-                &app::model::payment_methods::PaymentMethodRecord::set_billing_address_line3,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "raw_card_number",
-                &app::model::payment_methods::PaymentMethodRecord::get_raw_card_number,
-                &app::model::payment_methods::PaymentMethodRecord::set_raw_card_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_connector_id",
-                &app::model::payment_methods::PaymentMethodRecord::get_merchant_connector_id,
-                &app::model::payment_methods::PaymentMethodRecord::set_merchant_connector_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_connector_ids",
-                &app::model::payment_methods::PaymentMethodRecord::get_merchant_connector_ids,
-                &app::model::payment_methods::PaymentMethodRecord::set_merchant_connector_ids,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "original_transaction_amount",
-                &app::model::payment_methods::PaymentMethodRecord::get_original_transaction_amount,
-                &app::model::payment_methods::PaymentMethodRecord::set_original_transaction_amount,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "original_transaction_currency",
-                &app::model::payment_methods::PaymentMethodRecord::
-                    get_original_transaction_currency,
-                &app::model::payment_methods::PaymentMethodRecord::
-                    set_original_transaction_currency,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line_number",
-                &app::model::payment_methods::PaymentMethodRecord::get_line_number,
-                &app::model::payment_methods::PaymentMethodRecord::set_line_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_number",
-                &app::model::payment_methods::PaymentMethodRecord::get_network_token_number,
-                &app::model::payment_methods::PaymentMethodRecord::set_network_token_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_expiry_month",
-                &app::model::payment_methods::PaymentMethodRecord::get_network_token_expiry_month,
-                &app::model::payment_methods::PaymentMethodRecord::set_network_token_expiry_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_expiry_year",
-                &app::model::payment_methods::PaymentMethodRecord::get_network_token_expiry_year,
-                &app::model::payment_methods::PaymentMethodRecord::set_network_token_expiry_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_requestor_ref_id",
-                &app::model::payment_methods::PaymentMethodRecord::
-                    get_network_token_requestor_ref_id,
-                &app::model::payment_methods::PaymentMethodRecord::
-                    set_network_token_requestor_ref_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "account_number",
-                &app::model::payment_methods::PaymentMethodRecord::get_account_number,
-                &app::model::payment_methods::PaymentMethodRecord::set_account_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "routing_number",
-                &app::model::payment_methods::PaymentMethodRecord::get_routing_number,
-                &app::model::payment_methods::PaymentMethodRecord::set_routing_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_account_holder_name",
-                &app::model::payment_methods::PaymentMethodRecord::get_bank_account_holder_name,
-                &app::model::payment_methods::PaymentMethodRecord::set_bank_account_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_type",
-                &app::model::payment_methods::PaymentMethodRecord::get_bank_type,
-                &app::model::payment_methods::PaymentMethodRecord::set_bank_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_holder_type",
-                &app::model::payment_methods::PaymentMethodRecord::get_bank_holder_type,
-                &app::model::payment_methods::PaymentMethodRecord::set_bank_holder_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "bank_name",
-                &app::model::payment_methods::PaymentMethodRecord::get_bank_name,
-                &app::model::payment_methods::PaymentMethodRecord::set_bank_name,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_record";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::UpdatePaymentMethodRecord>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_payment_method_id,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_status,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_network_transaction_id,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_network_transaction_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line_number",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_line_number,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_line_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_instrument_id",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_payment_instrument_id,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_payment_instrument_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_customer_id",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_connector_customer_id,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_connector_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_connector_ids",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_merchant_connector_ids,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_merchant_connector_ids,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_expiry_month",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_card_expiry_month,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_card_expiry_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_expiry_year",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_card_expiry_year,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_card_expiry_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_payment_method_type,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_card_network,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_type",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_card_type,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::UpdatePaymentMethodRecord::get_card_issuer,
-                &app::model::payment_methods::UpdatePaymentMethodRecord::set_card_issuer,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "update_payment_method_record";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodsBatchRecord>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::PaymentMethodsBatchRecord::get_payment_method_id,
-                &app::model::payment_methods::PaymentMethodsBatchRecord::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line_number",
-                &app::model::payment_methods::PaymentMethodsBatchRecord::get_line_number,
-                &app::model::payment_methods::PaymentMethodsBatchRecord::set_line_number,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_methods_batch_record";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodsBatchRetrieveResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    get_payment_method_id,
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_subtype",
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    get_payment_method_subtype,
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    set_payment_method_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    get_payment_method_data,
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_message",
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    get_error_message,
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::
-                    set_error_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line_number",
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::get_line_number,
-                &app::model::payment_methods::PaymentMethodsBatchRetrieveResponse::set_line_number,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_methods_batch_retrieve_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodUpdateResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::PaymentMethodUpdateResponse::get_payment_method_id,
-                &app::model::payment_methods::PaymentMethodUpdateResponse::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "status",
-                &app::model::payment_methods::PaymentMethodUpdateResponse::get_status,
-                &app::model::payment_methods::PaymentMethodUpdateResponse::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id",
-                &app::model::payment_methods::PaymentMethodUpdateResponse::
-                    get_network_transaction_id,
-                &app::model::payment_methods::PaymentMethodUpdateResponse::
-                    set_network_transaction_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_mandate_details",
-                &app::model::payment_methods::PaymentMethodUpdateResponse::
-                    get_connector_mandate_details,
-                &app::model::payment_methods::PaymentMethodUpdateResponse::
-                    set_connector_mandate_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "update_status",
-                &app::model::payment_methods::PaymentMethodUpdateResponse::get_update_status,
-                &app::model::payment_methods::PaymentMethodUpdateResponse::set_update_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "update_error",
-                &app::model::payment_methods::PaymentMethodUpdateResponse::get_update_error,
-                &app::model::payment_methods::PaymentMethodUpdateResponse::set_update_error,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "updated_payment_method_data",
-                &app::model::payment_methods::PaymentMethodUpdateResponse::
-                    get_updated_payment_method_data,
-                &app::model::payment_methods::PaymentMethodUpdateResponse::
-                    set_updated_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "line_number",
-                &app::model::payment_methods::PaymentMethodUpdateResponse::get_line_number,
-                &app::model::payment_methods::PaymentMethodUpdateResponse::set_line_number,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_update_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodMigrationResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "line_number",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::get_line_number,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::set_line_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::get_payment_method_id,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::get_payment_method,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::set_payment_method,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::get_customer_id,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "migration_status",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::get_migration_status,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::set_migration_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "migration_error",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::get_migration_error,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::set_migration_error,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_number_masked",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    get_card_number_masked,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    set_card_number_masked,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_migrated",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::get_card_migrated,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::set_card_migrated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_migrated",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    get_payment_method_migrated,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    set_payment_method_migrated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_token_migrated",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    get_network_token_migrated,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    set_network_token_migrated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "connector_mandate_details_migrated",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    get_connector_mandate_details_migrated,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    set_connector_mandate_details_migrated,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_transaction_id_migrated",
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    get_network_transaction_id_migrated,
-                &app::model::payment_methods::PaymentMethodMigrationResponse::
-                    set_network_transaction_id_migrated,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_migration_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ModularPaymentMethodMigrationRowResult>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "row_number",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    get_row_number,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    set_row_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    get_merchant_id,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    get_payment_method_id,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "old_fingerprint_id",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    get_old_fingerprint_id,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    set_old_fingerprint_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "new_fingerprint_id",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    get_new_fingerprint_id,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    set_new_fingerprint_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "migration_status",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    get_migration_status,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    set_migration_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_message",
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    get_error_message,
-                &app::model::payment_methods::ModularPaymentMethodMigrationRowResult::
-                    set_error_message,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "modular_payment_method_migration_row_result";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::ModularPaymentMethodMigrationResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "total_rows",
-                &app::model::payment_methods::ModularPaymentMethodMigrationResponse::get_total_rows,
-                &app::model::payment_methods::ModularPaymentMethodMigrationResponse::set_total_rows,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "successful_count",
-                &app::model::payment_methods::ModularPaymentMethodMigrationResponse::
-                    get_successful_count,
-                &app::model::payment_methods::ModularPaymentMethodMigrationResponse::
-                    set_successful_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "failed_count",
-                &app::model::payment_methods::ModularPaymentMethodMigrationResponse::
-                    get_failed_count,
-                &app::model::payment_methods::ModularPaymentMethodMigrationResponse::
-                    set_failed_count,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "results",
-                &app::model::payment_methods::ModularPaymentMethodMigrationResponse::get_results,
-                &app::model::payment_methods::ModularPaymentMethodMigrationResponse::set_results,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "modular_payment_method_migration_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CardNetworkTokenizeRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "merchant_id",
-                &app::model::payment_methods::CardNetworkTokenizeRequest::get_merchant_id,
-                &app::model::payment_methods::CardNetworkTokenizeRequest::set_merchant_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "data",
-                &app::model::payment_methods::CardNetworkTokenizeRequest::get_data,
-                &app::model::payment_methods::CardNetworkTokenizeRequest::set_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer",
-                &app::model::payment_methods::CardNetworkTokenizeRequest::get_customer,
-                &app::model::payment_methods::CardNetworkTokenizeRequest::set_customer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::CardNetworkTokenizeRequest::get_billing,
-                &app::model::payment_methods::CardNetworkTokenizeRequest::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "metadata",
-                &app::model::payment_methods::CardNetworkTokenizeRequest::get_metadata,
-                &app::model::payment_methods::CardNetworkTokenizeRequest::set_metadata,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_issuer",
-                &app::model::payment_methods::CardNetworkTokenizeRequest::get_payment_method_issuer,
-                &app::model::payment_methods::CardNetworkTokenizeRequest::set_payment_method_issuer,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card_network_tokenize_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::TokenizeCardRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "raw_card_number",
-                &app::model::payment_methods::TokenizeCardRequest::get_raw_card_number,
-                &app::model::payment_methods::TokenizeCardRequest::set_raw_card_number,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_expiry_month",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_expiry_month,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_expiry_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_expiry_year",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_expiry_year,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_expiry_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_cvc",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_cvc,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_cvc,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_holder_name",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_holder_name,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_holder_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "nick_name",
-                &app::model::payment_methods::TokenizeCardRequest::get_nick_name,
-                &app::model::payment_methods::TokenizeCardRequest::set_nick_name,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_issuing_country,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_issuing_country,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuing_country_code",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_issuing_country_code,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_issuing_country_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_network",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_network,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_network,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_issuer",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_issuer,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_issuer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_type",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_type,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_subtype",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_subtype,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_segment_type",
-                &app::model::payment_methods::TokenizeCardRequest::get_card_segment_type,
-                &app::model::payment_methods::TokenizeCardRequest::set_card_segment_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "funding_source",
-                &app::model::payment_methods::TokenizeCardRequest::get_funding_source,
-                &app::model::payment_methods::TokenizeCardRequest::set_funding_source,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "tokenize_card_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::TokenizePaymentMethodRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::TokenizePaymentMethodRequest::get_payment_method_id,
-                &app::model::payment_methods::TokenizePaymentMethodRequest::set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_cvc",
-                &app::model::payment_methods::TokenizePaymentMethodRequest::get_card_cvc,
-                &app::model::payment_methods::TokenizePaymentMethodRequest::set_card_cvc,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "tokenize_payment_method_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::CardNetworkTokenizeResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_response",
-                &app::model::payment_methods::CardNetworkTokenizeResponse::
-                    get_payment_method_response,
-                &app::model::payment_methods::CardNetworkTokenizeResponse::
-                    set_payment_method_response,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer",
-                &app::model::payment_methods::CardNetworkTokenizeResponse::get_customer,
-                &app::model::payment_methods::CardNetworkTokenizeResponse::set_customer,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_tokenized",
-                &app::model::payment_methods::CardNetworkTokenizeResponse::get_card_tokenized,
-                &app::model::payment_methods::CardNetworkTokenizeResponse::set_card_tokenized,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_code",
-                &app::model::payment_methods::CardNetworkTokenizeResponse::get_error_code,
-                &app::model::payment_methods::CardNetworkTokenizeResponse::set_error_code,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error_message",
-                &app::model::payment_methods::CardNetworkTokenizeResponse::get_error_message,
-                &app::model::payment_methods::CardNetworkTokenizeResponse::set_error_message,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tokenization_data",
-                &app::model::payment_methods::CardNetworkTokenizeResponse::get_tokenization_data,
-                &app::model::payment_methods::CardNetworkTokenizeResponse::set_tokenization_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "card_network_tokenize_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodSessionRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodSessionRequest::get_customer_id,
-                &app::model::payment_methods::PaymentMethodSessionRequest::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodSessionRequest::get_billing,
-                &app::model::payment_methods::PaymentMethodSessionRequest::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "return_url",
-                &app::model::payment_methods::PaymentMethodSessionRequest::get_return_url,
-                &app::model::payment_methods::PaymentMethodSessionRequest::set_return_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_tokenization",
-                &app::model::payment_methods::PaymentMethodSessionRequest::get_network_tokenization,
-                &app::model::payment_methods::PaymentMethodSessionRequest::set_network_tokenization,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expires_in",
-                &app::model::payment_methods::PaymentMethodSessionRequest::get_expires_in,
-                &app::model::payment_methods::PaymentMethodSessionRequest::set_expires_in,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tokenization_data",
-                &app::model::payment_methods::PaymentMethodSessionRequest::get_tokenization_data,
-                &app::model::payment_methods::PaymentMethodSessionRequest::set_tokenization_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "storage_type",
-                &app::model::payment_methods::PaymentMethodSessionRequest::get_storage_type,
-                &app::model::payment_methods::PaymentMethodSessionRequest::set_storage_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "keep_alive",
-                &app::model::payment_methods::PaymentMethodSessionRequest::get_keep_alive,
-                &app::model::payment_methods::PaymentMethodSessionRequest::set_keep_alive,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_session_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodsSessionUpdateRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodsSessionUpdateRequest::get_billing,
-                &app::model::payment_methods::PaymentMethodsSessionUpdateRequest::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_tokenization",
-                &app::model::payment_methods::PaymentMethodsSessionUpdateRequest::
-                    get_network_tokenization,
-                &app::model::payment_methods::PaymentMethodsSessionUpdateRequest::
-                    set_network_tokenization,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tokenization_data",
-                &app::model::payment_methods::PaymentMethodsSessionUpdateRequest::
-                    get_tokenization_data,
-                &app::model::payment_methods::PaymentMethodsSessionUpdateRequest::
-                    set_tokenization_data,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_methods_session_update_request";
-    }
-};
-
-template<>
-struct serde::Serializable<
-    app::model::payment_methods::PaymentMethodSessionUpdateSavedPaymentMethod>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_token",
-                &app::model::payment_methods::PaymentMethodSessionUpdateSavedPaymentMethod::
-                    get_payment_method_token,
-                &app::model::payment_methods::PaymentMethodSessionUpdateSavedPaymentMethod::
-                    set_payment_method_token,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_update_request",
-                &app::model::payment_methods::PaymentMethodSessionUpdateSavedPaymentMethod::
-                    get_payment_method_update_request,
-                &app::model::payment_methods::PaymentMethodSessionUpdateSavedPaymentMethod::
-                    set_payment_method_update_request,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_session_update_saved_payment_method";
-    }
-};
-
-template<>
-struct serde::Serializable<
-    app::model::payment_methods::PaymentMethodSessionDeleteSavedPaymentMethod>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "payment_method_token",
-            &app::model::payment_methods::PaymentMethodSessionDeleteSavedPaymentMethod::
-                get_payment_method_token,
-            &app::model::payment_methods::PaymentMethodSessionDeleteSavedPaymentMethod::
-                set_payment_method_token,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_session_delete_saved_payment_method";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodSessionConfirmRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "payment_method_type",
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::
-                    get_payment_method_type,
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::
-                    set_payment_method_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_subtype",
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::
-                    get_payment_method_subtype,
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::
-                    set_payment_method_subtype,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::
-                    get_payment_method_data,
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::
-                    set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "return_url",
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::get_return_url,
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::set_return_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_acceptance",
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::
-                    get_customer_acceptance,
-                &app::model::payment_methods::PaymentMethodSessionConfirmRequest::
-                    set_customer_acceptance,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_session_confirm_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::AuthenticationDetails>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "status",
-                &app::model::payment_methods::AuthenticationDetails::get_status,
-                &app::model::payment_methods::AuthenticationDetails::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "error",
-                &app::model::payment_methods::AuthenticationDetails::get_error,
-                &app::model::payment_methods::AuthenticationDetails::set_error,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "authentication_details";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodSessionResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_id,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_customer_id,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_customer_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "billing",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_billing,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_billing,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_tokenization",
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    get_network_tokenization,
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    set_network_tokenization,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "tokenization_data",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_tokenization_data,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_tokenization_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "expires_at",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_expires_at,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_expires_at,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "client_secret",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_client_secret,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_client_secret,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "return_url",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_return_url,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_return_url,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "next_action",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_next_action,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_next_action,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "authentication_details",
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    get_authentication_details,
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    set_authentication_details,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "associated_payment_methods",
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    get_associated_payment_methods,
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    set_associated_payment_methods,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "associated_token_id",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_associated_token_id,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_associated_token_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "storage_type",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_storage_type,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_storage_type,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_cvc_token_storage",
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    get_card_cvc_token_storage,
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    set_card_cvc_token_storage,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_data",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_payment_method_data,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_payment_method_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "sdk_authorization",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_sdk_authorization,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_sdk_authorization,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "keep_alive",
-                &app::model::payment_methods::PaymentMethodSessionResponse::get_keep_alive,
-                &app::model::payment_methods::PaymentMethodSessionResponse::set_keep_alive,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "network_tokenization_data",
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    get_network_tokenization_data,
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    set_network_tokenization_data,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "external_vault_details",
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    get_external_vault_details,
-                &app::model::payment_methods::PaymentMethodSessionResponse::
-                    set_external_vault_details,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_session_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "status",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::get_status,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::set_status,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "token_expiry_month",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    get_token_expiry_month,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    set_token_expiry_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "token_expiry_year",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    get_token_expiry_year,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    set_token_expiry_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_last_four",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    get_card_last_four,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    set_card_last_four,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "token_last_four",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    get_token_last_four,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    set_token_last_four,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_expiry_month",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    get_card_expiry_month,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    set_card_expiry_month,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "card_expiry_year",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    get_card_expiry_year,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    set_card_expiry_year,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_id",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    get_payment_method_id,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    set_payment_method_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "customer_id",
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    get_customer_id,
-                &app::model::payment_methods::NetworkTokenStatusCheckSuccessResponse::
-                    set_customer_id,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "network_token_status_check_success_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::NetworkTokenStatusCheckFailureResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "error_message",
-            &app::model::payment_methods::NetworkTokenStatusCheckFailureResponse::get_error_message,
-            &app::model::payment_methods::NetworkTokenStatusCheckFailureResponse::set_error_message,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "network_token_status_check_failure_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::NetworkTokenEligibilityRequest>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "card_bin",
-            &app::model::payment_methods::NetworkTokenEligibilityRequest::get_card_bin,
-            &app::model::payment_methods::NetworkTokenEligibilityRequest::set_card_bin,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "network_token_eligibility_request";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::GetNetworkTokenEiligibilityResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{serde::FieldDesc<
-            "eligible_for_network_tokenization",
-            &app::model::payment_methods::GetNetworkTokenEiligibilityResponse::
-                get_eligible_for_network_tokenization,
-            &app::model::payment_methods::GetNetworkTokenEiligibilityResponse::
-                set_eligible_for_network_tokenization,
-            serde::FieldOptions{}>{}};
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "get_network_token_eiligibility_response";
-    }
-};
-
-template<>
-struct serde::Serializable<app::model::payment_methods::PaymentMethodGetTokenDetailsResponse>
-{
-    static constexpr auto fields()
-    {
-        return std::tuple{
-            serde::FieldDesc<
-                "id",
-                &app::model::payment_methods::PaymentMethodGetTokenDetailsResponse::get_id,
-                &app::model::payment_methods::PaymentMethodGetTokenDetailsResponse::set_id,
-                serde::FieldOptions{}>{},
-            serde::FieldDesc<
-                "payment_method_token",
-                &app::model::payment_methods::PaymentMethodGetTokenDetailsResponse::
-                    get_payment_method_token,
-                &app::model::payment_methods::PaymentMethodGetTokenDetailsResponse::
-                    set_payment_method_token,
-                serde::FieldOptions{}>{}
-        };
-    }
-
-    static constexpr std::string_view table_name()
-    {
-        return "payment_method_get_token_details_response";
-    }
-};
-
-#ifdef CONGELADO_TEST
-namespace app::model::payment_methods::tests {
-using namespace boost::ut;
-suite << app_model_payment_methods >> app_model_payment_methods_suite = []
-{
-    "reflects converted types"_test = []
-    {
-        expect(
-            std::tuple_size_v<
-                decltype(serde::Serializable<
-                         app::model::payment_methods::PaymentMethodCreate>::fields())> > 0
-        );
-    };
-};
-} // namespace app::model::payment_methods::tests
-#endif
+} // namespace app::model::payment_methods

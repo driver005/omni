@@ -50,8 +50,8 @@ public:
         const auto owner = ctx_token(ctx).value();
         bool totp_active{false};
         for (const auto& record: m_context.repository().list_authentication_records()) {
-            if (record.get_user_id() == owner && record.get_method() == "TOTP" &&
-                record.get_status() == "active") {
+            if (record.user_id == owner && record.get_method() == "TOTP" &&
+                record.status == "active") {
                 totp_active = true;
                 break;
             }
@@ -62,10 +62,10 @@ public:
         m_context.logger().record_flow("check_two_factor_auth_status");
         m_context.logger().counter("user.check_two_factor_auth_status").increment();
 
-        using Response = ::app::model::user::TwoFactorAuthStatusResponse;
+        using Response = ::app::model::user::User;
         Response response{};
-        response.set_totp(totp_active);
-        response.set_recovery_code(recovery_enabled);
+        response.totp = totp_active;
+        response.recovery_code = recovery_enabled;
         auto document = ResponseDocument::from(response);
         return std::pair{document, set_cookie};
     }

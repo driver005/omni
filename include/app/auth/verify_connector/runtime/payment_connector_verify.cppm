@@ -29,12 +29,12 @@ public:
     // ───────────────────────── Core: payment_connector_verify ─────────────────────────
     // routes/verify_connector.rs:12-34 -> core/verify_connector.rs:22-66.
     [[nodiscard]] core::behavior::Outcome<serde::Value> payment_connector_verify(
-        const ::app::dto::verify_connector::VerifyConnectorRequest& request,
+        const ::app::dto::verify_connector::VerifyConnector& request,
         const core::behavior::CallContext& ctx
     ) const
     {
         const auto connector =
-            ::app::dto::verify_connector::connector_from_wire(request.get_connector_name());
+            ::app::dto::verify_connector::connector_from_wire(request.connector_name);
         if (!connector) {
             return std::unexpected{m_support.incorrect_connector_name_given()};
         }
@@ -61,8 +61,7 @@ public:
         // VerifyConnectorData { connector, connector_auth.foreign_into(), card_details }.
         VerifyConnectorData verify_data{};
         verify_data.connector = connector_data->connector;
-        verify_data.connector_auth =
-            m_support.foreign_into(request.get_connector_account_details());
+        verify_data.connector_auth = m_support.foreign_into(request.connector_account_details);
         verify_data.card_details = **card_details;
 
         // The local in-process connector contract stands in for the upstream connector SDK /

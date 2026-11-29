@@ -58,7 +58,7 @@ public:
                 error.set_kind_name("Unauthorized");
                 return error;
             }
-            context.set_profile_id(std::string{route_profile_id});
+            context.profile_id = std::string{route_profile_id};
             const auto rule = ::app::auth::RouteAuthRuleBuilder{}
                                   .scheme(::app::auth::AuthScheme::JWT)
                                   .permission(::app::auth::AppPermission::PROFILE_WRITE)
@@ -103,8 +103,8 @@ public:
 
     // ---- serde extraction validation (upstream web::Json<...> extraction) ----
     // Upstream rejects at extraction with HTTP 400, before server_wrap/core:
-    //   ProfileAcquirerCreate (api_models:4-32)   -> enum validation only
-    //   ProfileAcquirerUpdate (api_models:154-174)-> #[serde(deny_unknown_fields)] + enums
+    //   ProfileAcquirer (api_models:4-32)   -> enum validation only
+    //   ProfileAcquirer (api_models:154-174)-> #[serde(deny_unknown_fields)] + enums
     // CardNetwork serde values are the variant names plus #[serde(alias)] entries
     // (common_enums/src/enums.rs:3659-3723); CountryAlpha2 serde values are the
     // 249 two-letter variants (enums.rs:4285-...), the exact set held by the

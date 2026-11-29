@@ -749,47 +749,47 @@ public:
     }
 };
 
-struct ErrorResponse
+struct OpenRouter
 {
     std::string m_type{};
     std::string m_message{};
     std::optional<std::string> m_code{};
     std::optional<BodyValue> m_details{};
 
-    ErrorResponse() noexcept = default;
+    OpenRouter() noexcept = default;
 
-    ErrorResponse(std::string&& type, std::string&& message) noexcept :
+    OpenRouter(std::string&& type, std::string&& message) noexcept :
         m_type(std::move(type)),
         m_message(std::move(message))
     {
     }
 
-    static ErrorResponse not_found(const std::string& message = "Resource not found") noexcept
+    static OpenRouter not_found(const std::string& message = "Resource not found") noexcept
     {
         return {"NOT_FOUND", message};
     }
 
-    static ErrorResponse invalid_data(const std::string& message = "Invalid data") noexcept
+    static OpenRouter invalid_data(const std::string& message = "Invalid data") noexcept
     {
         return {"INVALID_DATA", message};
     }
 
-    static ErrorResponse not_allowed(const std::string& message = "Operation not allowed") noexcept
+    static OpenRouter not_allowed(const std::string& message = "Operation not allowed") noexcept
     {
         return {"NOT_ALLOWED", message};
     }
 
-    static ErrorResponse unauthorized(const std::string& message = "Unauthorized") noexcept
+    static OpenRouter unauthorized(const std::string& message = "Unauthorized") noexcept
     {
         return {"UNAUTHORIZED", message};
     }
 
-    static ErrorResponse forbidden(const std::string& message = "Forbidden") noexcept
+    static OpenRouter forbidden(const std::string& message = "Forbidden") noexcept
     {
         return {"FORBIDDEN", message};
     }
 
-    static ErrorResponse internal(const std::string& message = "Internal server error") noexcept
+    static OpenRouter internal(const std::string& message = "Internal server error") noexcept
     {
         return {"INTERNAL_ERROR", message};
     }

@@ -36,7 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::TransferKeyResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin>
     transfer(const ::core::behavior::CallContext& ctx) const
     {
         if (const auto duplicate =
@@ -52,19 +52,18 @@ public:
             const std::string new_key{m_context.ids().key_id()};
             const ::app::crypto::SecretString wrapped{::app::crypto::AesWrap{}.encrypt(
                 new_key,
-                m_support.connector_key(record.get_merchant_id(), new_key)
+                m_support.connector_key(record.merchant_id, new_key)
             )};
-            record.set_payment_response_hash_key(
-                ::app::crypto::KeyedHasher{new_key}.hash(wrapped.value())
-            );
+            record.payment_response_hash_key =
+                ::app::crypto::KeyedHasher{new_key}.hash(wrapped.value());
             if (!m_context.key_store().rotate(
                     "merchant_aes",
-                    record.get_merchant_id(),
+                    record.merchant_id,
                     ::app::crypto::SecretString{new_key}
                 )) {
                 m_context.key_store().put(
                     "merchant_aes",
-                    record.get_merchant_id(),
+                    record.merchant_id,
                     "AES-256",
                     ::app::crypto::SecretString{new_key}
                 );
@@ -74,8 +73,8 @@ public:
             }
         }
         m_support.release_operation_lock("merchant_account_transfer_keys", "all");
-        ::app::dto::admin::TransferKeyResponse response;
-        response.set_total_transferred(total_transferred);
+        ::app::dto::admin::Admin response;
+        response.total_transferred = total_transferred;
 
         m_context.logger().record_flow("merchant_account_transfer_keys");
         m_context.logger().counter("admin.merchant_account_transfer_keys").increment();

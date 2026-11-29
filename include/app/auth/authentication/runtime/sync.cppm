@@ -39,9 +39,8 @@ public:
 
     // ───────────────────────── Core: sync ─────────────────────────
     // unified_authentication_service.rs:2070-2383 authentication_sync_core.
-    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::AuthenticationSyncResponse>
-    sync(
-        const ::app::dto::authentication::AuthenticationSyncRequest& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::authentication::Authentication> sync(
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -69,7 +68,7 @@ public:
         m_support.save_authentication(*record);
         m_context.logger().record_flow("AuthenticationSync");
 
-        // :2331-2379 AuthenticationSyncResponse built entirely from the updated record.
+        // :2331-2379 Authentication built entirely from the updated record.
         return m_support.build_sync_response(*record, detail::path_segment(ctx, 1), flow, outcome);
     }
 

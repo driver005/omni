@@ -42,43 +42,43 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     add_entry(const EntryWire& entry, const ::core::behavior::CallContext& ctx) const
     {
         return m_add_entry.add_entry(entry, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     remove_entry(const EntryWire& entry, const ::core::behavior::CallContext& ctx) const
     {
         return m_remove_entry.remove_entry(entry, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::ListBlocklistResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     list_blocked_payment_methods(const ::core::behavior::CallContext& ctx) const
     {
         return m_list_blocked_payment_methods.list_blocked_payment_methods(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistCountResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     get_blocklist_count(const ::core::behavior::CallContext& ctx) const
     {
         return m_get_blocklist_count.get_blocklist_count(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistLookupResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     lookup_blocklist_entry(const ::core::behavior::CallContext& ctx) const
     {
         return m_lookup_blocklist_entry.lookup_blocklist_entry(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::ToggleBlocklistResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     toggle_blocklist_guard(const ::core::behavior::CallContext& ctx) const
     {
         return m_toggle_blocklist_guard.toggle_blocklist_guard(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BatchBlocklistUploadResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     upload_batch_blocklist(
         const std::vector<CsvRow>& rows,
         std::string_view file_name,
@@ -88,7 +88,7 @@ public:
         return m_upload_batch_blocklist.upload_batch_blocklist(rows, file_name, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BatchBlocklistJobStatusResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     get_batch_blocklist_job_status(
         const JobRecord& stored,
         const ::core::behavior::CallContext& ctx
@@ -97,21 +97,21 @@ public:
         return m_get_batch_blocklist_job_status.get_batch_blocklist_job_status(stored, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::ListBatchBlocklistJobsResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     list_batch_blocklist_jobs(const ::core::behavior::CallContext& ctx) const
     {
         return m_list_batch_blocklist_jobs.list_batch_blocklist_jobs(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::BlocklistExportResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     create_blocklist_export(const ::core::behavior::CallContext& ctx) const
     {
         return m_create_blocklist_export.create_blocklist_export(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::CloneBlocklistEntriesResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::blocklist::Blocklist>
     clone_blocklist_entries(
-        const ::app::model::blocklist::CloneBlocklistEntriesRequest& request,
+        const ::app::model::blocklist::Blocklist& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {

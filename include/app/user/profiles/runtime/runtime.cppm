@@ -35,10 +35,8 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<ProfileWireResponse> create(
-        const ::app::dto::admin::ProfileCreate& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<ProfileWireResponse>
+    create(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
         return m_create.create(request, ctx);
     }
@@ -49,10 +47,8 @@ public:
         return m_retrieve.retrieve(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<ProfileWireResponse> update(
-        const ::app::dto::admin::ProfileUpdate& request,
-        const ::core::behavior::CallContext& ctx
-    ) const
+    [[nodiscard]] core::behavior::Outcome<ProfileWireResponse>
+    update(const ::app::dto::admin::Admin& request, const ::core::behavior::CallContext& ctx) const
     {
         return m_update.update(request, ctx);
     }
@@ -75,18 +71,16 @@ public:
         return m_list_at_profile_level.list(ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ConnectorAgnosticMitChoice>
-    toggle_connector_agnostic_mit(
-        const ::app::dto::admin::ConnectorAgnosticMitChoice& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin> toggle_connector_agnostic_mit(
+        const ::app::dto::admin::Admin& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
         return m_toggle_connector_agnostic_mit.toggle(request, ctx);
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::ExtendedCardInfoChoice>
-    toggle_extended_card_info(
-        const ::app::dto::admin::ExtendedCardInfoChoice& request,
+    [[nodiscard]] core::behavior::Outcome<::app::dto::admin::Admin> toggle_extended_card_info(
+        const ::app::dto::admin::Admin& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {

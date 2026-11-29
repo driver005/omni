@@ -52,8 +52,8 @@ public:
             return;
         }
         if (const auto body = req.body_as_string(); !body.empty()) {
-            auto typed = core::behavior::Serializer<
-                ::app::model::routing::RoutingMigrationStatusQuery>::pass(req, sink);
+            auto typed =
+                core::behavior::Serializer<::app::model::routing::Routing>::pass(req, sink);
             if (!typed) {
                 return;
             }
@@ -74,10 +74,7 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = core::behavior::Serializer<::app::model::routing::RuleMigrationRequest>::pass(
-            req,
-            sink
-        );
+        auto parsed = core::behavior::Serializer<::app::model::routing::Routing>::pass(req, sink);
         if (!parsed) {
             return;
         }

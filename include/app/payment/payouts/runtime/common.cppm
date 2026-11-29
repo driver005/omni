@@ -244,13 +244,13 @@ public:
     ) const
     {
         if (connectors.has_value() && !connectors->empty()) {
-            return connectors->front().get_value();
+            return connectors->front().value;
         }
         return {};
     }
 
     [[nodiscard]] std::optional<core::error::AppError> validate_create_input(
-        const ::app::model::payouts::PayoutCreateRequest& input,
+        const ::app::model::payouts::Payouts& input,
         std::string_view header_merchant_id
     ) const
     {
@@ -321,7 +321,7 @@ public:
         (void)payout_id;
         (void)amount;
         (void)currency;
-        request.set_payment_method_type(std::string{payout_type});
+        request.payment_method_type = std::string{payout_type};
         auto connector = m_context.connector_router().select_for(request);
         if (!connector) {
             const auto last = m_context.connector_router().last_error();
@@ -334,7 +334,7 @@ public:
         }
         if (!requested_connector.empty() && connector->name() != requested_connector) {
             // Upstream restricts the decision to the merchant-supplied eligible connector
-            // list (`PayoutCreateRequest.connector`, `core/payouts.rs:758`).
+            // list (`Payouts.connector`, `core/payouts.rs:758`).
             m_context.logger().counter("payouts_connector_unavailable").increment();
             return choice;
         }
@@ -349,8 +349,7 @@ public:
     [[nodiscard]] std::optional<core::error::AppError>
     map_connector_error(const ::app::connector::ConnectorResponse& response) const
     {
-        const auto combined =
-            to_lower(std::format("{} {}", response.get_status(), response.get_message()));
+        const auto combined = to_lower(std::format("{} {}", response.status, response.message));
         if (combined.find("timeout") != std::string::npos ||
             combined.find("timed_out") != std::string::npos) {
             return make_error(core::error::AppErrorKind::TIMEOUT, "connector timed out");
@@ -359,13 +358,12 @@ public:
             combined.find("server_error") != std::string::npos) {
             return make_error(core::error::AppErrorKind::CONNECTOR_ERROR, "connector server error");
         }
-        if (response.get_status().empty() || combined.find("failed") != std::string::npos ||
+        if (response.status.empty() || combined.find("failed") != std::string::npos ||
             combined.find("declined") != std::string::npos ||
             combined.find("error") != std::string::npos) {
             return make_error(
                 core::error::AppErrorKind::CONNECTOR_ERROR,
-                response.get_message().empty() ? std::string{"connector payout failed"}
-                                               : response.get_message()
+                response.message.empty() ? std::string{"connector payout failed"} : response.message
             );
         }
         return std::nullopt;
@@ -391,9 +389,9 @@ public:
             }
             return connector.authorize(request);
         }();
-        outcome.status = response.get_status();
-        outcome.reference_id = response.get_reference_id();
-        outcome.message = response.get_message();
+        outcome.status = response.status;
+        outcome.reference_id = response.reference_id;
+        outcome.message = response.message;
         outcome.shadow_killed = response.get_shadow_killed();
         outcome.error = map_connector_error(response);
         return outcome;
@@ -565,9 +563,9 @@ public:
         return std::nullopt;
     }
 
-    [[nodiscard]] TimeRange time_range_from_body(std::string_view body) const
+    [[nodiscard]] Disputes time_range_from_body(std::string_view body) const
     {
-        TimeRange range{};
+        Disputes range{};
         const auto start = json_string_any(body, {"start_time", "startTime"});
         const auto end = json_string_any(body, {"end_time", "endTime"});
         if (!start.has_value() && !end.has_value()) {
@@ -618,7 +616,7 @@ public:
         return std::format("{}_{}", payout_id, count);
     }
 
-    [[nodiscard]] bool within_time_range(std::string_view created_at, const TimeRange& range) const
+    [[nodiscard]] bool within_time_range(std::string_view created_at, const Disputes& range) const
     {
         if (!range.present) {
             return true;
@@ -654,15 +652,14 @@ public:
      * `None` (merchant scope); a non-empty id is the single authenticated profile.
      */
     [[nodiscard]] std::vector<::app::store::payouts::PayoutRecord>
-    scoped_records(std::string_view profile_id, const TimeRange& range) const
+    scoped_records(std::string_view profile_id, const Disputes& range) const
     {
         std::vector<::app::store::payouts::PayoutRecord> out{};
         for (const auto& record: m_context.repository().list_payouts()) {
-            if (!profile_id.empty() &&
-                meta_value(record.get_metadata(), "profile_id") != profile_id) {
+            if (!profile_id.empty() && meta_value(record.metadata, "profile_id") != profile_id) {
                 continue;
             }
-            if (!within_time_range(record.get_created_at(), range)) {
+            if (!within_time_range(record.created_at, range)) {
                 continue;
             }
             out.push_back(record);
@@ -682,15 +679,15 @@ public:
     ) const
     {
         ::app::store::payout_attempts::PayoutAttemptRecord attempt{};
-        attempt.set_attempt_id(payout_attempt_id(payout_id));
-        attempt.set_payout_id(std::string{payout_id});
-        attempt.set_merchant_id(std::string{merchant_id});
-        attempt.set_connector(std::string{connector});
-        attempt.set_status(std::string{status});
-        attempt.set_amount(amount);
-        attempt.set_currency(std::string{currency});
-        attempt.set_error_code(std::string{error_code});
-        attempt.set_error_message(std::string{error_message});
+        attempt.attempt_id = payout_attempt_id(payout_id);
+        attempt.payout_id = std::string{payout_id};
+        attempt.merchant_id = std::string{merchant_id};
+        attempt.connector = std::string{connector};
+        attempt.status = std::string{status};
+        attempt.amount = amount;
+        attempt.currency = std::string{currency};
+        attempt.error_code = std::string{error_code};
+        attempt.error_message = std::string{error_message};
         return m_context.repository().save_payout_attempt(attempt);
     }
 
@@ -702,48 +699,48 @@ public:
     ) const
     {
         for (auto attempt: m_context.repository().list_payout_attempts()) {
-            if (attempt.get_payout_id() != payout_id) {
+            if (attempt.payout_id != payout_id) {
                 continue;
             }
-            attempt.set_status(std::string{status});
+            attempt.status = std::string{status};
             if (!error_code.empty()) {
-                attempt.set_error_code(std::string{error_code});
+                attempt.error_code = std::string{error_code};
             }
             if (!error_message.empty()) {
-                attempt.set_error_message(std::string{error_message});
+                attempt.error_message = std::string{error_message};
             }
             m_context.repository().update_payout_attempt(attempt);
             return;
         }
     }
 
-    [[nodiscard]] std::vector<::app::model::payouts::PayoutAttemptResponse>
+    [[nodiscard]] std::vector<::app::model::payouts::Payouts>
     attempts_for(std::string_view payout_id) const
     {
-        std::vector<::app::model::payouts::PayoutAttemptResponse> out{};
+        std::vector<::app::model::payouts::Payouts> out{};
         for (const auto& attempt: m_context.repository().list_payout_attempts()) {
-            if (attempt.get_payout_id() != payout_id) {
+            if (attempt.payout_id != payout_id) {
                 continue;
             }
-            ::app::model::payouts::PayoutAttemptResponse item{};
-            item.set_attempt_id(attempt.get_attempt_id());
+            ::app::model::payouts::Payouts item{};
+            item.attempt_id = attempt.attempt_id;
             ::app::model::payouts::PayoutStatusValue status{};
-            status.set_value(attempt.get_status());
-            item.set_status(status);
-            ::app::model::payouts::MinorUnitValue amount{};
-            amount.set_value(std::to_string(attempt.get_amount()));
-            item.set_amount(amount);
-            ::app::model::payouts::CurrencyValue currency{};
-            currency.set_value(attempt.get_currency());
-            item.set_currency(currency);
-            if (!attempt.get_connector().empty()) {
-                item.set_connector(attempt.get_connector());
+            status.value = attempt.status;
+            item.status = status;
+            ::app::model::payouts::SurchargeDecisionConfigs amount{};
+            amount.value = std::to_string(attempt.amount);
+            item.amount = amount;
+            ::app::model::payouts::OfferEngine currency{};
+            currency.value = attempt.currency;
+            item.currency = currency;
+            if (!attempt.connector.empty()) {
+                item.connector = attempt.connector;
             }
-            if (!attempt.get_error_code().empty()) {
-                item.set_error_code(attempt.get_error_code());
+            if (!attempt.error_code.empty()) {
+                item.error_code = attempt.error_code;
             }
-            if (!attempt.get_error_message().empty()) {
-                item.set_error_message(attempt.get_error_message());
+            if (!attempt.error_message.empty()) {
+                item.error_message = attempt.error_message;
             }
             out.push_back(std::move(item));
         }
@@ -761,7 +758,7 @@ public:
         const ::app::store::payouts::PayoutRecord& record
     ) const
     {
-        const auto status = normalize_status(record.get_status());
+        const auto status = normalize_status(record.status);
         std::string_view event_type{};
         if (status == kSuccess) {
             event_type = "payout_success";
@@ -783,19 +780,19 @@ public:
         }
         const auto payload = std::format(
             R"({{"payout_id":"{}","merchant_id":"{}","status":"{}","event_type":"{}","created":"{}","amount":"{}","currency":"{}"}})",
-            json_escape(record.get_payout_id()),
-            json_escape(record.get_merchant_id()),
+            json_escape(record.payout_id),
+            json_escape(record.merchant_id),
             json_escape(status),
             event_type,
-            json_escape(record.get_created_at()),
-            record.get_amount(),
-            json_escape(record.get_currency())
+            json_escape(record.created_at),
+            record.amount,
+            json_escape(record.currency)
         );
         const auto event_id =
             m_context.events().publish(std::format("payout.{}", event_type), payload);
         m_context.webhook_delivery().enqueue(
             event_id,
-            std::format("merchant://{}/webhooks", record.get_merchant_id())
+            std::format("merchant://{}/webhooks", record.merchant_id)
         );
         m_context.logger().record_flow("payout.webhook");
         m_context.logger().counter("payouts_webhook_emitted").increment();
@@ -810,71 +807,71 @@ public:
         return m_context.repository().find_payout_by_string(payout_id);
     }
 
-    [[nodiscard]] ::app::model::payouts::PayoutCreateResponse
+    [[nodiscard]] ::app::model::payouts::Payouts
     response_from_record(const ::app::store::payouts::PayoutRecord& record) const
     {
-        using Response = ::app::model::payouts::PayoutCreateResponse;
+        using Response = ::app::model::payouts::Payouts;
         Response response{};
         ::app::model::payouts::PayoutIdValue payout_value{};
-        payout_value.set_value(record.get_payout_id());
-        response.set_payout_id(payout_value);
-        ::app::model::payouts::MerchantIdValue merchant_value{};
-        merchant_value.set_value(record.get_merchant_id());
-        response.set_merchant_id(merchant_value);
-        ::app::model::payouts::MinorUnitValue amount_value{};
-        amount_value.set_value(std::to_string(record.get_amount()));
-        response.set_amount(amount_value);
-        ::app::model::payouts::CurrencyValue currency_value{};
-        currency_value.set_value(record.get_currency());
-        response.set_currency(currency_value);
+        payout_value.value = record.payout_id;
+        response.payout_id = payout_value;
+        ::app::model::payouts::ApiKeys merchant_value{};
+        merchant_value.value = record.merchant_id;
+        response.merchant_id = merchant_value;
+        ::app::model::payouts::SurchargeDecisionConfigs amount_value{};
+        amount_value.value = std::to_string(record.amount);
+        response.amount = amount_value;
+        ::app::model::payouts::OfferEngine currency_value{};
+        currency_value.value = record.currency;
+        response.currency = currency_value;
         ::app::model::payouts::PayoutStatusValue status_value{};
-        status_value.set_value(record.get_status());
-        response.set_status(status_value);
-        if (!record.get_connector().empty()) {
-            response.set_connector(record.get_connector());
+        status_value.value = record.status;
+        response.status = status_value;
+        if (!record.connector.empty()) {
+            response.connector = record.connector;
         }
-        if (!record.get_payout_type().empty()) {
+        if (!record.payout_type.empty()) {
             ::app::model::payouts::PayoutTypeValue type_value{};
-            type_value.set_value(record.get_payout_type());
-            response.set_payout_type(type_value);
+            type_value.value = record.payout_type;
+            response.payout_type = type_value;
         }
-        if (!record.get_customer_id().empty()) {
+        if (!record.customer_id.empty()) {
             ::app::model::payouts::CustomerIdValue customer_value{};
-            customer_value.set_value(record.get_customer_id());
-            response.set_customer_id(customer_value);
+            customer_value.value = record.customer_id;
+            response.customer_id = customer_value;
         }
         return response;
     }
 
     void enrich_response(
-        ::app::model::payouts::PayoutCreateResponse& response,
+        ::app::model::payouts::Payouts& response,
         const ::app::store::payouts::PayoutRecord& record,
         bool expand_attempts
     ) const
     {
-        const auto metadata = record.get_metadata();
+        const auto metadata = record.metadata;
         const auto profile_id = meta_value(metadata, "profile_id");
         if (!profile_id.empty()) {
             ::app::model::payouts::ProfileIdValue profile{};
-            profile.set_value(profile_id);
-            response.set_profile_id(profile);
+            profile.value = profile_id;
+            response.profile_id = profile;
         }
-        if (!record.get_created_at().empty()) {
-            ::app::model::payouts::PrimitiveDateTimeValue created{};
-            created.set_value(record.get_created_at());
-            response.set_created(created);
+        if (!record.created_at.empty()) {
+            ::app::model::payouts::ApiKeys created{};
+            created.value = record.created_at;
+            response.created = created;
         }
         const auto payout_link_id = meta_value(metadata, "payout_link_id");
         if (!payout_link_id.empty()) {
-            ::app::model::payouts::PayoutLinkResponse link{};
-            link.set_payout_link_id(payout_link_id);
+            ::app::model::payouts::Payouts link{};
+            link.payout_link_id = payout_link_id;
             ::app::model::payouts::SecretValue secret{};
-            secret.set_value(std::format("/payout-links/{}", payout_link_id));
-            link.set_link(secret);
-            response.set_payout_link(link);
+            secret.value = std::format("/payout-links/{}", payout_link_id);
+            link.link = secret;
+            response.payout_link = link;
         }
         if (expand_attempts) {
-            response.set_attempts(attempts_for(record.get_payout_id()));
+            response.attempts = attempts_for(record.payout_id);
         }
     }
 
@@ -898,7 +895,7 @@ public:
 
     /** @brief `get_aggregates_for_payouts` (`core/payouts.rs:4502-4529`): all statuses,
      * zero-filled. */
-    [[nodiscard]] ::app::model::payouts::PayoutsAggregateResponse
+    [[nodiscard]] ::app::model::payouts::Payouts
     aggregate_response(const std::vector<::app::store::payouts::PayoutRecord>& records) const
     {
         std::unordered_map<std::string, std::int64_t> counts{};
@@ -906,79 +903,79 @@ public:
             counts.emplace(std::string{status}, 0);
         }
         for (const auto& record: records) {
-            ++counts[normalize_status(record.get_status())];
+            ++counts[normalize_status(record.status)];
         }
-        ::app::model::payouts::PayoutsAggregateResponse response{};
-        response.set_status_with_count(std::move(counts));
+        ::app::model::payouts::Payouts response{};
+        response.status_with_count = std::move(counts);
         return response;
     }
 
     /**
      * @brief Local `get_filters_for_payouts` (`core/payouts.rs:1475-1491`).
      */
-    [[nodiscard]] ::app::model::payouts::PayoutListFilters
+    [[nodiscard]] ::app::model::payouts::Payouts
     available_filters(const std::vector<::app::store::payouts::PayoutRecord>& records) const
     {
-        ::app::model::payouts::PayoutListFilters filters{};
+        ::app::model::payouts::Payouts filters{};
         std::vector<::app::model::payouts::PayoutConnectorsValue> connectors{};
         for (const auto& connector: distinct_field(
                  records,
                  [](const auto& r)
                  {
-                     return r.get_connector();
+                     return r.connector;
                  }
              )) {
             ::app::model::payouts::PayoutConnectorsValue value{};
-            value.set_value(connector);
+            value.value = connector;
             connectors.push_back(std::move(value));
         }
-        filters.set_connector(std::move(connectors));
-        std::vector<::app::model::payouts::CurrencyValue> currencies{};
+        filters.connector = std::move(connectors);
+        std::vector<::app::model::payouts::OfferEngine> currencies{};
         for (const auto& currency: distinct_field(
                  records,
                  [](const auto& r)
                  {
-                     return r.get_currency();
+                     return r.currency;
                  }
              )) {
-            ::app::model::payouts::CurrencyValue value{};
-            value.set_value(currency);
+            ::app::model::payouts::OfferEngine value{};
+            value.value = currency;
             currencies.push_back(std::move(value));
         }
-        filters.set_currency(std::move(currencies));
+        filters.currency = std::move(currencies);
         std::vector<::app::model::payouts::PayoutStatusValue> statuses{};
         for (const auto& status: distinct_field(
                  records,
                  [](const auto& r)
                  {
-                     return r.get_status();
+                     return r.status;
                  }
              )) {
             ::app::model::payouts::PayoutStatusValue value{};
-            value.set_value(normalize_status(status));
+            value.value = normalize_status(status);
             statuses.push_back(std::move(value));
         }
-        filters.set_status(std::move(statuses));
+        filters.status = std::move(statuses);
         std::vector<::app::model::payouts::PayoutTypeValue> methods{};
         for (const auto& method: distinct_field(
                  records,
                  [](const auto& r)
                  {
-                     return r.get_payout_type();
+                     return r.payout_type;
                  }
              )) {
             ::app::model::payouts::PayoutTypeValue value{};
-            value.set_value(method);
+            value.value = method;
             methods.push_back(std::move(value));
         }
-        filters.set_payout_method(std::move(methods));
+        filters.payout_method = std::move(methods);
         return filters;
     }
 
-    /** @brief `TimeRange.start_time` is mandatory for filter/aggregate routes (`types.rs:814-821`).
+    /** @brief `Disputes.start_time` is mandatory for filter/aggregate routes (`types.rs:814-821`).
      */
     [[nodiscard]] std::optional<core::error::AppError>
-    require_time_range(const TimeRange& range) const
+    require_time_range(const Disputes& range) const
     {
         if (!range.present || range.start_time.empty()) {
             return make_error(core::error::AppErrorKind::INVALID_REQUEST, "start_time is required");
@@ -1030,112 +1027,107 @@ public:
      * @brief Exact `get_payout_filters_core` (`core/payouts.rs:1495-1559`): payout
      * merchant connector accounts feed the connector map and payout-method set; currency
      * and status are the full upstream enums. Connector map values are structured
-     * `MerchantConnectorInfo` objects matching `api_models/src/admin.rs:1626-1633`.
+     * `Admin` objects matching `api_models/src/admin.rs:1626-1633`.
      */
-    [[nodiscard]] ::app::model::payouts::PayoutListFiltersV2
+    [[nodiscard]] ::app::model::payouts::Payouts
     filters_v2_from_mcas(std::string_view profile_id, std::string_view merchant_id) const
     {
-        ::app::model::payouts::PayoutListFiltersV2 filters{};
-        std::vector<::app::model::payouts::CurrencyValue> currencies{};
+        ::app::model::payouts::Payouts filters{};
+        std::vector<::app::model::payouts::OfferEngine> currencies{};
         for (const auto currency: all_currencies()) {
-            ::app::model::payouts::CurrencyValue value{};
-            value.set_value(std::string{currency});
+            ::app::model::payouts::OfferEngine value{};
+            value.value = std::string{currency};
             currencies.push_back(std::move(value));
         }
-        filters.set_currency(std::move(currencies));
+        filters.currency = std::move(currencies);
         std::vector<::app::model::payouts::PayoutStatusValue> statuses{};
         for (const auto status: all_payout_statuses()) {
             ::app::model::payouts::PayoutStatusValue value{};
-            value.set_value(std::string{status});
+            value.value = std::string{status};
             statuses.push_back(std::move(value));
         }
-        filters.set_status(std::move(statuses));
+        filters.status = std::move(statuses);
 
-        std::unordered_map<std::string, std::vector<::app::model::payouts::MerchantConnectorInfo>>
-            connector_map{};
+        std::unordered_map<std::string, std::vector<::app::model::payouts::Admin>> connector_map{};
         std::vector<::app::model::payouts::PayoutTypeValue> payout_methods{};
         for (const auto& mca: m_context.repository().list_merchant_connectors()) {
-            if (!merchant_id.empty() && mca.get_merchant_id() != merchant_id) {
+            if (!merchant_id.empty() && mca.merchant_id != merchant_id) {
                 continue;
             }
-            if (!profile_id.empty() && mca.get_profile_id() != profile_id) {
+            if (!profile_id.empty() && mca.profile_id != profile_id) {
                 continue;
             }
-            if (mca.get_connector_type() != "payout_processor") {
+            if (mca.connector_type != "payout_processor") {
                 continue;
             }
-            if (!mca.get_connector_label().empty()) {
-                // Upstream `MerchantConnectorResponse::to_merchant_connector_info`
+            if (!mca.connector_label.empty()) {
+                // Upstream `Admin::to_merchant_connector_info`
                 // (`api_models/src/admin.rs:1726-1732`): connector_label from the label,
                 // merchant_connector_id from the MCA id, connector_type from the record.
-                ::app::model::payouts::MerchantConnectorInfo info{};
-                info.set_connector_label(mca.get_connector_label());
-                info.set_merchant_connector_id(mca.get_merchant_connector_id());
-                info.set_connector_type(mca.get_connector_type());
-                connector_map[mca.get_connector_name()].push_back(std::move(info));
+                ::app::model::payouts::Admin info{};
+                info.connector_label = mca.connector_label;
+                info.merchant_connector_id = mca.merchant_connector_id;
+                info.connector_type = mca.connector_type;
+                connector_map[mca.connector_name].push_back(std::move(info));
             }
             for (const auto& method:
-                 all_json_string_values(mca.get_payment_methods_enabled(), "payment_method")) {
+                 all_json_string_values(mca.payment_methods_enabled, "payment_method")) {
                 if (std::find_if(
                         payout_methods.begin(),
                         payout_methods.end(),
                         [&method](const auto& value)
                         {
-                            return value.get_value() == method;
+                            return value.value == method;
                         }
                     ) == payout_methods.end()) {
                     ::app::model::payouts::PayoutTypeValue value{};
-                    value.set_value(method);
+                    value.value = method;
                     payout_methods.push_back(std::move(value));
                 }
             }
         }
-        filters.set_connector(std::move(connector_map));
-        filters.set_payout_method(std::move(payout_methods));
+        filters.connector = std::move(connector_map);
+        filters.payout_method = std::move(payout_methods);
         return filters;
     }
 
     /**
      * @brief Local `payouts_filtered_list_core` row filtering (`core/payouts.rs:1338-1453`).
-     * Every field of the typed `PayoutListFilterConstraints` is applied to persisted rows;
+     * Every field of the typed `Payouts` is applied to persisted rows;
      * `total_count` matches the un-paginated filtered set.
      */
-    [[nodiscard]] ::app::model::payouts::PayoutListResponse list_response(
+    [[nodiscard]] ::app::model::payouts::Payouts list_response(
         const ListFilters& filters,
         std::string_view profile_id,
-        const TimeRange& range
+        const Disputes& range
     ) const
     {
         const auto records = scoped_records(profile_id, range);
         std::vector<::app::store::payouts::PayoutRecord> matched{};
         for (const auto& record: records) {
-            if (!filters.payout_id.empty() && record.get_payout_id() != filters.payout_id) {
+            if (!filters.payout_id.empty() && record.payout_id != filters.payout_id) {
                 continue;
             }
             if (!filters.merchant_order_reference_id.empty() &&
-                meta_value(record.get_metadata(), "merchant_order_reference_id") !=
+                meta_value(record.metadata, "merchant_order_reference_id") !=
                     filters.merchant_order_reference_id) {
                 continue;
             }
-            if (!filters.customer_id.empty() && record.get_customer_id() != filters.customer_id) {
+            if (!filters.customer_id.empty() && record.customer_id != filters.customer_id) {
                 continue;
             }
-            if (!filters.connector.empty() && std::find(
-                                                  filters.connector.begin(),
-                                                  filters.connector.end(),
-                                                  record.get_connector()
-                                              ) == filters.connector.end()) {
+            if (!filters.connector.empty() &&
+                std::find(filters.connector.begin(), filters.connector.end(), record.connector) ==
+                    filters.connector.end()) {
                 continue;
             }
-            if (!filters.currency.empty() && std::find(
-                                                 filters.currency.begin(),
-                                                 filters.currency.end(),
-                                                 record.get_currency()
-                                             ) == filters.currency.end()) {
+            if (!filters.currency.empty() &&
+                std::find(filters.currency.begin(), filters.currency.end(), record.currency) ==
+                    filters.currency.end()) {
                 continue;
             }
             if (!filters.status.empty()) {
-                const auto status = normalize_status(record.get_status());
+                const auto status = normalize_status(record.status);
                 const bool any = std::any_of(
                     filters.status.begin(),
                     filters.status.end(),
@@ -1151,17 +1143,17 @@ public:
             if (!filters.payout_method.empty() && std::find(
                                                       filters.payout_method.begin(),
                                                       filters.payout_method.end(),
-                                                      record.get_payout_type()
+                                                      record.payout_type
                                                   ) == filters.payout_method.end()) {
                 continue;
             }
             if (!filters.entity_type.empty() &&
-                meta_value(record.get_metadata(), "entity_type") != filters.entity_type) {
+                meta_value(record.metadata, "entity_type") != filters.entity_type) {
                 continue;
             }
             matched.push_back(record);
         }
-        std::vector<::app::model::payouts::PayoutCreateResponse> data{};
+        std::vector<::app::model::payouts::Payouts> data{};
         for (std::size_t i = filters.offset; i < matched.size(); ++i) {
             if (filters.limit > 0 && data.size() >= filters.limit) {
                 break;
@@ -1170,10 +1162,10 @@ public:
             enrich_response(item, matched[i], false);
             data.push_back(std::move(item));
         }
-        ::app::model::payouts::PayoutListResponse response{};
-        response.set_data(std::move(data));
-        response.set_size(response.get_data().size());
-        response.set_total_count(static_cast<std::int64_t>(matched.size()));
+        ::app::model::payouts::Payouts response{};
+        response.data = std::move(data);
+        response.size = response.data.size();
+        response.total_count = static_cast<std::int64_t>(matched.size());
         return response;
     }
 
@@ -1204,7 +1196,7 @@ public:
         std::vector<std::string> out{};
         if (values.has_value()) {
             for (const auto& value: *values) {
-                out.push_back(normalize_status(value.get_value()));
+                out.push_back(normalize_status(value.value));
             }
         }
         return out;
@@ -1217,7 +1209,7 @@ public:
         std::vector<std::string> out{};
         if (values.has_value()) {
             for (const auto& value: *values) {
-                out.push_back(value.get_value());
+                out.push_back(value.value);
             }
         }
         return out;
@@ -1225,7 +1217,7 @@ public:
 
     /** @brief Maps the typed filter DTO (`api_models/payouts.rs:1325-1368`) to row filters. */
     [[nodiscard]] ListFilters list_filters_from_dto(
-        const ::app::model::payouts::PayoutListFilterConstraints& input,
+        const ::app::model::payouts::Payouts& input,
         const PayoutListQuery& query
     ) const
     {
@@ -1239,21 +1231,20 @@ public:
         filters.status = status_values(input.status);
         filters.payout_method = wrapper_values(input.payout_method);
         filters.entity_type = input.entity_type ? input.entity_type->get_value() : std::string{};
-        filters.offset = to_count(input.offset.get_value(), query.offset);
-        filters.limit = to_count(input.limit.get_value(), query.limit);
+        filters.offset = to_count(input.offset.value, query.offset);
+        filters.limit = to_count(input.limit.value, query.limit);
         return filters;
     }
 
-    /** @brief GET `/payouts/list` uses `PayoutListConstraints`, not the filter DTO. */
-    [[nodiscard]] ListFilters list_filters_from_constraints(
-        const ::app::model::payouts::PayoutListConstraints& constraints
-    ) const
+    /** @brief GET `/payouts/list` uses `Payouts`, not the filter DTO. */
+    [[nodiscard]] ListFilters
+    list_filters_from_constraints(const ::app::model::payouts::Payouts& constraints) const
     {
         ListFilters filters{};
         if (constraints.customer_id.has_value()) {
             filters.customer_id = constraints.customer_id->get_value();
         }
-        filters.limit = to_count(constraints.limit.get_value(), std::nullopt);
+        filters.limit = to_count(constraints.limit.value, std::nullopt);
         return filters;
     }
 

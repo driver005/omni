@@ -36,7 +36,7 @@ public:
     {
     }
 
-    [[nodiscard]] core::behavior::Outcome<::app::model::organization::OrganizationResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::organization::Organization>
     retrieve(const ::core::behavior::CallContext& ctx) const
     {
         const auto found =
@@ -47,30 +47,30 @@ public:
                 "Organization with the given id does not exist"
             )};
         }
-        ::app::model::organization::OrganizationResponse response;
-        ::app::model::organization::OrganizationIdValue id;
-        id.set_value(found->get_organization_id());
-        response.set_organization_id(std::move(id));
-        response.set_organization_name(found->get_organization_name());
+        ::app::model::organization::Organization response;
+        ::app::model::organization::OrganizationValue id;
+        id.value = found->get_organization_id();
+        response.organization_id = std::move(id);
+        response.organization_name = found->get_organization_name();
         if (!found->get_organization_details().empty()) {
             ::app::model::organization::SecretSerdeValueValue details;
-            details.set_value(found->get_organization_details());
-            response.set_organization_details(std::move(details));
+            details.value = found->get_organization_details();
+            response.organization_details = std::move(details);
         }
         if (!found->get_metadata().empty()) {
             ::app::model::organization::SecretSerdeValueValue metadata;
-            metadata.set_value(found->get_metadata());
-            response.set_metadata(std::move(metadata));
+            metadata.value = found->get_metadata();
+            response.metadata = std::move(metadata);
         }
         if (!found->get_organization_type().empty()) {
             ::app::model::organization::OrganizationTypeValue type;
-            type.set_value(found->get_organization_type());
-            response.set_organization_type(std::move(type));
+            type.value = found->get_organization_type();
+            response.organization_type = std::move(type);
         }
         if (!found->get_created_at().empty()) {
-            ::app::model::organization::PrimitiveDateTimeValue created;
-            created.set_value(found->get_created_at());
-            response.set_created_at(std::move(created));
+            ::app::model::organization::ApiKeys created;
+            created.value = found->get_created_at();
+            response.created_at = std::move(created);
         }
 
         m_context.logger().record_flow("organization_retrieve");

@@ -40,15 +40,15 @@ public:
      */
     template<class Dto>
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse>
+        ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill>
     update_redis_data(const Dto& dto, const core::behavior::CallContext& ctx) const
     {
         const auto input = UpdateRedisDataData{dto, ctx};
         // Secret<String, PhoneNumberStrategy> Debug is masked; local SecretString::masked()
         // is the in-process substitute for that presentation.
-        const auto secret = ::app::crypto::SecretString{input.parsed.get_payment_processor_token()};
-        const auto& token = input.parsed.get_payment_processor_token();
-        const auto& connector_customer_id = input.parsed.get_connector_customer_id();
+        const auto secret = ::app::crypto::SecretString{input.parsed.payment_processor_token};
+        const auto& token = input.parsed.payment_processor_token;
+        const auto& connector_customer_id = input.parsed.connector_customer_id;
 
         backfill_support::LocalRedis redis{m_context.cache()};
         auto tokens = redis.get_hash_fields(redis.tokens_key(connector_customer_id));
@@ -84,16 +84,16 @@ public:
                 updated_fields.push_back("scheduled_at: " + input.scheduled_update->datetime);
             }
         }
-        if (input.parsed.get_is_hard_decline()) {
-            status->is_hard_decline = *input.parsed.get_is_hard_decline(); // core:211-215
+        if (input.parsed.is_hard_decline) {
+            status->is_hard_decline = *input.parsed.is_hard_decline; // core:211-215
             updated_fields.push_back(
                 std::string{"is_hard_decline: "} +
-                (*input.parsed.get_is_hard_decline() ? "true" : "false")
+                (*input.parsed.is_hard_decline ? "true" : "false")
             );
         }
-        if (input.parsed.get_error_code()) {
-            status->error_code = *input.parsed.get_error_code(); // core:217-221
-            updated_fields.push_back("error_code: " + *input.parsed.get_error_code());
+        if (input.parsed.error_code) {
+            status->error_code = *input.parsed.error_code; // core:217-221
+            updated_fields.push_back("error_code: " + *input.parsed.error_code);
         }
         status->modified_at = backfill_support::PrimitiveDateTime::now().storage_string();
         tokens[token] = m_support.encode_token_status(*status);
@@ -129,14 +129,15 @@ public:
             std::size_t{0}
         );
 
-        using Response = ::app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse;
+        using Response = ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill;
         Response response;
-        response.set_updated(true);
-        response.set_message(
-            "Successfully updated token '" + secret.masked() + "' for connector customer '" +
-            connector_customer_id + "'. Updated fields: " + updated_fields_str
-        );
-        return ::app::dto::revenue_recovery_data_backfill::UpdateTokenStatusResponse{
+        response.updated = true;
+        response.message = "Successfully updated token '" +
+                           secret.masked(
+                               +"' for connector customer '" + connector_customer_id +
+                               "'. Updated fields: " + updated_fields_str
+                           );
+        return ::app::dto::revenue_recovery_data_backfill::RevenueRecoveryDataBackfill{
             std::move(response)
         };
     }

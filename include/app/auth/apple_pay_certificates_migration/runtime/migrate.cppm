@@ -28,15 +28,14 @@ public:
     // ───────────────────────── Core: migration ─────────────────────────
     // core/apple_pay_certificates_migration.rs:27-113.
     [[nodiscard]] core::behavior::Outcome<
-        ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigrationResponse>
+        ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigration>
     migrate(
-        const ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigrationRequest&
-            request,
+        const ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigration& request,
         const core::behavior::CallContext& ctx
     ) const
     {
         (void)ctx;
-        const auto& merchant_id_list = request.get_merchant_ids();
+        const auto& merchant_id_list = request.merchant_ids;
 
         // Upstream core:27-30.
         std::vector<std::string> migration_successful_merchant_ids{};
@@ -77,7 +76,7 @@ public:
             std::vector<MerchantConnectorAccountUpdate> mca_to_update{};
 
             for (const auto& connector_account: *merchant_connector_accounts) {
-                // `helpers::get_applepay_metadata(connector_account.metadata)
+                // `helpers::get_applepay_metadata(connector_account.get_metadata())
                 // .map_err(|e| logger::error!("... {:?} ...", connector_name, e)).ok()`
                 // (core:51-61). A parse failure logs the connector name and skips this MCA.
                 auto apple_pay_metadata =
@@ -85,7 +84,7 @@ public:
                 if (!apple_pay_metadata) {
                     m_context.logger()
                         .counter(
-                            "apple_pay_certificates_migration.metadata_parse_failed." +
+                            "apple_pay_certificates_migration.get_metadata()_parse_failed." +
                             connector_account.get_connector_name()
                         )
                         .increment();
@@ -125,10 +124,9 @@ public:
 
         // `ApplicationResponse::Json(ApplePayCertificatesMigrationResponse {
         // migration_successful, migration_failed })` (core:108-113).
-        ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigrationResponse
-            response{};
-        response.set_migration_successful(std::move(migration_successful_merchant_ids));
-        response.set_migration_failed(std::move(migration_failed_merchant_ids));
+        ::app::dto::apple_pay_certificates_migration::ApplePayCertificatesMigration response{};
+        response.migration_successful = std::move(migration_successful_merchant_ids);
+        response.migration_failed = std::move(migration_failed_merchant_ids);
         return std::move(response);
     }
 

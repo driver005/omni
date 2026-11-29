@@ -40,7 +40,7 @@ public:
     }
 
     template<class Dto>
-    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::PlatformDisputeListResponse>
+    [[nodiscard]] core::behavior::Outcome<::app::model::disputes::Disputes>
     retrieve_disputes_list_for_platform(
         const Dto& dto,
         const core::behavior::CallContext& ctx
@@ -52,8 +52,8 @@ public:
         const auto& constraints = input.constraints;
         // core/disputes.rs:299-305 — platform-account guard is enforced by scope_error.
         // core/disputes.rs:307,313 — provider scoping plus optional processor_merchant_id.
-        const std::string processor = constraints.get_processor_merchant_id().has_value()
-                                          ? constraints.get_processor_merchant_id()->get_value()
+        const std::string processor = constraints.processor_merchant_id.has_value()
+                                          ? constraints.processor_merchant_id->get_value()
                                           : std::string{};
         const auto records = m_support.find_disputes_by_constraints(
             scope,
@@ -76,16 +76,16 @@ public:
                                           )
                                           .size());
 
-        ::app::model::disputes::PlatformDisputeListResponse response{};
-        response.set_count(records.size());
-        response.set_total_count(total_count);
-        std::vector<::app::model::disputes::PlatformDisputeListItem> items{};
+        ::app::model::disputes::Disputes response{};
+        response.count = records.size();
+        response.total_count = total_count;
+        std::vector<::app::model::disputes::Disputes> items{};
         items.reserve(records.size());
         for (const auto& record: records) {
             items.push_back(m_support.to_platform_item(record));
         }
-        response.set_data(std::move(items));
-        return ::app::model::disputes::PlatformDisputeListResponse{response};
+        response.data = std::move(items);
+        return ::app::model::disputes::Disputes{response};
     }
 
 private:

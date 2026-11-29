@@ -168,9 +168,9 @@ public:
             return;
         }
 
-        ::app::model::disputes::DisputeFetchQueryData payload{};
-        payload.set_fetch_from(query.get("fetch_from").value_or(std::string{}));
-        payload.set_fetch_till(query.get("fetch_till").value_or(std::string{}));
+        ::app::model::disputes::Disputes payload{};
+        payload.fetch_from = query.get("fetch_from".value_or(std::string{}));
+        payload.fetch_till = query.get("fetch_till".value_or(std::string{}));
         if (const auto invalid = m_input_support.parse_fetch_window(payload)) {
             const auto& error = *invalid;
             error.send(sink);
@@ -274,9 +274,9 @@ public:
 
         auto constraints = m_input_support.platform_constraints_from(query);
         if (const auto processor = query.get("processor_merchant_id")) {
-            ::app::model::disputes::MerchantIdValue merchant{};
-            merchant.set_value(*processor);
-            constraints.set_processor_merchant_id(merchant);
+            ::app::model::disputes::ApiKeys merchant{};
+            merchant.value = *processor;
+            constraints.processor_merchant_id = merchant;
         }
         const auto& dto = scope;
         auto result =
@@ -362,16 +362,16 @@ public:
             return;
         }
 
-        ::app::model::disputes::DisputeRetrieveRequest request{};
-        request.set_dispute_id(m_input_support.path_segment(req));
-        if (request.get_dispute_id().empty()) {
+        ::app::model::disputes::Disputes request{};
+        request.dispute_id = m_input_support.path_segment(req);
+        if (request.dispute_id.empty()) {
             const auto error =
                 core::error::AppErrorBuilder{}(Kind::INVALID_REQUEST, "missing dispute id");
             error.send(sink);
             return;
         }
         if (const auto force = query.get("force_sync")) {
-            request.set_force_sync(*force == "true" || *force == "1");
+            request.force_sync = *force == "true" || *force == "1";
         }
 
         const auto& dto = scope;
@@ -482,9 +482,9 @@ public:
             return;
         }
 
-        ::app::model::disputes::DisputeId dispute_id{};
-        dispute_id.set_dispute_id(m_input_support.path_segment(req));
-        if (dispute_id.get_dispute_id().empty()) {
+        ::app::model::disputes::Disputes dispute_id{};
+        dispute_id.dispute_id = m_input_support.path_segment(req);
+        if (dispute_id.dispute_id.empty()) {
             const auto error =
                 core::error::AppErrorBuilder{}(Kind::INVALID_REQUEST, "missing dispute id");
             error.send(sink);
@@ -526,10 +526,8 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = serde::Ser::deserialize<::app::model::disputes::SubmitEvidenceRequest>(
-            "application/json",
-            body
-        );
+        auto parsed =
+            serde::Ser::deserialize<::app::model::disputes::Disputes>("application/json", body);
         if (!parsed) {
             const auto error = core::error::AppErrorBuilder{}(Kind::INVALID_JSON, "invalid JSON");
             error.send(sink);
@@ -702,10 +700,8 @@ public:
             error.send(sink);
             return;
         }
-        auto parsed = serde::Ser::deserialize<::app::model::disputes::DeleteEvidenceRequest>(
-            "application/json",
-            body
-        );
+        auto parsed =
+            serde::Ser::deserialize<::app::model::disputes::Disputes>("application/json", body);
         if (!parsed) {
             const auto error = core::error::AppErrorBuilder{}(Kind::INVALID_JSON, "invalid JSON");
             error.send(sink);
@@ -740,9 +736,9 @@ public:
             return;
         }
 
-        ::app::model::disputes::DisputeId dispute_id{};
-        dispute_id.set_dispute_id(m_input_support.path_segment(req));
-        if (dispute_id.get_dispute_id().empty()) {
+        ::app::model::disputes::Disputes dispute_id{};
+        dispute_id.dispute_id = m_input_support.path_segment(req);
+        if (dispute_id.dispute_id.empty()) {
             const auto error =
                 core::error::AppErrorBuilder{}(Kind::INVALID_REQUEST, "missing dispute id");
             error.send(sink);

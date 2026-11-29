@@ -39,7 +39,7 @@ public:
     }
 
     [[nodiscard]] core::behavior::Outcome<std::pair<serde::Value, std::string>> totp_verify(
-        const ::app::model::user::VerifyTotpRequest& request,
+        const ::app::model::user::User& request,
         const ::core::behavior::CallContext& ctx
     ) const
     {
@@ -58,7 +58,7 @@ public:
                              std::chrono::system_clock::now().time_since_epoch()
         )
                              .count();
-        if (!generator.verify(secret, step, request.get_totp(), now)) {
+        if (!generator.verify(secret, step, request.totp, now)) {
             return std::unexpected{m_support.wire_error(
                 "UR_37",
                 "Invalid TOTP",
@@ -66,8 +66,8 @@ public:
             )};
         }
         for (auto& record: m_context.repository().list_authentication_records()) {
-            if (record.get_user_id() == verify_token.value() && record.get_method() == "TOTP") {
-                record.set_status("active");
+            if (record.user_id == verify_token.value() && record.get_method() == "TOTP") {
+                record.status = "active";
                 m_context.repository().update_authentication_record(record);
             }
         }

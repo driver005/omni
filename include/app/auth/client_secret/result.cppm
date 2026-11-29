@@ -5,7 +5,7 @@ import std;
 export namespace app::handlers::client_secret {
 
 /**
- * @brief Exact wire fields of ClientSecretResponse, in declaration order.
+ * @brief Exact wire fields of Subscription, in declaration order.
  *
  * Both routes used the same DTO-derived Result; this list is captured from its retired
  * Serializable specialization so Serializer<T>::serialize(fields) emits the same bytes.

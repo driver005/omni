@@ -546,9 +546,9 @@ suite<"app_store_identity_records"> identity_records_suite = []
     "role fields and table"_test = []
     {
         roles::RoleRecord record{};
-        record.set_role_id("role_admin");
+        record.role_id = "role_admin";
         record.set_role_name("admin");
-        expect(record.get_role_id() == "role_admin");
+        expect(record.role_id == "role_admin");
         expect(serde::Serializable<roles::RoleRecord>::table_name() == "roles");
     };
 
@@ -556,7 +556,7 @@ suite<"app_store_identity_records"> identity_records_suite = []
     {
         user_roles::UserRoleRecord record{};
         record.set_user_id("user_1");
-        record.set_role_id("role_admin");
+        record.role_id = "role_admin";
         expect(record.get_user_id() == "user_1");
         expect(serde::Serializable<user_roles::UserRoleRecord>::table_name() == "user_roles");
     };

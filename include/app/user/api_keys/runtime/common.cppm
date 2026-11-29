@@ -427,10 +427,10 @@ public:
     {
         std::string out = std::format(
             R"({{"key_id":"{}","merchant_id":"{}","api_key_name":"{}","prefix":"{}","api_key_expiry":"{}","expiry_reminder_days":[)",
-            json_escape(key.get_key_id()),
-            json_escape(key.get_merchant_id()),
-            json_escape(key.get_name()),
-            json_escape(key.get_prefix()),
+            json_escape(key.key_id),
+            json_escape(key.merchant_id),
+            json_escape(key.name),
+            json_escape(key.prefix),
             json_escape(expires)
         );
         for (std::size_t i = 0; i < days.size(); ++i) {
@@ -471,7 +471,7 @@ public:
             return std::nullopt;
         } // first email in the past
 
-        const std::string task_id = generate_task_id_for_api_key_expiry_workflow(key.get_key_id());
+        const std::string task_id = generate_task_id_for_api_key_expiry_workflow(key.key_id);
         const std::string payload = api_key_expiry_tracking_json(key, days, *expires);
         const std::int64_t tracker_id = m_context.process_trackers().schedule(
             std::string{kExpiryName},
@@ -490,17 +490,17 @@ public:
         const std::optional<std::string>& expires
     ) const
     {
-        const std::int64_t existing = find_expiry_tracker(key.get_key_id());
+        const std::int64_t existing = find_expiry_tracker(key.key_id);
         if (existing != 0) {
             if (expires) {
                 (void)m_context.process_trackers().mark_terminal(existing, "superseded");
                 m_context.config_store().remove(
                     "api_key_expiry",
-                    generate_task_id_for_api_key_expiry_workflow(key.get_key_id())
+                    generate_task_id_for_api_key_expiry_workflow(key.key_id)
                 );
                 return add_api_key_expiry_task(key, expires);
             }
-            return revoke_api_key_expiry_task(key.get_key_id());
+            return revoke_api_key_expiry_task(key.key_id);
         }
         if (expires) {
             return add_api_key_expiry_task(key, expires);
@@ -629,20 +629,20 @@ public:
     {
         auto repository = m_context.repository();
         const std::string expires_value = expires.value_or("");
-        if (auto existing = repository.find_api_key_expiry_by_string(key.get_key_id())) {
-            existing->set_expiration(key.get_expiration());
+        if (auto existing = repository.find_api_key_expiry_by_string(key.key_id)) {
+            existing->set_expiration(key.expiration);
             existing->set_expires_at(expires_value);
-            existing->set_revoked(key.get_revoked());
+            existing->set_revoked(key.revoked);
             repository.update_api_key_expiry(*existing);
             return;
         }
         ::app::store::api_key_expiries::ApiKeyExpiryRecord fresh;
-        fresh.set_key_id(key.get_key_id());
-        fresh.set_merchant_id(key.get_merchant_id());
-        fresh.set_expiration(key.get_expiration());
+        fresh.key_id = key.key_id;
+        fresh.merchant_id = key.merchant_id;
+        fresh.expiration = key.expiration;
         fresh.set_expires_at(expires_value);
-        fresh.set_revoked(key.get_revoked());
-        fresh.set_created_at(key.get_created_at());
+        fresh.revoked = key.revoked;
+        fresh.created_at = key.created_at;
         repository.save_api_key_expiry(std::move(fresh));
     }
 
@@ -661,68 +661,65 @@ public:
 
     // ── Response builders ───────────────────────────────────────────────────────
 
-    [[nodiscard]] ::app::dto::api_keys::CreateApiKeyResponse build_create_response(
+    [[nodiscard]] ::app::dto::api_keys::ApiKeys build_create_response(
         const ::app::store::api_keys::ApiKeyRecord& saved,
         const PlaintextApiKey& plaintext,
-        const ::app::dto::api_keys::CreateApiKeyRequest& input
+        const ::app::dto::api_keys::ApiKeys& input
     ) const
     {
-        using Response = ::app::dto::api_keys::CreateApiKeyResponse;
+        using Response = ::app::dto::api_keys::ApiKeys;
         Response response;
-        ::app::dto::api_keys::ApiKeyIdValue response_key_id;
-        response_key_id.set_value(saved.get_key_id());
-        response.set_key_id(std::move(response_key_id));
-        ::app::dto::api_keys::MerchantIdValue response_merchant_id;
-        response_merchant_id.set_value(saved.get_merchant_id());
-        response.set_merchant_id(std::move(response_merchant_id));
-        response.set_name(saved.get_name());
-        response.set_description(
-            saved.get_description().empty() ? std::nullopt
-                                            : std::optional<std::string>{saved.get_description()}
-        );
-        response.set_api_key(plaintext.peek());
-        ::app::dto::api_keys::PrimitiveDateTimeValue created;
-        created.set_value(saved.get_created_at());
-        response.set_created(std::move(created));
-        response.set_expiration(input.get_expiration());
+        ::app::dto::api_keys::ApiKeys response_key_id;
+        response_key_id.value = saved.key_id;
+        response.key_id = std::move(response_key_id);
+        ::app::dto::api_keys::ApiKeys response_merchant_id;
+        response_merchant_id.value = saved.merchant_id;
+        response.merchant_id = std::move(response_merchant_id);
+        response.name = saved.name;
+        response.description =
+            saved.description.empty(? std::nullopt : std::optional<std::string>{saved.description});
+        response.api_key = plaintext.peek();
+        ::app::dto::api_keys::ApiKeys created;
+        created.value = saved.created_at;
+        response.created = std::move(created);
+        response.expiration = input.expiration;
         return response;
     }
 
-    [[nodiscard]] ::app::dto::api_keys::RetrieveApiKeyResponse
+    [[nodiscard]] ::app::dto::api_keys::ApiKeys
     to_retrieve_response(const ::app::store::api_keys::ApiKeyRecord& record) const
     {
-        using Retrieve = ::app::dto::api_keys::RetrieveApiKeyResponse;
+        using Retrieve = ::app::dto::api_keys::ApiKeys;
         Retrieve response;
-        ::app::dto::api_keys::ApiKeyIdValue key_id;
-        key_id.set_value(record.get_key_id());
-        response.set_key_id(std::move(key_id));
-        ::app::dto::api_keys::MerchantIdValue merchant_id;
-        merchant_id.set_value(record.get_merchant_id());
-        response.set_merchant_id(std::move(merchant_id));
-        response.set_name(record.get_name());
-        response.set_description(
-            record.get_description().empty() ? std::nullopt
-                                             : std::optional<std::string>{record.get_description()}
+        ::app::dto::api_keys::ApiKeys key_id;
+        key_id.value = record.key_id;
+        response.key_id = std::move(key_id);
+        ::app::dto::api_keys::ApiKeys merchant_id;
+        merchant_id.value = record.merchant_id;
+        response.merchant_id = std::move(merchant_id);
+        response.name = record.name;
+        response.description = record.description.empty(
+            ? std::nullopt : std::optional<std::string>{record.description}
         );
-        response.set_prefix(record.get_prefix());
-        ::app::dto::api_keys::PrimitiveDateTimeValue created;
-        created.set_value(record.get_created_at());
-        response.set_created(std::move(created));
-        response.set_expiration(expiration_enum(record.get_expiration()));
+        response.prefix = record.prefix;
+        ::app::dto::api_keys::ApiKeys created;
+        created.value = record.created_at;
+        response.created = std::move(created);
+        response.expiration = expiration_enum(record.expiration);
         return response;
     }
 
-    [[nodiscard]] ::app::dto::api_keys::RevokeApiKeyResponse
+    [[nodiscard]] ::app::dto::api_keys::ApiKeys
     build_revoke_response(const ::app::store::api_keys::ApiKeyRecord& record) const
     {
-        ::app::dto::api_keys::RevokeApiKeyResponse response;
-        ::app::dto::api_keys::MerchantIdValue response_merchant_id;
-        response_merchant_id.set_value(record.get_merchant_id());
-        response.set_merchant_id(std::move(response_merchant_id));
-        ::app::dto::api_keys::ApiKeyIdValue response_key_id;
-        response_key_id.set_value(record.get_key_id());
-        response.set_key_id(std::move(response_key_id));
-        response.set_revoked(record.get_revoked());
+        ::app::dto::api_keys::ApiKeys response;
+        ::app::dto::api_keys::ApiKeys response_merchant_id;
+        response_merchant_id.value = record.merchant_id;
+        response.merchant_id = std::move(response_merchant_id);
+        ::app::dto::api_keys::ApiKeys response_key_id;
+        response_key_id.value = record.key_id;
+        response.key_id = std::move(response_key_id);
+        response.revoked = record.revoked;
         return response;
     }
 

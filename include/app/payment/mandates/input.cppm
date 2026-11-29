@@ -172,10 +172,10 @@ public:
      * @brief web::Query<MandateListConstraints> (routes/mandates.rs:74;
      * api_models/mandates.rs:139-179). Pure query parsing, no business logic.
      */
-    [[nodiscard]] ::app::model::mandates::MandateListConstraints
+    [[nodiscard]] ::app::model::mandates::Mandates
     constraints_from_query(const ::app::http::QueryParams& query) const
     {
-        using Constraints = ::app::model::mandates::MandateListConstraints;
+        using Constraints = ::app::model::mandates::Mandates;
         Constraints constraints{};
         if (const auto limit = parse_positive(query.get("limit"))) {
             constraints.set_limit(static_cast<std::int64_t>(*limit));
@@ -250,13 +250,13 @@ struct RevokeMandateData
 
 struct RetrieveMandatesListData
 {
-    ::app::model::mandates::MandateListConstraints constraints{};
+    ::app::model::mandates::Mandates constraints{};
     std::optional<std::string> merchant_filter{};
 
     template<class Dto>
     explicit RetrieveMandatesListData(const Dto& dto, const core::behavior::CallContext& ctx) :
         constraints{
-            ::app::payment::detail::as_dto<::app::model::mandates::MandateListConstraints>(dto)
+            ::app::payment::detail::as_dto<::app::model::mandates::Mandates>(dto)
         },
         merchant_filter{
             std::optional<std::string>{::app::payment::detail::query_of(ctx, "merchant_filter")}

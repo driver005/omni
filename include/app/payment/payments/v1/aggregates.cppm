@@ -72,7 +72,7 @@ public:
         m_context.logger().record_flow("payments.get_payments_aggregates");
         m_context.logger().counter("payments.get_payments_aggregates").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.get_payments_aggregates(dto, m_request_support->context(req)).handle(sink);
     }
 
@@ -95,7 +95,7 @@ public:
         m_context.logger().record_flow("payments.get_payments_aggregates_profile");
         m_context.logger().counter("payments.get_payments_aggregates_profile").increment();
 
-        const ::app::model::payments::PaymentsRequest dto{};
+        const ::app::model::payments::Payments dto{};
         m_runtime.get_payments_aggregates_profile(dto, m_request_support->context(req))
             .handle(sink);
     }
@@ -120,7 +120,7 @@ public:
         m_context.logger().counter("payments.get_payment_list_from_opensearch").increment();
 
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }
@@ -149,7 +149,7 @@ public:
         m_context.logger().counter("payments.get_profile_payment_list_from_opensearch").increment();
 
         auto parsed_dto =
-            core::behavior::Serializer<::app::model::payments::PaymentsRequest>::pass(req, sink);
+            core::behavior::Serializer<::app::model::payments::Payments>::pass(req, sink);
         if (!parsed_dto) {
             return;
         }

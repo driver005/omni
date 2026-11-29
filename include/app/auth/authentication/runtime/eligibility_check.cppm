@@ -40,7 +40,7 @@ public:
     // ───────────────────────── Core: eligibility-check ─────────────────────────
     // unified_authentication_service.rs:1685-1734 authentication_eligibility_check_core.
     [[nodiscard]] core::behavior::Outcome<serde::Value> eligibility_check(
-        const ::app::dto::authentication::AuthenticationEligibilityCheckRequest& request,
+        const ::app::dto::authentication::Authentication& request,
         const core::behavior::CallContext& ctx
     ) const
     {
@@ -64,7 +64,7 @@ public:
                 record->get_merchant_id(),
                 authentication_id,
                 m_support.eligibility_data_from_request(
-                    request.get_eligibility_check_data(),
+                    ::app::dto::authentication::AuthenticationEligibilityCheckData::ClickToPay,
                     detail::request_body(ctx)
                 )
             );

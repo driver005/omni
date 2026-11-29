@@ -26,23 +26,23 @@ public:
     [[nodiscard]] core::behavior::Outcome<serde::Value>
     routing_retrieve_default_config_for_profiles(const ::core::behavior::CallContext& ctx) const
     {
-        std::vector<::app::model::routing::ProfileDefaultRoutingConfig> response;
+        std::vector<::app::model::routing::Routing> response;
         const auto merchant = ctx.merchant_id;
         std::vector<std::string> profiles;
         for (const auto& record: m_context.repository().list_routing_configs()) {
-            if (!merchant.empty() && record.get_merchant_id() != merchant) {
+            if (!merchant.empty() && record.merchant_id != merchant) {
                 continue;
             }
-            if (record.get_config_id().ends_with(":default") && !record.get_profile_id().empty()) {
-                profiles.push_back(record.get_profile_id());
+            if (record.get_config_id().ends_with(":default") && !record.profile_id.empty()) {
+                profiles.push_back(record.profile_id);
             }
         }
         std::ranges::sort(profiles);
         profiles.erase(std::unique(profiles.begin(), profiles.end()), profiles.end());
         for (const auto& profile: profiles) {
-            ::app::model::routing::ProfileDefaultRoutingConfig item;
-            item.set_profile_id(m_support.wrap<::app::model::routing::ProfileIdValue>(profile));
-            item.set_connectors(m_support.default_config(profile));
+            ::app::model::routing::Routing item;
+            item.profile_id = m_support.wrap<::app::model::routing::ProfileIdValue>(profile);
+            item.connectors = m_support.default_config(profile);
             response.push_back(std::move(item));
         }
         m_support.track("routing_retrieve_default_config_for_profiles");

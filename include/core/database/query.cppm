@@ -78,7 +78,10 @@ public:
             reflect::is_entity_member_v<E, Member>,
             "order_by() member is not reflected on this entity"
         );
-        m_spec.ordering = std::make_pair(std::string{reflect::column_of<E, Member>()}, direction);
+        m_spec.orderings.emplace_back(
+            std::string{reflect::column_of<E, Member>()},
+            direction
+        );
         return *this;
     }
 

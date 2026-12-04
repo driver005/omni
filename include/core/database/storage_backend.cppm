@@ -44,6 +44,21 @@ public:
     }
 };
 
+/** @brief Lowercases text for ILIKE comparisons. */
+[[nodiscard]] inline std::string like_lower(std::string_view text)
+{
+    std::string out{text};
+    std::ranges::transform(
+        out,
+        out.begin(),
+        [](unsigned char c)
+        {
+            return static_cast<char>(std::tolower(c));
+        }
+    );
+    return out;
+}
+
 /** @brief Instance functor evaluating a predicate against a row. */
 class RowMatches
 {
@@ -56,28 +71,46 @@ public:
         }
         CompareValues compare;
         const int cmp = compare(it->second, predicate.value);
-        if (predicate.comparison == Compare::LIKE) {
+        const auto like_match = [&](std::string text, std::string pattern)
+        {
+            const bool leading = !pattern.empty() && pattern.front() == '%';
+            const bool trailing = !pattern.empty() && pattern.back() == '%';
+            if (leading) {
+                pattern.erase(pattern.begin());
+            }
+            if (trailing && !pattern.empty()) {
+                pattern.pop_back();
+            }
+            return leading && trailing ? text.find(pattern) != std::string::npos
+                   : leading           ? text.ends_with(pattern)
+                   : trailing          ? text.starts_with(pattern)
+                                       : text == pattern;
+        };
+        if (predicate.comparison == Compare::LIKE || predicate.comparison == Compare::ILIKE) {
             const auto* text = std::get_if<std::string>(&it->second);
             const auto* pattern = std::get_if<std::string>(&predicate.value);
             if (!text || !pattern) {
                 return false;
             }
-            std::string p = *pattern;
-            const bool leading = !p.empty() && p.front() == '%';
-            const bool trailing = !p.empty() && p.back() == '%';
-            if (leading) {
-                p.erase(p.begin());
+            if (predicate.comparison == Compare::LIKE) {
+                return like_match(*text, *pattern);
             }
-            if (trailing && !p.empty()) {
-                p.pop_back();
-            }
-            return leading && trailing ? text->find(p) != std::string::npos
-                   : leading           ? text->ends_with(p)
-                   : trailing          ? text->starts_with(p)
-                                       : *text == p;
+            return like_match(
+                like_lower(*text),
+                like_lower(*pattern)
+            );
+        }
+        if (predicate.comparison == Compare::IS_NULL) {
+            return std::holds_alternative<Null>(it->second);
+        }
+        if (predicate.comparison == Compare::IS_NOT_NULL) {
+            return !std::holds_alternative<Null>(it->second);
         }
         switch (predicate.comparison) {
             case Compare::LIKE:
+            case Compare::ILIKE:
+            case Compare::IS_NULL:
+            case Compare::IS_NOT_NULL:
                 return false;
             case Compare::EQ:
             case Compare::IN:

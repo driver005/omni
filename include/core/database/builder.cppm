@@ -49,6 +49,12 @@ public:
     {
         Database db;
         db.use_backend(m_context.take_backend());
+        if (db.is_open()) {
+            for (const auto& [table, ddl]: m_context.tables()) {
+                (void)ddl;
+                db.register_table(table);
+            }
+        }
         return db;
     }
 

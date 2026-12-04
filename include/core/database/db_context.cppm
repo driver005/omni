@@ -64,6 +64,11 @@ public:
         return m_options;
     }
 
+    [[nodiscard]] const std::map<std::string, std::string>& tables() const noexcept
+    {
+        return m_tables;
+    }
+
     [[nodiscard]] std::map<std::string, std::string>& options() noexcept
     {
         return m_options;

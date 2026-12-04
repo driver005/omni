@@ -1,5 +1,7 @@
 module;
+#define UUID_SYSTEM_GENERATOR
 #include <cxxabi.h> // Itanium ABI demangling for model_name<T>() fallback
+#include <uuid.h>
 
 export module core_behavior:behavior;
 
@@ -31,7 +33,29 @@ template<class E, class A>
 inline constexpr bool is_std_vector_v<std::vector<E, A>> = true;
 
 template<class Fd>
-using field_value_t = typename serde::MFPTraits<std::remove_cvref_t<decltype(Fd::getter)>>::value_t;
+using field_value_t = typename Fd::ValueType;
+
+/** @brief Peels optional/pointer wrappers so timestamps can set the inner scalar. */
+template<class V>
+struct field_inner
+{
+    using type = V;
+};
+
+template<class V>
+struct field_inner<std::optional<V>>
+{
+    using type = V;
+};
+
+template<class V>
+struct field_inner<V*>
+{
+    using type = V;
+};
+
+template<class Fd>
+using field_inner_t = typename field_inner<std::remove_cvref_t<field_value_t<Fd>>>::type;
 
 /** @brief True for a `std::vector<T>` filter field: one nested OR group per element. */
 template<class Fd, class T>
@@ -134,13 +158,21 @@ template<class V>
     return std::to_string(count);
 }
 
-template<class T, class Setter>
-void set_epoch(T& model, Setter setter, const std::string& epoch)
+[[nodiscard]] inline uuids::uuid new_uuid()
 {
-    if constexpr (requires(T& m, const std::string& s) { (m.*setter)(s); }) {
-        (model.*setter)(epoch);
-    } else if constexpr (requires(T& m, std::int64_t n) { (m.*setter)(n); }) {
-        (model.*setter)(static_cast<std::int64_t>(std::stoll(epoch)));
+    thread_local std::mt19937 engine{std::random_device{}()};
+    uuids::uuid_random_generator generator{engine};
+    return generator();
+}
+
+template<class T, class Fd>
+void set_epoch(T& model, Fd, const std::string& epoch)
+{
+    using V = field_inner_t<Fd>;
+    if constexpr (std::integral<V>) {
+        serde::set_field_value<Fd>(model, static_cast<V>(std::stoll(epoch)));
+    } else {
+        serde::set_field_value<Fd>(model, epoch);
     }
 }
 
@@ -157,11 +189,11 @@ void apply_timestamps(T& model, bool inserting)
                     using Fd = decltype(field);
                     if constexpr (Fd::options.m_created_at) {
                         if (inserting) {
-                            set_epoch(model, Fd::setter, now);
+                            set_epoch(model, Fd{}, now);
                         }
                     }
                     if constexpr (Fd::options.m_updated_at) {
-                        set_epoch(model, Fd::setter, now);
+                        set_epoch(model, Fd{}, now);
                     }
                 }(),
                 ...);
@@ -181,16 +213,15 @@ void bump_version(T& model)
                 {
                     using Fd = decltype(field);
                     if constexpr (Fd::options.m_version) {
-                        auto current = (model.*Fd::getter)();
-                        using V = std::remove_cvref_t<decltype(current)>;
+                        using V = std::remove_cvref_t<field_value_t<Fd>>;
+                        auto current = serde::field_value<Fd>(model);
                         if constexpr (std::integral<V>) {
-                            if constexpr (requires(T& m, V v) { (m.*Fd::setter)(v); }) {
-                                (model.*Fd::setter)(static_cast<V>(current + 1));
-                            }
+                            serde::set_field_value<Fd>(model, static_cast<V>(current + 1));
                         } else if constexpr (std::same_as<V, std::string>) {
-                            if constexpr (requires(T& m, std::string s) { (m.*Fd::setter)(s); }) {
-                                (model.*Fd::setter)(std::to_string(std::stoll(current) + 1));
-                            }
+                            serde::set_field_value<Fd>(
+                                model,
+                                std::to_string(std::stoll(current) + 1)
+                            );
                         }
                     }
                 }(),
@@ -246,7 +277,7 @@ template<class T>
                     {
                         using Fd = decltype(field);
                         if constexpr (Fd::options.m_soft_delete) {
-                            deleted = static_cast<bool>((model.*Fd::getter)());
+                            deleted = static_cast<bool>(serde::field_value<Fd>(model));
                         }
                     }(),
                     ...);
@@ -270,8 +301,9 @@ void set_soft_deleted(T& model)
                 {
                     using Fd = decltype(field);
                     if constexpr (Fd::options.m_soft_delete) {
-                        if constexpr (requires(T& m, bool b) { (m.*Fd::setter)(b); }) {
-                            (model.*Fd::setter)(true);
+                        using V = std::remove_cvref_t<field_value_t<Fd>>;
+                        if constexpr (std::same_as<V, bool>) {
+                            serde::set_field_value<Fd>(model, true);
                         }
                     }
                 }(),
@@ -297,7 +329,7 @@ template<class T>
                     if constexpr (Fd::options.m_db.m_primary_key) {
                         if (column.empty()) {
                             column = std::string{Fd::name.string_view()};
-                            value = field_db_value((model.*Fd::getter)());
+                            value = field_db_value(serde::field_value<Fd>(model));
                         }
                     }
                 }(),
@@ -348,7 +380,7 @@ template<class T>
                         using Fd = decltype(field);
                         if constexpr (requires { predicate(Fd{}); }) {
                             if (predicate(Fd{})) {
-                                parts.push_back(key_part((model.*Fd::getter)()));
+                                parts.push_back(key_part(serde::field_value<Fd>(model)));
                             }
                         }
                     }(),
@@ -466,7 +498,7 @@ void append_predicates_only(core::db::QuerySpec& spec, const T& model)
                         Fd::options.m_query_join == serde::QueryJoin::And
                     ) {
                         if constexpr (is_query_group<Fd, T>()) {
-                            for (const auto& nested: (model.*Fd::getter)()) {
+                            for (const auto& nested: serde::field_value<Fd>(model)) {
                                 append_filter_predicates(spec, nested);
                             }
                         } else {
@@ -474,7 +506,7 @@ void append_predicates_only(core::db::QuerySpec& spec, const T& model)
                                 core::db::Predicate{
                                     .column = std::string{Fd::name.string_view()},
                                     .comparison = core::db::Compare::EQ,
-                                    .value = field_db_value((model.*Fd::getter)()),
+                                    .value = field_db_value(serde::field_value<Fd>(model)),
                                 }
                             );
                         }
@@ -497,13 +529,13 @@ void apply_query_field(core::db::QuerySpec& spec, const T& model, Fd)
 {
     using FdT = Fd;
     if constexpr (FdT::options.m_query_role == serde::QueryRole::limit) {
-        spec.limit_count = as_count((model.*FdT::getter)());
+        spec.limit_count = as_count(serde::field_value<FdT>(model));
     } else if constexpr (FdT::options.m_query_role == serde::QueryRole::offset) {
-        spec.offset_count = as_count((model.*FdT::getter)());
+        spec.offset_count = as_count(serde::field_value<FdT>(model));
     } else if constexpr (FdT::options.m_query_role == serde::QueryRole::order) {
-        spec.ordering = std::make_pair(
+        spec.orderings.emplace_back(
             std::string{FdT::name.string_view()},
-            order_direction((model.*FdT::getter)())
+            order_direction(serde::field_value<FdT>(model))
         );
     }
 }
@@ -561,7 +593,7 @@ template<class T>
                         Fd::options.m_query_role == serde::QueryRole::filter &&
                         Fd::options.m_query_join == serde::QueryJoin::Or && is_query_group<Fd, T>()
                     ) {
-                        for (const auto& nested: (model.*Fd::getter)()) {
+                        for (const auto& nested: serde::field_value<Fd>(model)) {
                             core::db::QuerySpec sub;
                             append_predicates_only(sub, nested);
                             if (!sub.predicates.empty()) {
@@ -617,6 +649,43 @@ template<class T>
         (void)column;
         return db.remove<T>(value);
     }
+}
+
+/** @brief Assigns a UUID primary key when the model left it nil. */
+template<class T>
+void ensure_primary_key(T& model)
+{
+    std::apply(
+        [&](auto... field)
+        {
+            (
+                [&]
+                {
+                    using Fd = decltype(field);
+                    if constexpr (Fd::options.m_db.m_primary_key) {
+                        using V = std::remove_cvref_t<field_value_t<Fd>>;
+                        if constexpr (std::same_as<V, uuids::uuid>) {
+                            if (serde::field_value<Fd>(model).is_nil()) {
+                                serde::set_field_value<Fd>(
+                                    model,
+                                    new_uuid()
+                                );
+                            }
+                        } else if constexpr (std::same_as<V, std::optional<uuids::uuid>>) {
+                            const auto current = serde::field_value<Fd>(model);
+                            if (!current.has_value() || current->is_nil()) {
+                                serde::set_field_value<Fd>(
+                                    model,
+                                    std::optional<uuids::uuid>{new_uuid()}
+                                );
+                            }
+                        }
+                    }
+                }(),
+                ...);
+        },
+        storage_fields<T>()
+    );
 }
 
 } // namespace behavior_detail
@@ -748,6 +817,7 @@ public:
         saved.reserve(values.size());
         for (auto& value: values) {
             behavior_detail::apply_timestamps(value, true);
+            behavior_detail::ensure_primary_key(value);
             saved.push_back(db.insert(std::move(value)));
         }
         return saved;
@@ -848,6 +918,7 @@ private:
     [[nodiscard]] T insert_impl(core::db::Database& db, Emit&& emit)
     {
         behavior_detail::apply_timestamps(self(), true);
+        behavior_detail::ensure_primary_key(self());
         T saved = db.insert(self());
         self() = saved;
         emit("insert", behavior_detail::serialize_model(saved));

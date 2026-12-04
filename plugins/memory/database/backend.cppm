@@ -61,14 +61,27 @@ public:
             }
         }
 
-        if (spec.ordering) {
-            const std::string& column = spec.ordering->first;
-            std::ranges::stable_sort(matched, [&](const Row& a, const Row& b) {
-                const DbValue lhs = a.cells.count(column) ? a.cells.at(column) : DbValue{Null{}};
-                const DbValue rhs = b.cells.count(column) ? b.cells.at(column) : DbValue{Null{}};
-                const int cmp = CompareValues{}(lhs, rhs);
-                return spec.ordering->second == SortOrder::DESC ? cmp > 0 : cmp < 0;
-            });
+        if (!spec.orderings.empty()) {
+            std::ranges::stable_sort(
+                matched,
+                [&](const Row& a, const Row& b)
+                {
+                    for (const auto& [column, direction]: spec.orderings) {
+                        const DbValue lhs = a.cells.count(column)
+                                                ? a.cells.at(column)
+                                                : DbValue{Null{}};
+                        const DbValue rhs = b.cells.count(column)
+                                                ? b.cells.at(column)
+                                                : DbValue{Null{}};
+                        const int cmp = CompareValues{}(lhs, rhs);
+                        if (cmp == 0) {
+                            continue;
+                        }
+                        return direction == SortOrder::DESC ? cmp > 0 : cmp < 0;
+                    }
+                    return false;
+                }
+            );
         }
         if (spec.offset_count) {
             const std::size_t skip = std::min(*spec.offset_count, matched.size());
@@ -180,7 +193,7 @@ suite<"core_db_in_memory_backend"> core_db_in_memory_backend_suite = []
         spec.table = "users";
         spec.columns = {"id", "name"};
         spec.predicates.push_back(Predicate{"id", Compare::GE, to_db_value(1)});
-        spec.ordering = std::make_pair(std::string{"id"}, SortOrder::DESC);
+        spec.orderings.emplace_back(std::string{"id"}, SortOrder::DESC);
         const QueryResult result = backend.run(spec);
         expect(result.rows.size() == 2);
         expect(result.rows[0].get<std::string>("name") == "Grace");

@@ -16,7 +16,7 @@ public:
     std::string table{};
     std::vector<std::string> columns{};
     std::vector<Predicate> predicates{};
-    std::optional<std::pair<std::string, SortOrder>> ordering{};
+    std::vector<std::pair<std::string, SortOrder>> orderings{};
     std::optional<std::size_t> limit_count{};
     std::optional<std::size_t> offset_count{};
 
@@ -33,8 +33,12 @@ public:
                 out += (i == 0 ? "" : " AND ") + predicates[i].to_sql();
             }
         }
-        if (ordering) {
-            out += " ORDER BY " + ordering->first + std::string{SortOrderSql{}(ordering->second)};
+        if (!orderings.empty()) {
+            out += " ORDER BY ";
+            for (std::size_t i = 0; i < orderings.size(); ++i) {
+                out += (i == 0 ? "" : ",") + orderings[i].first +
+                       std::string{SortOrderSql{}(orderings[i].second)};
+            }
         }
         if (limit_count) {
             out += " LIMIT " + std::to_string(*limit_count);
@@ -71,7 +75,7 @@ suite<"core_db_query_spec"> core_db_query_spec_suite = []
         spec.table = "users";
         spec.columns = {"id", "name"};
         spec.predicates.push_back(Predicate{"age", Compare::GT, to_db_value(21)});
-        spec.ordering = std::make_pair(std::string{"name"}, SortOrder::DESC);
+        spec.orderings.emplace_back(std::string{"name"}, SortOrder::DESC);
         spec.limit_count = 5;
         spec.offset_count = 10;
         expect(

@@ -17,7 +17,10 @@ enum class Compare : std::uint8_t
     GT,
     GE,
     LIKE,
-    IN
+    ILIKE,
+    IN,
+    IS_NULL,
+    IS_NOT_NULL
 };
 
 /** @brief Instance functor mapping a Compare to its SQL operator. */
@@ -41,8 +44,14 @@ public:
                 return ">=";
             case Compare::LIKE:
                 return "LIKE";
+            case Compare::ILIKE:
+                return "ILIKE";
             case Compare::IN:
                 return "IN";
+            case Compare::IS_NULL:
+                return "IS NULL";
+            case Compare::IS_NOT_NULL:
+                return "IS NOT NULL";
         }
         return "=";
     }

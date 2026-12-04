@@ -1,0 +1,467 @@
+#define UUID_SYSTEM_GENERATOR
+#include <uuid.h>
+
+#include <cassert>
+#include <cstdio>
+
+import std;
+import core_serde;
+import core_behavior;
+import core_database;
+import core_router;
+import interfaces;
+import utils_buffering;
+import memory_backends;
+
+namespace {
+
+class Post : public core::behavior::Resource<Post>
+{
+public:
+    uuids::uuid id{};
+    std::string title{};
+    std::int64_t views{};
+    bool deleted{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
+    {
+        return std::tuple{
+            serde::FieldMeta<
+                "id",
+                &Post::id,
+                serde::FieldOptions::init().pk().cache_key()>{},
+            serde::FieldMeta<
+                "title",
+                &Post::title,
+                serde::FieldOptions::init().required().non_empty()>{},
+            serde::FieldMeta<
+                "views",
+                &Post::views,
+                serde::FieldOptions::init()>{},
+            serde::FieldMeta<
+                "deleted",
+                &Post::deleted,
+                serde::FieldOptions::init().soft_delete()>{},
+        };
+    }
+
+    [[nodiscard]] static constexpr std::string_view table_name()
+    {
+        return "pgrst_posts";
+    }
+};
+
+class Doc : public core::behavior::Audit<Doc>
+{
+public:
+    std::string title{};
+
+    [[nodiscard]] static constexpr auto field_metadata()
+    {
+        return std::tuple_cat(
+            core::behavior::Audit<Doc>::audit_metadata(),
+            std::tuple{
+                serde::FieldMeta<
+                    "title",
+                    &Doc::title,
+                    serde::FieldOptions::init().required().non_empty()>{},
+            }
+        );
+    }
+
+    [[nodiscard]] static constexpr std::string_view table_name()
+    {
+        return "pgrst_docs";
+    }
+};
+
+class TestRequest : public interfaces::io::IRequest
+{
+public:
+    std::string path{};
+    std::unordered_map<std::string, std::string> headers{};
+    utils::buffering::BufferView body_view{};
+
+    void set_body_text(std::string_view text)
+    {
+        std::vector<std::byte> bytes;
+        bytes.reserve(text.size());
+        for (const char c: text) {
+            bytes.push_back(static_cast<std::byte>(c));
+        }
+        const std::size_t size = bytes.size();
+        body_view.push_back(
+            new utils::buffering::BufferNode(std::move(bytes)),
+            0,
+            size
+        );
+    }
+
+    [[nodiscard]] std::string_view get_path() const noexcept override
+    {
+        return path;
+    }
+
+    [[nodiscard]] std::string_view
+    find_header(std::variant<std::string_view, interfaces::io::types::Token> name
+    ) const noexcept override
+    {
+        if (const auto* text = std::get_if<std::string_view>(&name)) {
+            const auto found = headers.find(std::string{*text});
+            return found == headers.end() ? std::string_view{} : std::string_view{found->second};
+        }
+        return {};
+    }
+
+    [[nodiscard]] std::string_view get_accept() const noexcept override
+    {
+        return find_header(std::string_view{"accept"});
+    }
+
+    [[nodiscard]] utils::buffering::BufferView& get_body() noexcept override
+    {
+        return body_view;
+    }
+
+    [[nodiscard]] const utils::buffering::BufferView& get_body() const noexcept override
+    {
+        return body_view;
+    }
+};
+
+class TestResponse : public interfaces::io::IResponse
+{
+public:
+    interfaces::io::types::Status status{interfaces::io::types::Status::OK};
+    std::unordered_map<std::string, std::string> headers{};
+    std::string body{};
+
+    void set_status(interfaces::io::types::Status value) & override
+    {
+        status = value;
+    }
+
+    void set_header(
+        std::variant<std::string_view, interfaces::io::types::Token> name,
+        std::string_view value
+    ) & override
+    {
+        if (const auto* text = std::get_if<std::string_view>(&name)) {
+            headers[std::string{*text}] = std::string{value};
+        }
+    }
+
+    void set_body(std::vector<std::byte> value) & override
+    {
+        body.clear();
+        body.reserve(value.size());
+        for (const std::byte byte: value) {
+            body.push_back(static_cast<char>(byte));
+        }
+    }
+};
+
+} // namespace
+
+int main()
+{
+    // ── PostgREST query parser ───────────────────────────────────────────────
+    {
+        const auto query = core::behavior::parse_rest_query(
+            "/posts?select=id,title&order=views.desc,title.asc&limit=5&offset=2&title=eq.Hello"
+        );
+        assert(query.has_value());
+        assert(query->select.size() == 2);
+        assert(query->select[0] == "id");
+        assert(query->select[1] == "title");
+        assert(query->order.size() == 2);
+        assert(query->order[0].first == "views");
+        assert(query->order[0].second == "desc");
+        assert(query->limit == 5);
+        assert(query->offset == 2);
+        assert(query->filters.size() == 1);
+        assert(query->filters[0].column == "title");
+        assert(query->filters[0].op == "eq");
+        assert(query->filters[0].value == "Hello");
+    }
+
+    // ── AND / OR / IN / IS / LIKE ────────────────────────────────────────────
+    {
+        const auto query = core::behavior::parse_rest_query(
+            "/posts?and=(views.gte.10,title.ilike.*hello*)"
+            "&or=(views.eq.0,views.eq.1)"
+            "&id=in.(a,b)"
+            "&deleted_at=is.null"
+        );
+        assert(query.has_value());
+        assert(query->filters.size() == 4); // two from `and`, one `in`, one `is`
+        assert(query->or_groups.size() == 1); // one `or`
+        assert(query->or_groups[0].size() == 2);
+    }
+
+    // ── Invalid query is rejected, not silently ignored ─────────────────────
+    {
+        const auto query = core::behavior::parse_rest_query("/posts?order=views.sideways");
+        assert(!query.has_value());
+    }
+
+    // ── Model behavior: UUID PK, CRUD, validation ────────────────────────────
+    {
+        core::db::Database db = core::db::DatabaseBuilder{}
+                                    .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                    .register_entity<Post>()
+                                    .build();
+
+        Post post;
+        post.title = "Hello";
+        post.views = 3;
+
+        const Post saved = post.insert(db);
+        assert(!saved.id.is_nil());
+
+        const auto found = db.find<Post>(core::db::to_db_value(saved.id));
+        assert(found.has_value());
+        assert(found->title == "Hello");
+        assert(found->views == 3);
+
+        Post invalid;
+        invalid.title = "";
+        const auto validation = Post::validate_value(invalid);
+        assert(!validation.has_value());
+
+        const auto decoded = Post::from_json(R"({"title":"From JSON","views":9})");
+        assert(decoded.has_value());
+        assert(decoded->title == "From JSON");
+        assert(decoded->views == 9);
+
+        const auto rejected = Post::from_json(R"({"title":"","views":9})");
+        assert(!rejected.has_value());
+        const auto unknown = Post::from_json(R"({"nope":1})");
+        assert(!unknown.has_value());
+
+        // Resource<T> installs /pgrst_posts and /pgrst_posts/:id.
+        core::router::RouterContext<> context;
+        const std::size_t before = context.get_router_size();
+        core::behavior::Resource<Post>{}.install(context, db);
+        assert(context.get_router_size() > before);
+        auto routes = context.build();
+
+        TestRequest request;
+        request.path = "/pgrst_posts?order=views.desc&limit=1";
+        TestResponse response;
+        bool sent = false;
+        routes.match(
+            interfaces::io::types::Method::GET,
+            request.path,
+            request,
+            response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(response.status == interfaces::io::types::Status::OK);
+        assert(response.body.find("Hello") != std::string::npos);
+        assert(response.body.find("\"views\":3") != std::string::npos);
+
+        TestRequest create_request;
+        create_request.path = "/pgrst_posts";
+        create_request.headers["prefer"] = "return=representation";
+        create_request.set_body_text(R"({"title":"Created","views":11})");
+        TestResponse create_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::POST,
+            create_request.path,
+            create_request,
+            create_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(create_response.status == interfaces::io::types::Status::CREATED);
+        assert(create_response.body.find("Created") != std::string::npos);
+
+        TestRequest filter_request;
+        filter_request.path = "/pgrst_posts?title=eq.Created&select=title";
+        TestResponse filter_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::GET,
+            filter_request.path,
+            filter_request,
+            filter_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(filter_response.status == interfaces::io::types::Status::OK);
+        assert(filter_response.body.find("Created") != std::string::npos);
+        assert(filter_response.body.find("Hello") == std::string::npos);
+        assert(filter_response.body.find("views") == std::string::npos);
+
+        TestRequest or_request;
+        or_request.path = "/pgrst_posts?or=(views.eq.3,views.eq.11)&order=views.asc";
+        TestResponse or_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::GET,
+            or_request.path,
+            or_request,
+            or_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(or_response.status == interfaces::io::types::Status::OK);
+        assert(or_response.body.find("Hello") != std::string::npos);
+        assert(or_response.body.find("Created") != std::string::npos);
+
+        TestRequest in_request;
+        in_request.path = "/pgrst_posts?title=in.(Hello,Created)";
+        TestResponse in_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::GET,
+            in_request.path,
+            in_request,
+            in_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(in_response.status == interfaces::io::types::Status::OK);
+        assert(in_response.body.find("Hello") != std::string::npos);
+        assert(in_response.body.find("Created") != std::string::npos);
+
+        const std::string id = uuids::to_string(saved.id);
+        TestRequest read_request;
+        read_request.path = "/pgrst_posts/" + id;
+        TestResponse read_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::GET,
+            read_request.path,
+            read_request,
+            read_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(read_response.status == interfaces::io::types::Status::OK);
+        assert(read_response.body.find("Hello") != std::string::npos);
+
+        TestRequest patch_request;
+        patch_request.path = "/pgrst_posts/" + id;
+        patch_request.headers["prefer"] = "return=representation";
+        patch_request.set_body_text(R"({"views":42})");
+        TestResponse patch_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::PATCH,
+            patch_request.path,
+            patch_request,
+            patch_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(patch_response.status == interfaces::io::types::Status::OK);
+        assert(patch_response.body.find("\"views\":42") != std::string::npos);
+
+        TestRequest delete_request;
+        delete_request.path = "/pgrst_posts/" + id;
+        TestResponse delete_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::DELETE,
+            delete_request.path,
+            delete_request,
+            delete_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(delete_response.status == interfaces::io::types::Status::NO_CONTENT);
+
+        TestRequest missing_request;
+        missing_request.path = "/pgrst_posts/" + id;
+        TestResponse missing_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::GET,
+            missing_request.path,
+            missing_request,
+            missing_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(missing_response.status == interfaces::io::types::Status::NOT_FOUND);
+
+        TestRequest invalid_request;
+        invalid_request.path = "/pgrst_posts";
+        invalid_request.set_body_text(R"({"title":"","views":1})");
+        TestResponse invalid_response;
+        sent = false;
+        routes.match(
+            interfaces::io::types::Method::POST,
+            invalid_request.path,
+            invalid_request,
+            invalid_response,
+            [&sent]
+            {
+                sent = true;
+            }
+        );
+        assert(sent);
+        assert(invalid_response.status == interfaces::io::types::Status::BAD_REQUEST);
+    }
+
+    // ── Audit base: UUID, timestamps, soft delete ────────────────────────────
+    {
+        core::db::Database db = core::db::DatabaseBuilder{}
+                                    .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                    .register_entity<Doc>()
+                                    .build();
+
+        Doc doc;
+        doc.title = "Audited";
+        const Doc saved = doc.insert(db);
+        assert(!saved.id.is_nil());
+        assert(!saved.created_at.empty());
+        assert(!saved.updated_at.empty());
+        assert(!saved.deleted);
+
+        const auto found = db.find<Doc>(core::db::to_db_value(saved.id));
+        assert(found.has_value());
+        assert(found->title == "Audited");
+
+        Doc to_delete = *found;
+        to_delete.remove(db);
+        assert(to_delete.deleted);
+        const auto after = db.find<Doc>(core::db::to_db_value(saved.id));
+        assert(after.has_value());
+        assert(after->deleted);
+    }
+
+    std::puts("core_behavior tests passed");
+    return 0;
+}

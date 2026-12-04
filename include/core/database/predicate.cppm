@@ -89,6 +89,12 @@ public:
                 return column + " IN " + out + ")";
             }
         }
+        if (comparison == Compare::IS_NULL) {
+            return column + " IS NULL";
+        }
+        if (comparison == Compare::IS_NOT_NULL) {
+            return column + " IS NOT NULL";
+        }
         return column + " " + std::string{CompareSql{}(comparison)} + " " + literal(value);
     }
 };

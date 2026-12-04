@@ -1,4 +1,4 @@
-load("//bazel:build_defs.bzl", "congelado_module_library")
+load("//bazel:build_defs.bzl", "congelado_cc_test", "congelado_module_library")
 
 congelado_module_library(
     name = "core_behavior",
@@ -8,13 +8,27 @@ congelado_module_library(
         "serializer.cppm",
         "policy.cppm",
         "outcome.cppm",
+        "rest_query.cppm",
+        "rest_error.cppm",
+        "postgrest.cppm",
     ],
     deps = [
         "//include/core/serde:core_serde",
         "//include/core/error:core_error",
         "//include/core/database:core_database",
         "//include/core/cache:core_cache",
+        "//include/core/router:core_router",
         "//include/interfaces:interfaces",
     ],
     visibility = ["//visibility:public"],
+)
+
+congelado_cc_test(
+    name = "core_behavior",
+    srcs = ["test.cc"],
+    linkopts = ["-lcrypto", "-lssl"],
+    deps = [
+        ":core_behavior",
+        "//plugins/memory:memory_backends",
+    ],
 )

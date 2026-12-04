@@ -1,5 +1,5 @@
 export module app_user:profiles_runtime_toggle_connector_agnostic_mit;
-import core_behavior;
+import core_model;
 
 import std;
 import core_serde;

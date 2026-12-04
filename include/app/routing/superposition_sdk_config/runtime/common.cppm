@@ -10,7 +10,7 @@ import app_store;
 import app_auth;
 import app_crypto;
 import app_metrics;
-import core_behavior;
+import core_model;
 import app_services;
 import core_cache;
 

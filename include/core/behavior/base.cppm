@@ -1,13 +1,23 @@
 export module core_behavior;
 
-// Public surface: Behavior<T>, the composed Serializer<T>, and the PostgREST
-// Resource<T> template with its query/error helpers.
-// Implementations live in the :behavior and :serializer interface partitions.
+// PostgREST-only surface: query parsing, predicates, specs, collection,
+// serializers, handlers and the Resource<T> installer.
 
-export import :behavior;
+export import :rest_types;
+export import :model;
+export import :query_parser;
+export import :path;
+export import :error;
 export import :serializer;
-export import :policy;
-export import :outcome;
-export import :rest_query;
-export import :rest_error;
-export import :postgrest;
+export import :predicates;
+export import :spec_builder;
+export import :collection;
+export import :list_handler;
+export import :create_handler;
+export import :read_handler;
+export import :replace_handler;
+export import :patch_handler;
+export import :delete_handler;
+export import :bulk_patch_handler;
+export import :bulk_delete_handler;
+export import :resource;

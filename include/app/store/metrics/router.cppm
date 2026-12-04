@@ -1,6 +1,6 @@
 module;
 export module app_store:metrics_router;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

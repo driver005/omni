@@ -4,7 +4,7 @@ module;
 export module app_model:open_router;
 
 import core_serde;
-import core_behavior;
+import core_model;
 
 import std;
 #ifdef CONGELADO_TEST

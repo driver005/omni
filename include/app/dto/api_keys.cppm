@@ -6,7 +6,7 @@ module;
 export module app_dto:api_keys;
 
 import core_serde;
-import core_behavior;
+import core_model;
 
 import std;
 #ifdef CONGELADO_TEST

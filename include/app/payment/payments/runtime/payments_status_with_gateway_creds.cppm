@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_payments_status_with_gateway_creds;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

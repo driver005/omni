@@ -10,7 +10,7 @@ import :context;
 import :disputes_result;
 import :disputes_runtime;
 import :disputes_handlers_misc;
-import core_behavior;
+import core_model;
 import core_serde;
 import core_error;
 import utils_openapi;

@@ -1,7 +1,7 @@
 export module app_store:app_runtime_with_storage;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import utils_openapi;

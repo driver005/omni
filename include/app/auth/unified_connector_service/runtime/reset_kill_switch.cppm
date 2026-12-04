@@ -1,7 +1,7 @@
 export module app_auth:unified_connector_service_runtime_reset_kill_switch;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

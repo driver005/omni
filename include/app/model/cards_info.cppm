@@ -2,7 +2,7 @@ module;
 export module app_model:cards_info;
 
 import core_serde;
-import core_behavior;
+import core_model;
 
 import std;
 import app_connector;

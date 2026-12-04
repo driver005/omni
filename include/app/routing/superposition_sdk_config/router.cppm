@@ -1,5 +1,5 @@
 export module app_routing:superposition_sdk_config_router;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

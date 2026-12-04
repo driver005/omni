@@ -5,88 +5,194 @@ module;
 export module core_behavior:serializer;
 
 import std;
+import interfaces;
 import core_serde;
-import :behavior;
+import :rest_types;
 
 export namespace core::behavior {
 
-/**
- * @brief Drop-in replacement for `serde::Serializer<T>` with Behavior mixed in.
- *
- * Both bases keep their own APIs: wire/HTTP methods come from `serde::Serializer<T>`, DB,
- * cache, metrics and audit methods come from `Behavior<T>`. Nothing overrides anything, so
- * existing `serialize()` / `validate()` / `to_response()` call sites keep their behavior.
- */
+/** @brief JSON body decode/patch and response encoding for one PostgREST model. */
 template<class T>
-class Serializer : public serde::Serializer<T>, public Behavior<T>
-{};
-
-/** @brief Identity, timestamps and soft-delete shared by every model. */
-template<class D>
-struct Audit : core::behavior::Serializer<D>
+class RestSerializer
 {
-    uuids::uuid id{};
-    std::string created_at{};
-    std::string updated_at{};
-    std::string deleted_at{};
-    bool deleted{};
-
-    [[nodiscard]] static constexpr auto audit_metadata()
+public:
+    /** @brief Decodes and validates a JSON object into T. */
+    [[nodiscard]] std::expected<T, std::string> from_json(std::string_view body) const
     {
-        return std::tuple{
-            serde::FieldMeta<"id", &Audit::id, serde::FieldOptions::init().pk().cache_key()>{},
-            serde::FieldMeta<
-                "created_at",
-                &Audit::created_at,
-                serde::FieldOptions::init().created_at()>{},
-            serde::FieldMeta<
-                "updated_at",
-                &Audit::updated_at,
-                serde::FieldOptions::init().updated_at()>{},
-            serde::FieldMeta<"deleted_at", &Audit::deleted_at, serde::FieldOptions{}>{},
-            serde::
-                FieldMeta<"deleted", &Audit::deleted, serde::FieldOptions::init().soft_delete()>{}
-        };
+        if (body.empty()) {
+            return std::unexpected{std::string{"empty request body"}};
+        }
+        auto document = core_serde::JsonCodec{}.decode<serde::Value>(body);
+        if (!document) {
+            return std::unexpected{std::string{"invalid JSON body"}};
+        }
+        const auto* object = std::get_if<serde::Value::Object>(&document->get());
+        if (object == nullptr) {
+            return std::unexpected{std::string{"body must be a JSON object"}};
+        }
+        T value{};
+        auto applied = apply_object(value, *object);
+        if (!applied) {
+            return std::unexpected{applied.error()};
+        }
+        auto valid = T::validate_value(value);
+        if (!valid) {
+            return std::unexpected{valid.error().message};
+        }
+        return value;
     }
-};
 
-/** @brief Shared query/pagination fields. Inherits Audit so models name one base. */
-template<class D>
-struct Query : Audit<D>
-{
-    std::optional<std::int64_t> limit{};
-    std::optional<std::int64_t> offset{};
-    std::optional<std::int64_t> skip{};
-    std::optional<std::int64_t> page{};
-    std::optional<std::int64_t> page_size{};
-    std::optional<std::string> sort{};
-    std::optional<std::string> filters{};
-    std::optional<std::string> time_range{};
-    std::optional<std::string> amount_filter{};
-    std::optional<std::string> start_amount{};
-    std::optional<std::string> end_amount{};
-    std::optional<std::string> start_time{};
-    std::optional<std::string> end_time{};
-    std::optional<std::string> refund_status{};
-
-    [[nodiscard]] static constexpr auto query_metadata()
+    /** @brief Decodes and validates the request body into T. */
+    [[nodiscard]] std::expected<T, std::string> from_request(interfaces::io::IRequest& request) const
     {
-        return std::tuple{
-            serde::FieldMeta<"limit", &Query::limit, serde::FieldOptions{}>{},
-            serde::FieldMeta<"offset", &Query::offset, serde::FieldOptions{}>{},
-            serde::FieldMeta<"skip", &Query::skip, serde::FieldOptions{}>{},
-            serde::FieldMeta<"page", &Query::page, serde::FieldOptions{}>{},
-            serde::FieldMeta<"page_size", &Query::page_size, serde::FieldOptions{}>{},
-            serde::FieldMeta<"sort", &Query::sort, serde::FieldOptions{}>{},
-            serde::FieldMeta<"filters", &Query::filters, serde::FieldOptions{}>{},
-            serde::FieldMeta<"time_range", &Query::time_range, serde::FieldOptions{}>{},
-            serde::FieldMeta<"amount_filter", &Query::amount_filter, serde::FieldOptions{}>{},
-            serde::FieldMeta<"start_amount", &Query::start_amount, serde::FieldOptions{}>{},
-            serde::FieldMeta<"end_amount", &Query::end_amount, serde::FieldOptions{}>{},
-            serde::FieldMeta<"start_time", &Query::start_time, serde::FieldOptions{}>{},
-            serde::FieldMeta<"end_time", &Query::end_time, serde::FieldOptions{}>{},
-            serde::FieldMeta<"refund_status", &Query::refund_status, serde::FieldOptions{}>{}
-        };
+        return from_json(request.body_as_string());
+    }
+
+    /** @brief Applies a partial JSON object onto an existing row. */
+    [[nodiscard]] std::expected<void, std::string>
+    patch(T& row, std::string_view body) const
+    {
+        auto document = core_serde::JsonCodec{}.decode<serde::Value>(body);
+        if (!document) {
+            return std::unexpected{std::string{"invalid JSON body"}};
+        }
+        const auto* object = std::get_if<serde::Value::Object>(&document->get());
+        if (object == nullptr) {
+            return std::unexpected{std::string{"body must be a JSON object"}};
+        }
+        return apply_object(row, *object);
+    }
+
+    void send_one(
+        interfaces::io::IResponse& response,
+        const T& row,
+        interfaces::io::types::Status status,
+        serde::WireOp op,
+        std::span<const std::string_view> fields,
+        std::function<void()> send
+    ) const
+    {
+        const auto value = serde::Serializer<T>::build_value(row, fields, op);
+        send_text(response, status, serde::Ser::encode_json(value), std::move(send));
+    }
+
+    void send_many(
+        interfaces::io::IResponse& response,
+        const std::vector<T>& rows,
+        std::span<const std::string_view> fields,
+        std::function<void()> send
+    ) const
+    {
+        serde::Value::Array array;
+        array.reserve(rows.size());
+        for (const auto& row: rows) {
+            array.push_back(
+                serde::Serializer<T>::build_value(row, fields, serde::WireOp::list)
+            );
+        }
+        send_text(
+            response,
+            interfaces::io::types::Status::OK,
+            serde::Ser::encode_json(serde::Value{std::move(array)}),
+            std::move(send)
+        );
+    }
+
+private:
+    template<class V>
+    [[nodiscard]] std::expected<V, std::string> decode_value(const serde::Value& value) const
+    {
+        using U = std::remove_cvref_t<V>;
+        if constexpr (std::same_as<U, uuids::uuid>) {
+            const auto* text = std::get_if<std::string>(&value.get());
+            if (text == nullptr) {
+                return std::unexpected{std::string{"expected a UUID string"}};
+            }
+            const auto id = uuids::uuid::from_string(*text);
+            if (!id) {
+                return std::unexpected{std::string{"invalid UUID value"}};
+            }
+            return *id;
+        } else if constexpr (std::same_as<U, std::optional<uuids::uuid>>) {
+            if (value.is_null()) {
+                return std::optional<uuids::uuid>{};
+            }
+            const auto* text = std::get_if<std::string>(&value.get());
+            if (text == nullptr) {
+                return std::unexpected{std::string{"expected a UUID string"}};
+            }
+            const auto id = uuids::uuid::from_string(*text);
+            if (!id) {
+                return std::unexpected{std::string{"invalid UUID value"}};
+            }
+            return std::optional<uuids::uuid>{*id};
+        } else {
+            const std::string text = serde::Ser::encode_json(value);
+            auto parsed = core_serde::JsonCodec{}.decode<V>(text);
+            if (!parsed) {
+                return std::unexpected{std::string{"invalid field value"}};
+            }
+            return std::move(*parsed);
+        }
+    }
+
+    [[nodiscard]] std::expected<void, std::string>
+    apply_object(T& row, const serde::Value::Object& object) const
+    {
+        for (const auto& [key, value]: object) {
+            bool found = false;
+            std::string error;
+            std::apply(
+                [&](auto... field)
+                {
+                    (
+                        [&]
+                        {
+                            using Fd = decltype(field);
+                            if (Fd::name.string_view() != key) {
+                                return;
+                            }
+                            found = true;
+                            auto parsed = decode_value<typename Fd::ValueType>(value);
+                            if (!parsed) {
+                                error = "invalid value for column '" + key + "'";
+                                return;
+                            }
+                            serde::set_field_value<Fd>(row, std::move(*parsed));
+                        }(),
+                        ...);
+                },
+                serde::Serializable<T>::fields()
+            );
+            if (!found) {
+                return std::unexpected{std::string{"unknown column '"} + key + "'"};
+            }
+            if (!error.empty()) {
+                return std::unexpected{error};
+            }
+        }
+        return {};
+    }
+
+    void send_text(
+        interfaces::io::IResponse& response,
+        interfaces::io::types::Status status,
+        std::string_view text,
+        std::function<void()> send
+    ) const
+    {
+        std::vector<std::byte> body;
+        body.reserve(text.size());
+        for (const char c: text) {
+            body.push_back(static_cast<std::byte>(c));
+        }
+        response.set_status(status);
+        response.set_header(
+            interfaces::io::types::Token::CONTENT_TYPE,
+            std::string_view{"application/json; charset=utf-8"}
+        );
+        response.set_body(std::move(body));
+        send();
     }
 };
 

@@ -7,7 +7,7 @@ import app_dto;
 import app_store;
 import app_auth;
 import app_metrics;
-import core_behavior;
+import core_model;
 
 import :superposition_sdk_config_input;
 import :superposition_sdk_config_result;

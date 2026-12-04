@@ -4,7 +4,7 @@ module;
 export module app_dto:superposition_sdk_config;
 
 import core_serde;
-import core_behavior;
+import core_model;
 
 import std;
 #ifdef CONGELADO_TEST

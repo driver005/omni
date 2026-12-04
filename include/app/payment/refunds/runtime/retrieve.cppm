@@ -1,5 +1,5 @@
 export module app_payment:refunds_runtime_retrieve;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

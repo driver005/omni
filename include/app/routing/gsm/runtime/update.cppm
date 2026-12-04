@@ -8,7 +8,7 @@ import app_dto;
 import app_store;
 import app_events;
 import app_metrics;
-import core_behavior;
+import core_model;
 
 import :gsm_result;
 import :gsm_runtime_common;

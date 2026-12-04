@@ -7,7 +7,7 @@ import core_cache;
 import app_context;
 import app_model;
 import app_dto;
-import core_behavior;
+import core_model;
 
 import :routing_input;
 import :routing_result;

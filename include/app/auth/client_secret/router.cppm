@@ -2,7 +2,7 @@ export module app_auth:client_secret_handler;
 
 import std;
 import core_router;
-import core_behavior;
+import core_model;
 import app_context;
 import :client_secret_input;
 import :client_secret_result;

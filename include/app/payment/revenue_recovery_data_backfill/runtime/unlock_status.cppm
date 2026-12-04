@@ -1,5 +1,5 @@
 export module app_payment:revenue_recovery_data_backfill_runtime_unlock_status;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

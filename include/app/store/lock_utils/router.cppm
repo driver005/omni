@@ -1,6 +1,6 @@
 module;
 export module app_store:lock_utils_router;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

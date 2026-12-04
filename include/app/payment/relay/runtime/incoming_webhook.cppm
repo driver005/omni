@@ -1,5 +1,5 @@
 export module app_payment:relay_runtime_incoming_relay_webhook;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

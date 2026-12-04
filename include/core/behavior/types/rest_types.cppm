@@ -1,0 +1,78 @@
+export module core_behavior:rest_types;
+
+import std;
+import core_serde;
+import core_database;
+
+export namespace core::behavior {
+
+/** @brief DB storage fields for a model (db_fields() when present, fields() otherwise). */
+template<class T>
+using RestStorageFields = decltype(
+    []()
+    {
+        if constexpr (requires { serde::Serializable<T>::db_fields(); }) {
+            return serde::Serializable<T>::db_fields();
+        } else {
+            return serde::Serializable<T>::fields();
+        }
+    }()
+);
+
+/** @brief True when the model declares a soft-delete field. */
+template<class T>
+inline constexpr bool RestHasSoftDelete = []<std::size_t... I>(std::index_sequence<I...>)
+{
+    return (... || std::tuple_element_t<I, RestStorageFields<T>>::options.m_soft_delete);
+}(std::make_index_sequence<std::tuple_size_v<RestStorageFields<T>>>{});
+
+/** @brief One raw PostgREST filter: `column=operator.value`. */
+struct RestFilter
+{
+    std::string column{};
+    std::string op{};
+    std::string value{};
+};
+
+/** @brief One parsed ORDER BY entry. */
+struct RestOrder
+{
+    std::string column{};
+    core::db::SortOrder direction{core::db::SortOrder::ASC};
+};
+
+/** @brief Parsed PostgREST query string, still untyped. */
+struct RestQuery
+{
+    std::vector<std::string> select{};
+    std::vector<RestOrder> order{};
+    std::optional<std::size_t> limit{};
+    std::optional<std::size_t> offset{};
+    std::vector<RestFilter> filters{};
+    std::vector<std::vector<RestFilter>> or_groups{};
+};
+
+/** @brief Field predicates produced by one REST query: AND filters plus OR groups. */
+struct RestPredicateSet
+{
+    std::vector<core::db::Predicate> filters{};
+    std::vector<std::vector<core::db::Predicate>> or_groups{};
+};
+
+/** @brief PostgREST-compatible error payload: `{code, details, hint, message}`. */
+struct RestErrorBody
+{
+    std::string code{};
+    std::string details{};
+    std::string hint{};
+    std::string message{};
+};
+
+/** @brief Per-resource installation options. */
+struct RestOptions
+{
+    std::string_view path{};
+    bool allow_bulk{true};
+};
+
+} // namespace core::behavior

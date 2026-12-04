@@ -2,7 +2,7 @@ export module app_auth:call_context;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import app_http;
 import app_context_core;
 

@@ -1,7 +1,7 @@
 export module app_user:user_role_runtime_accept_invitations_pre_auth;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

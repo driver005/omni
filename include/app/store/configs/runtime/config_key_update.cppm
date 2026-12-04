@@ -1,7 +1,7 @@
 export module app_store:configs_runtime_config_key_update;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import core_serde;
 import app_context;

@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_profile_payments_list_by_filter;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

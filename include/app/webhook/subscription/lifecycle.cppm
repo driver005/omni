@@ -4,7 +4,7 @@ import std;
 import interfaces;
 import core_router;
 import core_serde;
-import core_behavior;
+import core_model;
 import utils_openapi;
 import app_context;
 import core_error;

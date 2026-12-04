@@ -1,5 +1,5 @@
 export module app_webhook:subscription_input;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

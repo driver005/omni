@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_payments_manual_status_update;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

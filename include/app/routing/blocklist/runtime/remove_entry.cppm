@@ -19,7 +19,7 @@ import app_connector;
 import app_events;
 import app_workflow;
 import app_keystore;
-import core_behavior;
+import core_model;
 
 import :blocklist_input;
 import :blocklist_result;

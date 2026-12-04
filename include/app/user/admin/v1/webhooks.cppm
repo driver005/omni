@@ -8,7 +8,7 @@ import utils_openapi;
 import app_model;
 import app_dto;
 import app_context;
-import core_behavior;
+import core_model;
 import core_error;
 import app_http;
 import :admin_input;

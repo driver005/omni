@@ -6,7 +6,7 @@ export module app_payment:refunds_runtime_common;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_router;
 import core_serde;
 import utils_openapi;

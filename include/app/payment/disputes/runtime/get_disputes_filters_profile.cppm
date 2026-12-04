@@ -1,5 +1,5 @@
 export module app_payment:disputes_runtime_get_disputes_filters_profile;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

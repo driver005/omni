@@ -1,5 +1,5 @@
 export module app_user:customers_handlers_v2_global_id;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

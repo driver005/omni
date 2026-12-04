@@ -1,7 +1,7 @@
 export module app_user:profiles_runtime_list_at_profile_level;
 
 import std;
-import core_behavior;
+import core_model;
 import core_serde;
 import core_error;
 import app_context;

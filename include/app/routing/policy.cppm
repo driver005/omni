@@ -3,7 +3,7 @@ export module app_routing:policy;
 import std;
 import interfaces;
 import core_error;
-import core_behavior;
+import core_model;
 import app_auth;
 import app_http;
 

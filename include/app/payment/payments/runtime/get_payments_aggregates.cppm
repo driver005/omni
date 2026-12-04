@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_get_payments_aggregates;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

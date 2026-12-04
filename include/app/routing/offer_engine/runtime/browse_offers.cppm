@@ -15,7 +15,7 @@ import app_crypto;
 import app_metrics;
 import app_connector;
 import app_services;
-import core_behavior;
+import core_model;
 
 import :offer_engine_result;
 import :offer_engine_runtime_common;

@@ -6,7 +6,7 @@ export module app_auth:connector_onboarding_handler;
 import std;
 import interfaces;
 import core_router;
-import core_behavior;
+import core_model;
 import core_serde;
 import utils_openapi;
 import app_model;

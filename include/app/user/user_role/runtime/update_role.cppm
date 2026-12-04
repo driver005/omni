@@ -1,7 +1,7 @@
 export module app_user:user_role_runtime_update_role;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

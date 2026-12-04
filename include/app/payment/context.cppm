@@ -2,7 +2,7 @@ export module app_payment:context;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_serde;
 import app_auth;
 import app_http;

@@ -1,7 +1,7 @@
 export module app_webhook:webhook_events_runtime_retry;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

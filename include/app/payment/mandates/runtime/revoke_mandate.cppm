@@ -1,5 +1,5 @@
 export module app_payment:mandates_runtime_revoke_mandate;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

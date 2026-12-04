@@ -10,7 +10,7 @@ import app_dto;
 import app_context;
 import core_cache;
 import core_error;
-import core_behavior;
+import core_model;
 import app_context_core;
 import app_http;
 import app_metrics;

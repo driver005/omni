@@ -3,7 +3,7 @@ export module app_routing:feature_matrix_input;
 import std;
 import interfaces;
 import core_error;
-import core_behavior;
+import core_model;
 import app_context;
 import app_auth;
 

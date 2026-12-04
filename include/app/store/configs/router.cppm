@@ -3,7 +3,7 @@ export module app_store:configs_router;
 import std;
 import interfaces;
 import core_router;
-import core_behavior;
+import core_model;
 import app_context;
 
 import :configs_input;

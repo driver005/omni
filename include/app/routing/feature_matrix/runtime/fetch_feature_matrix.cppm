@@ -16,7 +16,7 @@ import app_connector;
 import app_metrics;
 import app_store;
 import app_services;
-import core_behavior;
+import core_model;
 
 import :feature_matrix_result;
 import :feature_matrix_runtime_common;

@@ -1,5 +1,5 @@
 export module app_user:api_keys_runtime_list;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

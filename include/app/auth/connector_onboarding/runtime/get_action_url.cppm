@@ -4,7 +4,7 @@ module;
 export module app_auth:connector_onboarding_runtime_get_action_url;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

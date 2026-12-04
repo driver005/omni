@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_payments_create_and_confirm_intent;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

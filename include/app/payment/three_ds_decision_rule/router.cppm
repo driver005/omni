@@ -1,7 +1,7 @@
 export module app_payment:three_ds_decision_rule_handler;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

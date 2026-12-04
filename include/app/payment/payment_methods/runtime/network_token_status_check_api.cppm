@@ -1,5 +1,5 @@
 export module app_payment:payment_methods_runtime_network_token_status_check_api;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

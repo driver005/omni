@@ -1,5 +1,5 @@
 export module app_payment:payouts_runtime_confirm;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

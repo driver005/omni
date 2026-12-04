@@ -1,7 +1,7 @@
 export module app_dto;
 
 import core_serde;
-import core_behavior;
+import core_model;
 
 export import :admin;
 export import :analytics;

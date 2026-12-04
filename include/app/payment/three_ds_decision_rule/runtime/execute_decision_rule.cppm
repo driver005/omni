@@ -1,5 +1,5 @@
 export module app_payment:three_ds_decision_rule_runtime_execute_decision_rule;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

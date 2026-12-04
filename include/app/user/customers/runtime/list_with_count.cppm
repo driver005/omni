@@ -1,7 +1,7 @@
 export module app_user:customers_runtime_list_with_count;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import core_serde;
 import app_context;

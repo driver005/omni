@@ -1,7 +1,7 @@
 export module app_webhook:subscription_runtime_create_and_confirm;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import core_error;

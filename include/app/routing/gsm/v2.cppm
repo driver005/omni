@@ -3,7 +3,7 @@ export module app_routing:gsm_handlers_v2;
 import std;
 import interfaces;
 import core_router;
-import core_behavior;
+import core_model;
 import core_serde;
 import core_error;
 import utils_openapi;

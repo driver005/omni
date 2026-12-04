@@ -1,7 +1,7 @@
 export module app_webhook:webhook_events_runtime;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import app_context;
 import app_dto;

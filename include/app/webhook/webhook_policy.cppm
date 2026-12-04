@@ -2,7 +2,7 @@ export module app_webhook:webhook_policy;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_error;
 import app_context;
 import app_auth;

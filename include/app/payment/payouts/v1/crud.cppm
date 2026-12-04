@@ -1,7 +1,7 @@
 export module app_payment:payouts_handlers_v1_crud;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

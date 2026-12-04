@@ -5,7 +5,7 @@ export module app_model:refund;
 
 import std;
 import core_serde;
-import core_behavior;
+import core_model;
 import core_database;
 import core_error;
 #ifdef CONGELADO_TEST

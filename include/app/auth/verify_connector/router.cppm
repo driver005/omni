@@ -3,7 +3,7 @@ export module app_auth:verify_connector_handler;
 import std;
 import interfaces;
 import core_router;
-import core_behavior;
+import core_model;
 import core_serde;
 import utils_openapi;
 import app_model;

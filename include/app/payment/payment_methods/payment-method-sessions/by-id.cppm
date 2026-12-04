@@ -1,7 +1,7 @@
 export module app_payment:payment_methods_handlers_payment_method_sessions_by_id;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

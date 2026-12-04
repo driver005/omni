@@ -11,7 +11,7 @@ import :tokenization_input;
 import :context;
 import :tokenization_result;
 import :tokenization_runtime;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import utils_openapi;

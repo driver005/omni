@@ -1,5 +1,5 @@
 export module app_payment:revenue_recovery_redis_runtime;
-import core_behavior;
+import core_model;
 
 import std;
 import core_error;

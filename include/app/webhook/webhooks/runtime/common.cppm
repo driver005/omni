@@ -1,7 +1,7 @@
 export module app_webhook:webhooks_runtime_common;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import app_dto;

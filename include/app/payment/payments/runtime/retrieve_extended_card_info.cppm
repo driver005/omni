@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_retrieve_extended_card_info;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

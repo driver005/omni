@@ -1,7 +1,7 @@
 export module app_user:admin_runtime_retrieve_merchant_account;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

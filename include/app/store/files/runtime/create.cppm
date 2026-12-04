@@ -1,7 +1,7 @@
 export module app_store:files_runtime_create;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import app_context;
 import app_dto;

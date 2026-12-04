@@ -3,7 +3,7 @@ module;
 #include <cxxabi.h> // Itanium ABI demangling for model_name<T>() fallback
 #include <uuid.h>
 
-export module core_behavior:behavior;
+export module core_model:behavior;
 
 import std;
 import core_serde;

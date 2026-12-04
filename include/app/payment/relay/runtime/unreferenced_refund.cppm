@@ -2,7 +2,7 @@ module;
 #include <uuid.h>
 
 export module app_payment:relay_runtime_unreferenced_refund;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

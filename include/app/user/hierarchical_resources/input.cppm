@@ -2,7 +2,7 @@ export module app_user:hierarchical_resources_input;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_router;
 import core_serde;
 import utils_openapi;

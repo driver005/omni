@@ -4,7 +4,7 @@ import std;
 import app_dto;
 import core_error;
 import app_context;
-import core_behavior;
+import core_model;
 
 import :offer_engine_result;
 import :offer_engine_runtime_common;

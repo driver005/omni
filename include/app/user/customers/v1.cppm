@@ -2,7 +2,7 @@ export module app_user:customers_handlers_v1;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_router;
 import core_serde;
 import utils_openapi;

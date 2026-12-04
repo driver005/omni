@@ -1,0 +1,104 @@
+export module core_behavior:replace_handler;
+
+import std;
+import interfaces;
+import core_database;
+import :rest_types;
+import :path;
+import :error;
+import :model;
+import :serializer;
+
+export namespace core::behavior {
+
+/** @brief PUT /table/:id: replace one row. */
+template<class T>
+class ReplaceHandler
+{
+public:
+    explicit ReplaceHandler(core::db::Database& db) :
+        m_db{db}
+    {
+    }
+
+    void handle(
+        interfaces::io::IRequest& request,
+        interfaces::io::IResponse& response,
+        std::function<void()> send
+    ) const
+    {
+        const RestPath path{request.get_path()};
+        RestSerializer<T> serializer;
+        auto parsed = serializer.from_request(request);
+        if (!parsed) {
+            fail(
+                response,
+                interfaces::io::types::Status::BAD_REQUEST,
+                "PGRST102",
+                parsed.error(),
+                std::move(send)
+            );
+            return;
+        }
+        auto assigned = m_model.assign_pk(*parsed, path.id());
+        if (!assigned) {
+            fail(
+                response,
+                interfaces::io::types::Status::BAD_REQUEST,
+                "PGRST102",
+                assigned.error(),
+                std::move(send)
+            );
+            return;
+        }
+        auto key = m_model.pk_value(path.id());
+        auto existing = key ? m_db.find<T>(*key) : std::nullopt;
+        if (!existing || m_model.is_deleted(*existing)) {
+            fail(
+                response,
+                interfaces::io::types::Status::NOT_FOUND,
+                "PGRST116",
+                "no rows returned",
+                std::move(send)
+            );
+            return;
+        }
+
+        parsed->update(m_db);
+        if (path.prefers_representation(request.find_header("prefer"))) {
+            serializer.send_one(
+                response,
+                *parsed,
+                interfaces::io::types::Status::OK,
+                serde::WireOp::update,
+                {},
+                std::move(send)
+            );
+            return;
+        }
+        response.set_status(interfaces::io::types::Status::NO_CONTENT);
+        response.set_body(std::vector<std::byte>{});
+        send();
+    }
+
+private:
+    void fail(
+        interfaces::io::IResponse& response,
+        interfaces::io::types::Status status,
+        std::string_view code,
+        std::string message,
+        std::function<void()> send
+    ) const
+    {
+        RestError{std::string{code}, std::move(message)}.write(
+            response,
+            status,
+            std::move(send)
+        );
+    }
+
+    core::db::Database& m_db;
+    RestModel<T> m_model{};
+};
+
+} // namespace core::behavior

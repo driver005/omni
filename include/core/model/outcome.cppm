@@ -1,4 +1,4 @@
-export module core_behavior:outcome;
+export module core_model:outcome;
 
 import std;
 import core_serde;

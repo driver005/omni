@@ -1,5 +1,5 @@
 export module app_payment:poll_runtime_retrieve_poll_status;
-import core_behavior;
+import core_model;
 
 import std;
 import core_error;

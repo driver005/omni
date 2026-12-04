@@ -1,5 +1,5 @@
 export module app_payment:payment_methods_runtime_initiate_pm_collect_link_flow;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

@@ -1,5 +1,5 @@
 export module app_routing:superposition_proxy_handlers_v1_contexts;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

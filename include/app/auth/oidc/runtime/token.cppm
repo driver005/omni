@@ -1,7 +1,7 @@
 export module app_auth:oidc_runtime_token;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

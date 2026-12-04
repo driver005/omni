@@ -1,7 +1,7 @@
 export module app_model;
 
 import core_serde;
-import core_behavior;
+import core_model;
 
 export import app_connector;
 

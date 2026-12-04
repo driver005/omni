@@ -2,7 +2,7 @@ export module app_user:profile_acquirer_input;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_serde;
 import core_error;
 import app_context;

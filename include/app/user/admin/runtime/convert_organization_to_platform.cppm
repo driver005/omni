@@ -4,7 +4,7 @@ module;
 export module app_user:admin_runtime_convert_organization_to_platform;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

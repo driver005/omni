@@ -1,7 +1,7 @@
 export module app_store:currency_runtime_convert_forex;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import app_dto;

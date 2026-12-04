@@ -1,7 +1,7 @@
 export module app_user:profiles_runtime_toggle_extended_card_info;
 
 import std;
-import core_behavior;
+import core_model;
 import core_serde;
 import core_error;
 import app_context;

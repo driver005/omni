@@ -8,7 +8,7 @@ import :poll_input;
 import :context;
 import :poll_result;
 import :poll_runtime;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import utils_openapi;

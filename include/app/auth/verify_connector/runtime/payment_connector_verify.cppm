@@ -1,7 +1,7 @@
 export module app_auth:verify_connector_runtime_payment_connector_verify;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import core_serde;
 import app_context;

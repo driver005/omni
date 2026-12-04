@@ -1,7 +1,7 @@
 export module app_webhook:verification_runtime_retrieve_apple_pay_verified_domains;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

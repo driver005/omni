@@ -51,7 +51,7 @@ congelado_module_library(
         "webhooks.cppm",
     ],
     deps = [
-        "//include/core/behavior:core_behavior",
+        "//include/core/model:core_model",
         "//include/core/serde:core_serde",
     ],
     visibility = ["//visibility:public"],

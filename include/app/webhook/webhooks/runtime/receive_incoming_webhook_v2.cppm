@@ -1,7 +1,7 @@
 export module app_webhook:webhooks_runtime_receive_incoming_webhook_v2;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import app_context;
 

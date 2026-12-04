@@ -12,7 +12,7 @@ import :payment_methods_runtime;
 import :payment_methods_handlers_crud;
 import :payment_methods_handlers_client_list;
 import :payment_methods_handlers_olap_support;
-import core_behavior;
+import core_model;
 import core_serde;
 import utils_openapi;
 import app_model;

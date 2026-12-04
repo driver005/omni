@@ -1,5 +1,5 @@
 export module app_payment:pm_auth_runtime_link_token_create;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

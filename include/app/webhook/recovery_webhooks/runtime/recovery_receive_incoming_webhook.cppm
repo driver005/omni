@@ -1,7 +1,7 @@
 export module app_webhook:recovery_webhooks_runtime_recovery_receive_incoming_webhook;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

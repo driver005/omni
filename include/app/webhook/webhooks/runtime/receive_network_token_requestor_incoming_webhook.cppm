@@ -1,7 +1,7 @@
 export module app_webhook:webhooks_runtime_receive_network_token_requestor_incoming_webhook;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import app_context;
 

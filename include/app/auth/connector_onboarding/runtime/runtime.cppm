@@ -1,7 +1,7 @@
 export module app_auth:connector_onboarding_runtime;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import core_serde;
 import app_context;

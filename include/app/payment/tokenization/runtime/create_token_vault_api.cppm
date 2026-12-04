@@ -2,7 +2,7 @@ module;
 #include <uuid.h>
 
 export module app_payment:tokenization_runtime_create_token_vault_api;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

@@ -1,5 +1,5 @@
 export module app_payment:revenue_recovery_runtime_cancel;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

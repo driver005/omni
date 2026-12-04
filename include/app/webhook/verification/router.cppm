@@ -2,7 +2,7 @@ export module app_webhook:verification_router;
 
 import std;
 import core_router;
-import core_behavior;
+import core_model;
 import app_context;
 
 import :verification_input;

@@ -1,5 +1,5 @@
 export module app_payment:disputes_runtime_attach_dispute_evidence;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_payments_redirect_response_with_creds_identifier;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

@@ -1,5 +1,5 @@
 export module app_payment:payout_link_runtime_render_payout_link;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

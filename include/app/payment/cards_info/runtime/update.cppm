@@ -1,5 +1,5 @@
 export module app_payment:cards_info_runtime_update;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

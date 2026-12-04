@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_revenue_recovery_invoices_list;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

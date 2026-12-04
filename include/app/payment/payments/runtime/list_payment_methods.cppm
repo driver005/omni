@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_list_payment_methods;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

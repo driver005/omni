@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_payment_get_intent_using_merchant_reference_id;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

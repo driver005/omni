@@ -1,7 +1,7 @@
 export module app_payment:refunds_handlers_v2_list;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

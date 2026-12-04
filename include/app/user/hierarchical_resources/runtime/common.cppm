@@ -1,7 +1,7 @@
 export module app_user:hierarchical_resources_runtime_common;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

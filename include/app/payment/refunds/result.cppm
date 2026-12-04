@@ -2,7 +2,7 @@ export module app_payment:refunds_result;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_serde;
 import app_model;
 import app_context_core;

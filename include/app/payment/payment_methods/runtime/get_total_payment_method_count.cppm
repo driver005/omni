@@ -1,5 +1,5 @@
 export module app_payment:payment_methods_runtime_get_total_payment_method_count;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

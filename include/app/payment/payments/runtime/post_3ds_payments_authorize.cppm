@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_post_3ds_payments_authorize;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

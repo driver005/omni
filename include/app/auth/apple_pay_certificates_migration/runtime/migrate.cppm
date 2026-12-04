@@ -1,7 +1,7 @@
 export module app_auth:apple_pay_certificates_migration_runtime_migrate;
 
 import std;
-import core_behavior;
+import core_model;
 import core_error;
 import app_context;
 import app_dto;

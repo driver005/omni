@@ -2,7 +2,7 @@ export module app_webhook:recovery_webhooks_result;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_serde;
 import core_error;
 

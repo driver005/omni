@@ -1,7 +1,7 @@
 export module app_user:profiles_runtime_common;
 
 import std;
-import core_behavior;
+import core_model;
 import core_serde;
 import core_cache;
 import core_error;

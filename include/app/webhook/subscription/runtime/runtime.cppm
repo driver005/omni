@@ -1,7 +1,7 @@
 export module app_webhook:subscription_runtime;
 
 import std;
-import core_behavior;
+import core_model;
 import core_serde;
 import core_error;
 import app_context;

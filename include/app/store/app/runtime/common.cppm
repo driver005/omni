@@ -2,7 +2,7 @@ export module app_store:app_runtime_common;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_serde;
 import utils_openapi;
 import app_model;

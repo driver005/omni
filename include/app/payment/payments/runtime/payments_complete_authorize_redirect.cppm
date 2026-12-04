@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_payments_complete_authorize_redirect;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

@@ -1,7 +1,7 @@
 export module app_auth:oidc_runtime_jwks;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import utils_openapi;

@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_payments_start_redirection;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

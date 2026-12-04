@@ -4,7 +4,7 @@ import std;
 import app_dto;
 import core_error;
 import app_context;
-import core_behavior;
+import core_model;
 
 import :gsm_result;
 import :gsm_runtime_common;

@@ -1,7 +1,7 @@
 export module app_user:admin_runtime_merchant_account_kv_status;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

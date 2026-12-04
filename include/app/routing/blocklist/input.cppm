@@ -4,7 +4,7 @@ import std;
 import interfaces;
 import core_serde;
 import core_error;
-import core_behavior;
+import core_model;
 import app_context;
 import app_model;
 import app_dto;

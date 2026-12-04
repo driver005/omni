@@ -4,7 +4,7 @@ import std;
 import app_model;
 import core_error;
 import app_context;
-import core_behavior;
+import core_model;
 
 import :blocklist_input;
 import :blocklist_result;

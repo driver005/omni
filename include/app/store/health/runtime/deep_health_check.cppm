@@ -1,7 +1,7 @@
 export module app_store:health_runtime_deep_health_check;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import utils_openapi;

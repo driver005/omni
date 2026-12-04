@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_confirm_intent_with_external_vault_proxy;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

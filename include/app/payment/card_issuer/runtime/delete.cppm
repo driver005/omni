@@ -2,7 +2,7 @@ module;
 #include <uuid.h>
 
 export module app_payment:card_issuer_runtime_delete;
-import core_behavior;
+import core_model;
 
 import std;
 import core_error;

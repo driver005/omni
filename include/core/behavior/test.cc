@@ -6,6 +6,7 @@
 
 import std;
 import core_serde;
+import core_model;
 import core_behavior;
 import core_database;
 import core_router;
@@ -167,7 +168,7 @@ int main()
 {
     // ── PostgREST query parser ───────────────────────────────────────────────
     {
-        const auto query = core::behavior::parse_rest_query(
+        const auto query = core::behavior::RestQueryParser{}.parse(
             "/posts?select=id,title&order=views.desc,title.asc&limit=5&offset=2&title=eq.Hello"
         );
         assert(query.has_value());
@@ -175,8 +176,8 @@ int main()
         assert(query->select[0] == "id");
         assert(query->select[1] == "title");
         assert(query->order.size() == 2);
-        assert(query->order[0].first == "views");
-        assert(query->order[0].second == "desc");
+        assert(query->order[0].column == "views");
+        assert(query->order[0].direction == core::db::SortOrder::DESC);
         assert(query->limit == 5);
         assert(query->offset == 2);
         assert(query->filters.size() == 1);
@@ -187,7 +188,7 @@ int main()
 
     // ── AND / OR / IN / IS / LIKE ────────────────────────────────────────────
     {
-        const auto query = core::behavior::parse_rest_query(
+        const auto query = core::behavior::RestQueryParser{}.parse(
             "/posts?and=(views.gte.10,title.ilike.*hello*)"
             "&or=(views.eq.0,views.eq.1)"
             "&id=in.(a,b)"
@@ -201,7 +202,7 @@ int main()
 
     // ── Invalid query is rejected, not silently ignored ─────────────────────
     {
-        const auto query = core::behavior::parse_rest_query("/posts?order=views.sideways");
+        const auto query = core::behavior::RestQueryParser{}.parse("/posts?order=views.sideways");
         assert(!query.has_value());
     }
 
@@ -229,14 +230,14 @@ int main()
         const auto validation = Post::validate_value(invalid);
         assert(!validation.has_value());
 
-        const auto decoded = Post::from_json(R"({"title":"From JSON","views":9})");
+        const auto decoded = Post{}.from_json(R"({"title":"From JSON","views":9})");
         assert(decoded.has_value());
         assert(decoded->title == "From JSON");
         assert(decoded->views == 9);
 
-        const auto rejected = Post::from_json(R"({"title":"","views":9})");
+        const auto rejected = Post{}.from_json(R"({"title":"","views":9})");
         assert(!rejected.has_value());
-        const auto unknown = Post::from_json(R"({"nope":1})");
+        const auto unknown = Post{}.from_json(R"({"nope":1})");
         assert(!unknown.has_value());
 
         // Resource<T> installs /pgrst_posts and /pgrst_posts/:id.

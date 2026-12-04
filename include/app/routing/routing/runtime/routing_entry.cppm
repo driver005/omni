@@ -7,7 +7,7 @@ import core_cache;
 import app_context;
 import app_model;
 import app_crypto;
-import core_behavior;
+import core_model;
 
 import :routing_result;
 import :routing_runtime_common;

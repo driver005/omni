@@ -1,5 +1,5 @@
 export module app_payment:dummy_connector_runtime_refund_data;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

@@ -4,7 +4,7 @@ import std;
 import core_serde;
 import core_error;
 import app_context;
-import core_behavior;
+import core_model;
 
 import :superposition_proxy_input;
 import :superposition_proxy_runtime_common;

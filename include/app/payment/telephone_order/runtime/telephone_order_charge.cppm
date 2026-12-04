@@ -1,5 +1,5 @@
 export module app_payment:telephone_order_runtime_telephone_order_charge;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

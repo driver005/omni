@@ -4,7 +4,7 @@ module;
 export module app_auth:authentication_runtime_eligibility;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

@@ -1,5 +1,5 @@
 export module app_payment:payment_methods_runtime_payment_method_delete_api;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

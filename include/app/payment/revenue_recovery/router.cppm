@@ -9,7 +9,7 @@ import :revenue_recovery_input;
 import :context;
 import :revenue_recovery_result;
 import :revenue_recovery_runtime;
-import core_behavior;
+import core_model;
 import core_serde;
 import utils_openapi;
 import app_model;

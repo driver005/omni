@@ -1,7 +1,7 @@
 export module app_payment:payment_methods_handlers_olap_support;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

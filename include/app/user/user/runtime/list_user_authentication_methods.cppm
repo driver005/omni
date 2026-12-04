@@ -1,7 +1,7 @@
 export module app_user:user_runtime_list_user_authentication_methods;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

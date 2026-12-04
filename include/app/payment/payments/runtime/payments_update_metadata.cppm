@@ -1,5 +1,5 @@
 export module app_payment:payments_runtime_payments_update_metadata;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

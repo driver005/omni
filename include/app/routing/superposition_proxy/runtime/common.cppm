@@ -16,7 +16,7 @@ import app_dto;
 import app_model;
 import app_services;
 import utils_openapi;
-import core_behavior;
+import core_model;
 
 import :superposition_proxy_input;
 

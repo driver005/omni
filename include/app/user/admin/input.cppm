@@ -2,7 +2,7 @@ export module app_user:admin_input;
 
 import std;
 import interfaces;
-import core_behavior;
+import core_model;
 import core_error;
 import app_context;
 import app_auth;

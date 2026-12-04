@@ -1,7 +1,7 @@
 export module app_store:app_runtime_payment_callback_config;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import utils_openapi;

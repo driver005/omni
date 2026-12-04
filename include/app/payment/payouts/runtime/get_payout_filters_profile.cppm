@@ -1,5 +1,5 @@
 export module app_payment:payouts_runtime_get_payout_filters_profile;
-import core_behavior;
+import core_model;
 
 import std;
 import interfaces;

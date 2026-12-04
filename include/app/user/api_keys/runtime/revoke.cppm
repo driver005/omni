@@ -1,7 +1,7 @@
 export module app_user:api_keys_runtime_revoke;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_router;
 import core_serde;

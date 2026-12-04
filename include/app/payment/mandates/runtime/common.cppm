@@ -3,7 +3,7 @@ export module app_payment:mandates_runtime_common;
 import std;
 import core_serde;
 import core_error;
-import core_behavior;
+import core_model;
 import app_context;
 import app_model;
 import app_store;

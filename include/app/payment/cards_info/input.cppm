@@ -1,7 +1,7 @@
 export module app_payment:cards_info_input;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_error;
 import core_serde;

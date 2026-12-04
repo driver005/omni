@@ -1,5 +1,5 @@
 export module app_payment:dummy_connector_runtime_payment_data;
-import core_behavior;
+import core_model;
 
 import std;
 import core_serde;

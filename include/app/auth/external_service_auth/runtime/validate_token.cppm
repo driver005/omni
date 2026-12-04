@@ -1,7 +1,7 @@
 export module app_auth:external_service_auth_runtime_validate_token;
 
 import std;
-import core_behavior;
+import core_model;
 import interfaces;
 import core_serde;
 import app_dto;

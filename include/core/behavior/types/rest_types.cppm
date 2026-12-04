@@ -1,8 +1,10 @@
 export module core_behavior:rest_types;
 
 import std;
+import interfaces;
 import core_serde;
 import core_database;
+import core_model;
 
 export namespace core::behavior {
 
@@ -73,6 +75,7 @@ struct RestOptions
 {
     std::string_view path{};
     bool allow_bulk{true};
+    std::function<core::model::RuleContext(interfaces::io::IRequest&)> resolve_context{};
 };
 
 } // namespace core::behavior

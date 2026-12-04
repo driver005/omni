@@ -3,6 +3,7 @@ export module core_behavior:list_handler;
 import std;
 import interfaces;
 import core_database;
+import core_model;
 import :rest_types;
 import :model;
 import :path;
@@ -15,12 +16,14 @@ import :serializer;
 export namespace core::behavior {
 
 /** @brief GET /table: PostgREST list with filters, paging and content range. */
-template<class T>
+template<class T, class Rules>
 class ListHandler
 {
 public:
-    explicit ListHandler(core::db::Database& db) :
-        m_db{db}
+    ListHandler(core::db::Database& db, Rules rules, RestOptions options) :
+        m_db{db},
+        m_rules{std::move(rules)},
+        m_options{std::move(options)}
     {
     }
 
@@ -31,6 +34,10 @@ public:
     ) const
     {
         const RestPath path{request.get_path()};
+        const auto ctx = m_options.resolve_context
+                             ? m_options.resolve_context(request)
+                             : core::model::RuleContext{};
+        core::model::RuleGuard<T> guard{m_rules};
         auto query = RestQueryParser{}.parse(path.target());
         if (!query) {
             fail(
@@ -84,13 +91,32 @@ public:
             );
             return;
         }
-        const std::vector<T>& rows = *rows_result;
+        std::vector<T> rows = std::move(*rows_result);
+        rows.erase(
+            std::remove_if(
+                rows.begin(),
+                rows.end(),
+                [&](const T& row)
+                {
+                    return !guard.can_list(ctx, row);
+                }
+            ),
+            rows.end()
+        );
 
         std::size_t total = rows.size();
         if (path.prefers_count(request.find_header("prefer"))) {
             auto counted = collection.collect(*query, *predicates, false);
             if (counted) {
-                total = counted->size();
+                total = static_cast<std::size_t>(
+                    std::ranges::count_if(
+                        *counted,
+                        [&](const T& row)
+                        {
+                            return guard.can_list(ctx, row);
+                        }
+                    )
+                );
             }
         }
 
@@ -151,6 +177,8 @@ private:
     }
 
     core::db::Database& m_db;
+    Rules m_rules;
+    RestOptions m_options;
     RestModel<T> m_model{};
 };
 

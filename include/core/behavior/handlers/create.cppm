@@ -3,6 +3,7 @@ export module core_behavior:create_handler;
 import std;
 import interfaces;
 import core_database;
+import core_model;
 import :rest_types;
 import :path;
 import :error;
@@ -12,13 +13,15 @@ import :serializer;
 export namespace core::behavior {
 
 /** @brief POST /table: insert one row. */
-template<class T>
+template<class T, class Rules>
 class CreateHandler
 {
 public:
-    CreateHandler(core::db::Database& db, std::string base) :
+    CreateHandler(core::db::Database& db, std::string base, Rules rules, RestOptions options) :
         m_db{db},
-        m_base{std::move(base)}
+        m_base{std::move(base)},
+        m_rules{std::move(rules)},
+        m_options{std::move(options)}
     {
     }
 
@@ -28,6 +31,10 @@ public:
         std::function<void()> send
     ) const
     {
+        const auto ctx = m_options.resolve_context
+                             ? m_options.resolve_context(request)
+                             : core::model::RuleContext{};
+        core::model::RuleGuard<T> guard{m_rules};
         RestSerializer<T> serializer;
         auto parsed = serializer.from_request(request);
         if (!parsed) {
@@ -36,6 +43,17 @@ public:
                 interfaces::io::types::Status::BAD_REQUEST,
                 "PGRST102",
                 parsed.error(),
+                std::move(send)
+            );
+            return;
+        }
+
+        if (!guard.can_create(ctx, *parsed)) {
+            fail(
+                response,
+                interfaces::io::types::Status::FORBIDDEN,
+                "PERMISSION_DENIED",
+                "permission denied",
                 std::move(send)
             );
             return;
@@ -84,6 +102,8 @@ private:
 
     core::db::Database& m_db;
     std::string m_base{};
+    Rules m_rules;
+    RestOptions m_options;
     RestModel<T> m_model{};
 };
 

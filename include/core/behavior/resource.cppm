@@ -25,10 +25,17 @@ export namespace core::behavior {
  * The model opts in by inheriting `Resource<T>` and declaring `field_metadata()`
  * plus `table_name()`. `install()` registers `/table` and `/table/:id` handlers.
  */
-template<class T>
+template<class T, class Rules = core::model::RuleSet<T>>
 class Resource : public Serializer<T>
 {
 public:
+    Resource() = default;
+
+    explicit Resource(Rules rules) :
+        m_rules{std::move(rules)}
+    {
+    }
+
     void install(
         core::router::RouterContext<>& router,
         core::db::Database& db,
@@ -45,14 +52,14 @@ public:
                                        }
                                      : std::string{options.path};
 
-        ListHandler<T> list{db};
-        CreateHandler<T> create{db, base};
-        BulkPatchHandler<T> bulk_patch{db, options.allow_bulk};
-        BulkDeleteHandler<T> bulk_delete{db, options.allow_bulk};
-        ReadHandler<T> read{db};
-        ReplaceHandler<T> replace{db};
-        PatchHandler<T> patch{db};
-        DeleteHandler<T> remove{db};
+        ListHandler<T, Rules> list{db, m_rules, options};
+        CreateHandler<T, Rules> create{db, base, m_rules, options};
+        BulkPatchHandler<T, Rules> bulk_patch{db, options.allow_bulk, m_rules, options};
+        BulkDeleteHandler<T, Rules> bulk_delete{db, options.allow_bulk, m_rules, options};
+        ReadHandler<T, Rules> read{db, m_rules, options};
+        ReplaceHandler<T, Rules> replace{db, m_rules, options};
+        PatchHandler<T, Rules> patch{db, m_rules, options};
+        DeleteHandler<T, Rules> remove{db, m_rules, options};
 
         core::router::Router<>{router, base}
             .get(
@@ -145,6 +152,9 @@ public:
     {
         return RestSerializer<T>{}.from_json(body);
     }
+
+private:
+    Rules m_rules;
 };
 
 } // namespace core::behavior

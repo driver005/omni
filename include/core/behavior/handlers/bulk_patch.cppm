@@ -3,6 +3,7 @@ export module core_behavior:bulk_patch_handler;
 import std;
 import interfaces;
 import core_database;
+import core_model;
 import :rest_types;
 import :path;
 import :error;
@@ -15,13 +16,20 @@ import :collection;
 export namespace core::behavior {
 
 /** @brief PATCH /table: bulk partial update. */
-template<class T>
+template<class T, class Rules>
 class BulkPatchHandler
 {
 public:
-    BulkPatchHandler(core::db::Database& db, bool allow_bulk) :
+    BulkPatchHandler(
+        core::db::Database& db,
+        bool allow_bulk,
+        Rules rules,
+        RestOptions options
+    ) :
         m_db{db},
-        m_allow_bulk{allow_bulk}
+        m_allow_bulk{allow_bulk},
+        m_rules{std::move(rules)},
+        m_options{std::move(options)}
     {
     }
 
@@ -42,6 +50,10 @@ public:
             return;
         }
         const RestPath path{request.get_path()};
+        const auto ctx = m_options.resolve_context
+                             ? m_options.resolve_context(request)
+                             : core::model::RuleContext{};
+        core::model::RuleGuard<T> guard{m_rules};
         auto query = RestQueryParser{}.parse(path.target());
         if (!query) {
             fail(
@@ -77,9 +89,12 @@ public:
             return;
         }
         RestSerializer<T> serializer;
-        std::vector<T> updated;
-        for (auto& row: *rows) {
-            auto patched = serializer.patch(row, request.body_as_string());
+        const std::string body = request.body_as_string();
+        std::vector<T> pending;
+        pending.reserve(rows->size());
+        for (const auto& row: *rows) {
+            T next = row;
+            auto patched = serializer.patch(next, body);
             if (!patched) {
                 fail(
                     response,
@@ -90,6 +105,20 @@ public:
                 );
                 return;
             }
+            if (!guard.can_update(ctx, row, next)) {
+                fail(
+                    response,
+                    interfaces::io::types::Status::FORBIDDEN,
+                    "PERMISSION_DENIED",
+                    "permission denied",
+                    std::move(send)
+                );
+                return;
+            }
+            pending.push_back(std::move(next));
+        }
+        std::vector<T> updated;
+        for (auto& row: pending) {
             row.update(m_db);
             if (path.prefers_representation(request.find_header("prefer"))) {
                 updated.push_back(row);
@@ -122,6 +151,8 @@ private:
 
     core::db::Database& m_db;
     bool m_allow_bulk{true};
+    Rules m_rules;
+    RestOptions m_options;
     RestModel<T> m_model{};
 };
 

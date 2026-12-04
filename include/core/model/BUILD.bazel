@@ -11,6 +11,9 @@ congelado_module_library(
         "types/policy_types.cppm",
         "request_support.cppm",
         "outcome.cppm",
+        "types/rule_types.cppm",
+        "rule_set.cppm",
+        "rule_guard.cppm",
     ],
     deps = [
         "//include/core/serde:core_serde",

@@ -3,6 +3,7 @@ export module core_behavior:delete_handler;
 import std;
 import interfaces;
 import core_database;
+import core_model;
 import :rest_types;
 import :path;
 import :error;
@@ -12,12 +13,14 @@ import :serializer;
 export namespace core::behavior {
 
 /** @brief DELETE /table/:id: soft-delete one row. */
-template<class T>
+template<class T, class Rules>
 class DeleteHandler
 {
 public:
-    explicit DeleteHandler(core::db::Database& db) :
-        m_db{db}
+    DeleteHandler(core::db::Database& db, Rules rules, RestOptions options) :
+        m_db{db},
+        m_rules{std::move(rules)},
+        m_options{std::move(options)}
     {
     }
 
@@ -28,6 +31,10 @@ public:
     ) const
     {
         const RestPath path{request.get_path()};
+        const auto ctx = m_options.resolve_context
+                             ? m_options.resolve_context(request)
+                             : core::model::RuleContext{};
+        core::model::RuleGuard<T> guard{m_rules};
         auto key = m_model.pk_value(path.id());
         if (!key) {
             fail(
@@ -50,6 +57,17 @@ public:
             );
             return;
         }
+        if (!guard.can_remove(ctx, *existing)) {
+            fail(
+                response,
+                interfaces::io::types::Status::FORBIDDEN,
+                "PERMISSION_DENIED",
+                "permission denied",
+                std::move(send)
+            );
+            return;
+        }
+
         existing->remove(m_db);
         if (path.prefers_representation(request.find_header("prefer"))) {
             RestSerializer<T>{}.send_one(
@@ -84,6 +102,8 @@ private:
     }
 
     core::db::Database& m_db;
+    Rules m_rules;
+    RestOptions m_options;
     RestModel<T> m_model{};
 };
 

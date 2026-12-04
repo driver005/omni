@@ -10,3 +10,6 @@ export import :query;
 export import :policy_types;
 export import :request_support;
 export import :outcome;
+export import :rule_types;
+export import :rule_set;
+export import :rule_guard;

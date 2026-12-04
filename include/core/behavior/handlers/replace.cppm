@@ -3,6 +3,7 @@ export module core_behavior:replace_handler;
 import std;
 import interfaces;
 import core_database;
+import core_model;
 import :rest_types;
 import :path;
 import :error;
@@ -12,12 +13,14 @@ import :serializer;
 export namespace core::behavior {
 
 /** @brief PUT /table/:id: replace one row. */
-template<class T>
+template<class T, class Rules>
 class ReplaceHandler
 {
 public:
-    explicit ReplaceHandler(core::db::Database& db) :
-        m_db{db}
+    ReplaceHandler(core::db::Database& db, Rules rules, RestOptions options) :
+        m_db{db},
+        m_rules{std::move(rules)},
+        m_options{std::move(options)}
     {
     }
 
@@ -28,6 +31,10 @@ public:
     ) const
     {
         const RestPath path{request.get_path()};
+        const auto ctx = m_options.resolve_context
+                             ? m_options.resolve_context(request)
+                             : core::model::RuleContext{};
+        core::model::RuleGuard<T> guard{m_rules};
         RestSerializer<T> serializer;
         auto parsed = serializer.from_request(request);
         if (!parsed) {
@@ -59,6 +66,17 @@ public:
                 interfaces::io::types::Status::NOT_FOUND,
                 "PGRST116",
                 "no rows returned",
+                std::move(send)
+            );
+            return;
+        }
+
+        if (!guard.can_update(ctx, *existing, *parsed)) {
+            fail(
+                response,
+                interfaces::io::types::Status::FORBIDDEN,
+                "PERMISSION_DENIED",
+                "permission denied",
                 std::move(send)
             );
             return;
@@ -98,6 +116,8 @@ private:
     }
 
     core::db::Database& m_db;
+    Rules m_rules;
+    RestOptions m_options;
     RestModel<T> m_model{};
 };
 

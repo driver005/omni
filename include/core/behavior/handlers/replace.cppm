@@ -10,6 +10,8 @@ import :error;
 import :model;
 import :serializer;
 import :hooks;
+import :concurrency;
+import :scope;
 import :outbox_emitter;
 import :cache;
 
@@ -38,6 +40,9 @@ public:
         const auto ctx = m_options.resolve_context
                              ? m_options.resolve_context(request)
                              : core::model::RuleContext{};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
         core::model::RuleGuard<T> guard{m_rules};
         RestSerializer<T> serializer;
         auto parsed = serializer.from_request(request);
@@ -63,7 +68,17 @@ public:
             return;
         }
         auto key = m_model.pk_value(path.id());
-        auto existing = key ? m_db.find<T>(*key) : std::nullopt;
+        std::optional<T> existing;
+        if (key) {
+            if (m_options.row_scope) {
+                const auto scope = m_options.row_scope(request, principal);
+                if (scope) {
+                    existing = ScopedFetcher<T>{m_db, m_model}.find(*key, *scope);
+                }
+            } else {
+                existing = m_db.find<T>(*key);
+            }
+        }
         if (!existing || m_model.is_deleted(*existing)) {
             fail(
                 response,
@@ -75,10 +90,22 @@ public:
             return;
         }
 
+        if (m_options.optimistic_concurrency && !m_options.version_field.empty()) {
+            const auto if_match = request.find_header("if-match");
+            if (!if_match.empty() &&
+                !EntityVersion<T>{m_model, m_options.version_field}.matches(*existing, if_match)) {
+                fail(
+                    response,
+                    interfaces::io::types::Status::PRECONDITION_FAILED,
+                    "STALE_VERSION",
+                    "precondition failed",
+                    std::move(send)
+                );
+                return;
+            }
+        }
+
         auto transaction = m_db.transaction();
-        const auto principal = m_options.resolve_principal
-                                   ? m_options.resolve_principal(request)
-                                   : interfaces::auth::Principal{};
         HookContext hook_context{request, ctx, m_options.services, principal, &transaction};
 
         if (m_hooks.before_update) {

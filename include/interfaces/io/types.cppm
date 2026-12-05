@@ -45,6 +45,7 @@ enum class Status : std::uint16_t
     CONFLICT = 409,
     GONE = 410,
     LENGTH_REQUIRED = 411,
+    PRECONDITION_FAILED = 412,
     PAYLOAD_TOO_LARGE = 413,
     URI_TOO_LONG = 414,
     UNSUPPORTED_MEDIA_TYPE = 415,

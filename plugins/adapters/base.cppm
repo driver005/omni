@@ -13,6 +13,7 @@ export import :json;
 export import :outbox_hook;
 export import :http;
 export import :client_bridge;
+export import :webhook_outbox;
 export import :stripe;
 export import :tinybird;
 export import :smtp;

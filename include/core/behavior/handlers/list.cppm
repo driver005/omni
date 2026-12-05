@@ -14,6 +14,8 @@ import :rule_query;
 import :collection;
 import :serializer;
 import :hooks;
+import :concurrency;
+import :scope;
 
 export namespace core::behavior {
 
@@ -40,6 +42,9 @@ public:
         const auto ctx = m_options.resolve_context
                              ? m_options.resolve_context(request)
                              : core::model::RuleContext{};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
         core::model::RuleGuard<T> guard{m_rules};
         auto query = RestQueryParser{}.parse(path.target());
         if (!query) {
@@ -110,6 +115,21 @@ public:
             return;
         }
 
+        if (m_options.row_scope) {
+            const auto scope = m_options.row_scope(request, principal);
+            if (!scope) {
+                fail(
+                    response,
+                    interfaces::io::types::Status::FORBIDDEN,
+                    "TENANT_SCOPE",
+                    "request is outside the allowed tenant scope",
+                    std::move(send)
+                );
+                return;
+            }
+            predicates->filters.push_back(*scope);
+        }
+
         RestCollection<T> collection{m_db, m_model};
         auto rows_result = collection.collect(*query, *predicates, true);
         if (!rows_result) {
@@ -137,9 +157,6 @@ public:
             );
         }
 
-        const auto principal = m_options.resolve_principal
-                                   ? m_options.resolve_principal(request)
-                                   : interfaces::auth::Principal{};
         HookContext hook_context{request, ctx, m_options.services, principal};
         if (m_hooks.after_list) {
             m_hooks.after_list(hook_context, rows);

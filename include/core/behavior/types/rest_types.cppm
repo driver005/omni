@@ -91,6 +91,14 @@ struct RestOptions
     bool cache_reads{false};
     core::cache::Ttl cache_ttl = core::cache::Ttl{}.minutes(1);
     std::function<interfaces::auth::Principal(interfaces::io::IRequest&)> resolve_principal{};
+    std::string_view idempotency_header{"idempotency-key"};
+    core::cache::Ttl idempotency_ttl = core::cache::Ttl{}.hours(24);
+    bool optimistic_concurrency{false};
+    std::string_view version_field{};
+    std::function<std::optional<core::db::Predicate>(
+        interfaces::io::IRequest&,
+        const interfaces::auth::Principal&
+    )> row_scope{};
     core::outbox::OutboxStore* outbox{nullptr};
     ResourceServices services{};
     std::function<void(core::router::RouterContext<>&, core::db::Database&)> extend_routes{};

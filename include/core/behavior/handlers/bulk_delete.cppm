@@ -13,6 +13,8 @@ import :query_parser;
 import :predicates;
 import :collection;
 import :hooks;
+import :concurrency;
+import :scope;
 import :outbox_emitter;
 import :cache;
 
@@ -58,6 +60,9 @@ public:
         const auto ctx = m_options.resolve_context
                              ? m_options.resolve_context(request)
                              : core::model::RuleContext{};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
         core::model::RuleGuard<T> guard{m_rules};
         auto query = RestQueryParser{}.parse(path.target());
         if (!query) {
@@ -81,6 +86,21 @@ public:
             );
             return;
         }
+        if (m_options.row_scope) {
+            const auto scope = m_options.row_scope(request, principal);
+            if (!scope) {
+                fail(
+                    response,
+                    interfaces::io::types::Status::FORBIDDEN,
+                    "TENANT_SCOPE",
+                    "request is outside the allowed tenant scope",
+                    std::move(send)
+                );
+                return;
+            }
+            predicates->filters.push_back(*scope);
+        }
+
         RestCollection<T> collection{m_db, m_model};
         auto rows = collection.collect(*query, *predicates, true);
         if (!rows) {
@@ -94,9 +114,6 @@ public:
             return;
         }
         auto transaction = m_db.transaction();
-        const auto principal = m_options.resolve_principal
-                                   ? m_options.resolve_principal(request)
-                                   : interfaces::auth::Principal{};
         HookContext hook_context{request, ctx, m_options.services, principal, &transaction};
         for (const auto& row: *rows) {
             if (m_hooks.before_delete) {

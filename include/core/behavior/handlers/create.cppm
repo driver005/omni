@@ -12,6 +12,7 @@ import :serializer;
 import :hooks;
 import :outbox_emitter;
 import :cache;
+import :idempotency;
 
 export namespace core::behavior {
 
@@ -44,8 +45,46 @@ public:
         const auto ctx = m_options.resolve_context
                              ? m_options.resolve_context(request)
                              : core::model::RuleContext{};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
         core::model::RuleGuard<T> guard{m_rules};
         RestSerializer<T> serializer;
+        const std::string idempotency_key =
+            m_options.idempotency_header.empty()
+                ? std::string{}
+                : std::string{request.find_header(m_options.idempotency_header)};
+        const std::string request_hash =
+            IdempotencyCache::hash(request.body_as_string());
+        if (!idempotency_key.empty() && m_options.services.cache() != nullptr) {
+            const IdempotencyCache idempotency{
+                m_options.services.cache(),
+                m_options.idempotency_ttl,
+            };
+            const auto cached = idempotency.lookup(
+                IdempotencyCache::key(idempotency_key),
+                request_hash
+            );
+            if (cached) {
+                if (cached->empty()) {
+                    fail(
+                        response,
+                        interfaces::io::types::Status::CONFLICT,
+                        "IDEMPOTENCY_CONFLICT",
+                        "idempotency key reused with a different body",
+                        std::move(send)
+                    );
+                    return;
+                }
+                response.set_status(interfaces::io::types::Status::CREATED);
+                response.set_body(std::vector<std::byte>{
+                    reinterpret_cast<const std::byte*>(cached->data()),
+                    reinterpret_cast<const std::byte*>(cached->data() + cached->size()),
+                });
+                send();
+                return;
+            }
+        }
         auto parsed = serializer.from_request(request);
         if (!parsed) {
             fail(
@@ -59,9 +98,6 @@ public:
         }
 
         auto transaction = m_db.transaction();
-        const auto principal = m_options.resolve_principal
-                                   ? m_options.resolve_principal(request)
-                                   : interfaces::auth::Principal{};
         HookContext hook_context{request, ctx, m_options.services, principal, &transaction};
 
         if (m_hooks.before_create) {
@@ -93,6 +129,13 @@ public:
             m_hooks.after_create(hook_context, saved);
         }
         transaction.commit();
+        if (!idempotency_key.empty() && m_options.services.cache() != nullptr) {
+            IdempotencyCache{m_options.services.cache(), m_options.idempotency_ttl}.store(
+                IdempotencyCache::key(idempotency_key),
+                request_hash,
+                serializer.to_json(saved)
+            );
+        }
         response.set_header(
             interfaces::io::types::Token::LOCATION,
             m_base + "/" + m_model.pk_string(saved)

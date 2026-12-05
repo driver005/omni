@@ -11,6 +11,7 @@ congelado_module_library(
         "outbox_hook.cppm",
         "http.cppm",
         "client_bridge.cppm",
+        "webhook_outbox.cppm",
         "stripe.cppm",
         "tinybird.cppm",
         "smtp.cppm",
@@ -18,7 +19,9 @@ congelado_module_library(
     ],
     deps = [
         "//include/core/client:core_client",
+        "//include/core/outbox:core_outbox",
         "//include/interfaces:interfaces",
+        "@openssl//:crypto",
     ],
     visibility = ["//visibility:public"],
 )

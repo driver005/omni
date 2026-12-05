@@ -10,6 +10,8 @@ import :error;
 import :model;
 import :serializer;
 import :hooks;
+import :concurrency;
+import :scope;
 import :cache;
 
 export namespace core::behavior {
@@ -37,6 +39,9 @@ public:
         const auto ctx = m_options.resolve_context
                              ? m_options.resolve_context(request)
                              : core::model::RuleContext{};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
         core::model::RuleGuard<T> guard{m_rules};
         auto key = m_model.pk_value(path.id());
         if (!key) {
@@ -68,7 +73,15 @@ public:
             }
         }
 
-        auto found = m_db.find<T>(*key);
+        std::optional<T> found;
+        if (m_options.row_scope) {
+            const auto scope = m_options.row_scope(request, principal);
+            if (scope) {
+                found = ScopedFetcher<T>{m_db, m_model}.find(*key, *scope);
+            }
+        } else {
+            found = m_db.find<T>(*key);
+        }
         if (found && !guard.can_get(ctx, *found)) {
             fail(
                 response,
@@ -89,9 +102,13 @@ public:
             );
             return;
         }
-        const auto principal = m_options.resolve_principal
-                                   ? m_options.resolve_principal(request)
-                                   : interfaces::auth::Principal{};
+        if (m_options.optimistic_concurrency && !m_options.version_field.empty()) {
+            response.set_header(
+                "ETag",
+                EntityVersion<T>{m_model, m_options.version_field}.etag(*found)
+            );
+        }
+
         HookContext hook_context{request, ctx, m_options.services, principal};
         if (m_hooks.after_read) {
             m_hooks.after_read(hook_context, *found);

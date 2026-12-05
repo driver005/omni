@@ -28,7 +28,7 @@ public:
         interfaces::io::IRequest* request,
         interfaces::io::IResponse* response,
         std::function<void()> send,
-        const plugin::auth::ghost::GhostAuthorizer* authorizer = nullptr
+        const interfaces::auth::IPermissionService* authorizer = nullptr
     ) noexcept
     {
         s_request = request;
@@ -60,7 +60,7 @@ public:
         return s_send;
     }
 
-    [[nodiscard]] static const plugin::auth::ghost::GhostAuthorizer& authorizer() noexcept
+    [[nodiscard]] static const interfaces::auth::IPermissionService& authorizer() noexcept
     {
         static const plugin::auth::ghost::GhostAuthorizer kDefault{};
         return s_authorizer == nullptr ? kDefault : *s_authorizer;
@@ -70,16 +70,16 @@ private:
     static inline interfaces::io::IRequest* s_request{nullptr};
     static inline interfaces::io::IResponse* s_response{nullptr};
     static inline std::function<void()> s_send{};
-    static inline const plugin::auth::ghost::GhostAuthorizer* s_authorizer{nullptr};
+    static inline const interfaces::auth::IPermissionService* s_authorizer{nullptr};
 };
 
-/** @brief Builds a ghost::Principal from the x-blog-* request headers. */
-[[nodiscard]] inline plugin::auth::ghost::Principal
+/** @brief Builds a permission Principal from the x-blog-* request headers. */
+[[nodiscard]] inline interfaces::auth::Principal
 principal_from_request(interfaces::io::IRequest& request)
 {
-    using plugin::auth::ghost::ApiContext;
+    using interfaces::auth::ApiContext;
 
-    plugin::auth::ghost::Principal principal;
+    interfaces::auth::Principal principal;
 
     const std::string_view context = request.find_header(kGhostContextHeader);
     if (context == "ADMIN_API") {
@@ -127,10 +127,10 @@ principal_from_request(interfaces::io::IRequest& request)
     return principal;
 }
 
-/** @brief Translates an AuthResult into the existing Ghost error envelope writer. */
+/** @brief Translates an AuthDecision into the existing Ghost error envelope writer. */
 inline void write_ghost_denial(
     interfaces::io::IResponse& response,
-    const plugin::auth::ghost::AuthResult& result,
+    const interfaces::auth::AuthDecision& result,
     std::string_view docName,
     std::string_view method,
     std::function<void()> send

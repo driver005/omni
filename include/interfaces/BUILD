@@ -17,6 +17,7 @@ congelado_module_library(
         "payload_storage.cppm",
         "notify.cppm",
         "auth.cppm",
+        "permission.cppm",
         "protocol.cppm",
         "search.cppm",
         "serde.cppm",

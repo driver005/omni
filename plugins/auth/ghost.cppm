@@ -1,6 +1,7 @@
 export module plugin_auth:ghost;
 
 import std;
+import interfaces;
 import :permission;
 import :role;
 import :rbac;
@@ -11,15 +12,7 @@ import boost.ut;
 export namespace plugin::auth::ghost {
 
 /** @brief Which Ghost surface a request arrived on. */
-enum class ApiContext
-{
-    ADMIN_API,
-    CONTENT_API,
-    MEMBERS_APP,
-    INTERNAL,
-    SYSTEM,
-    ANONYMOUS
-};
+using ApiContext = interfaces::auth::ApiContext;
 
 } // namespace plugin::auth::ghost
 
@@ -271,22 +264,10 @@ needed_permission(std::string_view docName, std::string_view method) noexcept
 export namespace plugin::auth::ghost {
 
 /** @brief The identity a permission decision is made for. */
-struct Principal
-{
-    ApiContext context{ApiContext::ANONYMOUS};
-    std::string id{};
-    std::string role{};
-    std::set<std::string> permissions{};
-    bool staff{false};
-};
+using Principal = interfaces::auth::Principal;
 
 /** @brief Outcome of a permission check; `error_json` is a Ghost-shaped envelope on denial. */
-struct AuthResult
-{
-    bool allowed{false};
-    int status{200};
-    std::string error_json{};
-};
+using AuthResult = interfaces::auth::AuthDecision;
 
 /** @brief Ghost human-readable message for a denied (docName, method) pair. */
 [[nodiscard]] inline std::string
@@ -324,7 +305,7 @@ no_permission_error_json(std::string_view docName, std::string_view method)
  * @brief Ghost permission service built on top of the existing plugin_auth RBAC primitives.
  * A default-constructed instance is preloaded with Ghost's built-in roles.
  */
-class GhostAuthorizer
+class GhostAuthorizer : public interfaces::auth::IPermissionService
 {
 public:
     GhostAuthorizer()
@@ -430,7 +411,7 @@ public:
         std::string_view docName,
         std::string_view method,
         std::string_view /* id */ = {}
-    ) const
+    ) const override
     {
         if (detail::privileged(principal.context)) {
             return permitted();
@@ -467,7 +448,7 @@ public:
     }
 
     /** @brief Whether a named role is a staff role. */
-    [[nodiscard]] bool is_staff(std::string_view role) const
+    [[nodiscard]] bool is_staff(std::string_view role) const override
     {
         const auto it = m_staff.find(std::string{role});
         return it != m_staff.end() && it->second;

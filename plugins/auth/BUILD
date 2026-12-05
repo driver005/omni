@@ -16,6 +16,7 @@ congelado_module_library(
         "role.cppm",
         "rbac.cppm",
         "api_key.cppm",
+        "api_key_policy.cppm",
         "runtime.cppm",
         "auth.cppm",
         "builder.cppm",

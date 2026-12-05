@@ -97,6 +97,32 @@ int main()
     assert(runner.run_once("workers", "worker-a", 10, 30) == 1);
     assert(received == "worker payload");
 
+    core::mailbox::BlindRsaIssuer issuer{3072};
+    const std::string token = core::mailbox::BlindRsaIssuer::random_token();
+    const auto blinded = issuer.blind(token);
+    const auto signed_blinded = issuer.sign_blinded(blinded.blinded);
+    const auto signature = issuer.unblind(signed_blinded, blinded.inverse);
+    assert(issuer.verify(token, signature));
+    assert(!issuer.verify("wrong", signature));
+
+    std::array<unsigned char, crypto_sign_PUBLICKEYBYTES> server_public{};
+    std::array<unsigned char, crypto_sign_SECRETKEYBYTES> server_secret{};
+    crypto_sign_keypair(server_public.data(), server_secret.data());
+    core::mailbox::KeyDirectory directory{db, server_secret};
+    directory.add_worker("posts", "worker-1", "public");
+    directory.add_client("client-1", "client-public");
+    assert(directory.worker_key("posts", "worker-1").has_value());
+    assert(directory.client_key("client-1").has_value());
+    directory.revoke_worker("worker-1");
+    assert(!directory.worker_key("posts", "worker-1").has_value());
+
+    core::mailbox::PushRegistry pushes;
+    std::string pushed;
+    pushes.register_client("client-1", [&](std::string_view value) { pushed = std::string{value}; });
+    assert(pushes.push("client-1", "opaque"));
+    assert(pushed == "opaque");
+    assert(!pushes.push("missing", "opaque"));
+
     std::puts("core_mailbox tests passed");
     return 0;
 }

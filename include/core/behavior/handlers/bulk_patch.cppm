@@ -18,6 +18,7 @@ import :scope;
 import :outbox_emitter;
 import :cache;
 import :audit_log;
+import :encryption;
 
 export namespace core::behavior {
 
@@ -150,15 +151,18 @@ public:
         }
         std::vector<T> updated;
         for (auto& [before, row]: pending) {
+            FieldCipher<T>{m_model, m_options.field_cipher}.encrypt(row);
             row.update(m_db);
-            OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", row);
+            T response_row = row;
+            FieldCipher<T>{m_model, m_options.field_cipher}.decrypt(response_row);
+            OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", response_row);
             if (m_options.audit != nullptr) {
                 m_options.audit->record(
                     "updated",
                     core::db::reflect::EntityMeta<T>::table,
-                    m_model.pk_string(row),
+                    m_model.pk_string(response_row),
                     principal.id,
-                    serializer.to_json(row)
+                    serializer.to_json(response_row)
                 );
             }
             if (m_options.cache_reads) {
@@ -170,10 +174,10 @@ public:
                 );
             }
             if (m_hooks.after_update) {
-                m_hooks.after_update(hook_context, before, row);
+                m_hooks.after_update(hook_context, before, response_row);
             }
             if (path.prefers_representation(request.find_header("prefer"))) {
-                updated.push_back(row);
+                updated.push_back(response_row);
             }
         }
         transaction.commit();

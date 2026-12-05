@@ -18,6 +18,7 @@ import :scope;
 import :outbox_emitter;
 import :cache;
 import :audit_log;
+import :encryption;
 
 export namespace core::behavior {
 
@@ -135,14 +136,16 @@ public:
         std::vector<T> deleted;
         for (auto& row: *rows) {
             row.remove(m_db);
-            OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", row);
+            T response_row = row;
+            FieldCipher<T>{m_model, m_options.field_cipher}.decrypt(response_row);
+            OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", response_row);
             if (m_options.audit != nullptr) {
                 m_options.audit->record(
                     "deleted",
                     core::db::reflect::EntityMeta<T>::table,
-                    m_model.pk_string(row),
+                    m_model.pk_string(response_row),
                     principal.id,
-                    serializer.to_json(row)
+                    serializer.to_json(response_row)
                 );
             }
             if (m_options.cache_reads) {
@@ -154,10 +157,10 @@ public:
                 );
             }
             if (m_hooks.after_delete) {
-                m_hooks.after_delete(hook_context, row);
+                m_hooks.after_delete(hook_context, response_row);
             }
             if (path.prefers_representation(request.find_header("prefer"))) {
-                deleted.push_back(row);
+                deleted.push_back(response_row);
             }
         }
         transaction.commit();

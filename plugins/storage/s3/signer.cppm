@@ -37,7 +37,8 @@ public:
         const std::string date = timestamp.substr(0, 8);
         const std::string payload_hash = sha256_hex(payload);
         const std::string canonical_uri = m_config.object_path(key);
-        const std::string host = m_config.host();
+        const std::string host =
+            m_config.path_style ? m_config.host() : m_config.bucket + "." + m_config.host();
 
         const std::string canonical_headers =
             "host:" + host + "\n" +

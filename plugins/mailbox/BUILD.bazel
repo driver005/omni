@@ -1,0 +1,12 @@
+load("//bazel:build_defs.bzl", "congelado_module_library")
+
+congelado_module_library(
+    name = "plugin_mailbox_postgres",
+    primary_interface = "postgres.cppm",
+    deps = [
+        "//include/core/database:core_database",
+        "//include/core/serde:core_serde",
+        "//include/interfaces:interfaces",
+    ],
+    visibility = ["//visibility:public"],
+)

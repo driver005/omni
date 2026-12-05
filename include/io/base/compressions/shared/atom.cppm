@@ -2,11 +2,11 @@ module;
 
 #include <cassert>
 
-export module io_codec_shared:atom;
+export module io_base_compressions:shared_atom;
 import io_error;
 import std;
-import :types;
-import :huffman;
+import :shared_types;
+import :shared_huffman;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif

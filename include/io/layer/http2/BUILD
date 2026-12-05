@@ -36,7 +36,7 @@ congelado_module_library(
         "//include/io/base/engine:io_base_engine",
         "//include/io/base/leverage:io_base_leverage",
         "//include/utils/hashmap:hashmap",
-        "//include/io/codec/hpack:io_codec_hpack",
+        "//include/io/base/compressions:io_base_compressions",
         "//include/utils:utils_encode",
     ],
     visibility = ["//visibility:public"],

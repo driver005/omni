@@ -1,10 +1,10 @@
-export module io_codec_shared:table;
+export module io_base_compressions:shared_table;
 
 import std;
 import hashmap;
 import interfaces;
-import :types;
-import :consts;
+import :shared_types;
+import :shared_consts;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif

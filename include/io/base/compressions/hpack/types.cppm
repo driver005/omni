@@ -1,15 +1,15 @@
 module;
 #include <type_traits>
-export module io_codec_hpack:types;
+export module io_base_compressions:hpack_types;
 import std;
 import io_error;
-import :consts;
+import :hpack_consts;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
 // Some header that are recommended
-constexpr std::string_view NEVER_INDEXED[] = {
+constexpr std::string_view HPACK_NEVER_INDEXED[] = {
     "authorization",
     "proxy-authorization",
     "cookie",
@@ -29,7 +29,7 @@ enum class EncodePolicy : std::uint8_t
 {
     // Walk the sensitive-header list — an exact match means this one's never getting
     // cached in the dynamic table, no cap.
-    for (auto header: NEVER_INDEXED) {
+    for (auto header: HPACK_NEVER_INDEXED) {
         if (name == header) {
             return EncodePolicy::NEVER_INDEXED;
         }

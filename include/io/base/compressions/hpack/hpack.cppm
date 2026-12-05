@@ -3,14 +3,13 @@ module;
 #include <iterator>
 #include <print>
 #include <ranges>
-export module io_codec_hpack;
+export module io_base_compressions:hpack;
 
-export import :types;
-export import :table;
+export import :hpack_types;
+export import :hpack_table;
 
 import interfaces;
-import io_layer_shared;
-import io_codec_shared;
+import :shared;
 import utils_codec;
 import interfaces;
 #ifdef CONGELADO_TEST

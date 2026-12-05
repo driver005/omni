@@ -9,7 +9,7 @@ import std;
 import io_layer_shared;
 import io_shared;
 import io_error;
-import io_codec_hpack;
+import io_base_compressions;
 import utils_codec;
 import core_events;
 import core_logger;

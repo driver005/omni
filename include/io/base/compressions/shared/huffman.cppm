@@ -1,7 +1,7 @@
-export module io_codec_shared:huffman;
+export module io_base_compressions:shared_huffman;
 import std;
 import io_error;
-import :types;
+import :shared_types;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif

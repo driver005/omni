@@ -7,7 +7,7 @@ import blog_handlers;
 import core_router;
 import io_layer_http2;
 import interfaces;
-import io_codec_hpack;
+import io_base_compressions;
 import utils_buffering;
 
 export namespace blog::testing {

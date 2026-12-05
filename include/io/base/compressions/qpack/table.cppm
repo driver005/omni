@@ -1,9 +1,9 @@
-export module io_codec_qpack:table;
+export module io_base_compressions:qpack_table;
 
 import std;
-import io_codec_shared;
+import :shared;
 import interfaces;
-import :types;
+import :qpack_types;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif

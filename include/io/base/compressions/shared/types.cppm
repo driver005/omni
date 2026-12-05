@@ -1,7 +1,7 @@
-export module io_codec_shared:types;
+export module io_base_compressions:shared_types;
 
 import std;
-import :consts;
+import :shared_consts;
 import io_error;
 #ifdef CONGELADO_TEST
 import boost.ut;

@@ -1,4 +1,4 @@
-export module io_layer_shared:codec;
+export module io_base_compressions:byte_codec;
 
 import std;
 import shared;
@@ -6,10 +6,10 @@ import shared;
 import boost.ut;
 #endif
 
-export namespace io::shared_layer {
+export namespace io::shared_codec {
 
 template<std::unsigned_integral UInt = std::uint32_t>
-class Atom
+class ByteCodec
 {
 private:
     static constexpr std::uint64_t LIMIT_6BIT = 64;             // 2^6
@@ -240,39 +240,39 @@ private:
     };
 };
 
-} // namespace io::shared_layer
+} // namespace io::shared_codec
 
 #ifdef CONGELADO_TEST
-namespace io::shared_layer::tests {
+namespace io::shared_codec::tests {
 using namespace boost::ut;
 
-suite<"Atom-big-endian"> atom_big_endian_suite = []
+suite<"ByteCodec-big-endian"> atom_big_endian_suite = []
 {
     "write/read round trip for a 32-bit value"_test = []
     {
         std::array<std::byte, 4> buffer{};
-        Atom<std::uint32_t>::write_big_endian(buffer, 0x01'02'03'04U);
+        ByteCodec<std::uint32_t>::write_big_endian(buffer, 0x01'02'03'04U);
 
         expect(buffer[0] == std::byte{0x01});
         expect(buffer[1] == std::byte{0x02});
         expect(buffer[2] == std::byte{0x03});
         expect(buffer[3] == std::byte{0x04});
 
-        expect(Atom<std::uint32_t>::read_big_endian(buffer) == 0x01'02'03'04U);
+        expect(ByteCodec<std::uint32_t>::read_big_endian(buffer) == 0x01'02'03'04U);
     };
 
     "write/read round trip for a 16-bit value"_test = []
     {
         std::array<std::byte, 2> buffer{};
-        Atom<std::uint16_t>::write_big_endian(buffer, 0xBE'EFU);
+        ByteCodec<std::uint16_t>::write_big_endian(buffer, 0xBE'EFU);
 
-        expect(Atom<std::uint16_t>::read_big_endian(buffer) == 0xBE'EFU);
+        expect(ByteCodec<std::uint16_t>::read_big_endian(buffer) == 0xBE'EFU);
     };
 
     "read tolerates fewer bytes than sizeof(UInt), missing bytes don't contribute"_test = []
     {
         std::array<std::byte, 2> buffer{std::byte{0x00}, std::byte{0x2A}};
-        expect(Atom<std::uint32_t>::read_big_endian(buffer) == 0x2AU);
+        expect(ByteCodec<std::uint32_t>::read_big_endian(buffer) == 0x2AU);
     };
 
     "read throws when given more bytes than sizeof(UInt)"_test = []
@@ -281,20 +281,20 @@ suite<"Atom-big-endian"> atom_big_endian_suite = []
         expect(throws(
             [&]
             {
-                std::ignore = Atom<std::uint32_t>::read_big_endian(buffer);
+                std::ignore = ByteCodec<std::uint32_t>::read_big_endian(buffer);
             }
         ));
     };
 };
 
-suite<"Atom-varint"> atom_varint_suite = []
+suite<"ByteCodec-varint"> atom_varint_suite = []
 {
     "1-byte bucket round trip for a value under 64"_test = []
     {
         std::array<std::byte, 8> buffer{};
-        Atom<std::uint32_t>::write_varint(buffer, 42U);
+        ByteCodec<std::uint32_t>::write_varint(buffer, 42U);
 
-        auto [value, length] = Atom<std::uint32_t>::read_varint(buffer);
+        auto [value, length] = ByteCodec<std::uint32_t>::read_varint(buffer);
         expect(value == 42U);
         expect(length == 1);
     };
@@ -302,9 +302,9 @@ suite<"Atom-varint"> atom_varint_suite = []
     "2-byte bucket round trip for a value under 16384"_test = []
     {
         std::array<std::byte, 8> buffer{};
-        Atom<std::uint32_t>::write_varint(buffer, 1'000U);
+        ByteCodec<std::uint32_t>::write_varint(buffer, 1'000U);
 
-        auto [value, length] = Atom<std::uint32_t>::read_varint(buffer);
+        auto [value, length] = ByteCodec<std::uint32_t>::read_varint(buffer);
         expect(value == 1'000U);
         expect(length == 2);
     };
@@ -312,9 +312,9 @@ suite<"Atom-varint"> atom_varint_suite = []
     "4-byte bucket round trip for a value under 2^30"_test = []
     {
         std::array<std::byte, 8> buffer{};
-        Atom<std::uint32_t>::write_varint(buffer, 100'000U);
+        ByteCodec<std::uint32_t>::write_varint(buffer, 100'000U);
 
-        auto [value, length] = Atom<std::uint32_t>::read_varint(buffer);
+        auto [value, length] = ByteCodec<std::uint32_t>::read_varint(buffer);
         expect(value == 100'000U);
         expect(length == 4);
     };
@@ -322,9 +322,9 @@ suite<"Atom-varint"> atom_varint_suite = []
     "8-byte bucket round trip for a value at or above 2^30"_test = []
     {
         std::array<std::byte, 8> buffer{};
-        Atom<std::uint64_t>::write_varint(buffer, 5'000'000'000ULL);
+        ByteCodec<std::uint64_t>::write_varint(buffer, 5'000'000'000ULL);
 
-        auto [value, length] = Atom<std::uint64_t>::read_varint(buffer);
+        auto [value, length] = ByteCodec<std::uint64_t>::read_varint(buffer);
         expect(value == 5'000'000'000ULL);
         expect(length == 8);
     };
@@ -332,11 +332,11 @@ suite<"Atom-varint"> atom_varint_suite = []
     "reading an empty range bails out with {0, 0}"_test = []
     {
         std::array<std::byte, 0> buffer{};
-        auto [value, length] = Atom<std::uint32_t>::read_varint(buffer);
+        auto [value, length] = ByteCodec<std::uint32_t>::read_varint(buffer);
         expect(value == 0U);
         expect(length == 0);
     };
 };
 
-} // namespace io::shared_layer::tests
+} // namespace io::shared_codec::tests
 #endif

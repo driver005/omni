@@ -5,7 +5,6 @@ congelado_module_library(
     primary_interface = "shared.cppm",
     partitions = [
         "types.cppm",
-        "codec.cppm",
         "ping.cppm",
     ],
     deps = [

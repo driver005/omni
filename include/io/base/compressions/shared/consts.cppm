@@ -1,4 +1,4 @@
-export module io_codec_shared:consts;
+export module io_base_compressions:shared_consts;
 
 import std;
 #ifdef CONGELADO_TEST

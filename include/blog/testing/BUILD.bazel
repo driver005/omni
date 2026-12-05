@@ -19,7 +19,7 @@ congelado_module_library(
         "//include/utils/buffering:utils_buffering",
         "//include/shared:shared",
         "//include/core/router:core_router",
-        "//include/io/codec/hpack:io_codec_hpack",
+        "//include/io/base/compressions:io_base_compressions",
         "//include/interfaces:interfaces",
     ],
     visibility = ["//visibility:public"],

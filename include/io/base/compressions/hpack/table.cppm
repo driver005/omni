@@ -1,9 +1,9 @@
-export module io_codec_hpack:table;
+export module io_base_compressions:hpack_table;
 
 import std;
-import io_codec_shared;
+import :shared;
 import interfaces;
-import :consts;
+import :hpack_consts;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif

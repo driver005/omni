@@ -2,13 +2,13 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <utility>
-export module io_codec_shared:lowlevel;
+export module io_base_compressions:shared_lowlevel;
 
 import std;
 import io_error;
 import utils_codec;
-import :types;
-import :huffman;
+import :shared_types;
+import :shared_huffman;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif

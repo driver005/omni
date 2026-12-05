@@ -7,7 +7,7 @@ import std;
 import hashmap;
 import interfaces;
 import io_layer_shared;
-import io_codec_hpack;
+import io_base_compressions;
 import utils_buffering;
 import utils_encode;
 import interfaces;

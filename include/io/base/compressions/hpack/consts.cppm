@@ -1,4 +1,4 @@
-export module io_codec_hpack:consts;
+export module io_base_compressions:hpack_consts;
 
 import std;
 #ifdef CONGELADO_TEST

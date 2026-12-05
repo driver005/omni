@@ -1,4 +1,4 @@
-export module io_codec_qpack:types;
+export module io_base_compressions:qpack_types;
 
 import std;
 #ifdef CONGELADO_TEST
@@ -6,7 +6,7 @@ import boost.ut;
 #endif
 
 // Some header that are recommended
-constexpr std::string_view NEVER_INDEXED[] = {
+constexpr std::string_view QPACK_NEVER_INDEXED[] = {
     "authorization",
     "proxy-authorization",
     "cookie",
@@ -26,7 +26,7 @@ enum class EncodePolicy : std::uint8_t
 {
     // Check the sensitive-header list first — any hit means the field is flagged
     // never-index before we even look at a table.
-    for (auto header: NEVER_INDEXED) {
+    for (auto header: QPACK_NEVER_INDEXED) {
         if (name == header) {
             return EncodePolicy::NEVER_INDEXED;
         }

@@ -1,9 +1,9 @@
-export module io_codec_qpack;
+export module io_base_compressions:qpack;
 
-export import :types;
-export import :table;
+export import :qpack_types;
+export import :qpack_table;
 
-import io_codec_shared;
+import :shared;
 import io_error;
 import io_shared;
 

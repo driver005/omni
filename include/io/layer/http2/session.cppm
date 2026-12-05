@@ -7,7 +7,7 @@ module;
 export module io_layer_http2:session;
 
 import std;
-import io_codec_hpack;
+import io_base_compressions;
 import utils_buffering;
 import io_shared;
 import core_events;
@@ -248,7 +248,10 @@ public:
             // the rest of the connection keeps running.
             std::array<std::byte, 4> payload{};
 
-            shared_layer::Atom<>::write_big_endian(payload, std::to_underlying(e.get_code()));
+            shared_codec::ByteCodec<>::write_big_endian(
+                payload,
+                std::to_underlying(e.get_code())
+            );
 
             auto frame = FrameBuilder<shared_layer::FrameRole::SENDER>{}
                              .add_type(shared_layer::FrameType::RST_STREAM)

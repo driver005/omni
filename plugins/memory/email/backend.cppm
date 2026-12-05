@@ -1,12 +1,12 @@
 export module memory_backends:email;
 
 import std;
-import core_email;
+import plugin_notify_email;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-namespace core::email {
+namespace plugin::notify::email {
 
 /** @brief Reference provider: records sent messages in memory (for tests/dev). */
 class LocalEmailProvider final : public EmailProvider
@@ -40,13 +40,13 @@ private:
     std::vector<EmailMessage> m_sent{};
 };
 
-} // namespace core::email
+} // namespace plugin::notify::email
 
 #ifdef CONGELADO_TEST
-namespace core::email::tests {
+namespace plugin::notify::email::tests {
 using namespace boost::ut;
 
-suite<"core_email_local_email_provider"> core_email_local_email_provider_suite = []
+suite<"plugin_notify_email_local_email_provider"> plugin_notify_email_local_email_provider_suite = []
 {
     "records valid messages only"_test = []
     {
@@ -61,5 +61,5 @@ suite<"core_email_local_email_provider"> core_email_local_email_provider_suite =
     };
 };
 
-} // namespace core::email::tests
+} // namespace plugin::notify::email::tests
 #endif

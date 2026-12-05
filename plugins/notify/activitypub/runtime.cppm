@@ -1,4 +1,4 @@
-export module core_activitypub:runtime;
+export module plugin_notify_activitypub:runtime;
 
 import std;
 import :inbox;
@@ -8,11 +8,11 @@ import :http_signature;
 import boost.ut;
 #endif
 
-export namespace core::activitypub {
+export namespace plugin::notify::activitypub {
 class ActivityPubRuntime;
 }
 
-namespace core::activitypub {
+namespace plugin::notify::activitypub {
 
 /** @brief Internal state owned by the facade. */
 class ActivityPubRuntime
@@ -49,13 +49,13 @@ private:
     HttpSignature m_signature{};
 };
 
-} // namespace core::activitypub
+} // namespace plugin::notify::activitypub
 
 #ifdef CONGELADO_TEST
-namespace core::activitypub::tests {
+namespace plugin::notify::activitypub::tests {
 using namespace boost::ut;
 
-suite<"core_activitypub_runtime"> core_activitypub_runtime_suite = []
+suite<"plugin_notify_activitypub_runtime"> plugin_notify_activitypub_runtime_suite = []
 {
     "owns inbox, outbox and signature"_test = []
     {
@@ -66,5 +66,5 @@ suite<"core_activitypub_runtime"> core_activitypub_runtime_suite = []
     };
 };
 
-} // namespace core::activitypub::tests
+} // namespace plugin::notify::activitypub::tests
 #endif

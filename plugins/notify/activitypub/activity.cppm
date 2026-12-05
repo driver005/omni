@@ -1,4 +1,4 @@
-export module core_activitypub:activity;
+export module plugin_notify_activitypub:activity;
 
 import std;
 import :activity_type;
@@ -6,7 +6,7 @@ import :activity_type;
 import boost.ut;
 #endif
 
-export namespace core::activitypub {
+export namespace plugin::notify::activitypub {
 
 /** @brief One ActivityStreams activity with addressing and an opaque object. */
 class Activity
@@ -66,13 +66,13 @@ private:
     std::vector<std::string> m_to{};
 };
 
-} // namespace core::activitypub
+} // namespace plugin::notify::activitypub
 
 #ifdef CONGELADO_TEST
-namespace core::activitypub::tests {
+namespace plugin::notify::activitypub::tests {
 using namespace boost::ut;
 
-suite<"core_activitypub_activity"> core_activitypub_activity_suite = []
+suite<"plugin_notify_activitypub_activity"> plugin_notify_activitypub_activity_suite = []
 {
     "carries activity metadata"_test = []
     {
@@ -85,5 +85,5 @@ suite<"core_activitypub_activity"> core_activitypub_activity_suite = []
     };
 };
 
-} // namespace core::activitypub::tests
+} // namespace plugin::notify::activitypub::tests
 #endif

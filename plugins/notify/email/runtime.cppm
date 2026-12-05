@@ -1,4 +1,4 @@
-export module core_email:runtime;
+export module plugin_notify_email:runtime;
 
 import std;
 import :provider;
@@ -6,11 +6,11 @@ import :provider;
 import boost.ut;
 #endif
 
-export namespace core::email {
+export namespace plugin::notify::email {
 class EmailRuntime;
 }
 
-namespace core::email {
+namespace plugin::notify::email {
 
 /** @brief Internal state owned by the facade. */
 class EmailRuntime
@@ -35,13 +35,13 @@ private:
     std::unique_ptr<EmailProvider> m_provider{};
 };
 
-} // namespace core::email
+} // namespace plugin::notify::email
 
 #ifdef CONGELADO_TEST
-namespace core::email::tests {
+namespace plugin::notify::email::tests {
 using namespace boost::ut;
 
-suite<"core_email_runtime"> core_email_runtime_suite = []
+suite<"plugin_notify_email_runtime"> plugin_notify_email_runtime_suite = []
 {
     "owns a local provider"_test = []
     {
@@ -50,5 +50,5 @@ suite<"core_email_runtime"> core_email_runtime_suite = []
     };
 };
 
-} // namespace core::email::tests
+} // namespace plugin::notify::email::tests
 #endif

@@ -1,11 +1,11 @@
-export module core_email:address;
+export module plugin_notify_email:address;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace core::email {
+export namespace plugin::notify::email {
 
 /** @brief A validated email address with an optional display name. */
 class EmailAddress
@@ -41,13 +41,13 @@ private:
     std::string m_name{};
 };
 
-} // namespace core::email
+} // namespace plugin::notify::email
 
 #ifdef CONGELADO_TEST
-namespace core::email::tests {
+namespace plugin::notify::email::tests {
 using namespace boost::ut;
 
-suite<"core_email_email_address"> core_email_email_address_suite = []
+suite<"plugin_notify_email_email_address"> plugin_notify_email_email_address_suite = []
 {
     "validates addresses"_test = []
     {
@@ -57,5 +57,5 @@ suite<"core_email_email_address"> core_email_email_address_suite = []
     };
 };
 
-} // namespace core::email::tests
+} // namespace plugin::notify::email::tests
 #endif

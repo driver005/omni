@@ -1,7 +1,7 @@
 load("//bazel:build_defs.bzl", "congelado_module_library")
 
 congelado_module_library(
-    name = "core_email",
+    name = "plugin_notify_email",
     primary_interface = "base.cppm",
     partitions = [
         "address.cppm",
@@ -11,6 +11,8 @@ congelado_module_library(
         "runtime.cppm",
         "email.cppm",
         "builder.cppm",
+        "notifier.cppm",
     ],
+    deps = ["//include/interfaces:interfaces"],
     visibility = ["//visibility:public"],
 )

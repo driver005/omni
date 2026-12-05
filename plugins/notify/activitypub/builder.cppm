@@ -1,4 +1,4 @@
-export module core_activitypub:builder;
+export module plugin_notify_activitypub:builder;
 
 import std;
 import :activitypub;
@@ -6,7 +6,7 @@ import :activitypub;
 import boost.ut;
 #endif
 
-export namespace core::activitypub {
+export namespace plugin::notify::activitypub {
 
 /** @brief Fluent entry point — sole public way to construct an ActivityPub handle. */
 class ActivityPubBuilder
@@ -27,13 +27,13 @@ private:
     std::map<std::string, std::string> m_options{};
 };
 
-} // namespace core::activitypub
+} // namespace plugin::notify::activitypub
 
 #ifdef CONGELADO_TEST
-namespace core::activitypub::tests {
+namespace plugin::notify::activitypub::tests {
 using namespace boost::ut;
 
-suite<"core_activitypub_activitypub_builder"> core_activitypub_activitypub_builder_suite = []
+suite<"plugin_notify_activitypub_activitypub_builder"> plugin_notify_activitypub_activitypub_builder_suite = []
 {
     "builds an ActivityPub handle"_test = []
     {
@@ -42,5 +42,5 @@ suite<"core_activitypub_activitypub_builder"> core_activitypub_activitypub_build
     };
 };
 
-} // namespace core::activitypub::tests
+} // namespace plugin::notify::activitypub::tests
 #endif

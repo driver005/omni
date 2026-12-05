@@ -4,14 +4,14 @@ module;
 #include <openssl/hmac.h>
 #include <openssl/rand.h>
 
-export module core_activitypub:http_signature;
+export module plugin_notify_activitypub:http_signature;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace core::activitypub {
+export namespace plugin::notify::activitypub {
 
 /**
  * @brief HTTP Message Signatures (RFC 9421) primitive — HMAC-SHA256 via OpenSSL.
@@ -69,13 +69,13 @@ private:
     std::vector<unsigned char> m_secret{};
 };
 
-} // namespace core::activitypub
+} // namespace plugin::notify::activitypub
 
 #ifdef CONGELADO_TEST
-namespace core::activitypub::tests {
+namespace plugin::notify::activitypub::tests {
 using namespace boost::ut;
 
-suite<"core_activitypub_http_signature"> core_activitypub_http_signature_suite = []
+suite<"plugin_notify_activitypub_http_signature"> plugin_notify_activitypub_http_signature_suite = []
 {
     "signs and verifies a message"_test = []
     {
@@ -88,5 +88,5 @@ suite<"core_activitypub_http_signature"> core_activitypub_http_signature_suite =
     };
 };
 
-} // namespace core::activitypub::tests
+} // namespace plugin::notify::activitypub::tests
 #endif

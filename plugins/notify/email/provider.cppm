@@ -1,4 +1,4 @@
-export module core_email:provider;
+export module plugin_notify_email:provider;
 
 import std;
 import :message;
@@ -6,7 +6,7 @@ import :message;
 import boost.ut;
 #endif
 
-export namespace core::email {
+export namespace plugin::notify::email {
 
 /** @brief Internal provider contract; concrete SMTP transport is a plugin. */
 class EmailProvider
@@ -19,13 +19,13 @@ public:
     [[nodiscard]] virtual std::size_t sent_count() const noexcept = 0;
 };
 
-} // namespace core::email
+} // namespace plugin::notify::email
 
 #ifdef CONGELADO_TEST
-namespace core::email::tests {
+namespace plugin::notify::email::tests {
 using namespace boost::ut;
 
-suite<"core_email_email_provider"> core_email_email_provider_suite = []
+suite<"plugin_notify_email_email_provider"> plugin_notify_email_email_provider_suite = []
 {
     "provider contract is abstract"_test = []
     {
@@ -33,5 +33,5 @@ suite<"core_email_email_provider"> core_email_email_provider_suite = []
     };
 };
 
-} // namespace core::email::tests
+} // namespace plugin::notify::email::tests
 #endif

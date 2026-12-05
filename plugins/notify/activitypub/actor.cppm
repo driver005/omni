@@ -1,4 +1,4 @@
-export module core_activitypub:actor;
+export module plugin_notify_activitypub:actor;
 
 import std;
 import :activity_type;
@@ -6,7 +6,7 @@ import :activity_type;
 import boost.ut;
 #endif
 
-export namespace core::activitypub {
+export namespace plugin::notify::activitypub {
 
 /** @brief A remote or local ActivityPub actor with its endpoints. */
 class Actor
@@ -59,13 +59,13 @@ private:
     std::string m_followers{};
 };
 
-} // namespace core::activitypub
+} // namespace plugin::notify::activitypub
 
 #ifdef CONGELADO_TEST
-namespace core::activitypub::tests {
+namespace plugin::notify::activitypub::tests {
 using namespace boost::ut;
 
-suite<"core_activitypub_actor"> core_activitypub_actor_suite = []
+suite<"plugin_notify_activitypub_actor"> plugin_notify_activitypub_actor_suite = []
 {
     "carries actor endpoints"_test = []
     {
@@ -77,5 +77,5 @@ suite<"core_activitypub_actor"> core_activitypub_actor_suite = []
     };
 };
 
-} // namespace core::activitypub::tests
+} // namespace plugin::notify::activitypub::tests
 #endif

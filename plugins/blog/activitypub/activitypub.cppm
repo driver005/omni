@@ -1,7 +1,8 @@
 export module blog_activitypub:activitypub;
 
 import std;
-import core_activitypub;
+import interfaces;
+import plugin_notify_activitypub;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
@@ -14,25 +15,35 @@ class ActivityPubService
 public:
     void publish_note(std::string id, std::string actor, std::string content)
     {
-        core::activitypub::Activity activity{
-            std::move(id), core::activitypub::ActivityType::Create,
-            std::move(actor), std::move(content)
-        };
-        m_ap.publish(std::move(activity));
+        interfaces::notify::Message message;
+        message.channel = interfaces::notify::Channel::activitypub;
+        message.audience = interfaces::notify::Audience::public_;
+        message.recipients.push_back(
+            interfaces::notify::Recipient{
+                .address = std::move(actor),
+            }
+        );
+        message.metadata["id"] = std::move(id);
+        message.payload_json = std::move(content);
+        (void)m_notifier->send(message);
     }
 
     [[nodiscard]] std::size_t published() const noexcept
     {
-        return m_ap.outbox_size();
+        return m_notifier->sent_count();
     }
 
     [[nodiscard]] bool verify(std::string_view message, std::span<const unsigned char> signature) const
     {
-        return m_ap.verify(message, signature);
+        const auto activitypub =
+            std::dynamic_pointer_cast<interfaces::notify::IActivityPubNotifier>(m_notifier);
+        return activitypub != nullptr && activitypub->verify(message, signature);
     }
 
 private:
-    core::activitypub::ActivityPub m_ap{};
+    std::shared_ptr<interfaces::notify::IActivityPubNotifier> m_notifier{
+        std::make_shared<plugin::notify::activitypub::ActivityPubNotifier>()
+    };
 };
 
 } // namespace blog::activitypub

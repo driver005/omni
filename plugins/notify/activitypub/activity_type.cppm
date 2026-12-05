@@ -1,11 +1,11 @@
-export module core_activitypub:activity_type;
+export module plugin_notify_activitypub:activity_type;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace core::activitypub {
+export namespace plugin::notify::activitypub {
 
 /** @brief ActivityStreams 2.0 activity/object types used by the abstraction. */
 enum class ActivityType : std::uint8_t
@@ -60,13 +60,13 @@ public:
     }
 };
 
-} // namespace core::activitypub
+} // namespace plugin::notify::activitypub
 
 #ifdef CONGELADO_TEST
-namespace core::activitypub::tests {
+namespace plugin::notify::activitypub::tests {
 using namespace boost::ut;
 
-suite<"core_activitypub_activity_type"> core_activitypub_activity_type_suite = []
+suite<"plugin_notify_activitypub_activity_type"> plugin_notify_activitypub_activity_type_suite = []
 {
     "names activity types"_test = []
     {
@@ -77,5 +77,5 @@ suite<"core_activitypub_activity_type"> core_activitypub_activity_type_suite = [
     };
 };
 
-} // namespace core::activitypub::tests
+} // namespace plugin::notify::activitypub::tests
 #endif

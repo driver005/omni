@@ -1,4 +1,4 @@
-export module core_activitypub:inbox;
+export module plugin_notify_activitypub:inbox;
 
 import std;
 import :activity;
@@ -6,7 +6,7 @@ import :activity;
 import boost.ut;
 #endif
 
-export namespace core::activitypub {
+export namespace plugin::notify::activitypub {
 
 /** @brief Per-actor inbox: ordered list of received activities. */
 class Inbox
@@ -44,13 +44,13 @@ private:
     std::vector<Activity> m_activities{};
 };
 
-} // namespace core::activitypub
+} // namespace plugin::notify::activitypub
 
 #ifdef CONGELADO_TEST
-namespace core::activitypub::tests {
+namespace plugin::notify::activitypub::tests {
 using namespace boost::ut;
 
-suite<"core_activitypub_inbox"> core_activitypub_inbox_suite = []
+suite<"plugin_notify_activitypub_inbox"> plugin_notify_activitypub_inbox_suite = []
 {
     "receives activities in order"_test = []
     {
@@ -62,5 +62,5 @@ suite<"core_activitypub_inbox"> core_activitypub_inbox_suite = []
     };
 };
 
-} // namespace core::activitypub::tests
+} // namespace plugin::notify::activitypub::tests
 #endif

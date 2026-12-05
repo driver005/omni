@@ -1,11 +1,11 @@
-export module core_email:template_engine;
+export module plugin_notify_email:template_engine;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace core::email {
+export namespace plugin::notify::email {
 
 /** @brief Minimal {{key}} template renderer for email bodies. */
 class TemplateEngine
@@ -40,13 +40,13 @@ public:
 private:
 };
 
-} // namespace core::email
+} // namespace plugin::notify::email
 
 #ifdef CONGELADO_TEST
-namespace core::email::tests {
+namespace plugin::notify::email::tests {
 using namespace boost::ut;
 
-suite<"core_email_template_engine"> core_email_template_engine_suite = []
+suite<"plugin_notify_email_template_engine"> plugin_notify_email_template_engine_suite = []
 {
     "substitutes placeholders"_test = []
     {
@@ -58,5 +58,5 @@ suite<"core_email_template_engine"> core_email_template_engine_suite = []
     };
 };
 
-} // namespace core::email::tests
+} // namespace plugin::notify::email::tests
 #endif

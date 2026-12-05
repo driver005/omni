@@ -1,4 +1,4 @@
-export module core_activitypub:activitypub;
+export module plugin_notify_activitypub:activitypub;
 
 import std;
 import :activity;
@@ -8,7 +8,7 @@ import :runtime;
 import boost.ut;
 #endif
 
-export namespace core::activitypub {
+export namespace plugin::notify::activitypub {
 
 /** @brief Opaque ActivityPub handle. All members inline, shared_ptr pImpl. */
 class ActivityPub
@@ -60,13 +60,13 @@ private:
     std::shared_ptr<ActivityPubRuntime> m_runtime{};
 };
 
-} // namespace core::activitypub
+} // namespace plugin::notify::activitypub
 
 #ifdef CONGELADO_TEST
-namespace core::activitypub::tests {
+namespace plugin::notify::activitypub::tests {
 using namespace boost::ut;
 
-suite<"core_activitypub_activitypub"> core_activitypub_activitypub_suite = []
+suite<"plugin_notify_activitypub_activitypub"> plugin_notify_activitypub_activitypub_suite = []
 {
     "facade receives, publishes and signs"_test = []
     {
@@ -80,5 +80,5 @@ suite<"core_activitypub_activitypub"> core_activitypub_activitypub_suite = []
     };
 };
 
-} // namespace core::activitypub::tests
+} // namespace plugin::notify::activitypub::tests
 #endif

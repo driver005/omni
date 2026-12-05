@@ -1,4 +1,4 @@
-export module core_email:email;
+export module plugin_notify_email:email;
 
 import std;
 import :provider;
@@ -10,7 +10,7 @@ import :runtime;
 import boost.ut;
 #endif
 
-export namespace core::email {
+export namespace plugin::notify::email {
 
 /** @brief Opaque email handle. All members inline, shared_ptr pImpl. */
 class Email
@@ -58,13 +58,13 @@ private:
     TemplateEngine m_template_engine{};
 };
 
-} // namespace core::email
+} // namespace plugin::notify::email
 
 #ifdef CONGELADO_TEST
-namespace core::email::tests {
+namespace plugin::notify::email::tests {
 using namespace boost::ut;
 
-suite<"core_email_email"> core_email_email_suite = []
+suite<"plugin_notify_email_email"> plugin_notify_email_email_suite = []
 {
     "renders and sends through the facade"_test = []
     {
@@ -82,5 +82,5 @@ suite<"core_email_email"> core_email_email_suite = []
     };
 };
 
-} // namespace core::email::tests
+} // namespace plugin::notify::email::tests
 #endif

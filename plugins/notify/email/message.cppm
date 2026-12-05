@@ -1,4 +1,4 @@
-export module core_email:message;
+export module plugin_notify_email:message;
 
 import std;
 import :address;
@@ -6,7 +6,7 @@ import :address;
 import boost.ut;
 #endif
 
-export namespace core::email {
+export namespace plugin::notify::email {
 
 /** @brief An outbound email message with plain-text and HTML bodies. */
 class EmailMessage
@@ -71,13 +71,13 @@ private:
     std::string m_html{};
 };
 
-} // namespace core::email
+} // namespace plugin::notify::email
 
 #ifdef CONGELADO_TEST
-namespace core::email::tests {
+namespace plugin::notify::email::tests {
 using namespace boost::ut;
 
-suite<"core_email_email_message"> core_email_email_message_suite = []
+suite<"plugin_notify_email_email_message"> plugin_notify_email_email_message_suite = []
 {
     "carries sender, recipient, subject and bodies"_test = []
     {
@@ -94,5 +94,5 @@ suite<"core_email_email_message"> core_email_email_message_suite = []
     };
 };
 
-} // namespace core::email::tests
+} // namespace plugin::notify::email::tests
 #endif

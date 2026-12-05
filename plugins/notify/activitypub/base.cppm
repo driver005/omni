@@ -1,4 +1,4 @@
-export module core_activitypub;
+export module plugin_notify_activitypub;
 
 export import :activity_type;
 export import :actor;
@@ -9,3 +9,4 @@ export import :http_signature;
 export import :runtime;
 export import :activitypub;
 export import :builder;
+export import :notifier;

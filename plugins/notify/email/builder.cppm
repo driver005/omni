@@ -1,4 +1,4 @@
-export module core_email:builder;
+export module plugin_notify_email:builder;
 
 import std;
 import :email;
@@ -6,7 +6,7 @@ import :email;
 import boost.ut;
 #endif
 
-export namespace core::email {
+export namespace plugin::notify::email {
 
 /** @brief Fluent entry point — sole public way to construct an Email handle. */
 class EmailBuilder
@@ -27,13 +27,13 @@ private:
     std::map<std::string, std::string> m_options{};
 };
 
-} // namespace core::email
+} // namespace plugin::notify::email
 
 #ifdef CONGELADO_TEST
-namespace core::email::tests {
+namespace plugin::notify::email::tests {
 using namespace boost::ut;
 
-suite<"core_email_email_builder"> core_email_email_builder_suite = []
+suite<"plugin_notify_email_email_builder"> plugin_notify_email_email_builder_suite = []
 {
     "builds an Email handle"_test = []
     {
@@ -42,5 +42,5 @@ suite<"core_email_email_builder"> core_email_email_builder_suite = []
     };
 };
 
-} // namespace core::email::tests
+} // namespace plugin::notify::email::tests
 #endif

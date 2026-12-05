@@ -27,7 +27,7 @@ cc_library(
         "src/doc_generator.cppm",
     ],
     copts = congelado_cxx26_copts() + [
-        "-Iinclude/sdk/plugin/include",
+        "-Iinclude/plugin/include",
     ],
     linkopts = congelado_linkopts(),
     deps = [
@@ -38,7 +38,7 @@ cc_library(
         "//include/core/router:core_router",
         "//include/core/serde:core_serde",
         "//include/interfaces:interfaces",
-        "//include/sdk/plugin:congelado_plugin",
+        "//include/plugin:congelado_plugin",
         "//include/shared:shared",
         "//include/utils/openapi:utils_openapi",
         "@system_libstdcxx//:std",

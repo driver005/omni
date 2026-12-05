@@ -10,10 +10,10 @@ cc_library(
     name = "postgres_backend_plugin",
     module_interfaces = ["bin/postgres_backend_plugin.cc"],
     hdrs = ["bin/postgres_backend_plugin.cc"],
-    copts = congelado_cxx26_copts() + ["-Iinclude/sdk/plugin/include"],
+    copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
     linkopts = congelado_linkopts(),
     deps = [
-        "//include/sdk/plugin:congelado_plugin",
+        "//include/plugin:congelado_plugin",
         "//include/core/bridge:core_bridge",
         "//include/interfaces:interfaces",
         "//include/shared:shared",

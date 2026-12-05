@@ -1,5 +1,5 @@
 // Minimal HTTP/1.1 front end for the C++ Hyperswitch port.
-// Based on include/blog/testing/cpp_api_server.cc. Serves the real app_handlers
+// Serves the real app_handlers
 // (AppHandlers + AppRoutes) on a configurable port so the Control Center UI can
 // be backed by the actual port rather than a mock.
 #include <algorithm>

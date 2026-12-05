@@ -12,6 +12,7 @@ congelado_module_library(
         "scope.cppm",
         "schema.cppm",
         "audit.cppm",
+        "encryption.cppm",
         "hooks.cppm",
         "outbox.cppm",
         "model.cppm",
@@ -38,6 +39,7 @@ congelado_module_library(
         "//include/core/serde:core_serde",
         "//include/core/database:core_database",
         "//include/core/outbox:core_outbox",
+        "@openssl//:crypto",
         "//include/core/storage:core_storage",
         "//include/core/cache:core_cache",
         "//include/core/cron:core_cron",
@@ -55,6 +57,7 @@ congelado_cc_test(
         ":core_behavior",
         "//include/core/model:core_model",
         "//include/core/outbox:core_outbox",
+        "@openssl//:crypto",
         "//plugins/memory:memory_backends",
     ],
 )

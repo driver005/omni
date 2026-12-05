@@ -1433,6 +1433,26 @@ void test_resource_services()
     assert(services.cache_erase("missing") == false);
 }
 
+
+void test_field_encryption()
+{
+    const auto cipher = core::behavior::Aes256Gcm::from_hex(
+        "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    );
+    assert(cipher.has_value());
+    const std::string encrypted = cipher->encrypt("hello world");
+    assert(encrypted.starts_with("v1:"));
+    const auto decrypted = cipher->decrypt(encrypted);
+    assert(decrypted.has_value());
+    assert(*decrypted == "hello world");
+
+    const auto wrong = core::behavior::Aes256Gcm::from_hex(
+        "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    );
+    assert(wrong.has_value());
+    assert(!wrong->decrypt(encrypted).has_value());
+}
+
 int main()
 {
     test_parser();
@@ -1444,6 +1464,7 @@ int main()
     test_transaction_after_commit();
     test_outbox();
     test_service_adapter();
+    test_field_encryption();
     test_resource_services();
     test_audit();
     test_rules();

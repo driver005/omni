@@ -75,6 +75,19 @@ struct RestErrorBody
     std::string message{};
 };
 
+/** @brief Per-field encryption configuration. */
+struct FieldCipherOptions
+{
+    std::set<std::string> fields{};
+    std::function<std::string(std::string_view)> encrypt{};
+    std::function<std::string(std::string_view)> decrypt{};
+
+    [[nodiscard]] bool enabled() const noexcept
+    {
+        return !fields.empty() && encrypt && decrypt;
+    }
+};
+
 /** @brief Per-resource installation options. */
 struct RestOptions
 {
@@ -103,6 +116,7 @@ struct RestOptions
     )> row_scope{};
     core::outbox::OutboxStore* outbox{nullptr};
     class AuditLog* audit{nullptr};
+    FieldCipherOptions field_cipher{};
     ResourceServices services{};
     std::function<void(core::router::RouterContext<>&, core::db::Database&)> extend_routes{};
     std::function<core::model::RuleContext(interfaces::io::IRequest&)> resolve_context{};

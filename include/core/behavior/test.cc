@@ -1261,8 +1261,86 @@ void test_service_adapter()
         std::size_t count{0};
     };
 
+    class FakeWorkers final : public interfaces::IWorkerOrchestrator
+    {
+    public:
+        [[nodiscard]] std::string_view backend_name() const noexcept override
+        {
+            return "fake";
+        }
+
+        void enqueue(
+            std::string_view task_type,
+            const interfaces::Value& value,
+            std::move_only_function<void(std::optional<std::string>)> callback
+        ) override
+        {
+            last_task = task_type;
+            input_was_null = value.is_null();
+            callback(std::string{"task-1"});
+        }
+
+        void claim(
+            std::string_view,
+            std::optional<std::string_view>,
+            std::move_only_function<void(std::optional<std::string>)> callback
+        ) override
+        {
+            callback(std::nullopt);
+        }
+
+        void submit_result(
+            std::string_view,
+            bool,
+            const std::unordered_map<std::string, std::string>&,
+            std::move_only_function<void(bool)> callback
+        ) override
+        {
+            callback(true);
+        }
+
+        void requeue(
+            std::string_view,
+            std::move_only_function<void(std::size_t)> callback
+        ) override
+        {
+            callback(0);
+        }
+
+        void queue_size(
+            std::string_view,
+            std::move_only_function<void(std::size_t)> callback
+        ) override
+        {
+            callback(0);
+        }
+
+        void start_workflow(
+            std::string_view,
+            const std::unordered_map<std::string, std::string>&,
+            std::move_only_function<void(std::optional<std::string>)> callback
+        ) override
+        {
+            callback(std::nullopt);
+        }
+
+        void start_server() override {}
+
+        void shutdown_all() override {}
+
+        void set_health_callback(
+            std::move_only_function<void(const interfaces::OrchestratorInfo&)>
+        ) override
+        {
+        }
+
+        std::string last_task{};
+        bool input_was_null{true};
+    };
+
     FakeNotifier notifier;
-    core::outbox::ServiceAdapter adapter{&notifier, nullptr, nullptr};
+    FakeWorkers workers;
+    core::outbox::ServiceAdapter adapter{&notifier, nullptr, &workers};
     adapter.bind(
         core::outbox::OutboxBinding{
             .event_type = "post.created",
@@ -1274,12 +1352,24 @@ void test_service_adapter()
         }
     );
 
+    adapter.bind(
+        core::outbox::OutboxBinding{
+            .event_type = "post.updated",
+            .target = core::outbox::OutboxTarget::worker,
+            .destination = "post-indexer",
+        }
+    );
+
     adapter.dispatch(core::outbox::Event{"post.created", R"({"id":"1"})", "1"});
     assert(notifier.count == 1);
     assert(notifier.last.subject == "New post");
     assert(notifier.last.text == R"({"id":"1"})");
     assert(notifier.last.recipients.size() == 1);
     assert(notifier.last.recipients[0].address == "reader@example.com");
+
+    adapter.dispatch(core::outbox::Event{"post.updated", R"({"id":"2"})", "2"});
+    assert(workers.last_task == "post-indexer");
+    assert(!workers.input_was_null);
 }
 
 int main()

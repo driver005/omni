@@ -9,6 +9,7 @@ congelado_module_library(
     deps = [
         "//include/core/database:core_database",
         "//include/core/cron:core_cron",
+        "//include/core/serde:core_serde",
         "//include/interfaces:interfaces",
     ],
     visibility = ["//visibility:public"],

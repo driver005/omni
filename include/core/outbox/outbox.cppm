@@ -3,6 +3,7 @@ export module core_outbox;
 import std;
 import core_database;
 import core_cron;
+import core_serde;
 import interfaces;
 
 /**
@@ -400,9 +401,14 @@ public:
                     return;
                 case OutboxTarget::worker:
                     if (m_workers != nullptr) {
+                        interfaces::Value input{};
+                        if (const auto parsed =
+                                core_serde::JsonCodec{}.decode<interfaces::Value>(event.payload)) {
+                            input = *parsed;
+                        }
                         m_workers->enqueue(
                             binding.destination,
-                            interfaces::Value{},
+                            input,
                             [](std::optional<std::string>) {}
                         );
                     }

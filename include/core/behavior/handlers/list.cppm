@@ -137,8 +137,9 @@ public:
             );
         }
 
+        HookContext hook_context{request, ctx, m_options.services};
         if (m_hooks.after_list) {
-            m_hooks.after_list(request, ctx, rows);
+            m_hooks.after_list(hook_context, rows);
         }
 
         std::size_t total = rows.size();

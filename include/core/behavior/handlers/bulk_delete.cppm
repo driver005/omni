@@ -93,9 +93,10 @@ public:
             return;
         }
         auto transaction = m_db.transaction();
+        HookContext hook_context{request, ctx, m_options.services, &transaction};
         for (const auto& row: *rows) {
             if (m_hooks.before_delete) {
-                m_hooks.before_delete(request, ctx, transaction, row);
+                m_hooks.before_delete(hook_context, row);
             }
             if (!guard.can_remove(ctx, row)) {
                 fail(
@@ -114,7 +115,7 @@ public:
             row.remove(m_db);
             OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", row);
             if (m_hooks.after_delete) {
-                m_hooks.after_delete(request, ctx, transaction, row);
+                m_hooks.after_delete(hook_context, row);
             }
             if (path.prefers_representation(request.find_header("prefer"))) {
                 deleted.push_back(row);

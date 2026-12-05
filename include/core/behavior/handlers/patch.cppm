@@ -74,9 +74,10 @@ public:
             return;
         }
         auto transaction = m_db.transaction();
+        HookContext hook_context{request, ctx, m_options.services, &transaction};
 
         if (m_hooks.before_update) {
-            m_hooks.before_update(request, ctx, transaction, before, *existing);
+            m_hooks.before_update(hook_context, before, *existing);
         }
 
         if (!guard.can_update(ctx, before, *existing)) {
@@ -93,7 +94,7 @@ public:
         existing->update(m_db);
         OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", *existing);
         if (m_hooks.after_update) {
-            m_hooks.after_update(request, ctx, transaction, before, *existing);
+            m_hooks.after_update(hook_context, before, *existing);
         }
         transaction.commit();
         if (path.prefers_representation(request.find_header("prefer"))) {

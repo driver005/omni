@@ -69,8 +69,9 @@ public:
             );
             return;
         }
+        HookContext hook_context{request, ctx, m_options.services};
         if (m_hooks.after_read) {
-            m_hooks.after_read(request, ctx, *found);
+            m_hooks.after_read(hook_context, *found);
         }
 
         RestSerializer<T>{}.send_one(

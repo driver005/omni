@@ -913,22 +913,12 @@ void test_hooks()
                                 .build();
 
     core::behavior::ResourceHooks<Post> hooks;
-    hooks.before_create = [](
-                              interfaces::io::IRequest&,
-                              const core::model::RuleContext&,
-                              core::db::Transaction&,
-                              Post& row
-                          )
+    hooks.before_create = [](core::behavior::HookContext&, Post& row)
     {
         row.title = "hooked";
     };
     std::string created_title;
-    hooks.after_create = [&](
-                             interfaces::io::IRequest&,
-                             const core::model::RuleContext&,
-                             core::db::Transaction&,
-                             const Post& row
-                         )
+    hooks.after_create = [&](core::behavior::HookContext&, const Post& row)
     {
         created_title = row.title;
     };
@@ -1095,12 +1085,7 @@ void test_transaction_hook_rollback()
                                 .build();
 
     core::behavior::ResourceHooks<Post> failing;
-    failing.after_create = [](
-                               interfaces::io::IRequest&,
-                               const core::model::RuleContext&,
-                               core::db::Transaction&,
-                               const Post&
-                           )
+    failing.after_create = [](core::behavior::HookContext&, const Post&)
     {
         throw std::runtime_error("hook failed");
     };
@@ -1138,14 +1123,9 @@ void test_transaction_after_commit()
 
     bool side_effect = false;
     core::behavior::ResourceHooks<Post> deferred;
-    deferred.after_create = [&](
-                                interfaces::io::IRequest&,
-                                const core::model::RuleContext&,
-                                core::db::Transaction& transaction,
-                                const Post&
-                            )
+    deferred.after_create = [&](core::behavior::HookContext& hook, const Post&)
     {
-        transaction.after_commit([&] { side_effect = true; });
+        hook.transaction->after_commit([&] { side_effect = true; });
     };
     core::router::RouterContext<> context;
     core::behavior::Resource<Post, core::model::RuleSet<Post>, core::behavior::ResourceHooks<Post>>
@@ -1372,6 +1352,87 @@ void test_service_adapter()
     assert(!workers.input_was_null);
 }
 
+
+void test_resource_services()
+{
+    class FakeNotifier final : public interfaces::notify::IUserNotifier
+    {
+    public:
+        [[nodiscard]] std::string_view channel() const noexcept override
+        {
+            return "fake";
+        }
+
+        interfaces::notify::Receipt send(const interfaces::notify::Message& message) override
+        {
+            last = message;
+            ++count;
+            return interfaces::notify::Receipt{true, "1", ""};
+        }
+
+        [[nodiscard]] std::size_t sent_count() const noexcept override
+        {
+            return count;
+        }
+
+        interfaces::notify::Message last{};
+        std::size_t count{0};
+    };
+
+    FakeNotifier notifier;
+    core::behavior::ResourceServices services{
+        nullptr,
+        nullptr,
+        nullptr,
+        &notifier,
+    };
+
+    core::behavior::ResourceHooks<Post> hooks;
+    hooks.after_create = [](core::behavior::HookContext& hook, const Post& post)
+    {
+        (void)hook.services.notify(
+            interfaces::notify::Message{
+                .channel = interfaces::notify::Channel::email,
+                .recipients = {{.address = "reader@example.com"}},
+                .subject = post.title,
+                .text = post.title,
+            }
+        );
+    };
+
+    core::db::Database db = core::db::DatabaseBuilder{}
+                                .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                .build();
+    core::behavior::RestOptions options;
+    options.services = services;
+
+    core::router::RouterContext<> context;
+    core::behavior::Resource<Post, core::model::RuleSet<Post>, core::behavior::ResourceHooks<Post>>
+        resource{core::model::RuleSet<Post>{}, hooks};
+    resource.install(context, db, options);
+    auto routes = context.build();
+
+    TestRequest request;
+    request.path = "/pgrst_posts";
+    request.set_body_text(R"({"title":"notified","views":1})");
+    TestResponse response;
+    bool sent = false;
+    routes.match(
+        interfaces::io::types::Method::POST,
+        request.path,
+        request,
+        response,
+        [&sent] { sent = true; }
+    );
+
+    assert(sent);
+    assert(notifier.count == 1);
+    assert(notifier.last.subject == "notified");
+    assert(notifier.last.recipients.size() == 1);
+    assert(!services.cache_get("missing").has_value());
+    assert(services.cache_erase("missing") == false);
+}
+
 int main()
 {
     test_parser();
@@ -1383,6 +1444,7 @@ int main()
     test_transaction_after_commit();
     test_outbox();
     test_service_adapter();
+    test_resource_services();
     test_audit();
     test_rules();
     test_solver();

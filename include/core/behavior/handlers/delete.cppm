@@ -61,9 +61,10 @@ public:
             return;
         }
         auto transaction = m_db.transaction();
+        HookContext hook_context{request, ctx, m_options.services, &transaction};
 
         if (m_hooks.before_delete) {
-            m_hooks.before_delete(request, ctx, transaction, *existing);
+            m_hooks.before_delete(hook_context, *existing);
         }
 
         if (!guard.can_remove(ctx, *existing)) {
@@ -80,7 +81,7 @@ public:
         existing->remove(m_db);
         OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", *existing);
         if (m_hooks.after_delete) {
-            m_hooks.after_delete(request, ctx, transaction, *existing);
+            m_hooks.after_delete(hook_context, *existing);
         }
         transaction.commit();
         if (path.prefers_representation(request.find_header("prefer"))) {

@@ -4,6 +4,7 @@ export module core_behavior;
 // serializers, handlers and the Resource<T> installer.
 
 export import :rest_types;
+export import :services;
 export import :hooks;
 export import :model;
 export import :query_parser;

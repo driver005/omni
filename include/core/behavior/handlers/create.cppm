@@ -58,9 +58,10 @@ public:
         }
 
         auto transaction = m_db.transaction();
+        HookContext hook_context{request, ctx, m_options.services, &transaction};
 
         if (m_hooks.before_create) {
-            m_hooks.before_create(request, ctx, transaction, *parsed);
+            m_hooks.before_create(hook_context, *parsed);
         }
 
         if (!guard.can_create(ctx, *parsed)) {
@@ -77,7 +78,7 @@ public:
         const T saved = parsed->insert(m_db);
         OutboxEmitter<T>{m_options.outbox, m_model}.emit("created", saved);
         if (m_hooks.after_create) {
-            m_hooks.after_create(request, ctx, transaction, saved);
+            m_hooks.after_create(hook_context, saved);
         }
         transaction.commit();
         response.set_header(

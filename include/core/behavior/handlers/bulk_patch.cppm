@@ -95,6 +95,7 @@ public:
         RestSerializer<T> serializer;
         const std::string body = request.body_as_string();
         auto transaction = m_db.transaction();
+        HookContext hook_context{request, ctx, m_options.services, &transaction};
         std::vector<std::pair<T, T>> pending;
         pending.reserve(rows->size());
         for (const auto& row: *rows) {
@@ -111,7 +112,7 @@ public:
                 return;
             }
             if (m_hooks.before_update) {
-                m_hooks.before_update(request, ctx, transaction, row, next);
+                m_hooks.before_update(hook_context, row, next);
             }
             if (!guard.can_update(ctx, row, next)) {
                 fail(
@@ -130,7 +131,7 @@ public:
             row.update(m_db);
             OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", row);
             if (m_hooks.after_update) {
-                m_hooks.after_update(request, ctx, transaction, before, row);
+                m_hooks.after_update(hook_context, before, row);
             }
             if (path.prefers_representation(request.find_header("prefer"))) {
                 updated.push_back(row);

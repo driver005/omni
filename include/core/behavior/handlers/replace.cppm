@@ -75,9 +75,10 @@ public:
         }
 
         auto transaction = m_db.transaction();
+        HookContext hook_context{request, ctx, m_options.services, &transaction};
 
         if (m_hooks.before_update) {
-            m_hooks.before_update(request, ctx, transaction, *existing, *parsed);
+            m_hooks.before_update(hook_context, *existing, *parsed);
         }
 
         if (!guard.can_update(ctx, *existing, *parsed)) {
@@ -94,7 +95,7 @@ public:
         parsed->update(m_db);
         OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", *parsed);
         if (m_hooks.after_update) {
-            m_hooks.after_update(request, ctx, transaction, *existing, *parsed);
+            m_hooks.after_update(hook_context, *existing, *parsed);
         }
         transaction.commit();
         if (path.prefers_representation(request.find_header("prefer"))) {

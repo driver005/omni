@@ -5,6 +5,7 @@ congelado_module_library(
     primary_interface = "base.cppm",
     partitions = [
         "types/rest_types.cppm",
+        "services.cppm",
         "hooks.cppm",
         "outbox.cppm",
         "model.cppm",
@@ -31,6 +32,9 @@ congelado_module_library(
         "//include/core/serde:core_serde",
         "//include/core/database:core_database",
         "//include/core/outbox:core_outbox",
+        "//include/core/storage:core_storage",
+        "//include/core/cache:core_cache",
+        "//include/core/cron:core_cron",
         "//include/core/router:core_router",
         "//include/interfaces:interfaces",
     ],

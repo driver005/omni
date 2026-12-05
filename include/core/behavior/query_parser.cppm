@@ -52,6 +52,8 @@ public:
                     return std::unexpected{std::string{"invalid limit"}};
                 }
                 query.limit = *parsed;
+            } else if (key == "cursor") {
+                query.cursor = value;
             } else if (key == "offset") {
                 auto parsed = parse_size(value);
                 if (!parsed) {

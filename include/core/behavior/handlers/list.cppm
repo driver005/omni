@@ -75,6 +75,25 @@ public:
             query->limit = range->second - range->first + 1;
         }
 
+        if (!query->cursor.empty()) {
+            std::string cursor_column{
+                m_options.cursor_field.empty()
+                    ? std::string{m_model.pk_name()}
+                    : std::string{m_options.cursor_field}
+            };
+            bool descending = false;
+            for (const auto& ordering: query->order) {
+                if (ordering.column == cursor_column) {
+                    descending = ordering.direction == core::db::SortOrder::DESC;
+                    break;
+                }
+            }
+            query->filters.push_back(
+                RestFilter{cursor_column, descending ? "lt" : "gt", query->cursor}
+            );
+            query->offset.reset();
+        }
+
         const bool proofed = m_rules.has_list_expr();
         if (proofed) {
             std::vector<core::model::RuleFact> facts;
@@ -143,6 +162,12 @@ public:
             return;
         }
         std::vector<T> rows = std::move(*rows_result);
+        if (!query->cursor.empty()) {
+            response.set_header(
+                "X-Next-Cursor",
+                rows.empty() ? std::string{} : m_model.pk_string(rows.back())
+            );
+        }
         if (!proofed) {
             rows.erase(
                 std::remove_if(

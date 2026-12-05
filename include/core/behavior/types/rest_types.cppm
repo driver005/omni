@@ -54,6 +54,7 @@ struct RestQuery
     std::vector<RestOrder> order{};
     std::optional<std::size_t> limit{};
     std::optional<std::size_t> offset{};
+    std::string cursor{};
     std::vector<RestFilter> filters{};
     std::vector<std::vector<RestFilter>> or_groups{};
 };
@@ -95,6 +96,7 @@ struct RestOptions
     core::cache::Ttl idempotency_ttl = core::cache::Ttl{}.hours(24);
     bool optimistic_concurrency{false};
     std::string_view version_field{};
+    std::string_view cursor_field{};
     std::function<std::optional<core::db::Predicate>(
         interfaces::io::IRequest&,
         const interfaces::auth::Principal&

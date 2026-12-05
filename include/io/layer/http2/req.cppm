@@ -4,9 +4,9 @@ module;
 export module io_layer_http2:request;
 
 import std;
+import io_types;
 import hashmap;
 import interfaces;
-import io_layer_shared;
 import io_base_compressions;
 import utils_buffering;
 import utils_encode;
@@ -669,13 +669,13 @@ struct WriteHttpRequestAdaptor : std::ranges::range_adaptor_closure<WriteHttpReq
             m_max_frame_size,
             [&](std::span<const std::byte> data, codec::hpack::HpackFlushReason reason)
             {
-                const auto TYPE = first_frame ? shared_layer::FrameType::HEADERS
-                                              : shared_layer::FrameType::CONTINUATION;
+                const auto TYPE = first_frame ? types::FrameType::HEADERS
+                                              : types::FrameType::CONTINUATION;
                 // END_HEADERS only lands on the final chunk — the encoder tells us via
                 // `reason`.
                 const std::uint8_t FLAGS =
                     (reason == codec::hpack::HpackFlushReason::END)
-                        ? static_cast<std::uint8_t>(shared_layer::Flags::END_HEADERS)
+                        ? static_cast<std::uint8_t>(types::Flags::END_HEADERS)
                         : std::uint8_t{0};
                 // NOTE: this flush callback can fire multiple times (once per HPACK chunk), so
                 // `output` — a forwarding reference captured above — must be used as an lvalue
@@ -697,10 +697,10 @@ struct WriteHttpRequestAdaptor : std::ranges::range_adaptor_closure<WriteHttpReq
         // No body — still gotta close the stream, so emit a single empty DATA frame carrying
         // END_STREAM rather than skipping DATA entirely.
         if (m_req.get().get_body().empty()) {
-            std::uint8_t data_flags = m_flags | shared_layer::Flags::END_STREAM;
+            std::uint8_t data_flags = m_flags | types::Flags::END_STREAM;
 
-            auto frame = FrameBuilder<shared_layer::FrameRole::SENDER>{}
-                             .add_type(shared_layer::FrameType::DATA)
+            auto frame = FrameBuilder<types::FrameRole::SENDER>{}
+                             .add_type(types::FrameType::DATA)
                              .add_flags(data_flags)
                              .add_stream_id(STREAM_ID)
                              .build();
@@ -715,7 +715,7 @@ struct WriteHttpRequestAdaptor : std::ranges::range_adaptor_closure<WriteHttpReq
             output.append_range(
                 m_req.get().get_body() | WriteFrameClosureAdapter{
                                              STREAM_ID,
-                                             shared_layer::FrameType::DATA,
+                                             types::FrameType::DATA,
                                              m_flags,
                                              m_max_frame_size
                                          }

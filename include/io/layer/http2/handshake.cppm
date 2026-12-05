@@ -3,8 +3,8 @@ module;
 export module io_layer_http2:handshake;
 
 import std;
+import io_types;
 import utils_buffering;
-import io_layer_shared;
 import core_events;
 import core_logger;
 import :extension;
@@ -164,8 +164,8 @@ private:
         auto payload = std::views::empty<std::byte> | WriteSettingsAdaptor{m_local_settings.get()} |
                        std::ranges::to<std::vector<std::byte>>();
 
-        auto frame = FrameBuilder<shared_layer::FrameRole::SENDER>{}
-                         .add_type(shared_layer::FrameType::SETTINGS)
+        auto frame = FrameBuilder<types::FrameRole::SENDER>{}
+                         .add_type(types::FrameType::SETTINGS)
                          .add_flags(0)
                          .add_stream_id(0)
                          .add_payload(payload)
@@ -248,7 +248,7 @@ suite<"Handshake<true> (server)"> server_handshake_suite = []
         expect(send_calls == 1); // guarded by m_sent_settings — no double-send
 
         auto header = last_bytes | ReadFrameHeaderAdaptor{local.get_max_frame_size()};
-        expect(header.get_type() == shared_layer::FrameType::SETTINGS);
+        expect(header.get_type() == types::FrameType::SETTINGS);
         expect(header.get_stream_id() == 0U);
     };
 
@@ -320,7 +320,7 @@ suite<"Handshake<false> (client)"> client_handshake_suite = []
 
         auto header = std::span(last_bytes).subspan(HTTP2_CONNECTION_PREFACE.size()) |
                       ReadFrameHeaderAdaptor{local.get_max_frame_size()};
-        expect(header.get_type() == shared_layer::FrameType::SETTINGS);
+        expect(header.get_type() == types::FrameType::SETTINGS);
         expect(header.get_stream_id() == 0U);
     };
 };

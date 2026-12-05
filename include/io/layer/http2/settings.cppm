@@ -6,8 +6,9 @@ module;
 export module io_layer_http2:settings;
 
 import std;
+import io_types;
+import io_extension_ping;
 import core_error;
-import io_layer_shared;
 import shared;
 import core_logger;
 import utils_codec;
@@ -238,12 +239,12 @@ public:
      * payload, the standard reply motion for an incoming non-ACK SETTINGS frame.
      * @return a ready-to-send SETTINGS ACK frame.
      */
-    static FrameBuilder<shared_layer::FrameRole::SENDER> generate_ack()
+    static FrameBuilder<types::FrameRole::SENDER> generate_ack()
     {
         core::logger::debug("http2/settings", "ACK frame");
-        return FrameBuilder<shared_layer::FrameRole::SENDER>{}
-            .add_type(shared_layer::FrameType::SETTINGS)
-            .add_flags(shared_layer::Flags::ACK)
+        return FrameBuilder<types::FrameRole::SENDER>{}
+            .add_type(types::FrameType::SETTINGS)
+            .add_flags(types::Flags::ACK)
             .add_stream_id(0)
             .build();
     }
@@ -386,7 +387,7 @@ public:
      * @brief Grabs mutable access to the PING round-trip tracker.
      * @return the ping tracker.
      */
-    shared_layer::ping::PingTracker& get_ping_tracker() noexcept
+    io::extension::ping::PingTracker& get_ping_tracker() noexcept
     {
         return m_ping_tracker;
     }
@@ -437,7 +438,7 @@ private:
 
     std::uint32_t m_last_stream_id{MAX_CONNECTED_STREAMS};
 
-    shared_layer::ping::PingTracker m_ping_tracker;
+    io::extension::ping::PingTracker m_ping_tracker;
 
     std::int32_t m_delta_window_on_settings{0};
 
@@ -783,8 +784,8 @@ suite<"Settings::generate_ack"> settings_generate_ack_suite = []
     {
         auto ack = Settings::generate_ack();
 
-        expect(ack.get_type() == shared_layer::FrameType::SETTINGS);
-        expect(ack.get_flags() == shared_layer::Flags::ACK);
+        expect(ack.get_type() == types::FrameType::SETTINGS);
+        expect(ack.get_flags() == types::Flags::ACK);
         expect(ack.get_stream_id() == 0U);
         expect(ack.get_length() == 0U);
     };

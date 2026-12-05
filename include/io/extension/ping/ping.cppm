@@ -1,11 +1,11 @@
-export module io_layer_shared:ping;
+export module io_extension_ping;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace io::shared_layer::ping {
+export namespace io::extension::ping {
 
 class PingTracker
 {
@@ -296,4 +296,4 @@ private:
     bool m_timed_out{false};
 };
 
-} // namespace io::shared_layer::ping
+} // namespace io::extension::ping

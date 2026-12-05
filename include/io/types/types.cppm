@@ -1,11 +1,11 @@
-export module io_layer_shared:types;
+export module io_types;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace io::shared_layer {
+export namespace io::types {
 
 enum class StreamState : std::uint8_t
 {
@@ -48,10 +48,10 @@ enum class FrameType : std::uint8_t
 };
 
 
-} // namespace io::shared_layer
+} // namespace io::types
 
 export template<>
-struct std::formatter<io::shared_layer::StreamState>
+struct std::formatter<io::types::StreamState>
 {
     /**
      * @brief No format-spec support here — StreamState only ever prints as its plain name, so
@@ -74,9 +74,9 @@ struct std::formatter<io::shared_layer::StreamState>
      * @return output iterator past the written name.
      */
     template<typename FormatContext>
-    auto format(io::shared_layer::StreamState state, FormatContext& ctx) const
+    auto format(io::types::StreamState state, FormatContext& ctx) const
     {
-        using enum io::shared_layer::StreamState;
+        using enum io::types::StreamState;
         std::string_view name;
         // Map the enum value onto its human-readable name; anything unrecognized falls back to
         // "UNKNOWN".
@@ -128,7 +128,7 @@ struct std::formatter<io::shared_layer::StreamState>
 };
 
 export template<>
-struct std::formatter<io::shared_layer::FrameType>
+struct std::formatter<io::types::FrameType>
 {
     /**
      * @brief Same deal as the StreamState formatter above — no format-spec support, empty spec
@@ -152,9 +152,9 @@ struct std::formatter<io::shared_layer::FrameType>
      * @return output iterator past the written name.
      */
     template<typename FormatContext>
-    auto format(io::shared_layer::FrameType type, FormatContext& ctx) const
+    auto format(io::types::FrameType type, FormatContext& ctx) const
     {
-        using enum io::shared_layer::FrameType;
+        using enum io::types::FrameType;
         std::string_view name;
         // Map the enum value onto its wire-format name; PRIORITY gets flagged deprecated, unknowns
         // fall back to "UNKNOWN".
@@ -221,14 +221,14 @@ struct std::formatter<io::shared_layer::FrameType>
 };
 
 #ifdef CONGELADO_TEST
-namespace io::shared_layer::tests {
+namespace io::types::tests {
 using namespace boost::ut;
 
 suite<"StreamState"> stream_state_suite = []
 {
     "formats every enumerator to its human-readable name"_test = []
     {
-        using enum io::shared_layer::StreamState;
+        using enum io::types::StreamState;
 
         expect(std::format("{}", IDLE) == "Idle");
         expect(std::format("{}", OPEN) == "Open");
@@ -241,7 +241,7 @@ suite<"StreamState"> stream_state_suite = []
 
     "unknown value falls back to UNKNOWN"_test = []
     {
-        auto bogus = static_cast<io::shared_layer::StreamState>(255);
+        auto bogus = static_cast<io::types::StreamState>(255);
         expect(std::format("{}", bogus) == "UNKNOWN");
     };
 };
@@ -250,7 +250,7 @@ suite<"FrameType"> frame_type_suite = []
 {
     "formats every enumerator to its wire-format name"_test = []
     {
-        using enum io::shared_layer::FrameType;
+        using enum io::types::FrameType;
 
         expect(std::format("{}", DATA) == "DATA");
         expect(std::format("{}", HEADERS) == "HEADERS");
@@ -266,13 +266,13 @@ suite<"FrameType"> frame_type_suite = []
 
     "unknown value falls back to UNKNOWN"_test = []
     {
-        auto bogus = static_cast<io::shared_layer::FrameType>(255);
+        auto bogus = static_cast<io::types::FrameType>(255);
         expect(std::format("{}", bogus) == "UNKNOWN");
     };
 
     "wire values match RFC 9113 §11.2 assigned numbers"_test = []
     {
-        using enum io::shared_layer::FrameType;
+        using enum io::types::FrameType;
 
         expect(std::to_underlying(DATA) == 0x0);
         expect(std::to_underlying(HEADERS) == 0x1);
@@ -291,13 +291,13 @@ suite<"Flags"> flags_suite = []
 {
     "flag bit values match RFC 9113 wire layout"_test = []
     {
-        expect(io::shared_layer::Flags::END_STREAM == 0x01);
-        expect(io::shared_layer::Flags::ACK == 0x01);
-        expect(io::shared_layer::Flags::END_HEADERS == 0x04);
-        expect(io::shared_layer::Flags::PADDED == 0x08);
-        expect(io::shared_layer::Flags::PRIORITY == 0x20);
+        expect(io::types::Flags::END_STREAM == 0x01);
+        expect(io::types::Flags::ACK == 0x01);
+        expect(io::types::Flags::END_HEADERS == 0x04);
+        expect(io::types::Flags::PADDED == 0x08);
+        expect(io::types::Flags::PRIORITY == 0x20);
     };
 };
 
-} // namespace io::shared_layer::tests
+} // namespace io::types::tests
 #endif

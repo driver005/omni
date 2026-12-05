@@ -7,6 +7,7 @@ module;
 export module io_layer_http2:session;
 
 import std;
+import io_types;
 import io_base_compressions;
 import utils_buffering;
 import core_events;
@@ -116,7 +117,7 @@ public:
 
         // Drive the stream state machine forward for the send side before actually shipping bytes.
         // TODO: check if that is correct?
-        stream.advance_send(shared_layer::FrameType::HEADERS, shared_layer::Flags::END_STREAM);
+        stream.advance_send(types::FrameType::HEADERS, types::Flags::END_STREAM);
 
         send_node(std::move(node));
     }
@@ -252,8 +253,8 @@ public:
                 std::to_underlying(e.get_code())
             );
 
-            auto frame = FrameBuilder<shared_layer::FrameRole::SENDER>{}
-                             .add_type(shared_layer::FrameType::RST_STREAM)
+            auto frame = FrameBuilder<types::FrameRole::SENDER>{}
+                             .add_type(types::FrameType::RST_STREAM)
                              .add_flags(0)
                              .add_stream_id(e.get_stream_id())
                              .add_payload(payload)
@@ -291,7 +292,7 @@ public:
      * `WriteFrameClosureAdapter` path used for HEADERS/DATA) and ships it out.
      * @param frame the built frame to encode and send.
      */
-    void send_frame(const FrameBuilder<shared_layer::FrameRole::SENDER>& frame)
+    void send_frame(const FrameBuilder<types::FrameRole::SENDER>& frame)
     {
         // Encode header + payload into a single node, no chunking, then hand it to the transport.
         auto size = frame.get_size();
@@ -544,8 +545,8 @@ private:
                        utils::codec::WriteBigEndianAdaptor{std::to_underlying(code)} |
                        std::ranges::to<std::vector<std::byte>>();
 
-        auto frame = FrameBuilder<shared_layer::FrameRole::SENDER>{}
-                         .add_type(shared_layer::FrameType::GOAWAY)
+        auto frame = FrameBuilder<types::FrameRole::SENDER>{}
+                         .add_type(types::FrameType::GOAWAY)
                          .add_flags(0)
                          .add_stream_id(0)
                          .add_payload(payload)
@@ -564,7 +565,7 @@ private:
      * `std::nullopt` if there's not enough yet — caller's expected to wait for more bytes and
      * retry.
      */
-    std::optional<FrameHeader<shared_layer::FrameRole::RECEIVER>>
+    std::optional<FrameHeader<types::FrameRole::RECEIVER>>
     receive_header(utils::buffering::BufferReader& target)
     {
         // Not enough bytes buffered yet for a full fixed-size header — caller retries later.
@@ -644,7 +645,7 @@ private:
     Stream<false> m_connection_stream;
     ::shared::SendCallback m_submiter;
     ::shared::CloseCallback m_closer;
-    std::optional<FrameHeader<shared_layer::FrameRole::RECEIVER>> m_safe_header;
+    std::optional<FrameHeader<types::FrameRole::RECEIVER>> m_safe_header;
     interfaces::io::ReceiveDispatchFn m_dispatch;
     std::reference_wrapper<HttpExtensionRegistry> m_extension_registry;
 };

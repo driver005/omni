@@ -7,7 +7,7 @@ module;
 export module io_layer_http2:frame;
 
 import std;
-import io_layer_shared;
+import io_types;
 import core_error;
 import core_logger;
 import shared;
@@ -16,7 +16,7 @@ import :consts;
 
 export namespace io::layer::http2 {
 
-template<shared_layer::FrameRole Role>
+template<types::FrameRole Role>
 class FrameHeader
 {
 public:
@@ -26,7 +26,7 @@ public:
      */
     FrameHeader() :
         m_length{0},
-        m_type{shared_layer::FrameType::DATA},
+        m_type{types::FrameType::DATA},
         m_flags{0},
         m_stream_id{0}
     {
@@ -42,7 +42,7 @@ public:
      */
     FrameHeader(
         std::uint32_t length,
-        shared_layer::FrameType type,
+        types::FrameType type,
         std::uint8_t flags,
         std::uint32_t stream_id
     ) :
@@ -72,7 +72,7 @@ public:
      * @param type the type to set.
      * @return `*this`, moved, so the chain keeps going.
      */
-    FrameHeader&& add_type(shared_layer::FrameType type) && noexcept
+    FrameHeader&& add_type(types::FrameType type) && noexcept
     {
         core::logger::debug("FrameHeader", "type={}", type);
 
@@ -129,9 +129,9 @@ public:
 
         // Cross-cutting check that lives outside the per-type switch below — server push over
         // an odd stream id is illegal regardless of which validate_* would otherwise run.
-        if constexpr (Role == shared_layer::FrameRole::SENDER) {
+        if constexpr (Role == types::FrameRole::SENDER) {
             if (m_stream_id % 2 != 0) {
-                if (m_type == shared_layer::FrameType::PUSH_PROMISE) {
+                if (m_type == types::FrameType::PUSH_PROMISE) {
                     throw error::http::ConnectionError(
                         error::http::Http2ErrorCode::INTERNAL_ERROR,
                         "Server-initiated PUSH_PROMISE must use even stream ID"
@@ -142,34 +142,34 @@ public:
 
         // Fan out to the type-specific validator, bet — everything else is a no-op default.
         switch (m_type) {
-            case shared_layer::FrameType::DATA:
+            case types::FrameType::DATA:
                 validate_data();
                 break;
-            case shared_layer::FrameType::HEADERS:
+            case types::FrameType::HEADERS:
                 validate_headers();
                 break;
-            case shared_layer::FrameType::PRIORITY:
+            case types::FrameType::PRIORITY:
                 validate_priority();
                 break;
-            case shared_layer::FrameType::RST_STREAM:
+            case types::FrameType::RST_STREAM:
                 validate_rst_stream();
                 break;
-            case shared_layer::FrameType::SETTINGS:
+            case types::FrameType::SETTINGS:
                 validate_settings();
                 break;
-            case shared_layer::FrameType::PUSH_PROMISE:
+            case types::FrameType::PUSH_PROMISE:
                 validate_push_promise();
                 break;
-            case shared_layer::FrameType::PING:
+            case types::FrameType::PING:
                 validate_ping();
                 break;
-            case shared_layer::FrameType::GOAWAY:
+            case types::FrameType::GOAWAY:
                 validate_goaway();
                 break;
-            case shared_layer::FrameType::WINDOW_UPDATE:
+            case types::FrameType::WINDOW_UPDATE:
                 validate_window_update();
                 break;
-            case shared_layer::FrameType::CONTINUATION:
+            case types::FrameType::CONTINUATION:
                 validate_continuation();
                 break;
             default:
@@ -222,7 +222,7 @@ public:
      */
     [[nodiscard]] bool is_end_stream() const noexcept
     {
-        return (m_flags & shared_layer::Flags::END_STREAM) != 0;
+        return (m_flags & types::Flags::END_STREAM) != 0;
     }
 
     /**
@@ -231,7 +231,7 @@ public:
      */
     [[nodiscard]] bool is_padded() const noexcept
     {
-        return (m_flags & shared_layer::Flags::PADDED) != 0;
+        return (m_flags & types::Flags::PADDED) != 0;
     }
 
     /**
@@ -267,7 +267,7 @@ public:
      * @brief Grabs the frame type.
      * @return the frame type.
      */
-    [[nodiscard]] const shared_layer::FrameType& get_type() const noexcept
+    [[nodiscard]] const types::FrameType& get_type() const noexcept
     {
         return m_type;
     }
@@ -304,7 +304,7 @@ public:
      * @brief Sets the frame type directly on the member.
      * @param type the type to store.
      */
-    void set_type(shared_layer::FrameType type) noexcept
+    void set_type(types::FrameType type) noexcept
     {
         m_type = type;
     }
@@ -347,7 +347,7 @@ private:
             );
         }
         // Only END_STREAM/PADDED are legal bits for this frame type.
-        if ((m_flags & ~(shared_layer::Flags::END_STREAM | shared_layer::Flags::PADDED)) != 0) {
+        if ((m_flags & ~(types::Flags::END_STREAM | types::Flags::PADDED)) != 0) {
             throw error::http::ConnectionError(
                 error::http::Http2ErrorCode::PROTOCOL_ERROR,
                 "Invalid flags for DATA",
@@ -356,7 +356,7 @@ private:
         }
 
         // PADDED needs room for at least the pad-length prefix octet itself.
-        if ((m_flags & shared_layer::Flags::PADDED) != 0) {
+        if ((m_flags & types::Flags::PADDED) != 0) {
             if (m_length < 1) {
                 throw error::http::ConnectionError(
                     error::http::Http2ErrorCode::FRAME_SIZE_ERROR,
@@ -390,8 +390,8 @@ private:
         }
 
         // Only these four bits are legal for HEADERS.
-        if ((m_flags & ~(shared_layer::Flags::END_STREAM | shared_layer::Flags::END_HEADERS |
-                         shared_layer::Flags::PADDED | shared_layer::Flags::PRIORITY)) != 0) {
+        if ((m_flags & ~(types::Flags::END_STREAM | types::Flags::END_HEADERS |
+                         types::Flags::PADDED | types::Flags::PRIORITY)) != 0) {
             throw error::http::ConnectionError(
                 error::http::Http2ErrorCode::PROTOCOL_ERROR,
                 "Invalid flags for HEADERS",
@@ -401,10 +401,10 @@ private:
 
         // Minimum length scales with which optional fields are actually present.
         std::uint32_t min_len = 0;
-        if ((m_flags & shared_layer::Flags::PADDED) != 0) {
+        if ((m_flags & types::Flags::PADDED) != 0) {
             min_len += 1;
         }
-        if ((m_flags & shared_layer::Flags::PRIORITY) != 0) {
+        if ((m_flags & types::Flags::PRIORITY) != 0) {
             min_len += 5;
         }
 
@@ -417,7 +417,7 @@ private:
         }
 
         // Same padding-room check DATA does — needs at least the pad-length prefix octet.
-        if ((m_flags & shared_layer::Flags::PADDED) != 0) {
+        if ((m_flags & types::Flags::PADDED) != 0) {
             if (m_length < 1) {
                 throw error::http::ConnectionError(
                     error::http::Http2ErrorCode::FRAME_SIZE_ERROR,
@@ -513,7 +513,7 @@ private:
             );
         }
         // Only ACK is a legal flag here.
-        if ((m_flags & ~shared_layer::Flags::ACK) != 0) {
+        if ((m_flags & ~types::Flags::ACK) != 0) {
             throw error::http::ConnectionError(
                 error::http::Http2ErrorCode::PROTOCOL_ERROR,
                 "Invalid flags for SETTINGS"
@@ -522,7 +522,7 @@ private:
 
         // ACK carries no payload at all; a real settings frame must be a whole number of
         // 6-byte (id + value) pairs.
-        if ((m_flags & shared_layer::Flags::ACK) != 0) {
+        if ((m_flags & types::Flags::ACK) != 0) {
             if (m_length != 0) {
                 throw error::http::ConnectionError(
                     error::http::Http2ErrorCode::FRAME_SIZE_ERROR,
@@ -548,7 +548,7 @@ private:
      */
     void validate_push_promise() const
     {
-        if constexpr (Role == shared_layer::FrameRole::RECEIVER) {
+        if constexpr (Role == types::FrameRole::RECEIVER) {
             // A receiver (server) MUST treat receipt of PUSH_PROMISE as a connection error
             throw error::http::ConnectionError(
                 error::http::Http2ErrorCode::PROTOCOL_ERROR,
@@ -562,7 +562,7 @@ private:
                     "PUSH_PROMISE on stream 0"
                 );
             }
-            if ((m_flags & ~(shared_layer::Flags::END_HEADERS | shared_layer::Flags::PADDED)) !=
+            if ((m_flags & ~(types::Flags::END_HEADERS | types::Flags::PADDED)) !=
                 0) {
                 throw error::http::ConnectionError(
                     error::http::Http2ErrorCode::PROTOCOL_ERROR,
@@ -589,7 +589,7 @@ private:
             );
         }
         // Only ACK is legal, same rule as SETTINGS.
-        if ((m_flags & ~shared_layer::Flags::ACK) != 0) {
+        if ((m_flags & ~types::Flags::ACK) != 0) {
             throw error::http::ConnectionError(
                 error::http::Http2ErrorCode::PROTOCOL_ERROR,
                 "Invalid flags for PING"
@@ -686,7 +686,7 @@ private:
         }
         // Only END_HEADERS applies here — END_STREAM/PADDED/PRIORITY belong to the HEADERS
         // frame that started the block, not its continuations.
-        if ((m_flags & ~shared_layer::Flags::END_HEADERS) != 0) {
+        if ((m_flags & ~types::Flags::END_HEADERS) != 0) {
             throw error::http::ConnectionError(
                 error::http::Http2ErrorCode::PROTOCOL_ERROR,
                 "Invalid flags for CONTINUATION",
@@ -696,7 +696,7 @@ private:
     }
 
     std::uint32_t m_length;
-    shared_layer::FrameType m_type;
+    types::FrameType m_type;
     std::uint8_t m_flags;
     std::uint32_t m_stream_id;
 };
@@ -728,7 +728,7 @@ public:
      * declared length exceeds `m_max_frame_size`.
      */
     template<std::ranges::viewable_range R>
-    FrameHeader<shared_layer::FrameRole::RECEIVER> operator()(R&& data) const
+    FrameHeader<types::FrameRole::RECEIVER> operator()(R&& data) const
     {
         auto range = std::forward<R>(data);
 
@@ -773,7 +773,7 @@ public:
         }
 
         // Byte 3 is the type, byte 4 is the flags — straightforward single-byte reads.
-        auto type = static_cast<shared_layer::FrameType>(
+        auto type = static_cast<types::FrameType>(
             range | std::views::drop(3) | std::views::take(1) |
             utils::codec::ReadBigEndianAdaptor<std::uint8_t>{}
         );
@@ -794,7 +794,7 @@ private:
 
 // TODO: to be removed
 // struct WriteFrameHeaderAdaptor : std::ranges::range_adaptor_closure<WriteFrameHeaderAdaptor> {
-//     explicit constexpr WriteFrameHeaderAdaptor(FrameHeader<shared_layer::FrameRole::SENDER>
+//     explicit constexpr WriteFrameHeaderAdaptor(FrameHeader<types::FrameRole::SENDER>
 //     header)
 //         : m_header{header} {}
 //
@@ -809,7 +809,7 @@ private:
 //                0x7FFFFFFF};
 //     }
 //
-//     FrameHeader<shared_layer::FrameRole::SENDER> m_header;
+//     FrameHeader<types::FrameRole::SENDER> m_header;
 // };
 
 
@@ -827,7 +827,7 @@ public:
      */
     explicit constexpr FrameHeaderClosureAdaptor(
         std::uint32_t length,
-        shared_layer::FrameType type,
+        types::FrameType type,
         std::uint8_t flags,
         std::uint32_t stream_id
     ) noexcept :
@@ -858,7 +858,7 @@ public:
 
 private:
     std::uint32_t m_length;
-    shared_layer::FrameType m_type;
+    types::FrameType m_type;
     std::uint8_t m_flags;
     std::uint32_t m_clean_stream_id;
 };
@@ -882,7 +882,7 @@ public:
      */
     explicit constexpr WriteFrameClosureAdapter(
         std::uint32_t stream_id,
-        shared_layer::FrameType type,
+        types::FrameType type,
         std::uint8_t flags,
         std::size_t max_frame_size,
         bool end_stream_after_data = false,
@@ -950,23 +950,23 @@ public:
 
                        // HEADERS chunks past the first flip to CONTINUATION; only the last chunk of
                        // either gets END_HEADERS (and END_STREAM too if there's no body coming).
-                       if (type == shared_layer::FrameType::HEADERS) {
+                       if (type == types::FrameType::HEADERS) {
                            if (IS_LAST) {
-                               flags |= shared_layer::Flags::END_HEADERS;
+                               flags |= types::Flags::END_HEADERS;
                                if (self.m_no_data) {
-                                   flags |= shared_layer::Flags::END_STREAM;
+                                   flags |= types::Flags::END_STREAM;
                                }
                            }
                            if (CHUNK_IDX != 0) {
-                               type = shared_layer::FrameType::CONTINUATION;
+                               type = types::FrameType::CONTINUATION;
                            }
                        } else if (
-                           type == shared_layer::FrameType::DATA && IS_LAST &&
+                           type == types::FrameType::DATA && IS_LAST &&
                            !self.m_end_stream_after_data
                        ) {
                            // Last DATA chunk closes the stream, unless a separate empty DATA frame
                            // is going to carry END_STREAM instead.
-                           flags |= shared_layer::Flags::END_STREAM;
+                           flags |= types::Flags::END_STREAM;
                        }
 
                        // Prepend the header for this chunk, then the chunk's own bytes.
@@ -987,7 +987,7 @@ public:
 
 private:
     std::uint32_t m_stream_id;
-    shared_layer::FrameType m_type;
+    types::FrameType m_type;
     std::uint8_t m_flags;
     std::size_t m_max_frame_size;
     bool m_end_stream_after_data;
@@ -1028,7 +1028,7 @@ struct ReadWindowIncrementAdaptor : std::ranges::range_adaptor_closure<ReadWindo
     }
 };
 
-template<shared_layer::FrameRole Role>
+template<types::FrameRole Role>
 class FrameBuilder
 {
 public:
@@ -1043,7 +1043,7 @@ public:
      * @param type the type to set.
      * @return `*this`, moved, so the chain keeps going.
      */
-    FrameBuilder&& add_type(shared_layer::FrameType type) && noexcept
+    FrameBuilder&& add_type(types::FrameType type) && noexcept
     {
         core::logger::debug("FrameBuilder", "type={}", type);
 
@@ -1153,7 +1153,7 @@ public:
      * @brief Grabs the frame type.
      * @return the frame type.
      */
-    [[nodiscard]] shared_layer::FrameType get_type() const noexcept
+    [[nodiscard]] types::FrameType get_type() const noexcept
     {
         return m_type;
     }
@@ -1177,7 +1177,7 @@ public:
     }
 
 private:
-    shared_layer::FrameType m_type{shared_layer::FrameType::DATA};
+    types::FrameType m_type{types::FrameType::DATA};
     std::uint8_t m_flags{0};
     std::uint32_t m_stream_id{0};
     std::vector<std::byte> m_payload;
@@ -1195,7 +1195,7 @@ public:
      * @param no_data forwarded straight through to `WriteFrameClosureAdapter`.
      */
     explicit constexpr WriteFrameBuilderAdaptor(
-        FrameBuilder<shared_layer::FrameRole::SENDER> frame,
+        FrameBuilder<types::FrameRole::SENDER> frame,
         std::size_t max_frame_size,
         bool end_stream_after_data = false,
         bool no_data = false
@@ -1241,7 +1241,7 @@ public:
     }
 
 private:
-    FrameBuilder<shared_layer::FrameRole::SENDER> m_frame;
+    FrameBuilder<types::FrameRole::SENDER> m_frame;
     std::size_t m_max_frame_size;
     bool m_end_stream_after_data;
     bool m_no_data;

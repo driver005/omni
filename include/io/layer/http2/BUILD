@@ -24,7 +24,8 @@ congelado_module_library(
         "//include/shared:shared",
         "//include/core/logger:core_logger",
         "//include/utils/buffering:utils_buffering",
-        "//include/io/layer/http2:io_layer_shared",
+        "//include/io/types:io_types",
+        "//include/io/extension/ping:io_extension_ping",
         "//include/interfaces:interfaces",
         "//include/core/events:core_events",
         "//include/core/contracts:core_contract",
@@ -37,17 +38,6 @@ congelado_module_library(
         "//include/utils/hashmap:hashmap",
         "//include/io/base/compressions:io_base_compressions",
         "//include/utils:utils_encode",
-    ],
-    visibility = ["//visibility:public"],
-)
-
-# Moved from layer/shared: HTTP/2 frame types and the ping tracker.
-congelado_module_library(
-    name = "io_layer_shared",
-    primary_interface = "shared.cppm",
-    partitions = [
-        "shared_types.cppm",
-        "shared_ping.cppm",
     ],
     visibility = ["//visibility:public"],
 )

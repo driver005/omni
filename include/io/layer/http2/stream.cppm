@@ -6,7 +6,7 @@ module;
 export module io_layer_http2:stream;
 
 import std;
-import io_layer_shared;
+import io_types;
 import core_error;
 import io_base_compressions;
 import utils_codec;
@@ -408,16 +408,16 @@ public:
      * @throws error::http::ConnectionError for PRIORITY, or for any stream-scoped frame type
      * received at connection level.
      */
-    template<shared_layer::FrameRole Role>
+    template<types::FrameRole Role>
         requires(!IsStreamBased)
-    std::optional<FrameBuilder<shared_layer::FrameRole::SENDER>> receive(
+    std::optional<FrameBuilder<types::FrameRole::SENDER>> receive(
         const FrameHeader<Role>& header,
         utils::buffering::BufferReader& reader,
         HttpExtensionRegistry& extension_registry
     )
     {
         const auto& type = header.get_type();
-        std::optional<FrameBuilder<shared_layer::FrameRole::SENDER>> response = std::nullopt;
+        std::optional<FrameBuilder<types::FrameRole::SENDER>> response = std::nullopt;
 
         core::logger::debug(
             "http2/conn",
@@ -429,7 +429,7 @@ public:
 
         // Fan out on frame type — only connection-scoped types are legal here.
         switch (type) {
-            case shared_layer::FrameType::WINDOW_UPDATE:
+            case types::FrameType::WINDOW_UPDATE:
                 {
                     // Connection-level window update — bumps our send window, no reply needed.
                     auto increment = reader | ReadWindowIncrementAdaptor{};
@@ -446,7 +446,7 @@ public:
                     );
                     break;
                 }
-            case shared_layer::FrameType::GOAWAY:
+            case types::FrameType::GOAWAY:
                 {
                     // Peer's telling us to wind down — record their last-stream threshold and echo
                     // our own GOAWAY back with whatever error code we're currently tracking.
@@ -466,8 +466,8 @@ public:
                             std::to_underlying(m_stream_helper.get_connection_error_code())
                         };
 
-                    response = FrameBuilder<shared_layer::FrameRole::SENDER>{}
-                                   .add_type(shared_layer::FrameType::GOAWAY)
+                    response = FrameBuilder<types::FrameRole::SENDER>{}
+                                   .add_type(types::FrameType::GOAWAY)
                                    .add_flags(0)
                                    .add_stream_id(0)
                                    .add_payload(payload)
@@ -475,7 +475,7 @@ public:
                     break;
                 }
 
-            case shared_layer::FrameType::PING:
+            case types::FrameType::PING:
                 {
                     core::logger::debug("http2/conn", "PING flags={}", header.get_flags());
 
@@ -483,7 +483,7 @@ public:
 
                     // ACK — a reply to a PING we sent earlier, feed it to the round-trip tracker.
                     // Non-ACK — peer's pinging us, echo the same 8 bytes back with ACK set.
-                    if (flags & shared_layer::Flags::ACK) {
+                    if (flags & types::Flags::ACK) {
                         auto payload_array = reader | std::views::take(8) |
                                              std::ranges::to<std::vector<std::byte>>();
                         if (!m_remote_settings.get().get_ping_tracker().on_ack(payload_array)) {
@@ -495,9 +495,9 @@ public:
 
                         core::logger::debug("http2/conn", "PING sending ACK");
 
-                        response = FrameBuilder<shared_layer::FrameRole::SENDER>{}
-                                       .add_type(shared_layer::FrameType::PING)
-                                       .add_flags(shared_layer::Flags::ACK)
+                        response = FrameBuilder<types::FrameRole::SENDER>{}
+                                       .add_type(types::FrameType::PING)
+                                       .add_flags(types::Flags::ACK)
                                        .add_stream_id(0)
                                        .add_payload(reader | std::views::take(8))
                                        .build();
@@ -506,20 +506,20 @@ public:
                     extension_registry.for_each(
                         [&](auto& extension)
                         {
-                            extension->on_ping((flags & shared_layer::Flags::ACK) != 0);
+                            extension->on_ping((flags & types::Flags::ACK) != 0);
                         }
                     );
                     break;
                 }
 
-            case shared_layer::FrameType::SETTINGS:
+            case types::FrameType::SETTINGS:
                 {
                     // Delegate the whole SETTINGS dance (ACK short-circuit, decode, window delta,
                     // reply ACK) to the dedicated helper.
                     response = handle_settings(header, reader, extension_registry);
                     break;
                 }
-            case shared_layer::FrameType::PRIORITY:
+            case types::FrameType::PRIORITY:
                 {
                     // Deprecated frame type, unconditionally rejected — this implementation never
                     // supported it.
@@ -530,11 +530,11 @@ public:
                     );
                 }
 
-            case shared_layer::FrameType::DATA:
-            case shared_layer::FrameType::HEADERS:
-            case shared_layer::FrameType::PUSH_PROMISE:
-            case shared_layer::FrameType::CONTINUATION:
-            case shared_layer::FrameType::RST_STREAM:
+            case types::FrameType::DATA:
+            case types::FrameType::HEADERS:
+            case types::FrameType::PUSH_PROMISE:
+            case types::FrameType::CONTINUATION:
+            case types::FrameType::RST_STREAM:
                 {
                     // Every one of these is inherently stream-scoped — none of them make sense on
                     // the connection-level (stream 0) receiver.
@@ -555,7 +555,7 @@ public:
                         }
                         auto payload = view | std::ranges::to<std::vector<std::byte>>();
                         bool end_stream =
-                            (header.get_flags() & shared_layer::Flags::END_STREAM) != 0;
+                            (header.get_flags() & types::Flags::END_STREAM) != 0;
                         extension_registry.for_each(
                             [&](auto& extension)
                             {
@@ -606,7 +606,7 @@ public:
      * @throws error::http::StreamError on RST_STREAM (stream reset by the peer), or on a
      * flow-control window violation.
      */
-    template<shared_layer::FrameRole Role>
+    template<types::FrameRole Role>
         requires IsStreamBased
     void receive(
         const FrameHeader<Role>& header,
@@ -627,7 +627,7 @@ public:
 
         // Guard — mid-HEADERS-block, only CONTINUATION frames are allowed to interleave.
         if (m_stream_helper.get_expecting_continuation() &&
-            type != shared_layer::FrameType::CONTINUATION) {
+            type != types::FrameType::CONTINUATION) {
             throw error::http::ConnectionError(
                 error::http::Http2ErrorCode::PROTOCOL_ERROR,
                 std::format("Stream expecting CONTINUATION but received `{}`", type),
@@ -640,7 +640,7 @@ public:
         m_state_machine.advance(header.get_type(), header.get_flags(), false);
 
         switch (type) {
-            case shared_layer::FrameType::DATA:
+            case types::FrameType::DATA:
                 {
                     // Debit both flow-control windows, then read the payload into the request body
                     // — the normal accumulation path, unchanged.
@@ -664,7 +664,7 @@ public:
                     }
 
                     const auto& flags = header.get_flags();
-                    bool end_stream = (flags & shared_layer::Flags::END_STREAM) != 0;
+                    bool end_stream = (flags & types::Flags::END_STREAM) != 0;
 
                     // Hand this DATA frame's bytes to every extension. `size_before` isolates just
                     // this frame's tail from the accumulated body.
@@ -676,7 +676,7 @@ public:
                             {
                                 extension->on_frame_complete(
                                     get_stream_id(),
-                                    std::to_underlying(shared_layer::FrameType::DATA),
+                                    std::to_underlying(types::FrameType::DATA),
                                     header.get_flags(),
                                     payload,
                                     end_stream
@@ -688,9 +688,9 @@ public:
                     break;
                 }
 
-            case shared_layer::FrameType::HEADERS:
-            case shared_layer::FrameType::PUSH_PROMISE:
-            case shared_layer::FrameType::CONTINUATION:
+            case types::FrameType::HEADERS:
+            case types::FrameType::PUSH_PROMISE:
+            case types::FrameType::CONTINUATION:
                 {
                     // All three feed the same accumulating header block buffer — trailers-aware, so
                     // a second HEADERS block (trailers) lands in a separate buffer instead of
@@ -715,7 +715,7 @@ public:
                     // END_HEADERS closes the block out and triggers HPACK decode right away;
                     // otherwise flag that more CONTINUATION frames are still expected.
                     const auto& flags = header.get_flags();
-                    if (flags & shared_layer::Flags::END_HEADERS) {
+                    if (flags & types::Flags::END_HEADERS) {
                         m_stream_helper.set_expecting_continuation(false);
                         handle_header(view, extension_registry);
 
@@ -741,7 +741,7 @@ public:
                     break;
                 }
 
-            case shared_layer::FrameType::WINDOW_UPDATE:
+            case types::FrameType::WINDOW_UPDATE:
                 {
                     // Peer's topping up how much we're allowed to send them.
                     auto increment = reader | ReadWindowIncrementAdaptor{};
@@ -764,7 +764,7 @@ public:
                     break;
                 }
 
-            case shared_layer::FrameType::RST_STREAM:
+            case types::FrameType::RST_STREAM:
                 {
                     // Peer's killing this stream, lowkey no warning — clean up immediately and
                     // surface it as a StreamError so the session can respond with a targeted
@@ -788,7 +788,7 @@ public:
                     );
                 }
 
-            case shared_layer::FrameType::PRIORITY:
+            case types::FrameType::PRIORITY:
                 {
                     // Same deprecated-frame rejection as the connection-level receiver.
                     throw error::http::ConnectionError(
@@ -798,7 +798,7 @@ public:
                     );
                 }
 
-            case shared_layer::FrameType::SETTINGS:
+            case types::FrameType::SETTINGS:
                 {
                     // Connection-scoped only — never valid on a real per-request stream.
                     throw error::http::ConnectionError(
@@ -808,8 +808,8 @@ public:
                     );
                 }
 
-            case shared_layer::FrameType::PING:
-            case shared_layer::FrameType::GOAWAY:
+            case types::FrameType::PING:
+            case types::FrameType::GOAWAY:
                 {
                     // Also connection-scoped only.
                     throw error::http::ConnectionError(
@@ -830,7 +830,7 @@ public:
                         }
                         auto payload = view | std::ranges::to<std::vector<std::byte>>();
                         bool end_stream =
-                            (header.get_flags() & shared_layer::Flags::END_STREAM) != 0;
+                            (header.get_flags() & types::Flags::END_STREAM) != 0;
                         extension_registry.for_each(
                             [&](auto& extension)
                             {
@@ -853,7 +853,7 @@ public:
 
         // Remote side just half-closed — flag it so Session::receive() knows to fire the
         // response dispatch.
-        if (m_state_machine.get_state() == shared_layer::StreamState::HALF_CLOSED_REMOTE) {
+        if (m_state_machine.get_state() == types::StreamState::HALF_CLOSED_REMOTE) {
             m_stream_helper.set_remote_done(true);
         }
 
@@ -1261,7 +1261,7 @@ public:
      * @throws error::http::ConnectionError or error::http::StreamError per
      * `StreamStateMachine::advance()`'s usual rules.
      */
-    void advance_send(const shared_layer::FrameType& type, const std::uint8_t& flags)
+    void advance_send(const types::FrameType& type, const std::uint8_t& flags)
         requires IsStreamBased
     {
         // Drive the state machine forward for this outgoing frame...
@@ -1337,7 +1337,7 @@ public:
      * @brief Grabs the current stream state.
      * @return the stream's current state.
      */
-    [[nodiscard]] const shared_layer::StreamState& get_state() const noexcept
+    [[nodiscard]] const types::StreamState& get_state() const noexcept
     {
         return m_state_machine.get_state();
     }
@@ -1364,15 +1364,15 @@ private:
      * @throws error::http::ConnectionError if a non-ACK SETTINGS arrives after the initial
      * exchange already finished, or if decoding the payload fails (see `Settings::apply()`).
      */
-    std::optional<FrameBuilder<shared_layer::FrameRole::SENDER>> handle_settings(
-        const FrameHeader<shared_layer::FrameRole::RECEIVER>& header,
+    std::optional<FrameBuilder<types::FrameRole::SENDER>> handle_settings(
+        const FrameHeader<types::FrameRole::RECEIVER>& header,
         utils::buffering::BufferReader& reader,
         HttpExtensionRegistry& extension_registry
     )
         requires(!IsStreamBased)
     {
         // ACK short-circuit — nothing to decode, just mark our own settings acknowledged.
-        if ((header.get_flags() & shared_layer::Flags::ACK) != 0) {
+        if ((header.get_flags() & types::Flags::ACK) != 0) {
             core::logger::debug("http2/conn", "SETTINGS ACK");
 
             m_local_settings.get().set_state(SettingsState::ACKNOWLEDGED);

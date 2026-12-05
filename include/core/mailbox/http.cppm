@@ -120,7 +120,7 @@ public:
             .get([&api](interfaces::io::IRequest& request, interfaces::io::IResponse& response, std::function<void()> send)
             {
                 const auto model = path_segment(request.get_path(), 2);
-                const auto key = api.worker_key(model, "");
+                const auto key = api.worker_key(model, request.find_header("x-key-id"));
                 if (!key) {
                     send_json(response, interfaces::io::types::Status::NOT_FOUND, R"({"error":"not found"})", std::move(send));
                     return;

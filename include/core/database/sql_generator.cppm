@@ -59,6 +59,12 @@ public:
                 using F = decltype(descriptor);
                 out += std::string{std::string_view{F::name}} + " " +
                        std::string{SqlTypeName{}(F::type)};
+                if constexpr (requires { F::collation_name; }) {
+                    if (!F::collation_name.empty()) {
+                        out += " COLLATE ";
+                        out += F::collation_name.view();
+                    }
+                }
                 if (F::not_null) {
                     out += " NOT NULL";
                 }

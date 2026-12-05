@@ -15,6 +15,15 @@ export namespace serde {
 
 inline constexpr std::string_view json_content_type{"application/json"};
 
+/** @brief Declared comparison semantics for a database column. */
+enum class Collation : std::uint8_t
+{
+    binary,
+    case_insensitive_ascii,
+    case_insensitive_unicode,
+    database_default,
+};
+
 // ─── StringLiteral ────────────────────────────────────────────────────────────
 // Structural NTTP wrapper so string literals can be template parameters.
 // Usage: template <StringLiteral S> — caller writes MyTemplate<"application/json">.
@@ -177,6 +186,36 @@ inline constexpr WireViewMask wire_state_mask = ~wire_version_mask;
     return static_cast<WireView>(wire_view_bit(left) | wire_view_bit(right));
 }
 
+/** @brief Structural storage for a database collation name. */
+class FieldCollationName
+{
+public:
+    static constexpr std::size_t capacity = 64;
+
+    char m_data[capacity]{};
+    std::size_t m_size{0};
+
+    constexpr FieldCollationName() = default;
+
+    constexpr FieldCollationName(std::string_view value) noexcept :
+        m_size{value.size() <= capacity ? value.size() : capacity}
+    {
+        for (std::size_t i = 0; i < m_size; ++i) {
+            m_data[i] = value[i];
+        }
+    }
+
+    [[nodiscard]] constexpr bool empty() const noexcept
+    {
+        return m_size == 0;
+    }
+
+    [[nodiscard]] constexpr std::string_view view() const noexcept
+    {
+        return {m_data, m_size};
+    }
+};
+
 // ─── FieldOptionsDb ───────────────────────────────────────────────────────────
 
 class FieldOptionsDb
@@ -189,6 +228,8 @@ public:
     bool m_skip_update = false;
     const char* m_ref_table = nullptr;
     const char* m_ref_column = nullptr;
+    Collation m_collation = Collation::binary;
+    FieldCollationName m_collation_name{};
 
     /// @brief Builds a default-initialized FieldOptionsDb — the fluent-chain starting point.
     /// @return a fresh FieldOptionsDb with every flag at its default (nullable, no PK/unique).
@@ -261,6 +302,21 @@ public:
         auto opt = *this;
         opt.m_ref_table = table_name;
         opt.m_ref_column = column_name;
+        return opt;
+    }
+
+    /**
+     * @brief Attaches a collation and an optional database collation name.
+     * @param value the semantic comparison class used by rule proving.
+     * @param name optional database collation identifier, e.g. "fr_FR.utf8".
+     * @return the modified copy; the original is untouched.
+     */
+    [[nodiscard]] constexpr FieldOptionsDb
+    collation(Collation value, std::string_view name = {}) const
+    {
+        auto opt = *this;
+        opt.m_collation = value;
+        opt.m_collation_name = FieldCollationName{name};
         return opt;
     }
 };
@@ -578,6 +634,12 @@ public:
         return with_db(m_db.references(table, column));
     }
 
+    [[nodiscard]] constexpr FieldOptions
+    collation(Collation value, std::string_view name = {}) const
+    {
+        return with_db(m_db.collation(value, name));
+    }
+
     /// @brief Returns a copy marking this field as required.
     [[nodiscard]] constexpr FieldOptions required() const
     {
@@ -833,7 +895,7 @@ consteval auto wire_fields()
     {
         std::string_view name;
         std::uint16_t order;
-        std::uint8_t declaration;
+        std::uint16_t declaration;
     };
 
     constexpr std::size_t count = []<std::size_t... I>(std::index_sequence<I...>)

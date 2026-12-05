@@ -59,6 +59,46 @@ consteval bool serde_pk()
     }
 }
 
+template<typename Descriptor>
+consteval bool serde_not_null()
+{
+    if constexpr (requires { Descriptor::options.m_db.m_nullable; }) {
+        return !Descriptor::options.m_db.m_nullable;
+    } else {
+        return false;
+    }
+}
+
+template<typename Descriptor>
+consteval bool serde_unique()
+{
+    if constexpr (requires { Descriptor::options.m_db.m_unique; }) {
+        return Descriptor::options.m_db.m_unique;
+    } else {
+        return false;
+    }
+}
+
+template<typename Descriptor>
+consteval serde::Collation serde_collation()
+{
+    if constexpr (requires { Descriptor::options.m_db.m_collation; }) {
+        return Descriptor::options.m_db.m_collation;
+    } else {
+        return serde::Collation::binary;
+    }
+}
+
+template<typename Descriptor>
+consteval serde::FieldCollationName serde_collation_name()
+{
+    if constexpr (requires { Descriptor::options.m_db.m_collation_name; }) {
+        return Descriptor::options.m_db.m_collation_name;
+    } else {
+        return {};
+    }
+}
+
 /** @brief EntityMeta bridge: DB field descriptors built from serde FieldDesc. */
 template<SerdeReflected E>
 struct EntityMeta<E>
@@ -72,14 +112,20 @@ private:
                 Descriptor::name,
                 Descriptor::member,
                 serde_column_type<typename Descriptor::ValueType>(),
-                serde_pk<Descriptor>()>{};
+                serde_pk<Descriptor>(),
+                serde_collation<Descriptor>(),
+                serde_collation_name<Descriptor>()>{};
         } else {
             return SerdeField<
                 Descriptor::name,
                 Descriptor::getter,
                 Descriptor::setter,
                 serde_column_type<typename Descriptor::ValueType>(),
-                serde_pk<Descriptor>()>{};
+                serde_pk<Descriptor>(),
+                serde_not_null<Descriptor>(),
+                serde_unique<Descriptor>(),
+                serde_collation<Descriptor>(),
+                serde_collation_name<Descriptor>()>{};
         }
     }
 

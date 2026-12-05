@@ -199,7 +199,10 @@ public:
             serde::FieldMeta<
                 "name",
                 &SecureDoc::name,
-                serde::FieldOptions::init()>{},
+                serde::FieldOptions::init().collation(
+                    serde::Collation::case_insensitive_ascii,
+                    "en_US.utf8"
+                )>{},
         };
     }
 
@@ -808,6 +811,9 @@ void test_solver()
         ctx,
         {}
     ));
+
+    const auto secure_ddl = core::db::reflect::SqlGenerator{}.create_table<SecureDoc>();
+    assert(secure_ddl.find("COLLATE en_US.utf8") != std::string::npos);
 
     core::model::RuleSolverOptions sql_server_options;
     sql_server_options.like_dialect = core::model::LikeDialect::sql_server;

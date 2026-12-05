@@ -5,6 +5,7 @@ import :string_literal;
 import :column_type;
 import :field_flags;
 import :member_pointer_traits;
+import core_serde;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
@@ -19,7 +20,9 @@ template<
     StringLiteral Name,
     auto MemberPointer,
     ColumnType Type,
-    FieldFlags Flags = FieldFlags::NONE>
+    FieldFlags Flags = FieldFlags::NONE,
+    serde::Collation Coll = serde::Collation::binary,
+    serde::FieldCollationName CollName = {}>
 struct Field
 {
     using traits = MemberPointerTraits<decltype(MemberPointer)>;
@@ -30,6 +33,8 @@ struct Field
     static constexpr auto member = MemberPointer;
     static constexpr ColumnType type = Type;
     static constexpr FieldFlags flags = Flags;
+    static constexpr serde::Collation collation = Coll;
+    static constexpr serde::FieldCollationName collation_name = CollName;
 
     static constexpr bool primary_key = HasFlag{}(Flags, FieldFlags::PRIMARY_KEY);
     static constexpr bool not_null = HasFlag{}(Flags, FieldFlags::NOT_NULL) || primary_key;
@@ -57,7 +62,9 @@ template<
     ColumnType Type,
     bool PrimaryKey = false,
     bool NotNull = false,
-    bool Unique = false>
+    bool Unique = false,
+    serde::Collation Coll = serde::Collation::binary,
+    serde::FieldCollationName CollName = {}>
 struct SerdeField
 {
     using traits = MemberPointerTraits<decltype(Getter)>;
@@ -71,10 +78,18 @@ struct SerdeField
     static constexpr bool primary_key = PrimaryKey;
     static constexpr bool not_null = NotNull || PrimaryKey;
     static constexpr bool unique = Unique;
+    static constexpr serde::Collation collation = Coll;
+    static constexpr serde::FieldCollationName collation_name = CollName;
 };
 
 /** @brief Reflection descriptor backed by a public data member from serde DataFieldDesc. */
-template<auto Name, auto Member, ColumnType Type, bool PrimaryKey = false>
+template<
+    auto Name,
+    auto Member,
+    ColumnType Type,
+    bool PrimaryKey = false,
+    serde::Collation Coll = serde::Collation::binary,
+    serde::FieldCollationName CollName = {}>
 struct SerdeDataField
 {
     using traits = MemberPointerTraits<decltype(Member)>;
@@ -87,6 +102,8 @@ struct SerdeDataField
     static constexpr bool primary_key = PrimaryKey;
     static constexpr bool not_null = PrimaryKey;
     static constexpr bool unique = false;
+    static constexpr serde::Collation collation = Coll;
+    static constexpr serde::FieldCollationName collation_name = CollName;
 };
 
 /** @brief Write a field described by either member pointer or serde setter. */

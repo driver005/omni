@@ -100,6 +100,7 @@ struct RestOptions
         const interfaces::auth::Principal&
     )> row_scope{};
     core::outbox::OutboxStore* outbox{nullptr};
+    class AuditLog* audit{nullptr};
     ResourceServices services{};
     std::function<void(core::router::RouterContext<>&, core::db::Database&)> extend_routes{};
     std::function<core::model::RuleContext(interfaces::io::IRequest&)> resolve_context{};

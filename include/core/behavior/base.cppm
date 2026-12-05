@@ -10,6 +10,7 @@ export import :idempotency;
 export import :concurrency;
 export import :scope;
 export import :schema;
+export import :audit_log;
 export import :hooks;
 export import :model;
 export import :query_parser;

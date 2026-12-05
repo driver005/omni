@@ -12,6 +12,7 @@ import :serializer;
 import :hooks;
 import :outbox_emitter;
 import :cache;
+import :audit_log;
 import :idempotency;
 
 export namespace core::behavior {
@@ -117,6 +118,15 @@ public:
 
         const T saved = parsed->insert(m_db);
         OutboxEmitter<T>{m_options.outbox, m_model}.emit("created", saved);
+        if (m_options.audit != nullptr) {
+            m_options.audit->record(
+                "created",
+                core::db::reflect::EntityMeta<T>::table,
+                m_model.pk_string(saved),
+                principal.id,
+                serializer.to_json(saved)
+            );
+        }
         if (m_options.cache_reads) {
             BehaviorCache<T>{m_options.services.cache(), m_options.cache_ttl}.erase(
                 BehaviorCache<T>::key(

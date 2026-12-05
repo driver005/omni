@@ -14,6 +14,7 @@ import :concurrency;
 import :scope;
 import :outbox_emitter;
 import :cache;
+import :audit_log;
 
 export namespace core::behavior {
 
@@ -125,6 +126,15 @@ public:
 
         parsed->update(m_db);
         OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", *parsed);
+        if (m_options.audit != nullptr) {
+            m_options.audit->record(
+                "updated",
+                core::db::reflect::EntityMeta<T>::table,
+                m_model.pk_string(*parsed),
+                principal.id,
+                serializer.to_json(*parsed)
+            );
+        }
         if (m_options.cache_reads) {
             BehaviorCache<T>{m_options.services.cache(), m_options.cache_ttl}.erase(
                 BehaviorCache<T>::key(

@@ -1,4 +1,4 @@
-load("//bazel:build_defs.bzl", "congelado_module_library")
+load("//bazel:build_defs.bzl", "congelado_cxx26_copts", "congelado_module_library")
 
 congelado_module_library(
     name = "plugin_mailbox_postgres",
@@ -8,5 +8,18 @@ congelado_module_library(
         "//include/core/serde:core_serde",
         "//include/interfaces:interfaces",
     ],
+    visibility = ["//visibility:public"],
+)
+
+congelado_module_library(
+    name = "plugin_mailbox_demo",
+    primary_interface = "demo_model.cppm",
+    deps = [
+        "//include/core/behavior:core_behavior",
+        "//include/core/logger:core_logger",
+        "//include/core/serde:core_serde",
+        "//include/interfaces:interfaces",
+    ],
+    copts = congelado_cxx26_copts() + ["-Iinclude"],
     visibility = ["//visibility:public"],
 )

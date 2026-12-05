@@ -13,7 +13,7 @@ import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
-import io_error;
+import core_error;
 import core_events;
 import core_logger;
 

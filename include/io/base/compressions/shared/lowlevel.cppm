@@ -5,7 +5,7 @@ module;
 export module io_base_compressions:shared_lowlevel;
 
 import std;
-import io_error;
+import core_error;
 import utils_codec;
 import :shared_types;
 import :shared_huffman;

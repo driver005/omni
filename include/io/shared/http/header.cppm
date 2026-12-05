@@ -1,7 +1,6 @@
 export module io_shared:http_header;
 
 import std;
-import io_error;
 import :consts;
 import :http_types;
 

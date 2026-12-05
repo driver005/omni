@@ -24,7 +24,7 @@ congelado_module_library(
     ],
     deps = [
         "//include/interfaces:interfaces",
-        "//include/io/error:io_error",
+        "//include/core/error:core_error",
         "//include/io/shared:io_shared",
         "//include/shared:shared",
         "//include/utils/codec:utils_codec",

@@ -2,7 +2,7 @@ module;
 
 #include <openssl/err.h>
 
-export module io_error:base;
+export module core_error:io_error_base;
 
 import std;
 #ifdef CONGELADO_TEST

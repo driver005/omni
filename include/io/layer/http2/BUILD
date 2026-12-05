@@ -28,7 +28,7 @@ congelado_module_library(
         "//include/interfaces:interfaces",
         "//include/core/events:core_events",
         "//include/core/contracts:core_contract",
-        "//include/io/error:io_error",
+        "//include/core/error:core_error",
         "//include/utils/codec:utils_codec",
         "//include/core/config:core_config",
         "//include/core/router:core_router",

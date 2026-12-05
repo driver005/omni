@@ -3,7 +3,7 @@ module;
 #include <cassert>
 
 export module io_base_compressions:shared_atom;
-import io_error;
+import core_error;
 import std;
 import :shared_types;
 import :shared_huffman;

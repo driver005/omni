@@ -2,7 +2,7 @@ export module io_base_compressions:shared_types;
 
 import std;
 import :shared_consts;
-import io_error;
+import core_error;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif

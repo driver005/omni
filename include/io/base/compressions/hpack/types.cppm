@@ -2,7 +2,7 @@ module;
 #include <type_traits>
 export module io_base_compressions:hpack_types;
 import std;
-import io_error;
+import core_error;
 import :hpack_consts;
 #ifdef CONGELADO_TEST
 import boost.ut;

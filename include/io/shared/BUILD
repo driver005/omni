@@ -12,8 +12,5 @@ congelado_module_library(
         "http/http.cppm",
         "http/types.cppm",
     ],
-    deps = [
-        "//include/io/error:io_error",
-    ],
     visibility = ["//visibility:public"],
 )

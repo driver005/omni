@@ -15,7 +15,8 @@ congelado_module_library(
     ],
     deps = [
         "//include/interfaces:interfaces",
-        "//include/io/layer/http2:io_layer_http2",
+        # io_layer_http2 is imported only under CONGELADO_TEST and would create a
+        # core_serde -> http2 -> compressions -> core_error -> core_serde cycle here.
         "@reflect_cpp//:reflect-cpp",  # rfl.hpp / rfl/*.hpp
         "@simdjson//:simdjson",  # converter.cppm: simdjson.h
         "//third_party/tomlplusplus_shim:toml++",  # converter.cppm: toml++/toml.hpp

@@ -1,4 +1,4 @@
-export module io_error:http;
+export module core_error:io_error_http;
 
 import std;
 #ifdef CONGELADO_TEST

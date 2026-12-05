@@ -31,7 +31,7 @@ congelado_module_library(
         "//include/core/logger:core_logger",
         "//include/interfaces:interfaces",
         "//include/io/base/leverage:io_base_leverage",
-        "//include/io/error:io_error",
+        "//include/core/error:core_error",
         "//include/shared:shared",
         "//include/utils:utils_errno_translator",
         "//include/utils/buffering:utils_buffering",

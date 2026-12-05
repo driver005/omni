@@ -11,7 +11,7 @@ module;
 export module io_base_engine:sonic_win32;
 
 import std;
-import io_error;
+import core_error;
 import :consts;
 
 export namespace io::base::socket {

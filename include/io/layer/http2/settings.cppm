@@ -6,7 +6,7 @@ module;
 export module io_layer_http2:settings;
 
 import std;
-import io_error;
+import core_error;
 import io_layer_shared;
 import shared;
 import core_logger;

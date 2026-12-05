@@ -8,7 +8,7 @@ export module io_layer_http2:frame;
 
 import std;
 import io_layer_shared;
-import io_error;
+import core_error;
 import core_logger;
 import shared;
 import utils_codec;

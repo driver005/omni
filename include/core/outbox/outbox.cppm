@@ -3,6 +3,7 @@ export module core_outbox;
 import std;
 import core_database;
 import core_cron;
+import interfaces;
 
 /**
  * @file outbox.cppm
@@ -334,6 +335,100 @@ public:
 private:
     OutboxStore& m_store;
     Adapter& m_adapter;
+};
+
+/** @brief Where a drained event should be sent. */
+enum class OutboxTarget
+{
+    search,
+    worker,
+    notify,
+};
+
+/** @brief One event-type to service-destination mapping. */
+struct OutboxBinding
+{
+    std::string event_type{};
+    OutboxTarget target{OutboxTarget::search};
+    std::string destination{};
+    interfaces::notify::Channel channel{interfaces::notify::Channel::email};
+    std::vector<interfaces::notify::Recipient> recipients{};
+    std::string subject{};
+};
+
+/**
+ * @brief Routes drained events to the server services.
+ *
+ * Search events upsert `(destination, aggregate_id, payload)`. Worker events enqueue a task of
+ * type `destination`. Notify events send a Message built from the binding and the event payload.
+ */
+class ServiceAdapter : public Adapter
+{
+public:
+    ServiceAdapter(
+        interfaces::notify::IUserNotifier* notifier,
+        interfaces::ISearchProvider* search,
+        interfaces::IWorkerOrchestrator* workers
+    ) :
+        m_notifier{notifier},
+        m_search{search},
+        m_workers{workers}
+    {
+    }
+
+    void bind(OutboxBinding binding)
+    {
+        m_bindings.push_back(std::move(binding));
+    }
+
+    void dispatch(const Event& event) override
+    {
+        for (const OutboxBinding& binding: m_bindings) {
+            if (binding.event_type != event.type) {
+                continue;
+            }
+            switch (binding.target) {
+                case OutboxTarget::search:
+                    if (m_search != nullptr) {
+                        m_search->index(
+                            binding.destination,
+                            event.aggregate_id,
+                            event.payload,
+                            [](std::string_view) {}
+                        );
+                    }
+                    return;
+                case OutboxTarget::worker:
+                    if (m_workers != nullptr) {
+                        m_workers->enqueue(
+                            binding.destination,
+                            interfaces::Value{},
+                            [](std::optional<std::string>) {}
+                        );
+                    }
+                    return;
+                case OutboxTarget::notify:
+                    if (m_notifier != nullptr) {
+                        interfaces::notify::Message message;
+                        message.channel = binding.channel;
+                        message.recipients = binding.recipients;
+                        message.subject = binding.subject;
+                        message.text = event.payload;
+                        message.payload_json = event.payload;
+                        message.metadata["event_type"] = event.type;
+                        message.metadata["aggregate_id"] = event.aggregate_id;
+                        (void)m_notifier->send(message);
+                    }
+                    return;
+            }
+        }
+    }
+
+private:
+    interfaces::notify::IUserNotifier* m_notifier{nullptr};
+    interfaces::ISearchProvider* m_search{nullptr};
+    interfaces::IWorkerOrchestrator* m_workers{nullptr};
+    std::vector<OutboxBinding> m_bindings{};
 };
 
 } // namespace core::outbox

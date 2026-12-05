@@ -1234,6 +1234,54 @@ void test_outbox()
     assert(reopened.pending().empty());
 }
 
+
+void test_service_adapter()
+{
+    class FakeNotifier final : public interfaces::notify::IUserNotifier
+    {
+    public:
+        [[nodiscard]] std::string_view channel() const noexcept override
+        {
+            return "fake";
+        }
+
+        interfaces::notify::Receipt send(const interfaces::notify::Message& message) override
+        {
+            last = message;
+            ++count;
+            return interfaces::notify::Receipt{true, "1", ""};
+        }
+
+        [[nodiscard]] std::size_t sent_count() const noexcept override
+        {
+            return count;
+        }
+
+        interfaces::notify::Message last{};
+        std::size_t count{0};
+    };
+
+    FakeNotifier notifier;
+    core::outbox::ServiceAdapter adapter{&notifier, nullptr, nullptr};
+    adapter.bind(
+        core::outbox::OutboxBinding{
+            .event_type = "post.created",
+            .target = core::outbox::OutboxTarget::notify,
+            .destination = {},
+            .channel = interfaces::notify::Channel::email,
+            .recipients = {{.address = "reader@example.com"}},
+            .subject = "New post",
+        }
+    );
+
+    adapter.dispatch(core::outbox::Event{"post.created", R"({"id":"1"})", "1"});
+    assert(notifier.count == 1);
+    assert(notifier.last.subject == "New post");
+    assert(notifier.last.text == R"({"id":"1"})");
+    assert(notifier.last.recipients.size() == 1);
+    assert(notifier.last.recipients[0].address == "reader@example.com");
+}
+
 int main()
 {
     test_parser();
@@ -1244,6 +1292,7 @@ int main()
     test_transaction_hook_rollback();
     test_transaction_after_commit();
     test_outbox();
+    test_service_adapter();
     test_audit();
     test_rules();
     test_solver();

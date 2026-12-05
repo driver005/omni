@@ -80,6 +80,11 @@ struct RestOptions
         interfaces::io::IRequest&,
         const core::model::RuleContext&
     )> resolve_facts{};
+    std::function<std::optional<core::model::RuleFact>(
+        std::string_view path,
+        std::string_view field
+    )> lookup_fact{};
+    core::model::RuleSolverOptions solver_options{};
 };
 
 } // namespace core::behavior

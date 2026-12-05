@@ -7,6 +7,7 @@ import std;
 import core_serde;
 import :rule_expr_types;
 import :rule_types;
+import :rule_solver_types;
 
 export namespace core::model {
 
@@ -15,32 +16,40 @@ template<class T>
 class RuleSolver
 {
 public:
-    RuleSolver() :
+    explicit RuleSolver(RuleSolverOptions options = {}) :
+        m_options{options},
         m_solver{m_ctx}
     {
-        z3::params params{m_ctx};
-        params.set("timeout", 1'000u);
-        m_solver.set(params);
         build_variables();
     }
 
-    [[nodiscard]] bool implies(
+    [[nodiscard]] RuleDecision decide(
         const RuleExpr& query,
         const RuleExpr& rule,
         const RuleContext& ctx,
         const std::vector<RuleFact>& facts
     )
     {
+        if (node_count(query) + node_count(rule) > m_options.max_nodes) {
+            return {RuleResult::unknown, "rule expression exceeds size limit"};
+        }
+        if (facts.size() > m_options.max_facts) {
+            return {RuleResult::unknown, "too many rule facts"};
+        }
         try {
             m_solver.reset();
             z3::params params{m_ctx};
-            params.set("timeout", 1'000u);
+            const bool nonlinear = contains_nonlinear(query) || contains_nonlinear(rule);
+            params.set(
+                "timeout",
+                nonlinear ? m_options.nonlinear_timeout_ms : m_options.timeout_ms
+            );
             m_solver.set(params);
 
             auto query_expr = encode(query, ctx);
             auto rule_expr = encode(rule, ctx);
             if (!query_expr || !rule_expr) {
-                return false;
+                return {RuleResult::unknown, "unsupported rule expression"};
             }
 
             for (const auto& fact: facts) {
@@ -57,10 +66,27 @@ public:
 
             m_solver.add(*query_expr);
             m_solver.add(!*rule_expr);
-            return m_solver.check() == z3::unsat;
-        } catch (const z3::exception&) {
-            return false;
+            const auto result = m_solver.check();
+            if (result == z3::unsat) {
+                return {RuleResult::proved, {}};
+            }
+            if (result == z3::sat) {
+                return {RuleResult::disproved, "query does not imply rule"};
+            }
+            return {RuleResult::unknown, "solver returned unknown"};
+        } catch (const z3::exception& error) {
+            return {RuleResult::unknown, error.msg()};
         }
+    }
+
+    [[nodiscard]] bool implies(
+        const RuleExpr& query,
+        const RuleExpr& rule,
+        const RuleContext& ctx,
+        const std::vector<RuleFact>& facts
+    )
+    {
+        return decide(query, rule, ctx, facts).result == RuleResult::proved;
     }
 
 private:
@@ -75,6 +101,35 @@ private:
     {
         using type = V;
     };
+
+    [[nodiscard]] std::size_t node_count(const RuleExpr& expr) const
+    {
+        std::size_t count = 1;
+        for (const auto& child: expr.args) {
+            count += node_count(child);
+        }
+        return count;
+    }
+
+    [[nodiscard]] bool contains_nonlinear(const RuleExpr& expr) const
+    {
+        if ((expr.kind == RuleExpr::Kind::mul || expr.kind == RuleExpr::Kind::div) &&
+            expr.args.size() == 2) {
+            const bool left_literal = expr.args[0].args.empty() &&
+                                      expr.args[0].kind != RuleExpr::Kind::column;
+            const bool right_literal = expr.args[1].args.empty() &&
+                                       expr.args[1].kind != RuleExpr::Kind::column;
+            if (!left_literal || !right_literal) {
+                return true;
+            }
+        }
+        for (const auto& child: expr.args) {
+            if (contains_nonlinear(child)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     void build_variables()
     {
@@ -366,7 +421,17 @@ private:
             literal.clear();
             return true;
         };
+        bool escaped = false;
         for (const char c: pattern) {
+            if (escaped) {
+                literal.push_back(c);
+                escaped = false;
+                continue;
+            }
+            if (m_options.like_escape != '\0' && c == m_options.like_escape) {
+                escaped = true;
+                continue;
+            }
             if (c == '%') {
                 if (!flush()) {
                     return std::nullopt;
@@ -399,6 +464,7 @@ private:
         return z3::concat(parts);
     }
 
+    RuleSolverOptions m_options{};
     z3::context m_ctx{};
     z3::solver m_solver;
     std::map<std::string, z3::expr> m_vars{};

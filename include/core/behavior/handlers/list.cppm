@@ -74,8 +74,15 @@ public:
             if (m_options.resolve_facts) {
                 facts = m_options.resolve_facts(request, ctx);
             }
-            RuleQuery<T, Rules> proof{m_model, m_rules, std::move(facts)};
-            if (!proof.allows_list(*query, ctx)) {
+            RuleQuery<T, Rules> proof{
+                m_model,
+                m_rules,
+                std::move(facts),
+                m_options.lookup_fact,
+                m_options.solver_options,
+            };
+            const auto decision = proof.decide_list(*query, ctx);
+            if (decision.result != core::model::RuleResult::proved) {
                 fail(
                     response,
                     interfaces::io::types::Status::FORBIDDEN,

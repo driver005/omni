@@ -16,3 +16,5 @@ export import :rule_guard;
 export import :rule_expr_types;
 export import :rule_expr_builder;
 export import :rule_solver;
+export import :rule_solver_types;
+export import :rule_lookup;

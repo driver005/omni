@@ -800,6 +800,34 @@ void test_solver()
         ctx,
         {}
     ));
+    assert(solver.implies(
+        b.like(name, "a_c"),
+        b.like(name, "a_c"),
+        ctx,
+        {}
+    ));
+
+    core::model::RuleSolverOptions limited_options;
+    limited_options.max_nodes = 1;
+    core::model::RuleSolver<SecureDoc> limited{limited_options};
+    assert(!limited.implies(
+        b.ge(age, b.integer(18)),
+        b.gt(age, b.integer(10)),
+        ctx,
+        {}
+    ));
+
+    core::model::RuleLookup lookup{
+        [](std::string_view path, std::string_view) -> std::optional<core::model::RuleFact>
+        {
+            if (path == "/memberships/u1_team1") {
+                return core::model::RuleFact{.path = std::string{path}, .exists = true};
+            }
+            return std::nullopt;
+        }
+    };
+    auto loaded = lookup.collect({b.exists("/memberships/u1_team1")});
+    assert(loaded.size() == 1);
 
     const core::model::RuleFact membership{
         .path = "/memberships/u1_team1",

@@ -30,11 +30,54 @@ private:
     };
 
 public:
-    RuleQuery(const RestModel<T>& model, const Rules& rules, std::vector<core::model::RuleFact> facts) :
+    RuleQuery(
+        const RestModel<T>& model,
+        const Rules& rules,
+        std::vector<core::model::RuleFact> facts,
+        std::function<std::optional<core::model::RuleFact>(std::string_view, std::string_view)>
+            lookup = {},
+        core::model::RuleSolverOptions options = {}
+    ) :
         m_model{model},
         m_rules{rules},
-        m_facts{std::move(facts)}
+        m_facts{std::move(facts)},
+        m_lookup{std::move(lookup)},
+        m_options{options}
     {
+    }
+
+    [[nodiscard]] core::model::RuleDecision decide_list(
+        const RestQuery& query,
+        const core::model::RuleContext& ctx
+    ) const
+    {
+        if (!m_rules.has_list_expr()) {
+            return {core::model::RuleResult::unknown, "no list expression configured"};
+        }
+        core::model::RuleExprBuilder builder;
+        auto query_expr = expression(query, builder);
+        if (!query_expr) {
+            return {core::model::RuleResult::unknown, "query contains unsupported filters"};
+        }
+        auto rules = m_rules.list_exprs(ctx);
+        if (rules.empty()) {
+            return {core::model::RuleResult::unknown, "empty list rule"};
+        }
+        std::vector<core::model::RuleFact> facts = m_facts;
+        if (m_lookup) {
+            core::model::RuleLookup lookup{m_lookup, m_options.max_facts};
+            auto fetched = lookup.collect(rules);
+            facts.insert(
+                facts.end(),
+                std::make_move_iterator(fetched.begin()),
+                std::make_move_iterator(fetched.end())
+            );
+        }
+        core::model::RuleExpr rule = rules.size() == 1
+                                         ? std::move(rules.front())
+                                         : builder.or_(std::move(rules));
+        core::model::RuleSolver<T> solver{m_options};
+        return solver.decide(*query_expr, rule, ctx, facts);
     }
 
     [[nodiscard]] bool allows_list(
@@ -42,23 +85,7 @@ public:
         const core::model::RuleContext& ctx
     ) const
     {
-        if (!m_rules.has_list_expr()) {
-            return false;
-        }
-        core::model::RuleExprBuilder builder;
-        auto query_expr = expression(query, builder);
-        if (!query_expr) {
-            return false;
-        }
-        auto rules = m_rules.list_exprs(ctx);
-        if (rules.empty()) {
-            return false;
-        }
-        core::model::RuleExpr rule = rules.size() == 1
-                                         ? std::move(rules.front())
-                                         : builder.or_(std::move(rules));
-        core::model::RuleSolver<T> solver;
-        return solver.implies(*query_expr, rule, ctx, m_facts);
+        return decide_list(query, ctx).result == core::model::RuleResult::proved;
     }
 
 private:
@@ -221,6 +248,9 @@ private:
     const RestModel<T>& m_model;
     const Rules& m_rules;
     std::vector<core::model::RuleFact> m_facts;
+    std::function<std::optional<core::model::RuleFact>(std::string_view, std::string_view)>
+        m_lookup;
+    core::model::RuleSolverOptions m_options{};
 };
 
 } // namespace core::behavior

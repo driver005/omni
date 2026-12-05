@@ -19,6 +19,7 @@ congelado_module_library(
         "rule_solver.cppm",
         "types/rule_solver_types.cppm",
         "rule_lookup.cppm",
+        "rule_proof_cache.cppm",
     ],
     deps = [
         "//include/core/serde:core_serde",

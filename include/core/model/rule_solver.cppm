@@ -332,15 +332,13 @@ private:
                     return m_ctx.bool_val(false);
             }
         }();
-        if (expr.kind == RuleExpr::Kind::eq || expr.kind == RuleExpr::Kind::ne) {
-            if (expr.args[0].kind == RuleExpr::Kind::column &&
-                is_optional(expr.args[0].text)) {
-                result = presence(expr.args[0].text) && result;
-            }
-            if (expr.args[1].kind == RuleExpr::Kind::column &&
-                is_optional(expr.args[1].text)) {
-                result = presence(expr.args[1].text) && result;
-            }
+        if (expr.args[0].kind == RuleExpr::Kind::column &&
+            is_optional(expr.args[0].text)) {
+            result = presence(expr.args[0].text) && result;
+        }
+        if (expr.args[1].kind == RuleExpr::Kind::column &&
+            is_optional(expr.args[1].text)) {
+            result = presence(expr.args[1].text) && result;
         }
         return result;
     }
@@ -356,6 +354,10 @@ private:
             return std::nullopt;
         }
         z3::expr result = m_ctx.bool_val(false);
+        if (expr.args[0].kind == RuleExpr::Kind::column &&
+            is_optional(expr.args[0].text)) {
+            result = presence(expr.args[0].text) && result;
+        }
         for (std::size_t i = 1; i < expr.args.size(); ++i) {
             auto candidate = encode(expr.args[i], ctx);
             if (!candidate) {
@@ -402,7 +404,85 @@ private:
         if (!pattern) {
             return std::nullopt;
         }
-        return z3::in_re(*value, *pattern);
+        z3::expr result = z3::in_re(*value, *pattern);
+        if (expr.args[0].kind == RuleExpr::Kind::column &&
+            is_optional(expr.args[0].text)) {
+            result = presence(expr.args[0].text) && result;
+        }
+        return result;
+    }
+
+    [[nodiscard]] z3::expr char_regex(char c, bool insensitive)
+    {
+        if (!insensitive || !std::isalpha(static_cast<unsigned char>(c))) {
+            return z3::to_re(m_ctx.string_val(std::string{c}));
+        }
+        const char lower = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        const char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        return z3::to_re(m_ctx.string_val(std::string{lower})) +
+               z3::to_re(m_ctx.string_val(std::string{upper}));
+    }
+
+    [[nodiscard]] z3::expr range_regex(char low, char high, bool insensitive)
+    {
+        z3::expr result = z3::range(
+            m_ctx.string_val(std::string{low}),
+            m_ctx.string_val(std::string{high})
+        );
+        if (insensitive && std::isalpha(static_cast<unsigned char>(low)) &&
+            std::isalpha(static_cast<unsigned char>(high))) {
+            result = result + z3::range(
+                                  m_ctx.string_val(std::string{static_cast<char>(
+                                      std::toupper(static_cast<unsigned char>(low))
+                                  )}),
+                                  m_ctx.string_val(std::string{static_cast<char>(
+                                      std::toupper(static_cast<unsigned char>(high))
+                                  )})
+                              );
+        }
+        return result;
+    }
+
+    [[nodiscard]] std::optional<z3::expr> bracket_regex(
+        std::string_view pattern,
+        std::size_t& index,
+        bool insensitive
+    )
+    {
+        const std::size_t close = pattern.find(']', index + 1);
+        if (close == std::string_view::npos) {
+            return std::nullopt;
+        }
+        std::string_view body = pattern.substr(index + 1, close - index - 1);
+        bool negated = false;
+        if (!body.empty() && body.front() == '^') {
+            negated = true;
+            body.remove_prefix(1);
+        }
+        if (body.empty()) {
+            return std::nullopt;
+        }
+        std::optional<z3::expr> member;
+        std::size_t i = 0;
+        while (i < body.size()) {
+            if (i + 2 < body.size() && body[i + 1] == '-') {
+                z3::expr range = range_regex(body[i], body[i + 2], insensitive);
+                member = member ? (*member + range) : range;
+                i += 3;
+            } else {
+                z3::expr single = char_regex(body[i], insensitive);
+                member = member ? (*member + single) : single;
+                i += 1;
+            }
+        }
+        if (!member) {
+            return std::nullopt;
+        }
+        z3::sort string_sort = m_ctx.string_sort();
+        z3::sort regex_sort = m_ctx.re_sort(string_sort);
+        z3::expr any = z3::expr(m_ctx, Z3_mk_re_allchar(m_ctx, regex_sort));
+        index = close;
+        return negated ? z3::re_diff(any, *member) : *member;
     }
 
     [[nodiscard]] std::optional<z3::expr>
@@ -422,7 +502,8 @@ private:
             return true;
         };
         bool escaped = false;
-        for (const char c: pattern) {
+        for (std::size_t index = 0; index < pattern.size(); ++index) {
+            const char c = pattern[index];
             if (escaped) {
                 literal.push_back(c);
                 escaped = false;
@@ -442,15 +523,20 @@ private:
                     return std::nullopt;
                 }
                 parts.push_back(z3::expr(m_ctx, Z3_mk_re_allchar(m_ctx, regex_sort)));
+            } else if (c == '[' && m_options.like_dialect == LikeDialect::sql_server) {
+                if (!flush()) {
+                    return std::nullopt;
+                }
+                auto bracket = bracket_regex(pattern, index, insensitive);
+                if (!bracket) {
+                    return std::nullopt;
+                }
+                parts.push_back(*bracket);
             } else if (insensitive && std::isalpha(static_cast<unsigned char>(c))) {
                 if (!flush()) {
                     return std::nullopt;
                 }
-                const char lower = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                const char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-                z3::expr both = z3::to_re(m_ctx.string_val(std::string{lower})) +
-                                z3::to_re(m_ctx.string_val(std::string{upper}));
-                parts.push_back(both);
+                parts.push_back(char_regex(c, true));
             } else {
                 literal.push_back(c);
             }

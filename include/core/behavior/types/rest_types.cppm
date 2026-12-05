@@ -85,6 +85,7 @@ struct RestOptions
         std::string_view field
     )> lookup_fact{};
     core::model::RuleSolverOptions solver_options{};
+    std::shared_ptr<core::model::RuleProofCache> proof_cache{};
 };
 
 } // namespace core::behavior

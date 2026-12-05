@@ -36,13 +36,15 @@ public:
         std::vector<core::model::RuleFact> facts,
         std::function<std::optional<core::model::RuleFact>(std::string_view, std::string_view)>
             lookup = {},
-        core::model::RuleSolverOptions options = {}
+        core::model::RuleSolverOptions options = {},
+        std::shared_ptr<core::model::RuleProofCache> cache = {}
     ) :
         m_model{model},
         m_rules{rules},
         m_facts{std::move(facts)},
         m_lookup{std::move(lookup)},
-        m_options{options}
+        m_options{options},
+        m_cache{std::move(cache)}
     {
     }
 
@@ -76,8 +78,16 @@ public:
         core::model::RuleExpr rule = rules.size() == 1
                                          ? std::move(rules.front())
                                          : builder.or_(std::move(rules));
+        const std::string key = proof_key(*query_expr, rule, ctx, facts);
+        if (m_cache && m_cache->contains(key)) {
+            return {core::model::RuleResult::proved, "cached"};
+        }
         core::model::RuleSolver<T> solver{m_options};
-        return solver.decide(*query_expr, rule, ctx, facts);
+        const auto decision = solver.decide(*query_expr, rule, ctx, facts);
+        if (m_cache && decision.result == core::model::RuleResult::proved) {
+            m_cache->put(key);
+        }
+        return decision;
     }
 
     [[nodiscard]] bool allows_list(
@@ -178,6 +188,54 @@ private:
         return builder.unknown();
     }
 
+    [[nodiscard]] std::string proof_key(
+        const core::model::RuleExpr& query,
+        const core::model::RuleExpr& rule,
+        const core::model::RuleContext& ctx,
+        const std::vector<core::model::RuleFact>& facts
+    ) const
+    {
+        std::string key;
+        key += std::to_string(m_options.timeout_ms) + ":" +
+               std::to_string(m_options.nonlinear_timeout_ms) + ":" +
+               std::to_string(m_options.max_nodes) + ":" +
+               std::to_string(m_options.max_facts) + ":";
+        append(key, query);
+        key += "|";
+        append(key, rule);
+        key += "|" + ctx.auth.uid;
+        for (const auto& [name, value]: ctx.auth.claims) {
+            key += "|" + name + "=" + value;
+        }
+        key += "|";
+        for (const auto& fact: facts) {
+            key += fact.path + ":" + fact.field + ":" + fact.value + ":" +
+                   (fact.exists ? "1" : "0") + ";";
+        }
+        return key;
+    }
+
+    void append(std::string& key, const core::model::RuleExpr& expr) const
+    {
+        key += std::to_string(static_cast<int>(expr.kind));
+        key += "{";
+        key += expr.text;
+        key += ",";
+        key += expr.field;
+        key += ",";
+        key += expr.boolean ? "1" : "0";
+        key += ",";
+        key += std::to_string(expr.integer);
+        key += ",";
+        key += std::to_string(expr.real);
+        key += "(";
+        for (const auto& child: expr.args) {
+            append(key, child);
+            key += ";";
+        }
+        key += ")}";
+    }
+
     [[nodiscard]] std::optional<core::model::RuleExpr> literal(
         std::string_view column,
         std::string_view value,
@@ -251,6 +309,7 @@ private:
     std::function<std::optional<core::model::RuleFact>(std::string_view, std::string_view)>
         m_lookup;
     core::model::RuleSolverOptions m_options{};
+    std::shared_ptr<core::model::RuleProofCache> m_cache{};
 };
 
 } // namespace core::behavior

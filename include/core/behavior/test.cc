@@ -267,6 +267,7 @@ void test_rules()
                                 .build();
 
     core::behavior::RestOptions options;
+    options.proof_cache = std::make_shared<core::model::RuleProofCache>();
     options.resolve_context = [](interfaces::io::IRequest& req)
     {
         core::model::RuleContext ctx;
@@ -358,6 +359,7 @@ void test_rules()
     );
     assert(owner_list.status == interfaces::io::types::Status::OK);
     assert(owner_list.body.find(id) != std::string::npos);
+    assert(options.proof_cache->size() > 0);
 
     const auto foreign_list = send(
         interfaces::io::types::Method::GET,
@@ -806,6 +808,22 @@ void test_solver()
         ctx,
         {}
     ));
+
+    core::model::RuleSolverOptions sql_server_options;
+    sql_server_options.like_dialect = core::model::LikeDialect::sql_server;
+    core::model::RuleSolver<SecureDoc> sql_server{sql_server_options};
+    assert(sql_server.implies(
+        b.like(name, "[a-c]%"),
+        b.like(name, "[a-c]%"),
+        ctx,
+        {}
+    ));
+
+    core::model::RuleProofCache cache{1, std::chrono::seconds{60}};
+    assert(!cache.contains("proof"));
+    cache.put("proof");
+    assert(cache.contains("proof"));
+    assert(cache.size() == 1);
 
     core::model::RuleSolverOptions limited_options;
     limited_options.max_nodes = 1;

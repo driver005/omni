@@ -80,6 +80,7 @@ public:
                 std::move(facts),
                 m_options.lookup_fact,
                 m_options.solver_options,
+                m_options.proof_cache,
             };
             const auto decision = proof.decide_list(*query, ctx);
             if (decision.result != core::model::RuleResult::proved) {

@@ -4,6 +4,13 @@ import std;
 
 export namespace core::model {
 
+enum class LikeDialect
+{
+    postgres,
+    mysql,
+    sql_server,
+};
+
 enum class RuleResult
 {
     proved,
@@ -19,6 +26,7 @@ struct RuleSolverOptions
     std::size_t max_facts{20};
     bool allow_nonlinear{true};
     char like_escape{'\\'};
+    LikeDialect like_dialect{LikeDialect::postgres};
 };
 
 struct RuleDecision

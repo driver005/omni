@@ -177,8 +177,12 @@ struct OutboxRecord
     std::string payload{};
     std::string aggregate_id{};
     std::string created_at{};
+    std::string available_at{};
+    std::string locked_until{};
+    std::string last_error{};
     std::int64_t attempts{};
     bool processed{};
+    bool failed{};
 };
 
 consteval auto core_db_reflect_meta(OutboxRecord*)
@@ -209,12 +213,28 @@ consteval auto core_db_reflect_meta(OutboxRecord*)
                 &core::outbox::OutboxRecord::created_at,
                 core::db::ColumnType::TEXT>{},
             core::db::reflect::Field<
+                "available_at",
+                &core::outbox::OutboxRecord::available_at,
+                core::db::ColumnType::TEXT>{},
+            core::db::reflect::Field<
+                "locked_until",
+                &core::outbox::OutboxRecord::locked_until,
+                core::db::ColumnType::TEXT>{},
+            core::db::reflect::Field<
+                "last_error",
+                &core::outbox::OutboxRecord::last_error,
+                core::db::ColumnType::TEXT>{},
+            core::db::reflect::Field<
                 "attempts",
                 &core::outbox::OutboxRecord::attempts,
                 core::db::ColumnType::BIGINT>{},
             core::db::reflect::Field<
                 "processed",
                 &core::outbox::OutboxRecord::processed,
+                core::db::ColumnType::BOOLEAN>{},
+            core::db::reflect::Field<
+                "failed",
+                &core::outbox::OutboxRecord::failed,
                 core::db::ColumnType::BOOLEAN>{},
         }
     );
@@ -228,8 +248,14 @@ export namespace core::outbox {
 class OutboxStore
 {
 public:
-    explicit OutboxStore(core::db::Database& db) :
-        m_db{db}
+    explicit OutboxStore(
+        core::db::Database& db,
+        std::int64_t max_attempts = 3,
+        std::int64_t lease_seconds = 30
+    ) :
+        m_db{db},
+        m_max_attempts{max_attempts},
+        m_lease_seconds{lease_seconds}
     {
         if (m_db.is_open()) {
             m_db.register_table(core::db::reflect::EntityMeta<OutboxRecord>::table);
@@ -242,11 +268,11 @@ public:
         record.type = event.type;
         record.payload = event.payload;
         record.aggregate_id = event.aggregate_id;
-        record.created_at = std::to_string(
-            std::chrono::system_clock::now().time_since_epoch().count()
-        );
+        record.created_at = now_text();
+        record.available_at = record.created_at;
         record.attempts = 0;
         record.processed = false;
+        record.failed = false;
         (void)m_db.insert(record);
     }
 
@@ -254,7 +280,7 @@ public:
     {
         std::vector<Event> result;
         for (const OutboxRecord& record: m_db.all<OutboxRecord>()) {
-            if (record.processed) {
+            if (record.processed || record.failed) {
                 continue;
             }
             result.push_back(Event{record.type, record.payload, record.aggregate_id});
@@ -265,18 +291,68 @@ public:
         return result;
     }
 
-    bool mark_processed(std::int64_t id)
+    /** @brief Locks due rows for one drainer lease. */
+    [[nodiscard]] std::vector<OutboxRecord> claim(std::size_t limit = 100)
+    {
+        const std::int64_t now = now_value();
+        std::vector<OutboxRecord> claimed;
+        for (OutboxRecord record: m_db.all<OutboxRecord>()) {
+            if (record.processed || record.failed || record.attempts >= m_max_attempts) {
+                continue;
+            }
+            if (value_of(record.available_at) > now) {
+                continue;
+            }
+            if (value_of(record.locked_until) > now) {
+                continue;
+            }
+            record.locked_until = std::to_string(now + m_lease_seconds);
+            update(record);
+            claimed.push_back(std::move(record));
+            if (claimed.size() >= limit) {
+                break;
+            }
+        }
+        return claimed;
+    }
+
+    bool complete(std::int64_t id)
     {
         for (OutboxRecord record: m_db.all<OutboxRecord>()) {
             if (record.id != id) {
                 continue;
             }
             record.processed = true;
-            m_db.update_where<OutboxRecord, &OutboxRecord::id>(
-                record,
-                core::db::Compare::EQ,
-                core::db::to_db_value(record.id)
-            );
+            record.locked_until.clear();
+            record.failed = false;
+            update(record);
+            return true;
+        }
+        return false;
+    }
+
+    bool mark_processed(std::int64_t id)
+    {
+        return complete(id);
+    }
+
+    bool fail(std::int64_t id, std::string_view error)
+    {
+        for (OutboxRecord record: m_db.all<OutboxRecord>()) {
+            if (record.id != id) {
+                continue;
+            }
+            ++record.attempts;
+            record.last_error = error;
+            record.locked_until.clear();
+            if (record.attempts >= m_max_attempts) {
+                record.failed = true;
+            } else {
+                record.available_at = std::to_string(
+                    now_value() + m_lease_seconds * record.attempts
+                );
+            }
+            update(record);
             return true;
         }
         return false;
@@ -285,22 +361,71 @@ public:
     std::size_t drain(Adapter& adapter, std::size_t limit = 100)
     {
         std::size_t drained = 0;
-        for (const OutboxRecord& record: m_db.all<OutboxRecord>()) {
-            if (record.processed) {
-                continue;
-            }
-            adapter.dispatch(Event{record.type, record.payload, record.aggregate_id});
-            (void)mark_processed(record.id);
-            ++drained;
-            if (drained >= limit) {
-                break;
+        for (const OutboxRecord& record: claim(limit)) {
+            try {
+                adapter.dispatch(Event{record.type, record.payload, record.aggregate_id});
+                (void)complete(record.id);
+                ++drained;
+            } catch (const std::exception& error) {
+                (void)fail(record.id, error.what());
+            } catch (...) {
+                (void)fail(record.id, "unknown dispatch error");
             }
         }
         return drained;
     }
 
+    /** @brief Removes processed and dead-lettered rows. */
+    std::size_t purge_finished()
+    {
+        std::size_t purged = 0;
+        for (const OutboxRecord& record: m_db.all<OutboxRecord>()) {
+            if (record.processed || record.failed) {
+                (void)m_db.remove<OutboxRecord>(core::db::to_db_value(record.id));
+                ++purged;
+            }
+        }
+        return purged;
+    }
+
 private:
+    static std::int64_t now_value()
+    {
+        return std::chrono::duration_cast<std::chrono::seconds>(
+                   std::chrono::system_clock::now().time_since_epoch()
+        )
+            .count();
+    }
+
+    static std::string now_text()
+    {
+        return std::to_string(now_value());
+    }
+
+    static std::int64_t value_of(const std::string& text)
+    {
+        if (text.empty()) {
+            return 0;
+        }
+        try {
+            return std::stoll(text);
+        } catch (...) {
+            return 0;
+        }
+    }
+
+    void update(const OutboxRecord& record)
+    {
+        m_db.update_where<OutboxRecord, &OutboxRecord::id>(
+            record,
+            core::db::Compare::EQ,
+            core::db::to_db_value(record.id)
+        );
+    }
+
     core::db::Database& m_db;
+    std::int64_t m_max_attempts{3};
+    std::int64_t m_lease_seconds{30};
 };
 
 /** @brief Drives OutboxStore from a cron tick or a server loop. */

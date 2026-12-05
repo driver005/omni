@@ -14,6 +14,7 @@ import :predicates;
 import :collection;
 import :hooks;
 import :outbox_emitter;
+import :cache;
 
 export namespace core::behavior {
 
@@ -95,7 +96,10 @@ public:
         RestSerializer<T> serializer;
         const std::string body = request.body_as_string();
         auto transaction = m_db.transaction();
-        HookContext hook_context{request, ctx, m_options.services, &transaction};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
+        HookContext hook_context{request, ctx, m_options.services, principal, &transaction};
         std::vector<std::pair<T, T>> pending;
         pending.reserve(rows->size());
         for (const auto& row: *rows) {
@@ -130,6 +134,14 @@ public:
         for (auto& [before, row]: pending) {
             row.update(m_db);
             OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", row);
+            if (m_options.cache_reads) {
+                BehaviorCache<T>{m_options.services.cache(), m_options.cache_ttl}.erase(
+                    BehaviorCache<T>::key(
+                        core::db::reflect::EntityMeta<T>::table,
+                        m_model.pk_string(row)
+                    )
+                );
+            }
             if (m_hooks.after_update) {
                 m_hooks.after_update(hook_context, before, row);
             }

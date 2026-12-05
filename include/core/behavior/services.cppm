@@ -20,14 +20,24 @@ public:
         core::cron::Cron* cron,
         interfaces::notify::IUserNotifier* notifier,
         interfaces::ISearchProvider* search = nullptr,
-        interfaces::IWorkerOrchestrator* workers = nullptr
+        interfaces::IWorkerOrchestrator* workers = nullptr,
+        interfaces::auth::IPermissionService* permissions = nullptr,
+        interfaces::ILogger* logger = nullptr,
+        interfaces::IOtelProvider* otel = nullptr,
+        interfaces::IExternalPayloadStorage* payloads = nullptr,
+        interfaces::IAppDefs* app_defs = nullptr
     ) :
         m_storage{storage},
         m_cache{cache},
         m_cron{cron},
         m_notifier{notifier},
         m_search{search},
-        m_workers{workers}
+        m_workers{workers},
+        m_permissions{permissions},
+        m_logger{logger},
+        m_otel{otel},
+        m_payloads{payloads},
+        m_app_defs{app_defs}
     {
     }
 
@@ -59,6 +69,31 @@ public:
     [[nodiscard]] interfaces::IWorkerOrchestrator* workers() const noexcept
     {
         return m_workers;
+    }
+
+    [[nodiscard]] interfaces::auth::IPermissionService* permissions() const noexcept
+    {
+        return m_permissions;
+    }
+
+    [[nodiscard]] interfaces::ILogger* logger() const noexcept
+    {
+        return m_logger;
+    }
+
+    [[nodiscard]] interfaces::IOtelProvider* otel() const noexcept
+    {
+        return m_otel;
+    }
+
+    [[nodiscard]] interfaces::IExternalPayloadStorage* payloads() const noexcept
+    {
+        return m_payloads;
+    }
+
+    [[nodiscard]] interfaces::IAppDefs* app_defs() const noexcept
+    {
+        return m_app_defs;
     }
 
     [[nodiscard]] std::optional<core::storage::StorageRef>
@@ -180,6 +215,11 @@ private:
     interfaces::notify::IUserNotifier* m_notifier{nullptr};
     interfaces::ISearchProvider* m_search{nullptr};
     interfaces::IWorkerOrchestrator* m_workers{nullptr};
+    interfaces::auth::IPermissionService* m_permissions{nullptr};
+    interfaces::ILogger* m_logger{nullptr};
+    interfaces::IOtelProvider* m_otel{nullptr};
+    interfaces::IExternalPayloadStorage* m_payloads{nullptr};
+    interfaces::IAppDefs* m_app_defs{nullptr};
 };
 
 } // namespace core::behavior

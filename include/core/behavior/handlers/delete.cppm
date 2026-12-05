@@ -11,6 +11,7 @@ import :model;
 import :serializer;
 import :hooks;
 import :outbox_emitter;
+import :cache;
 
 export namespace core::behavior {
 
@@ -61,7 +62,10 @@ public:
             return;
         }
         auto transaction = m_db.transaction();
-        HookContext hook_context{request, ctx, m_options.services, &transaction};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
+        HookContext hook_context{request, ctx, m_options.services, principal, &transaction};
 
         if (m_hooks.before_delete) {
             m_hooks.before_delete(hook_context, *existing);
@@ -80,6 +84,14 @@ public:
 
         existing->remove(m_db);
         OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", *existing);
+        if (m_options.cache_reads) {
+            BehaviorCache<T>{m_options.services.cache(), m_options.cache_ttl}.erase(
+                BehaviorCache<T>::key(
+                    core::db::reflect::EntityMeta<T>::table,
+                    m_model.pk_string(*existing)
+                )
+            );
+        }
         if (m_hooks.after_delete) {
             m_hooks.after_delete(hook_context, *existing);
         }

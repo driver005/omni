@@ -63,6 +63,15 @@ public:
         return apply_object(row, *object);
     }
 
+
+    /** @brief JSON-encodes one row using the model's reflected fields. */
+    [[nodiscard]] std::string to_json(const T& row) const
+    {
+        const auto value =
+            serde::Serializer<T>::build_value(row, {}, serde::WireOp::read);
+        return core_serde::JsonCodec{}.encode(value);
+    }
+
     void send_one(
         interfaces::io::IResponse& response,
         const T& row,

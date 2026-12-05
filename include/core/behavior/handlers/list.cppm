@@ -137,7 +137,10 @@ public:
             );
         }
 
-        HookContext hook_context{request, ctx, m_options.services};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
+        HookContext hook_context{request, ctx, m_options.services, principal};
         if (m_hooks.after_list) {
             m_hooks.after_list(hook_context, rows);
         }

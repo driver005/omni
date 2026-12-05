@@ -7,6 +7,7 @@ import core_database;
 import core_model;
 import core_router;
 import core_outbox;
+import core_cache;
 import :services;
 
 export namespace core::behavior {
@@ -87,6 +88,9 @@ struct RestOptions
     bool enable_delete{true};
     bool enable_bulk_patch{true};
     bool enable_bulk_delete{true};
+    bool cache_reads{false};
+    core::cache::Ttl cache_ttl = core::cache::Ttl{}.minutes(1);
+    std::function<interfaces::auth::Principal(interfaces::io::IRequest&)> resolve_principal{};
     core::outbox::OutboxStore* outbox{nullptr};
     ResourceServices services{};
     std::function<void(core::router::RouterContext<>&, core::db::Database&)> extend_routes{};

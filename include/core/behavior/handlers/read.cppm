@@ -10,6 +10,7 @@ import :error;
 import :model;
 import :serializer;
 import :hooks;
+import :cache;
 
 export namespace core::behavior {
 
@@ -48,6 +49,25 @@ public:
             );
             return;
         }
+        const std::string cache_key = BehaviorCache<T>::key(
+            core::db::reflect::EntityMeta<T>::table,
+            path.id()
+        );
+        if (m_options.cache_reads) {
+            BehaviorCache<T> cache{m_options.services.cache(), m_options.cache_ttl};
+            if (const auto cached = cache.get(cache_key)) {
+                RestSerializer<T>{}.send_one(
+                    response,
+                    *cached,
+                    interfaces::io::types::Status::OK,
+                    serde::WireOp::read,
+                    {},
+                    std::move(send)
+                );
+                return;
+            }
+        }
+
         auto found = m_db.find<T>(*key);
         if (found && !guard.can_get(ctx, *found)) {
             fail(
@@ -69,9 +89,18 @@ public:
             );
             return;
         }
-        HookContext hook_context{request, ctx, m_options.services};
+        const auto principal = m_options.resolve_principal
+                                   ? m_options.resolve_principal(request)
+                                   : interfaces::auth::Principal{};
+        HookContext hook_context{request, ctx, m_options.services, principal};
         if (m_hooks.after_read) {
             m_hooks.after_read(hook_context, *found);
+        }
+        if (m_options.cache_reads) {
+            BehaviorCache<T>{m_options.services.cache(), m_options.cache_ttl}.put(
+                cache_key,
+                *found
+            );
         }
 
         RestSerializer<T>{}.send_one(

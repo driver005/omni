@@ -16,11 +16,13 @@ public:
         interfaces::io::IRequest& request,
         const core::model::RuleContext& rules,
         const ResourceServices& services,
+        interfaces::auth::Principal principal = {},
         core::db::Transaction* transaction = nullptr
     ) :
         request{request},
         rules{rules},
         services{services},
+        principal{std::move(principal)},
         transaction{transaction}
     {
     }
@@ -28,6 +30,7 @@ public:
     interfaces::io::IRequest& request;
     const core::model::RuleContext& rules;
     const ResourceServices& services;
+    interfaces::auth::Principal principal;
     core::db::Transaction* transaction;
 };
 

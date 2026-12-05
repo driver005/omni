@@ -123,6 +123,47 @@ int main()
     assert(pushed == "opaque");
     assert(!pushes.push("missing", "opaque"));
 
+    core::mailbox::MailboxApi api{queue, responses, tokens, issuer, directory, pushes};
+    const std::string api_token = core::mailbox::BlindRsaIssuer::random_token();
+    const auto api_blinded = issuer.blind(api_token);
+    const auto api_signed = issuer.sign_blinded(api_blinded.blinded);
+    const auto api_signature = issuer.unblind(api_signed, api_blinded.inverse);
+    const bool enqueued = api.enqueue(
+        interfaces::mailbox::Envelope{
+            .message_id = "api-1",
+            .model = "api-model",
+            .recipient_key_id = "key-1",
+            .ciphertext = "opaque",
+            .created_at = "0",
+        },
+        api_token,
+        api_signature
+    );
+    assert(enqueued);
+    assert(!api.enqueue(
+        interfaces::mailbox::Envelope{
+            .message_id = "api-2",
+            .model = "api-model",
+            .recipient_key_id = "key-1",
+            .ciphertext = "opaque",
+            .created_at = "0",
+        },
+        api_token,
+        api_signature
+    ));
+    const auto api_claimed = api.pull("api-model", "worker-a", 10, 30);
+    assert(api_claimed.size() == 1);
+    assert(api.ack(api_claimed[0].id, api_claimed[0].lease_token));
+
+    api.response(interfaces::mailbox::ResponseEnvelope{
+        .response_id = "api-r1",
+        .model = "api-model",
+        .client_key_id = "client-1",
+        .ciphertext = "response",
+        .created_at = "0",
+    });
+    assert(pushes.push("client-1", "second"));
+
     std::puts("core_mailbox tests passed");
     return 0;
 }

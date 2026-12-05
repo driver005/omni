@@ -12,6 +12,7 @@ congelado_module_library(
         "keys.cppm",
         "push.cppm",
         "token_signer.cppm",
+        "webhooks.cppm",
         "api.cppm",
         "http.cppm",
         "server.cppm",

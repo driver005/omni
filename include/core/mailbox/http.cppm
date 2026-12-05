@@ -116,6 +116,22 @@ public:
                           ok ? R"({"ok":true})" : R"({"error":"not found"})", std::move(send));
             });
 
+        core::router::Router<>{context, "v1/clients/:id/webhooks"}
+            .post([&api](interfaces::io::IRequest& request, interfaces::io::IResponse& response, std::function<void()> send)
+            {
+                const auto object = parse_object(request.body_as_string());
+                if (!object) {
+                    send_json(response, interfaces::io::types::Status::BAD_REQUEST, R"({"error":"invalid body"})", std::move(send));
+                    return;
+                }
+                api.register_webhook(
+                    std::string{path_segment(request.get_path(), 2)},
+                    string_field(*object, "url"),
+                    string_field(*object, "secret")
+                );
+                send_json(response, interfaces::io::types::Status::CREATED, R"({"ok":true})", std::move(send));
+            });
+
         core::router::Router<>{context, "v1/models/:model/keys"}
             .get([&api](interfaces::io::IRequest& request, interfaces::io::IResponse& response, std::function<void()> send)
             {

@@ -8,6 +8,7 @@ export import :worker;
 export import :keys;
 export import :push;
 export import :token_signer;
+export import :webhooks;
 export import :api;
 export import :http;
 export import :server;

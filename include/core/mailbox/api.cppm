@@ -8,6 +8,7 @@ import :tokens;
 import :keys;
 import :push;
 import :token_signer;
+import :webhooks;
 
 export namespace core::mailbox {
 
@@ -21,14 +22,18 @@ public:
         TokenStore& tokens,
         BlindRsaIssuer& issuer,
         KeyDirectory& keys,
-        PushRegistry& pushes
+        PushRegistry& pushes,
+        WebhookRegistry* webhooks = nullptr,
+        WebhookRegistry::Sender webhook_sender = {}
     ) :
         m_queue{queue},
         m_responses{responses},
         m_tokens{tokens},
         m_issuer{issuer},
         m_keys{keys},
-        m_pushes{pushes}
+        m_pushes{pushes},
+        m_webhooks{webhooks},
+        m_webhook_sender{std::move(webhook_sender)}
     {
     }
 
@@ -76,7 +81,10 @@ public:
     void response(interfaces::mailbox::ResponseEnvelope envelope)
     {
         m_responses.append(envelope);
-        (void)m_pushes.push(envelope.client_key_id, envelope.ciphertext);
+        const bool pushed = m_pushes.push(envelope.client_key_id, envelope.ciphertext);
+        if (!pushed && m_webhooks != nullptr && m_webhook_sender) {
+            (void)m_webhooks->deliver(envelope.client_key_id, envelope.ciphertext, m_webhook_sender);
+        }
     }
 
     [[nodiscard]] std::vector<interfaces::mailbox::ResponseEnvelope>
@@ -88,6 +96,24 @@ public:
     bool ack_response(std::string_view response_id)
     {
         return m_responses.ack(response_id);
+    }
+
+    void register_webhook(std::string client_key_id, std::string url, std::string secret)
+    {
+        if (m_webhooks != nullptr) {
+            m_webhooks->register_webhook(
+                std::move(client_key_id),
+                std::move(url),
+                std::move(secret)
+            );
+        }
+    }
+
+    void revoke_webhook(std::string_view client_key_id)
+    {
+        if (m_webhooks != nullptr) {
+            m_webhooks->revoke(client_key_id);
+        }
     }
 
     void register_client(std::string client_id, PushRegistry::PushFn push)
@@ -124,6 +150,8 @@ private:
     BlindRsaIssuer& m_issuer;
     KeyDirectory& m_keys;
     PushRegistry& m_pushes;
+    WebhookRegistry* m_webhooks{nullptr};
+    WebhookRegistry::Sender m_webhook_sender{};
 };
 
 } // namespace core::mailbox

@@ -912,13 +912,22 @@ void test_hooks()
                                 .build();
 
     core::behavior::ResourceHooks<Post> hooks;
-    hooks.before_create = [](interfaces::io::IRequest&, const core::model::RuleContext&, Post& row)
+    hooks.before_create = [](
+                              interfaces::io::IRequest&,
+                              const core::model::RuleContext&,
+                              core::db::Transaction&,
+                              Post& row
+                          )
     {
         row.title = "hooked";
     };
     std::string created_title;
-    hooks.after_create =
-        [&](interfaces::io::IRequest&, const core::model::RuleContext&, const Post& row)
+    hooks.after_create = [&](
+                             interfaces::io::IRequest&,
+                             const core::model::RuleContext&,
+                             core::db::Transaction&,
+                             const Post& row
+                         )
     {
         created_title = row.title;
     };
@@ -1044,12 +1053,131 @@ void test_custom_behavior()
     assert(delete_rejected);
 }
 
+
+void test_transaction_core()
+{
+    core::db::Database db = core::db::DatabaseBuilder{}
+                                .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                .register_entity<Post>()
+                                .build();
+
+    Post post;
+    post.title = "rolled back";
+    {
+        auto transaction = db.transaction();
+        (void)post.insert(db);
+        transaction.rollback();
+    }
+    assert(db.count<Post>() == 0);
+
+    bool committed = false;
+    {
+        auto transaction = db.transaction();
+        transaction.after_commit([&] { committed = true; });
+        transaction.commit();
+    }
+    assert(committed);
+
+    bool rolled_back = false;
+    {
+        auto transaction = db.transaction();
+        transaction.after_commit([&] { rolled_back = true; });
+        transaction.rollback();
+    }
+    assert(!rolled_back);
+}
+
+void test_transaction_hook_rollback()
+{
+    core::db::Database db = core::db::DatabaseBuilder{}
+                                .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                .build();
+
+    core::behavior::ResourceHooks<Post> failing;
+    failing.after_create = [](
+                               interfaces::io::IRequest&,
+                               const core::model::RuleContext&,
+                               core::db::Transaction&,
+                               const Post&
+                           )
+    {
+        throw std::runtime_error("hook failed");
+    };
+    core::router::RouterContext<> context;
+    core::behavior::Resource<Post, core::model::RuleSet<Post>, core::behavior::ResourceHooks<Post>>
+        resource{core::model::RuleSet<Post>{}, failing};
+    resource.install(context, db);
+    auto routes = context.build();
+
+    TestRequest request;
+    request.path = "/pgrst_posts";
+    request.set_body_text(R"({"title":"rejected","views":1})");
+    TestResponse response;
+    bool threw = false;
+    try {
+        routes.match(
+            interfaces::io::types::Method::POST,
+            request.path,
+            request,
+            response,
+            [] {}
+        );
+    } catch (const std::runtime_error&) {
+        threw = true;
+    }
+    assert(threw);
+    assert(db.count<Post>() == 0);
+}
+
+void test_transaction_after_commit()
+{
+    core::db::Database db = core::db::DatabaseBuilder{}
+                                .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                .build();
+
+    bool side_effect = false;
+    core::behavior::ResourceHooks<Post> deferred;
+    deferred.after_create = [&](
+                                interfaces::io::IRequest&,
+                                const core::model::RuleContext&,
+                                core::db::Transaction& transaction,
+                                const Post&
+                            )
+    {
+        transaction.after_commit([&] { side_effect = true; });
+    };
+    core::router::RouterContext<> context;
+    core::behavior::Resource<Post, core::model::RuleSet<Post>, core::behavior::ResourceHooks<Post>>
+        resource{core::model::RuleSet<Post>{}, deferred};
+    resource.install(context, db);
+    auto routes = context.build();
+
+    TestRequest request;
+    request.path = "/pgrst_posts";
+    request.set_body_text(R"({"title":"committed","views":2})");
+    TestResponse response;
+    bool sent = false;
+    routes.match(
+        interfaces::io::types::Method::POST,
+        request.path,
+        request,
+        response,
+        [&sent] { sent = true; }
+    );
+    assert(sent);
+    assert(side_effect);
+    assert(db.count<Post>() == 1);
+}
+
 int main()
 {
     test_parser();
     test_model();
     test_hooks();
     test_custom_behavior();
+    test_transaction_core();
+    test_transaction_hook_rollback();
+    test_transaction_after_commit();
     test_audit();
     test_rules();
     test_solver();

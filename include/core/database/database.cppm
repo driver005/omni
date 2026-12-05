@@ -20,6 +20,8 @@ import boost.ut;
 
 export namespace core::db {
 
+class Transaction;
+
 /**
  * @brief The only handle a consumer holds. All members inline, shared_ptr pImpl,
  * no free/static functions. Built by DatabaseBuilder.
@@ -47,6 +49,9 @@ public:
     {
         return m_runtime && m_runtime->is_open();
     }
+
+    /** @brief Opens a transaction; commit or rollback it explicitly. */
+    [[nodiscard]] Transaction transaction();
 
     [[nodiscard]] std::string_view engine_name() const noexcept
     {
@@ -260,6 +265,8 @@ public:
     }
 
 private:
+    friend class Transaction;
+
     template<reflect::ReflectedEntity E>
     [[nodiscard]] constexpr bool has_pk() const
     {

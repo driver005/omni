@@ -146,6 +146,14 @@ public:
     virtual void close() = 0;
 
     virtual void create_table(std::string_view table) = 0;
+
+    /** @brief Opens a transaction. Nested transactions are backend-defined; the memory backend rejects them. */
+    virtual void begin() = 0;
+    /** @brief Commits the active transaction. */
+    virtual void commit() = 0;
+    /** @brief Rolls back the active transaction. */
+    virtual void rollback() = 0;
+
     [[nodiscard]] virtual QueryResult run(const QuerySpec& spec) = 0;
     virtual std::uint64_t
     insert(std::string_view table, const std::map<std::string, DbValue>& values) = 0;

@@ -56,8 +56,10 @@ public:
             return;
         }
 
+        auto transaction = m_db.transaction();
+
         if (m_hooks.before_create) {
-            m_hooks.before_create(request, ctx, *parsed);
+            m_hooks.before_create(request, ctx, transaction, *parsed);
         }
 
         if (!guard.can_create(ctx, *parsed)) {
@@ -73,8 +75,9 @@ public:
 
         const T saved = parsed->insert(m_db);
         if (m_hooks.after_create) {
-            m_hooks.after_create(request, ctx, saved);
+            m_hooks.after_create(request, ctx, transaction, saved);
         }
+        transaction.commit();
         response.set_header(
             interfaces::io::types::Token::LOCATION,
             m_base + "/" + m_model.pk_string(saved)

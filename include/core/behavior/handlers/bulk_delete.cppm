@@ -91,9 +91,10 @@ public:
             );
             return;
         }
+        auto transaction = m_db.transaction();
         for (const auto& row: *rows) {
             if (m_hooks.before_delete) {
-                m_hooks.before_delete(request, ctx, row);
+                m_hooks.before_delete(request, ctx, transaction, row);
             }
             if (!guard.can_remove(ctx, row)) {
                 fail(
@@ -111,12 +112,13 @@ public:
         for (auto& row: *rows) {
             row.remove(m_db);
             if (m_hooks.after_delete) {
-                m_hooks.after_delete(request, ctx, row);
+                m_hooks.after_delete(request, ctx, transaction, row);
             }
             if (path.prefers_representation(request.find_header("prefer"))) {
                 deleted.push_back(row);
             }
         }
+        transaction.commit();
         if (path.prefers_representation(request.find_header("prefer"))) {
             serializer.send_many(response, deleted, {}, std::move(send));
             return;

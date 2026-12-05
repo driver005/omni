@@ -36,6 +36,7 @@ congelado_module_library(
         "db_context.cppm",
         # facade + builder
         "database.cppm",
+        "transaction.cppm",
         "builder.cppm",
         "migration.cppm",
         "migration_runner.cppm",

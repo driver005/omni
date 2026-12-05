@@ -27,6 +27,7 @@ export import :query_spec;
 export import :query;
 
 export import :database;
+export import :transaction;
 export import :builder;
 
 // Interface partitions must be re-exported by the primary interface for the

@@ -38,6 +38,33 @@ public:
         m_tables.try_emplace(std::string{table});
     }
 
+    void begin() override
+    {
+        if (m_snapshot) {
+            throw std::logic_error("InMemoryBackend: nested transactions are unsupported");
+        }
+        m_snapshot = m_tables;
+        m_snapshot_next_id = m_next_id;
+    }
+
+    void commit() override
+    {
+        if (!m_snapshot) {
+            throw std::logic_error("InMemoryBackend: no active transaction");
+        }
+        m_snapshot.reset();
+    }
+
+    void rollback() override
+    {
+        if (!m_snapshot) {
+            throw std::logic_error("InMemoryBackend: no active transaction");
+        }
+        m_tables = std::move(*m_snapshot);
+        m_next_id = m_snapshot_next_id;
+        m_snapshot.reset();
+    }
+
     [[nodiscard]] QueryResult run(const QuerySpec& spec) override
     {
         QueryResult result;
@@ -160,6 +187,8 @@ private:
     }
 
     std::map<std::string, std::vector<Row>> m_tables{};
+    std::optional<std::map<std::string, std::vector<Row>>> m_snapshot{};
+    std::uint64_t m_snapshot_next_id{1};
     std::uint64_t m_next_id{1};
     bool m_open{false};
 };

@@ -58,6 +58,21 @@ public:
         m_backend->create_table(table);
     }
 
+    void begin()
+    {
+        m_backend->begin();
+    }
+
+    void commit()
+    {
+        m_backend->commit();
+    }
+
+    void rollback()
+    {
+        m_backend->rollback();
+    }
+
     [[nodiscard]] QueryResult run(const QuerySpec& spec)
     {
         return m_backend->run(spec);

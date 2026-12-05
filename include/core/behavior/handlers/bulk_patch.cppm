@@ -93,6 +93,7 @@ public:
         }
         RestSerializer<T> serializer;
         const std::string body = request.body_as_string();
+        auto transaction = m_db.transaction();
         std::vector<std::pair<T, T>> pending;
         pending.reserve(rows->size());
         for (const auto& row: *rows) {
@@ -109,7 +110,7 @@ public:
                 return;
             }
             if (m_hooks.before_update) {
-                m_hooks.before_update(request, ctx, row, next);
+                m_hooks.before_update(request, ctx, transaction, row, next);
             }
             if (!guard.can_update(ctx, row, next)) {
                 fail(
@@ -127,12 +128,13 @@ public:
         for (auto& [before, row]: pending) {
             row.update(m_db);
             if (m_hooks.after_update) {
-                m_hooks.after_update(request, ctx, before, row);
+                m_hooks.after_update(request, ctx, transaction, before, row);
             }
             if (path.prefers_representation(request.find_header("prefer"))) {
                 updated.push_back(row);
             }
         }
+        transaction.commit();
         if (path.prefers_representation(request.find_header("prefer"))) {
             serializer.send_many(response, updated, {}, std::move(send));
             return;

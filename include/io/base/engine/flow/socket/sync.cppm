@@ -1,14 +1,14 @@
-export module io_flow_socket:sync;
+export module io_base_engine:flow_socket_sync;
 
 import std;
 import core_events;
 import core_logger;
 import core_contract;
-import io_base_socket;
+import :sonic;
 import utils_buffering;
 import io_base_leverage;
-import io_flow_sender;
-import io_flow_receiver;
+import :flow_sender;
+import :flow_receiver;
 import interfaces;
 import shared;
 import hashmap;

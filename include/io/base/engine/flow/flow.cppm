@@ -1,13 +1,13 @@
-export module io_base_flow;
+export module io_base_engine:flow;
 
 import std;
 import shared;
 import io_base_leverage;
 import utils_buffering;
 
-export import io_flow_sender;
-export import io_flow_receiver;
-export import io_flow_socket;
+export import :flow_sender;
+export import :flow_receiver;
+export import :flow_socket;
 
 #ifdef CONGELADO_TEST
 import boost.ut;

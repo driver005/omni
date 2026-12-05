@@ -28,7 +28,7 @@ module;
 
 #endif
 
-export module io_base_socket;
+export module io_base_engine:sonic;
 
 import std;
 #ifdef CONGELADO_TEST
@@ -39,12 +39,12 @@ import core_events;
 import core_logger;
 import io_base_leverage;
 import shared;
-export import :consts;
+export import :sonic_consts;
 
 #ifdef _WIN32
-export import :win32;
+export import :sonic_win32;
 #else
-export import :posix;
+export import :sonic_posix;
 #endif
 
 class SSLAutoInitializer

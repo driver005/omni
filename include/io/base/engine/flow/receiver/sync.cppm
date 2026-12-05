@@ -1,11 +1,11 @@
-export module io_flow_receiver:sync;
+export module io_base_engine:flow_receiver_sync;
 
 import std;
 import core_events;
 import core_logger;
 import shared;
 import interfaces;
-import io_base_socket;
+import :sonic;
 import utils_buffering;
 import utils_errno_translator;
 

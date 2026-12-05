@@ -1,4 +1,4 @@
-export module io_flow_sender:sync;
+export module io_base_engine:flow_sender_sync;
 
 import std;
 import core_events;
@@ -6,7 +6,7 @@ import core_logger;
 import interfaces;
 import utils_buffering;
 import io_base_leverage;
-import io_base_socket;
+import :sonic;
 import shared;
 import utils_errno_translator;
 

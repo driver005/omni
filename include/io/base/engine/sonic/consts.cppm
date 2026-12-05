@@ -8,7 +8,7 @@ module;
     #include <ws2tcpip.h>
 #endif
 
-export module io_base_socket:consts;
+export module io_base_engine:sonic_consts;
 
 import std;
 #ifdef CONGELADO_TEST

@@ -8,7 +8,7 @@ module;
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
-export module io_base_socket:win32;
+export module io_base_engine:sonic_win32;
 
 import std;
 import io_error;

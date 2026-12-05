@@ -1,11 +1,11 @@
-export module io_flow_receiver:async;
+export module io_base_engine:flow_receiver_async;
 
 import std;
 import core_events;
 import core_logger;
 import shared;
 import interfaces;
-import io_base_socket;
+import :sonic;
 import utils_buffering;
 #ifdef CONGELADO_TEST
 import boost.ut;

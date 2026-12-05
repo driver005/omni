@@ -7,7 +7,7 @@ module;
 #include <sys/socket.h>
 #include <unistd.h>
 
-export module io_base_socket:posix;
+export module io_base_engine:sonic_posix;
 
 import std;
 #ifdef CONGELADO_TEST

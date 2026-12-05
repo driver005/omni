@@ -13,6 +13,16 @@ export namespace blog::activitypub {
 class ActivityPubService
 {
 public:
+    explicit ActivityPubService(
+        std::shared_ptr<interfaces::notify::IActivityPubNotifier> notifier = {}
+    ) :
+        m_notifier{
+            notifier ? std::move(notifier)
+                     : std::make_shared<plugin::notify::activitypub::ActivityPubNotifier>()
+        }
+    {
+    }
+
     void publish_note(std::string id, std::string actor, std::string content)
     {
         interfaces::notify::Message message;
@@ -41,9 +51,7 @@ public:
     }
 
 private:
-    std::shared_ptr<interfaces::notify::IActivityPubNotifier> m_notifier{
-        std::make_shared<plugin::notify::activitypub::ActivityPubNotifier>()
-    };
+    std::shared_ptr<interfaces::notify::IActivityPubNotifier> m_notifier;
 };
 
 } // namespace blog::activitypub

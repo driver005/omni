@@ -6,7 +6,7 @@ import plugin_notify_email;
 import boost.ut;
 #endif
 
-namespace plugin::notify::email {
+export namespace plugin::notify::email {
 
 /** @brief Reference provider: records sent messages in memory (for tests/dev). */
 class LocalEmailProvider final : public EmailProvider

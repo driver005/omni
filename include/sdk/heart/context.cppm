@@ -2,7 +2,6 @@ export module congelado_heart:context;
 
 import std;
 import interfaces;
-import io_shared;
 import core_router;
 import core_contract;
 import io_base_leverage;

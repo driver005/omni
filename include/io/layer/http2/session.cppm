@@ -9,7 +9,6 @@ export module io_layer_http2:session;
 import std;
 import io_base_compressions;
 import utils_buffering;
-import io_shared;
 import core_events;
 import core_logger;
 import shared;

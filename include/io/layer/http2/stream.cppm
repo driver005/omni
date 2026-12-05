@@ -7,7 +7,6 @@ export module io_layer_http2:stream;
 
 import std;
 import io_layer_shared;
-import io_shared;
 import core_error;
 import io_base_compressions;
 import utils_codec;

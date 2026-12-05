@@ -8,7 +8,6 @@ import core_router;
 import core_events;
 import core_logger;
 import core_contract;
-import io_shared;
 import io_base_engine;
 import io_base_leverage;
 

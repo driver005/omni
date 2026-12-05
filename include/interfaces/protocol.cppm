@@ -4,7 +4,6 @@ export module interfaces:protocol;
 
 import std;
 import shared;
-import io_shared;
 import :client;
 import :io;
 

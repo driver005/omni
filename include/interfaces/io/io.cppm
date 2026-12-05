@@ -8,7 +8,6 @@ export import :response_sink;
 export import :io_dispatch;
 
 import std;
-import io_shared;
 
 export namespace interfaces::io {
 

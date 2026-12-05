@@ -1,7 +1,6 @@
 export module interfaces:client;
 
 import std;
-import io_shared;
 import shared;
 import :io;
 

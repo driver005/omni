@@ -5,7 +5,6 @@ export import :qpack_table;
 
 import :shared;
 import core_error;
-import io_shared;
 
 static constexpr std::string COOKIE_SEPARATOR = "; ";
 

@@ -6,6 +6,7 @@ import core_serde;
 import core_database;
 import core_model;
 import core_router;
+import core_outbox;
 
 export namespace core::behavior {
 
@@ -85,6 +86,7 @@ struct RestOptions
     bool enable_delete{true};
     bool enable_bulk_patch{true};
     bool enable_bulk_delete{true};
+    core::outbox::OutboxStore* outbox{nullptr};
     std::function<void(core::router::RouterContext<>&, core::db::Database&)> extend_routes{};
     std::function<core::model::RuleContext(interfaces::io::IRequest&)> resolve_context{};
     std::function<std::vector<core::model::RuleFact>(

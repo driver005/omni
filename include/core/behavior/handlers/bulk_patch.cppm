@@ -13,6 +13,7 @@ import :query_parser;
 import :predicates;
 import :collection;
 import :hooks;
+import :outbox_emitter;
 
 export namespace core::behavior {
 
@@ -127,6 +128,7 @@ public:
         std::vector<T> updated;
         for (auto& [before, row]: pending) {
             row.update(m_db);
+            OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", row);
             if (m_hooks.after_update) {
                 m_hooks.after_update(request, ctx, transaction, before, row);
             }

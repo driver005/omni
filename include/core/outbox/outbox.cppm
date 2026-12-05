@@ -1,6 +1,7 @@
 export module core_outbox;
 
 import std;
+import core_database;
 
 /**
  * @file outbox.cppm
@@ -165,4 +166,139 @@ inline void set_event_sink(detail::EventSink sink) noexcept
     return instance;
 }
 
+/** @brief Persistent event row stored in the database. */
+struct OutboxRecord
+{
+    std::int64_t id{};
+    std::string type{};
+    std::string payload{};
+    std::string aggregate_id{};
+    std::string created_at{};
+    std::int64_t attempts{};
+    bool processed{};
+};
+
+consteval auto core_db_reflect_meta(OutboxRecord*)
+{
+    return std::make_tuple(
+        std::string_view{"outbox_events"},
+        std::tuple{
+            core::db::reflect::Field<
+                "id",
+                &core::outbox::OutboxRecord::id,
+                core::db::ColumnType::BIGINT,
+                core::db::FieldFlags::PRIMARY_KEY>{},
+            core::db::reflect::Field<
+                "type",
+                &core::outbox::OutboxRecord::type,
+                core::db::ColumnType::TEXT,
+                core::db::FieldFlags::NOT_NULL>{},
+            core::db::reflect::Field<
+                "payload",
+                &core::outbox::OutboxRecord::payload,
+                core::db::ColumnType::TEXT>{},
+            core::db::reflect::Field<
+                "aggregate_id",
+                &core::outbox::OutboxRecord::aggregate_id,
+                core::db::ColumnType::TEXT>{},
+            core::db::reflect::Field<
+                "created_at",
+                &core::outbox::OutboxRecord::created_at,
+                core::db::ColumnType::TEXT>{},
+            core::db::reflect::Field<
+                "attempts",
+                &core::outbox::OutboxRecord::attempts,
+                core::db::ColumnType::BIGINT>{},
+            core::db::reflect::Field<
+                "processed",
+                &core::outbox::OutboxRecord::processed,
+                core::db::ColumnType::BOOLEAN>{},
+        }
+    );
+}
+
 } // namespace core::outbox
+
+export namespace core::outbox {
+
+/** @brief Database-backed outbox. Append inside the caller's transaction, drain later. */
+class OutboxStore
+{
+public:
+    explicit OutboxStore(core::db::Database& db) :
+        m_db{db}
+    {
+        if (m_db.is_open()) {
+            m_db.register_table(core::db::reflect::EntityMeta<OutboxRecord>::table);
+        }
+    }
+
+    void append(const Event& event)
+    {
+        OutboxRecord record;
+        record.type = event.type;
+        record.payload = event.payload;
+        record.aggregate_id = event.aggregate_id;
+        record.created_at = std::to_string(
+            std::chrono::system_clock::now().time_since_epoch().count()
+        );
+        record.attempts = 0;
+        record.processed = false;
+        (void)m_db.insert(record);
+    }
+
+    [[nodiscard]] std::vector<Event> pending(std::size_t limit = 100) const
+    {
+        std::vector<Event> result;
+        for (const OutboxRecord& record: m_db.all<OutboxRecord>()) {
+            if (record.processed) {
+                continue;
+            }
+            result.push_back(Event{record.type, record.payload, record.aggregate_id});
+            if (result.size() >= limit) {
+                break;
+            }
+        }
+        return result;
+    }
+
+    bool mark_processed(std::int64_t id)
+    {
+        for (OutboxRecord record: m_db.all<OutboxRecord>()) {
+            if (record.id != id) {
+                continue;
+            }
+            record.processed = true;
+            m_db.update_where<OutboxRecord, &OutboxRecord::id>(
+                record,
+                core::db::Compare::EQ,
+                core::db::to_db_value(record.id)
+            );
+            return true;
+        }
+        return false;
+    }
+
+    std::size_t drain(Adapter& adapter, std::size_t limit = 100)
+    {
+        std::size_t drained = 0;
+        for (const OutboxRecord& record: m_db.all<OutboxRecord>()) {
+            if (record.processed) {
+                continue;
+            }
+            adapter.dispatch(Event{record.type, record.payload, record.aggregate_id});
+            (void)mark_processed(record.id);
+            ++drained;
+            if (drained >= limit) {
+                break;
+            }
+        }
+        return drained;
+    }
+
+private:
+    core::db::Database& m_db;
+};
+
+} // namespace core::outbox
+

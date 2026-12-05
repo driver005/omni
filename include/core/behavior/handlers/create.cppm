@@ -10,6 +10,7 @@ import :error;
 import :model;
 import :serializer;
 import :hooks;
+import :outbox_emitter;
 
 export namespace core::behavior {
 
@@ -74,6 +75,7 @@ public:
         }
 
         const T saved = parsed->insert(m_db);
+        OutboxEmitter<T>{m_options.outbox, m_model}.emit("created", saved);
         if (m_hooks.after_create) {
             m_hooks.after_create(request, ctx, transaction, saved);
         }

@@ -8,6 +8,7 @@ import std;
 import core_serde;
 import core_model;
 import core_behavior;
+import core_outbox;
 import core_database;
 import core_router;
 import interfaces;
@@ -1169,6 +1170,68 @@ void test_transaction_after_commit()
     assert(db.count<Post>() == 1);
 }
 
+
+void test_outbox()
+{
+    core::db::Database db = core::db::DatabaseBuilder{}
+                                .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                .build();
+
+    core::outbox::OutboxStore store{db};
+    core::behavior::RestOptions options;
+    options.outbox = &store;
+
+    core::router::RouterContext<> context;
+    core::behavior::Resource<Post>{}.install(context, db, options);
+    auto routes = context.build();
+
+    TestRequest request;
+    request.path = "/pgrst_posts";
+    request.set_body_text(R"({"title":"persisted","views":1})");
+    TestResponse response;
+    bool sent = false;
+    routes.match(
+        interfaces::io::types::Method::POST,
+        request.path,
+        request,
+        response,
+        [&sent] { sent = true; }
+    );
+    assert(sent);
+
+    auto events = store.pending();
+    assert(events.size() == 1);
+    assert(events[0].type == "pgrst_posts.created");
+
+    // A new store over the same database sees the durable row.
+    core::outbox::OutboxStore reopened{db};
+    assert(reopened.pending().size() == 1);
+
+    // Appends inside a rolled-back transaction never survive.
+    {
+        auto transaction = db.transaction();
+        reopened.append(core::outbox::Event{"ignored", "{}", "none"});
+        transaction.rollback();
+    }
+    assert(reopened.pending().size() == 1);
+
+    class CountingAdapter final : public core::outbox::Adapter
+    {
+    public:
+        void dispatch(const core::outbox::Event&) override
+        {
+            ++count;
+        }
+
+        int count{0};
+    };
+
+    CountingAdapter adapter;
+    assert(reopened.drain(adapter) == 1);
+    assert(adapter.count == 1);
+    assert(reopened.pending().empty());
+}
+
 int main()
 {
     test_parser();
@@ -1178,6 +1241,7 @@ int main()
     test_transaction_core();
     test_transaction_hook_rollback();
     test_transaction_after_commit();
+    test_outbox();
     test_audit();
     test_rules();
     test_solver();

@@ -10,6 +10,7 @@ import :error;
 import :model;
 import :serializer;
 import :hooks;
+import :outbox_emitter;
 
 export namespace core::behavior {
 
@@ -91,6 +92,7 @@ public:
         }
 
         parsed->update(m_db);
+        OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", *parsed);
         if (m_hooks.after_update) {
             m_hooks.after_update(request, ctx, transaction, *existing, *parsed);
         }

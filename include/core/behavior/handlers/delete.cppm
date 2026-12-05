@@ -10,6 +10,7 @@ import :error;
 import :model;
 import :serializer;
 import :hooks;
+import :outbox_emitter;
 
 export namespace core::behavior {
 
@@ -77,6 +78,7 @@ public:
         }
 
         existing->remove(m_db);
+        OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", *existing);
         if (m_hooks.after_delete) {
             m_hooks.after_delete(request, ctx, transaction, *existing);
         }

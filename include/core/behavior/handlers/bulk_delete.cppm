@@ -13,6 +13,7 @@ import :query_parser;
 import :predicates;
 import :collection;
 import :hooks;
+import :outbox_emitter;
 
 export namespace core::behavior {
 
@@ -111,6 +112,7 @@ public:
         std::vector<T> deleted;
         for (auto& row: *rows) {
             row.remove(m_db);
+            OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", row);
             if (m_hooks.after_delete) {
                 m_hooks.after_delete(request, ctx, transaction, row);
             }

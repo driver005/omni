@@ -14,6 +14,8 @@ congelado_module_library(
         "token_signer.cppm",
         "api.cppm",
         "http.cppm",
+        "server.cppm",
+        "worker_service.cppm",
     ],
     deps = [
         "//include/core/database:core_database",

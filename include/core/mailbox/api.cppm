@@ -90,6 +90,16 @@ public:
         return m_responses.ack(response_id);
     }
 
+    void register_client(std::string client_id, PushRegistry::PushFn push)
+    {
+        m_pushes.register_client(std::move(client_id), std::move(push));
+    }
+
+    void unregister_client(std::string_view client_id)
+    {
+        m_pushes.unregister_client(client_id);
+    }
+
     [[nodiscard]] std::optional<KeyDirectory::SignedKey>
     worker_key(std::string_view model, std::string_view key_id) const
     {

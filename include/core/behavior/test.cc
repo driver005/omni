@@ -958,11 +958,98 @@ void test_hooks()
     assert(created_title == "hooked");
 }
 
+
+void test_custom_behavior()
+{
+    core::db::Database db = core::db::DatabaseBuilder{}
+                                .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                .build();
+
+    std::string published_id;
+    core::behavior::RestOptions options;
+    options.enable_list = false;
+    options.enable_delete = false;
+    options.enable_bulk_delete = false;
+    options.extend_routes = [&](core::router::RouterContext<>& context, core::db::Database&)
+    {
+        core::router::Router<>{context, "pgrst_posts/publish"}
+            .post(
+                [&published_id](
+                    interfaces::io::IRequest& request,
+                    interfaces::io::IResponse& response,
+                    std::function<void()> send
+                )
+                {
+                    published_id = core::behavior::RestPath{request.get_path()}.id();
+                    response.set_status(interfaces::io::types::Status::OK);
+                    send();
+                }
+            );
+    };
+
+    core::router::RouterContext<> context;
+    core::behavior::Resource<Post>{}.install(context, db, options);
+    auto routes = context.build();
+
+    TestRequest publish_request;
+    publish_request.path = "/pgrst_posts/publish";
+    TestResponse publish_response;
+    bool sent = false;
+    routes.match(
+        interfaces::io::types::Method::POST,
+        publish_request.path,
+        publish_request,
+        publish_response,
+        [&sent]
+        {
+            sent = true;
+        }
+    );
+    assert(sent);
+    assert(publish_response.status == interfaces::io::types::Status::OK);
+    assert(published_id == "publish");
+
+    bool list_rejected = false;
+    try {
+        TestRequest list_request;
+        list_request.path = "/pgrst_posts";
+        TestResponse list_response;
+        routes.match(
+            interfaces::io::types::Method::GET,
+            list_request.path,
+            list_request,
+            list_response,
+            [] {}
+        );
+    } catch (const std::runtime_error&) {
+        list_rejected = true;
+    }
+    assert(list_rejected);
+
+    bool delete_rejected = false;
+    try {
+        TestRequest delete_request;
+        delete_request.path = "/pgrst_posts/abc";
+        TestResponse delete_response;
+        routes.match(
+            interfaces::io::types::Method::DELETE,
+            delete_request.path,
+            delete_request,
+            delete_response,
+            [] {}
+        );
+    } catch (const std::runtime_error&) {
+        delete_rejected = true;
+    }
+    assert(delete_rejected);
+}
+
 int main()
 {
     test_parser();
     test_model();
     test_hooks();
+    test_custom_behavior();
     test_audit();
     test_rules();
     test_solver();

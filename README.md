@@ -1,6 +1,6 @@
 # omni
 
-C++ server (Bazel, GCC 16 + C++26 modules) with a Rust client SDK and a copied Ghost frontend.
+C++ server (Bazel, GCC 16 + C++26 modules) with a copied Ghost frontend.
 
 > **TIP — GCC 16 module header bug:** On a fresh Linux install you will very likely hit
 > `error: no such file or directory: '.../include/c++/16/bits/std.cc'` on the first build.
@@ -14,27 +14,21 @@ C++ server (Bazel, GCC 16 + C++26 modules) with a Rust client SDK and a copied G
 
 ## Layout
 
-- `include/`, `plugins/` — C++ server and plugins. Business logic that already exists here stays.
-- `sdk/` — Rust client SDK. All **new** business logic and every server request lives here.
+- `include/`, `plugins/` — C++ server and plugins.
 - `visual/` — frontend copied from the Ghost monorepo (`apps/`, `koenig/`, `packages/`,
   `contracts/`). UI only; no request construction or domain rules.
-- `plugins/generator/openapi_generator/` — restored OpenAPI generator plugin plus
-  `openapi_dump`, which writes `sdk/openapi/openapi.json` from registered routes.
 
 ## Request flow
 
 ```
-visual (TypeScript) -> wasm-bindgen glue -> sdk/bindings (Rust) -> sdk/client
-                    -> sdk/api (progenitor, generated from openapi.json) -> C++ server
+visual (TypeScript) -> C++ server
 ```
 
 ## Common commands
 
 ```sh
 scripts/fix-gcc16-modules.sh  # one-time GCC 16 libstdc++ module symlink fix
-make openapi       # regenerate sdk/openapi/openapi.json from C++ route metadata
-make sdk-build     # build all Rust crates for the host
-make sdk-wasm      # build wasm32 cdylib + JS glue into visual/packages/congelado-sdk/pkg
-make sdk-lint      # rustfmt check (Google Rust style)
+make build
+make test
 make visual-install && make visual-dev
 ```

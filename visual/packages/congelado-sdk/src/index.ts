@@ -2,10 +2,9 @@
 /**
  * Browser-facing wrapper over the Rust SDK.
  *
- * The glue in `pkg/` is produced by `make sdk-wasm`, which compiles `sdk/bindings` for
- * `wasm32-unknown-unknown` and runs `wasm-bindgen --target web`. All request construction,
- * business decisions, and theme-mode resolution live in Rust; this module only loads the
- * module and projects its state onto the DOM.
+ * The glue in `pkg/` is a prebuilt wasm-bindgen artifact. All request construction,
+ * business decisions, and theme-mode resolution live in the compiled module; this module only
+ * loads it and projects its state onto the DOM.
  */
 import initWasm, {resolveTheme, Sdk as WasmSdk} from '../pkg/sdk_bindings.js';
 import wasmUrl from '../pkg/sdk_bindings_bg.wasm?url';

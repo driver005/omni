@@ -10,7 +10,7 @@ FMT     ?= clang-format
 FMT_DIRS = include bazel
 LINT_DIRS = $(FMT_DIRS)
 
-.PHONY: all build dev test prod release clean run query deps status fmt format lint help core fresh sdk-build sdk-wasm sdk-lint visual-install visual-dev visual-e2e
+.PHONY: all build dev test prod release clean run query deps status fmt format lint help core fresh visual-install visual-dev visual-e2e
 
 all: build
 
@@ -65,19 +65,6 @@ lint:
 		-not -path '*/build/*' -print0 | xargs -0 -r $(FMT) --dry-run -Werror
 
 ## openapi: removed with include/app; the route metadata source no longer exists
-
-## sdk-build: build all Rust SDK crates (native host)
-sdk-build:
-	$(BAZEL) build //sdk/...
-
-## sdk-wasm: build the Rust SDK for wasm32 and generate the visual/ JS glue
-sdk-wasm:
-	$(BAZEL) build //sdk/bindings:sdk_wasm_cdylib --platforms=@rules_rust//rust/platform:wasm32
-	wasm-bindgen --target web --out-dir visual/packages/congelado-sdk/pkg bazel-bin/sdk/bindings/sdk_bindings.wasm
-
-## sdk-lint: verify hand-written Rust formatting against the Google-style config
-sdk-lint:
-	@find sdk -name '*.rs' -print0 | xargs -0 -r env RUSTC_BOOTSTRAP=1 rustfmt --check --edition 2021 --config-path sdk/rustfmt.toml
 
 ## visual-install / visual-dev: Ghost frontend workspace copied into visual/
 visual-install:

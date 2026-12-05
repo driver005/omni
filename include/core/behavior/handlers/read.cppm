@@ -10,6 +10,7 @@ import :error;
 import :model;
 import :serializer;
 import :hooks;
+import :encryption;
 import :concurrency;
 import :scope;
 import :cache;
@@ -91,6 +92,9 @@ public:
                 std::move(send)
             );
             return;
+        }
+        if (found) {
+            FieldCipher<T>{m_model, m_options.field_cipher}.decrypt(*found);
         }
         if (!found || m_model.is_deleted(*found)) {
             fail(

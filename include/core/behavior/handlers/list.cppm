@@ -14,6 +14,7 @@ import :rule_query;
 import :collection;
 import :serializer;
 import :hooks;
+import :encryption;
 import :concurrency;
 import :scope;
 
@@ -162,6 +163,9 @@ public:
             return;
         }
         std::vector<T> rows = std::move(*rows_result);
+        for (T& row: rows) {
+            FieldCipher<T>{m_model, m_options.field_cipher}.decrypt(row);
+        }
         if (!query->cursor.empty()) {
             response.set_header(
                 "X-Next-Cursor",

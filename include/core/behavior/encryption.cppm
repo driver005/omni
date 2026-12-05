@@ -222,11 +222,11 @@ private:
                 [&](auto descriptor)
                 {
                     using Descriptor = decltype(descriptor);
-                    auto& value = serde::field_value<Descriptor>(row);
+                    const auto& value = serde::field_value<Descriptor>(row);
                     using V = std::remove_cvref_t<decltype(value)>;
                     if constexpr (std::same_as<V, std::string>) {
                         if (!value.empty()) {
-                            value = transform(value);
+                            serde::set_field_value<Descriptor>(row, transform(value));
                         }
                     }
                 }

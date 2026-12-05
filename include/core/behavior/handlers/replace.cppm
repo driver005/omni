@@ -15,6 +15,7 @@ import :scope;
 import :outbox_emitter;
 import :cache;
 import :audit_log;
+import :encryption;
 
 export namespace core::behavior {
 
@@ -109,6 +110,7 @@ public:
         auto transaction = m_db.transaction();
         HookContext hook_context{request, ctx, m_options.services, principal, &transaction};
 
+        FieldCipher<T>{m_model, m_options.field_cipher}.encrypt(*parsed);
         if (m_hooks.before_update) {
             m_hooks.before_update(hook_context, *existing, *parsed);
         }
@@ -125,14 +127,16 @@ public:
         }
 
         parsed->update(m_db);
-        OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", *parsed);
+        T response_row = *parsed;
+        FieldCipher<T>{m_model, m_options.field_cipher}.decrypt(response_row);
+        OutboxEmitter<T>{m_options.outbox, m_model}.emit("updated", response_row);
         if (m_options.audit != nullptr) {
             m_options.audit->record(
                 "updated",
                 core::db::reflect::EntityMeta<T>::table,
-                m_model.pk_string(*parsed),
+                m_model.pk_string(response_row),
                 principal.id,
-                serializer.to_json(*parsed)
+                serializer.to_json(response_row)
             );
         }
         if (m_options.cache_reads) {
@@ -144,13 +148,13 @@ public:
             );
         }
         if (m_hooks.after_update) {
-            m_hooks.after_update(hook_context, *existing, *parsed);
+            m_hooks.after_update(hook_context, *existing, response_row);
         }
         transaction.commit();
         if (path.prefers_representation(request.find_header("prefer"))) {
             serializer.send_one(
                 response,
-                *parsed,
+                response_row,
                 interfaces::io::types::Status::OK,
                 serde::WireOp::update,
                 {},

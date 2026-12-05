@@ -13,6 +13,7 @@ import :hooks;
 import :outbox_emitter;
 import :cache;
 import :audit_log;
+import :encryption;
 import :idempotency;
 
 export namespace core::behavior {
@@ -87,6 +88,9 @@ public:
             }
         }
         auto parsed = serializer.from_request(request);
+        if (parsed) {
+            FieldCipher<T>{m_model, m_options.field_cipher}.encrypt(*parsed);
+        }
         if (!parsed) {
             fail(
                 response,
@@ -117,38 +121,40 @@ public:
         }
 
         const T saved = parsed->insert(m_db);
-        OutboxEmitter<T>{m_options.outbox, m_model}.emit("created", saved);
+        T response_row = saved;
+        FieldCipher<T>{m_model, m_options.field_cipher}.decrypt(response_row);
+        OutboxEmitter<T>{m_options.outbox, m_model}.emit("created", response_row);
         if (m_options.audit != nullptr) {
             m_options.audit->record(
                 "created",
                 core::db::reflect::EntityMeta<T>::table,
-                m_model.pk_string(saved),
+                m_model.pk_string(response_row),
                 principal.id,
-                serializer.to_json(saved)
+                serializer.to_json(response_row)
             );
         }
         if (m_options.cache_reads) {
             BehaviorCache<T>{m_options.services.cache(), m_options.cache_ttl}.erase(
                 BehaviorCache<T>::key(
                     core::db::reflect::EntityMeta<T>::table,
-                    m_model.pk_string(saved)
+                    m_model.pk_string(response_row)
                 )
             );
         }
         if (m_hooks.after_create) {
-            m_hooks.after_create(hook_context, saved);
+            m_hooks.after_create(hook_context, response_row);
         }
         transaction.commit();
         if (!idempotency_key.empty() && m_options.services.cache() != nullptr) {
             IdempotencyCache{m_options.services.cache(), m_options.idempotency_ttl}.store(
                 IdempotencyCache::key(idempotency_key),
                 request_hash,
-                serializer.to_json(saved)
+                serializer.to_json(response_row)
             );
         }
         response.set_header(
             interfaces::io::types::Token::LOCATION,
-            m_base + "/" + m_model.pk_string(saved)
+            m_base + "/" + m_model.pk_string(response_row)
         );
 
         if (RestPath{request.get_path()}.prefers_representation(
@@ -156,7 +162,7 @@ public:
             )) {
             serializer.send_one(
                 response,
-                saved,
+                response_row,
                 interfaces::io::types::Status::CREATED,
                 serde::WireOp::create,
                 {},

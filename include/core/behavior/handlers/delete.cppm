@@ -15,6 +15,7 @@ import :scope;
 import :outbox_emitter;
 import :cache;
 import :audit_log;
+import :encryption;
 
 export namespace core::behavior {
 
@@ -90,6 +91,9 @@ public:
             }
         }
 
+        T response_row = *existing;
+        FieldCipher<T>{m_model, m_options.field_cipher}.decrypt(response_row);
+
         auto transaction = m_db.transaction();
         HookContext hook_context{request, ctx, m_options.services, principal, &transaction};
 
@@ -109,14 +113,14 @@ public:
         }
 
         existing->remove(m_db);
-        OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", *existing);
+        OutboxEmitter<T>{m_options.outbox, m_model}.emit("deleted", response_row);
         if (m_options.audit != nullptr) {
             m_options.audit->record(
                 "deleted",
                 core::db::reflect::EntityMeta<T>::table,
-                m_model.pk_string(*existing),
+                m_model.pk_string(response_row),
                 principal.id,
-                RestSerializer<T>{}.to_json(*existing)
+                RestSerializer<T>{}.to_json(response_row)
             );
         }
         if (m_options.cache_reads) {
@@ -128,13 +132,13 @@ public:
             );
         }
         if (m_hooks.after_delete) {
-            m_hooks.after_delete(hook_context, *existing);
+            m_hooks.after_delete(hook_context, response_row);
         }
         transaction.commit();
         if (path.prefers_representation(request.find_header("prefer"))) {
             RestSerializer<T>{}.send_one(
                 response,
-                *existing,
+                response_row,
                 interfaces::io::types::Status::OK,
                 serde::WireOp::del,
                 {},

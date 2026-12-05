@@ -18,6 +18,7 @@ congelado_module_library(
         "notify.cppm",
         "auth.cppm",
         "permission.cppm",
+        "mailbox.cppm",
         "protocol.cppm",
         "search.cppm",
         "serde.cppm",

@@ -1,0 +1,59 @@
+#include <sodium.h>
+#include <cassert>
+#include <cstdio>
+
+import std;
+import core_mailbox;
+import core_database;
+import interfaces;
+import memory_backends;
+
+int main()
+{
+    core::db::Database db = core::db::DatabaseBuilder{}
+                                .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                .build();
+    core::mailbox::ModelQueue queue{db};
+    queue.append(interfaces::mailbox::Envelope{
+        .message_id = "m1",
+        .model = "posts",
+        .recipient_key_id = "key-1",
+        .ciphertext = "sealed",
+        .created_at = "0",
+    });
+    queue.append(interfaces::mailbox::Envelope{
+        .message_id = "m2",
+        .model = "posts",
+        .recipient_key_id = "key-1",
+        .ciphertext = "sealed2",
+        .created_at = "0",
+    });
+
+    auto first = queue.claim("posts", "worker-a", 1, 30);
+    assert(first.size() == 1);
+    auto second = queue.claim("posts", "worker-b", 10, 30);
+    assert(second.size() == 1);
+    assert(second[0].envelope.message_id != first[0].envelope.message_id);
+    assert(queue.ack(first[0].id, first[0].lease_token));
+    assert(!queue.ack(first[0].id, first[0].lease_token));
+    assert(queue.nack(second[0].id, second[0].lease_token, "retry"));
+
+    std::array<unsigned char, crypto_box_SECRETKEYBYTES> alice_secret{};
+    std::array<unsigned char, crypto_box_SECRETKEYBYTES> bob_secret{};
+    randombytes_buf(alice_secret.data(), alice_secret.size());
+    randombytes_buf(bob_secret.data(), bob_secret.size());
+    const auto alice_public = core::mailbox::SealedEnvelope::public_key(alice_secret);
+    const auto bob_public = core::mailbox::SealedEnvelope::public_key(bob_secret);
+    const auto sealed = core::mailbox::SealedEnvelope::seal(alice_public, "hello");
+    assert(!sealed.empty());
+    const auto opened = core::mailbox::SealedEnvelope::open(
+        alice_public,
+        alice_secret,
+        sealed
+    );
+    assert(opened.has_value() && *opened == "hello");
+    assert(!core::mailbox::SealedEnvelope::open(bob_public, bob_secret, sealed).has_value());
+
+    std::puts("core_mailbox tests passed");
+    return 0;
+}

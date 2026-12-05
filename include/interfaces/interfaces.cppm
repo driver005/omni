@@ -17,6 +17,7 @@ export import :payload_storage;
 export import :notify;
 export import :auth;
 export import :permission;
+export import :mailbox;
 export import :events;
 export import :serde;
 export import :cache;

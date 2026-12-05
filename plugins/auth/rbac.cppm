@@ -1,4 +1,4 @@
-export module core_auth:rbac;
+export module plugin_auth:rbac;
 
 import std;
 import :status;
@@ -8,7 +8,7 @@ import :role;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /** @brief Role-based access control registry with instance-based checks. */
 class Rbac
@@ -39,13 +39,13 @@ private:
     std::map<std::string, Role> m_roles{};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_rbac"> core_auth_rbac_suite = []
+suite<"plugin_auth_rbac"> plugin_auth_rbac_suite = []
 {
     "checks roles and permissions"_test = []
     {
@@ -61,5 +61,5 @@ suite<"core_auth_rbac"> core_auth_rbac_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

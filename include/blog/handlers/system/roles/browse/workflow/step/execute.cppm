@@ -3,7 +3,7 @@ import :domain_all;
 import std;
 import core_workflow;
 import core_query;
-import core_auth;
+import plugin_auth;
 import core_serde;
 import blog_handlers_middleware;
 import interfaces;
@@ -188,7 +188,7 @@ private:
         }
     }
 
-    /** @brief core_auth:ghost permission service + Role.permissible caller rules.
+    /** @brief plugin_auth:ghost permission service + Role.permissible caller rules.
      *
      *  permissions-data.ts: role:assign held by Administrator/Owner/Super
      *  Editor/Editor/Admin Integration; Author + Contributor only hold role:browse.
@@ -197,10 +197,10 @@ private:
      *  service gate while the per-role staff rules below mirror role.js exactly.
      */
     [[nodiscard]] static bool
-    can_assign(const core::auth::ghost::Principal& p, std::string_view name)
+    can_assign(const plugin::auth::ghost::Principal& p, std::string_view name)
     {
-        using core::auth::ghost::ApiContext;
-        static const core::auth::ghost::GhostAuthorizer auth{};
+        using plugin::auth::ghost::ApiContext;
+        static const plugin::auth::ghost::GhostAuthorizer auth{};
         const std::string_view caller = p.role;
 
         // Service gate. Ghost grants role:assign to Administrator/Owner/Super Editor/

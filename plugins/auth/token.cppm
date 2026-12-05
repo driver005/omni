@@ -1,11 +1,11 @@
-export module core_auth:token;
+export module plugin_auth:token;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /** @brief An opaque session/access token with an expiry. */
 class Token
@@ -41,13 +41,13 @@ private:
     Clock::time_point m_expires{Clock::time_point::min()};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_token"> core_auth_token_suite = []
+suite<"plugin_auth_token"> plugin_auth_token_suite = []
 {
     "carries value and expiry"_test = []
     {
@@ -59,5 +59,5 @@ suite<"core_auth_token"> core_auth_token_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

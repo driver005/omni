@@ -4,7 +4,7 @@ import :users_dto_subresources;
 import std;
 import core_workflow;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import :outbox_shim;
 import core_query;
 import blog_handlers_middleware;
@@ -88,7 +88,7 @@ public:
 
         // Ghost `permissions.unsafeAttrs:['status','roles']` and the users:edit check.
         const auto principal = make_principal(in);
-        const auto authorizer = core::auth::ghost::GhostAuthorizer{};
+        const auto authorizer = plugin::auth::ghost::GhostAuthorizer{};
         const auto decision = authorizer.authorize(principal, "users", "edit", id);
         if (!decision.allowed) {
             return core::workflow::StepResponse<Output>{
@@ -171,7 +171,7 @@ private:
                value == "roles.permissions";
     }
 
-    static core::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
+    static plugin::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
     {
         auto principal = blog::handlers::middleware::principal_from_request(in);
         auto subject = std::string{in.find_header("x-blog-user-id")};

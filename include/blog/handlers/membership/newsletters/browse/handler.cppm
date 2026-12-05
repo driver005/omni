@@ -26,7 +26,7 @@ public:
     {
         // Ghost route-level mw.authAdminApi + controller `permissions:true`
         // (docName 'newsletters'). Router-level require_auth stays the 401 gate;
-        // core_auth::ghost supplies the 403 NoPermissionError gate.
+        // plugin_auth::ghost supplies the 403 NoPermissionError gate.
         using blog::handlers::middleware::kGhostContextHeader;
         using blog::handlers::middleware::kGhostPermissionsHeader;
         using blog::handlers::middleware::kGhostRoleHeader;

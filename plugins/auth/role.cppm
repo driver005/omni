@@ -1,4 +1,4 @@
-export module core_auth:role;
+export module plugin_auth:role;
 
 import std;
 import :permission;
@@ -6,7 +6,7 @@ import :permission;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /** @brief A named role carrying a set of permissions. */
 class Role
@@ -40,13 +40,13 @@ private:
     std::set<Permission> m_permissions{};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_role"> core_auth_role_suite = []
+suite<"plugin_auth_role"> plugin_auth_role_suite = []
 {
     "grants and checks permissions"_test = []
     {
@@ -58,5 +58,5 @@ suite<"core_auth_role"> core_auth_role_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

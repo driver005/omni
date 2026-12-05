@@ -4,7 +4,7 @@ import :users_dto_subresources;
 import std;
 import core_workflow;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import :outbox_shim;
 import blog_handlers_middleware;
 
@@ -78,7 +78,7 @@ public:
         // Ghost endpoint permission: `canThis(context).assign.role(ownerRole)` —
         // only a current Owner (or a privileged context) may assign the Owner role.
         const auto principal = make_principal(in);
-        const auto authorizer = core::auth::ghost::GhostAuthorizer{};
+        const auto authorizer = plugin::auth::ghost::GhostAuthorizer{};
         const auto decision = authorizer.authorize(principal, "roles", "edit", id);
         if (!decision.allowed) {
             return core::workflow::StepResponse<Output>{
@@ -153,15 +153,15 @@ private:
         };
     }
 
-    static bool privileged(const core::auth::ghost::Principal& principal)
+    static bool privileged(const plugin::auth::ghost::Principal& principal)
     {
-        using core::auth::ghost::ApiContext;
+        using plugin::auth::ghost::ApiContext;
         return principal.context == ApiContext::INTERNAL ||
                principal.context == ApiContext::SYSTEM || principal.role == "Owner" ||
                principal.role == "Administrator";
     }
 
-    static core::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
+    static plugin::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
     {
         auto principal = blog::handlers::middleware::principal_from_request(in);
         auto subject = std::string{in.find_header("x-blog-user-id")};

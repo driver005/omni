@@ -40,7 +40,7 @@ public:
         apply_url_token(req);
         // permissions.canThis(context).publish.post(id), NotFound swallowed by NO_OP
         // in the step. "posts"/"pages" are the plural doc names used by the shared
-        // Ghost authorizer (core_auth:ghost).
+        // Ghost authorizer (plugin_auth:ghost).
         if (!authorize(req, res, send, pf.resource, "publish")) {
             return;
         }

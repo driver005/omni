@@ -1,4 +1,4 @@
-export module core_auth:builder;
+export module plugin_auth:builder;
 
 import std;
 import :auth;
@@ -6,7 +6,7 @@ import :auth;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /** @brief Fluent entry point — sole public way to construct an Auth handle. */
 class AuthBuilder
@@ -27,13 +27,13 @@ private:
     std::map<std::string, std::string> m_options{};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_auth_builder"> core_auth_auth_builder_suite = []
+suite<"plugin_auth_auth_builder"> plugin_auth_auth_builder_suite = []
 {
     "builds a working Auth handle"_test = []
     {
@@ -42,5 +42,5 @@ suite<"core_auth_auth_builder"> core_auth_auth_builder_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

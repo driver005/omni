@@ -1,11 +1,11 @@
-export module core_auth:permission;
+export module plugin_auth:permission;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /** @brief Fine-grained permission bits used by RBAC checks. */
 enum class Permission : std::uint32_t
@@ -42,13 +42,13 @@ public:
     }
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_permission"> core_auth_permission_suite = []
+suite<"plugin_auth_permission"> plugin_auth_permission_suite = []
 {
     "combines and tests permission masks"_test = []
     {
@@ -61,5 +61,5 @@ suite<"core_auth_permission"> core_auth_permission_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

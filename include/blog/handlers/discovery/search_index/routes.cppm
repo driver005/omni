@@ -22,7 +22,7 @@ public:
             // docName/method permissions) and the Content API
             // (authenticatePublic + permissions:true). A single C++ route
             // serves both, so auth is resolved per-request inside each step
-            // through core::auth::ghost::GhostAuthorizer. A router-wide
+            // through plugin::auth::ghost::GhostAuthorizer. A router-wide
             // bearer-token gate would wrongly reject anonymous public reads.
             .add_route(
                 Route{"/authors"}

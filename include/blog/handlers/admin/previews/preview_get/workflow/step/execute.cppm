@@ -5,7 +5,7 @@ import std;
 import core_workflow;
 import interfaces;
 import core_query;
-import core_auth;
+import plugin_auth;
 
 export namespace blog::handlers::previews::preview_get::workflow {
 
@@ -47,7 +47,7 @@ namespace local_mapping {
 // frontend PreviewRouter at GET /p/:uuid/:options? (previews.js:55-99,
 // controllers/previews.js:19-28). All Ghost primitives that exist in this
 // codebase are used here: core::query for the input pipeline + NQL,
-// core::auth::ghost for `permissions:true`, the context store for the
+// plugin::auth::ghost for `permissions:true`, the context store for the
 // Post.findOne / tiers-service reads, and blog::mapping for the output mapper.
 class ExecuteStep
 {
@@ -121,9 +121,9 @@ public:
         // mw.authAdminApi, i.e. under the trusted internal proxy context. Model
         // that context so anonymous preview links keep working; an explicit
         // principal supplied by a caller is still authorizable via this service.
-        const core::auth::ghost::GhostAuthorizer authorizer;
-        const core::auth::ghost::Principal principal{
-            .context = core::auth::ghost::ApiContext::INTERNAL
+        const plugin::auth::ghost::GhostAuthorizer authorizer;
+        const plugin::auth::ghost::Principal principal{
+            .context = plugin::auth::ghost::ApiContext::INTERNAL
         };
         const auto auth = authorizer.authorize(principal, "previews", "read");
         if (!auth.allowed) {

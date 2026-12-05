@@ -3,7 +3,7 @@ import :domain_all;
 import std;
 import interfaces;
 import blog_handlers_middleware;
-import core_auth;
+import plugin_auth;
 import core_workflow;
 import memory_backends;
 import :feedback_read_by_id_step;
@@ -70,7 +70,7 @@ public:
         // swallowed by Ghost and simply omits the `member` relation.
         const auto principal = blog::handlers::middleware::principal_from_request(req);
         const auto member_right =
-            core::auth::ghost::GhostAuthorizer{}.authorize(principal, "members", "browse");
+            plugin::auth::ghost::GhostAuthorizer{}.authorize(principal, "members", "browse");
         req.set_header(support::kWithMemberHeader, member_right.allowed ? "true" : "false");
 
         const auto execution = m_workflow.run("feedback_read_by_id", req);

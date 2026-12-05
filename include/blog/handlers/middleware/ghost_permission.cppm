@@ -2,7 +2,7 @@ export module blog_handlers_middleware:ghost_permission;
 
 import std;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import :error;
 import :registry;
 #ifdef CONGELADO_TEST
@@ -28,7 +28,7 @@ public:
         interfaces::io::IRequest* request,
         interfaces::io::IResponse* response,
         std::function<void()> send,
-        const core::auth::ghost::GhostAuthorizer* authorizer = nullptr
+        const plugin::auth::ghost::GhostAuthorizer* authorizer = nullptr
     ) noexcept
     {
         s_request = request;
@@ -60,9 +60,9 @@ public:
         return s_send;
     }
 
-    [[nodiscard]] static const core::auth::ghost::GhostAuthorizer& authorizer() noexcept
+    [[nodiscard]] static const plugin::auth::ghost::GhostAuthorizer& authorizer() noexcept
     {
-        static const core::auth::ghost::GhostAuthorizer kDefault{};
+        static const plugin::auth::ghost::GhostAuthorizer kDefault{};
         return s_authorizer == nullptr ? kDefault : *s_authorizer;
     }
 
@@ -70,16 +70,16 @@ private:
     static inline interfaces::io::IRequest* s_request{nullptr};
     static inline interfaces::io::IResponse* s_response{nullptr};
     static inline std::function<void()> s_send{};
-    static inline const core::auth::ghost::GhostAuthorizer* s_authorizer{nullptr};
+    static inline const plugin::auth::ghost::GhostAuthorizer* s_authorizer{nullptr};
 };
 
 /** @brief Builds a ghost::Principal from the x-blog-* request headers. */
-[[nodiscard]] inline core::auth::ghost::Principal
+[[nodiscard]] inline plugin::auth::ghost::Principal
 principal_from_request(interfaces::io::IRequest& request)
 {
-    using core::auth::ghost::ApiContext;
+    using plugin::auth::ghost::ApiContext;
 
-    core::auth::ghost::Principal principal;
+    plugin::auth::ghost::Principal principal;
 
     const std::string_view context = request.find_header(kGhostContextHeader);
     if (context == "ADMIN_API") {
@@ -130,7 +130,7 @@ principal_from_request(interfaces::io::IRequest& request)
 /** @brief Translates an AuthResult into the existing Ghost error envelope writer. */
 inline void write_ghost_denial(
     interfaces::io::IResponse& response,
-    const core::auth::ghost::AuthResult& result,
+    const plugin::auth::ghost::AuthResult& result,
     std::string_view docName,
     std::string_view method,
     std::function<void()> send
@@ -142,7 +142,7 @@ inline void write_ghost_denial(
         item.message = "Unauthorized";
         item.type = "UnauthorizedError";
     } else {
-        item.message = core::auth::ghost::permission_message(docName, method);
+        item.message = plugin::auth::ghost::permission_message(docName, method);
         item.type = "NoPermissionError";
     }
     envelope.errors.push_back(std::move(item));

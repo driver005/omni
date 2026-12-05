@@ -4,7 +4,7 @@ import std;
 import core_workflow;
 import core_serde;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import blog_handlers_middleware;
 
 export namespace blog::handlers::authentication::authentication_setup_put::workflow {
@@ -122,7 +122,7 @@ class ExecuteStep
         return std::string{value};
     }
 
-    static core::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
+    static plugin::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
     {
         auto principal = blog::handlers::middleware::principal_from_request(in);
         auto subject = std::string{in.find_header("x-blog-user-id")};
@@ -130,9 +130,9 @@ class ExecuteStep
             subject = "1";
         }
         principal.id = std::move(subject);
-        if (principal.context == core::auth::ghost::ApiContext::ANONYMOUS &&
+        if (principal.context == plugin::auth::ghost::ApiContext::ANONYMOUS &&
             (!in.get_authorization().empty() || !principal.id.empty())) {
-            principal.context = core::auth::ghost::ApiContext::ADMIN_API;
+            principal.context = plugin::auth::ghost::ApiContext::ADMIN_API;
         }
         if (principal.role.empty() && !principal.id.empty()) {
             principal.role = "Owner";
@@ -227,7 +227,7 @@ public:
         // input/setup.ts:13-18): a context.user is required and must be the Owner.
         const auto principal = make_principal(in);
         const auto decision =
-            core::auth::ghost::GhostAuthorizer{}.authorize(principal, "authentication", "edit");
+            plugin::auth::ghost::GhostAuthorizer{}.authorize(principal, "authentication", "edit");
         if (!decision.allowed) {
             return failure(std::to_string(decision.status), decision.error_json);
         }

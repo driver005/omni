@@ -1,4 +1,4 @@
-export module core_auth:auth;
+export module plugin_auth:auth;
 
 import std;
 import :status;
@@ -12,7 +12,7 @@ import :runtime;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /**
  * @brief The only handle a consumer holds. All members inline, shared_ptr pImpl,
@@ -92,13 +92,13 @@ private:
     std::shared_ptr<AuthRuntime> m_runtime{};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_auth"> core_auth_auth_suite = []
+suite<"plugin_auth_auth"> plugin_auth_auth_suite = []
 {
     "facade wires hashing, JWT, sessions and RBAC"_test = []
     {
@@ -120,5 +120,5 @@ suite<"core_auth_auth"> core_auth_auth_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

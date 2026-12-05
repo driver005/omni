@@ -3,7 +3,7 @@ import :domain_all;
 import std;
 import core_workflow;
 import core_query;
-import core_auth;
+import plugin_auth;
 import core_serde;
 import :outbox_shim;
 import interfaces;
@@ -15,7 +15,7 @@ import interfaces;
 // ---------------------------------------------------------------------------
 export namespace blog::handlers::mentions::support {
 
-using core::auth::ghost::ApiContext;
+using plugin::auth::ghost::ApiContext;
 
 /** @brief Ghost controller options (`mentions.js:10`) plus framework options. */
 inline constexpr std::array<std::string_view, 9> kBrowseOptions{
@@ -35,9 +35,9 @@ inline constexpr std::size_t kAll = std::numeric_limits<std::size_t>::max();
 
 /** @brief Admin API principal. A bearer token with no explicit role is Ghost's
  *         Administrator; x-blog-* headers override the default (authAdminApi). */
-[[nodiscard]] inline core::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
+[[nodiscard]] inline plugin::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
 {
-    core::auth::ghost::Principal p;
+    plugin::auth::ghost::Principal p;
     const auto context = req.find_header("x-blog-context");
     if (context == "CONTENT_API") {
         p.context = ApiContext::CONTENT_API;
@@ -335,7 +335,7 @@ public:
         auto& ctx = *s_ctx;
 
         // Ghost mw.authAdminApi + permissions:true / docName:'mentions'.
-        core::auth::ghost::GhostAuthorizer authorizer;
+        plugin::auth::ghost::GhostAuthorizer authorizer;
         const auto authorized = authorizer.authorize(principal_for(in), true, "mentions", "browse");
         if (!authorized.allowed) {
             return core::workflow::StepResponse<Output>{

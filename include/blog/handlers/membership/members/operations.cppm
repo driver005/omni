@@ -22,7 +22,7 @@ import std;
 import core_cache;
 import core_serde;
 import core_query;
-import core_auth;
+import plugin_auth;
 import interfaces;
 import blog_handlers_middleware;
 import :outbox_shim;
@@ -33,7 +33,7 @@ export namespace blog::api::members {
  * @brief Strict-parity support for the seven Admin metafield routes.
  *
  * Kept in this registered partition (CONTRACTS.md): the shared surfaces used here
- * are core_query (NQL filter + publisher order), core_auth:ghost (permission
+ * are core_query (NQL filter + publisher order), plugin_auth:ghost (permission
  * decisions and Ghost error envelopes), core_serde (wire values) and ctx.store()
  * (the C++ DB stand-in). A dedicated `members_operations_metafields` partition and
  * a metafield allow-list in `blog_handlers:mapping` are recorded as central needs.
@@ -260,7 +260,7 @@ namespace metafields_support {
 
     [[nodiscard]] inline std::string unauthorized()
     {
-        return core::auth::ghost::unauthorized_error_json(kUnauthorizedMessage);
+        return plugin::auth::ghost::unauthorized_error_json(kUnauthorizedMessage);
     }
 
     [[nodiscard]] inline std::string not_found()
@@ -538,12 +538,12 @@ namespace metafields_support {
     }
 
     /** @brief Bearer-only Admin API requests have no x-blog-* principal in the C++ harness. */
-    [[nodiscard]] inline core::auth::ghost::Principal admin_principal(interfaces::io::IRequest& req)
+    [[nodiscard]] inline plugin::auth::ghost::Principal admin_principal(interfaces::io::IRequest& req)
     {
         auto principal = blog::handlers::middleware::principal_from_request(req);
-        if (principal.context == core::auth::ghost::ApiContext::ANONYMOUS &&
+        if (principal.context == plugin::auth::ghost::ApiContext::ANONYMOUS &&
             !req.get_authorization().empty()) {
-            principal.context = core::auth::ghost::ApiContext::ADMIN_API;
+            principal.context = plugin::auth::ghost::ApiContext::ADMIN_API;
             principal.role = "Administrator";
         }
         return principal;
@@ -553,7 +553,7 @@ namespace metafields_support {
     [[nodiscard]] inline std::optional<std::pair<int, std::string>>
     authorize(interfaces::io::IRequest& req, std::string_view docName, std::string_view method)
     {
-        static const core::auth::ghost::GhostAuthorizer authorizer{};
+        static const plugin::auth::ghost::GhostAuthorizer authorizer{};
         const auto result = authorizer.authorize(admin_principal(req), docName, method);
         if (result.allowed) {
             return std::nullopt;
@@ -567,7 +567,7 @@ namespace metafields_support {
  * @brief Strict-parity support for the 16 Admin member routes and the four other
  * controllers mounted under /members (commenting, signin URLs, account,
  * Stripe Connect). Kept in this registered partition (CONTRACTS.md): the shared
- * surfaces are core_query (NQL/filters/pagination), core_auth:ghost (permission
+ * surfaces are core_query (NQL/filters/pagination), plugin_auth:ghost (permission
  * decisions and Ghost error envelopes), blog_handlers:outbox_shim (events,
  * jobs, webhooks, mail) and core_serde/ctx.store() (wire values + DB stand-in).
  * A dedicated `members_strict_support` partition and a real `blog_handlers:mapping`
@@ -587,7 +587,7 @@ namespace members_support {
         kIncludes{"email_recipients", "products", "tiers", "metafields"};
 
     // ---------------------------------------------------------------------------
-    // Ghost error envelopes (core_auth:ghost + ApiError).
+    // Ghost error envelopes (plugin_auth:ghost + ApiError).
     // ---------------------------------------------------------------------------
     [[nodiscard]] inline std::string
     invalid(std::string_view message, std::string_view value, std::string_view property)
@@ -612,7 +612,7 @@ namespace members_support {
 
     [[nodiscard]] inline std::string unauthorized()
     {
-        return core::auth::ghost::unauthorized_error_json(kUnauthorized);
+        return plugin::auth::ghost::unauthorized_error_json(kUnauthorized);
     }
 
     // ---------------------------------------------------------------------------
@@ -621,12 +621,12 @@ namespace members_support {
     // identity yields the shared UnauthorizedError envelope (401), a known but
     // under-privileged principal yields NoPermissionError (403).
     // ---------------------------------------------------------------------------
-    [[nodiscard]] inline core::auth::ghost::Principal principal(interfaces::io::IRequest& req)
+    [[nodiscard]] inline plugin::auth::ghost::Principal principal(interfaces::io::IRequest& req)
     {
         auto p = blog::handlers::middleware::principal_from_request(req);
         if (!req.get_authorization().empty()) {
-            if (p.context == core::auth::ghost::ApiContext::ANONYMOUS) {
-                p.context = core::auth::ghost::ApiContext::ADMIN_API;
+            if (p.context == plugin::auth::ghost::ApiContext::ANONYMOUS) {
+                p.context = plugin::auth::ghost::ApiContext::ADMIN_API;
             }
             if (p.role.empty()) {
                 p.role = "Administrator";
@@ -641,7 +641,7 @@ namespace members_support {
     [[nodiscard]] inline std::optional<std::pair<int, std::string>>
     authorize(interfaces::io::IRequest& req, std::string_view doc, std::string_view method)
     {
-        static const core::auth::ghost::GhostAuthorizer authorizer{};
+        static const plugin::auth::ghost::GhostAuthorizer authorizer{};
         const auto result = authorizer.authorize(principal(req), doc, method);
         if (result.allowed) {
             return std::nullopt;

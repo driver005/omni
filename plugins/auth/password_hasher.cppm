@@ -1,7 +1,7 @@
 module;
 #include <sodium.h>
 
-export module core_auth:password_hasher;
+export module plugin_auth:password_hasher;
 
 import std;
 import :status;
@@ -10,7 +10,7 @@ import :password_hash;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /**
  * @brief Argon2id hasher backed by libsodium (faster than bcrypt at interactive
@@ -55,13 +55,13 @@ public:
     }
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_password_hasher"> core_auth_password_hasher_suite = []
+suite<"plugin_auth_password_hasher"> plugin_auth_password_hasher_suite = []
 {
     "hashes and verifies a password"_test = []
     {
@@ -75,5 +75,5 @@ suite<"core_auth_password_hasher"> core_auth_password_hasher_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

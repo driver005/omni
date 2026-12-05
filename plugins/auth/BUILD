@@ -1,9 +1,9 @@
 load("//bazel:build_defs.bzl", "congelado_module_library")
 
-# core_auth: Argon2id password hashing + JWT + sessions + RBAC.
+# plugin_auth: Argon2id password hashing + JWT + sessions + RBAC.
 # libsodium (BCR) supplies the crypto primitives — no hand-written crypto.
 congelado_module_library(
-    name = "core_auth",
+    name = "plugin_auth",
     primary_interface = "base.cppm",
     partitions = [
         "status.cppm",

@@ -1,4 +1,4 @@
-export module core_auth;
+export module plugin_auth;
 
 // Public surface. The runtime partition is re-exported for toolchain
 // correctness but its declarations are not exported. Entry point:

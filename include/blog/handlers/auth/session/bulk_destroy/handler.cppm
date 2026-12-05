@@ -3,7 +3,7 @@ export module blog_handlers:session_bulk_destroy_handler;
 import :domain_all;
 import std;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import blog_handlers_middleware;
 import core_workflow;
 import memory_backends;
@@ -46,8 +46,8 @@ public:
             return;
         }
         auto principal = blog::handlers::middleware::principal_from_request(req);
-        if (principal.context == core::auth::ghost::ApiContext::ANONYMOUS) {
-            principal.context = core::auth::ghost::ApiContext::ADMIN_API;
+        if (principal.context == plugin::auth::ghost::ApiContext::ANONYMOUS) {
+            principal.context = plugin::auth::ghost::ApiContext::ADMIN_API;
         }
         if (principal.role.empty()) {
             principal.role = "Administrator";
@@ -57,7 +57,7 @@ public:
         // resource-specific permission check to logout (session.ts:88-96).
         principal.permissions.insert("session:destroy");
         const auto decision =
-            core::auth::ghost::GhostAuthorizer{}.authorize(principal, "session", "destroy");
+            plugin::auth::ghost::GhostAuthorizer{}.authorize(principal, "session", "destroy");
         if (!decision.allowed) {
             blog::handlers::middleware::write_error(
                 res,

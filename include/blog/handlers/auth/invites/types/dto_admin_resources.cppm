@@ -7,7 +7,7 @@ import std;
 import core_serde;
 import :domain_all;
 import core_query;
-import core_auth;
+import plugin_auth;
 import :outbox_shim;
 
 export namespace blog::dto::invites {
@@ -279,7 +279,7 @@ public:
 // Shared invite helpers. Kept in this already-registered partition so every
 // invite step/handler uses the same Ghost-shaped primitives (CONTRACTS.md):
 //   core::query  - NQL / option parsing, filtering, pagination
-//   core::auth   - Ghost permission service
+//   plugin::auth   - Ghost permission service
 //   blog::mapping- output clean (token stripping) + envelopes
 //   outbox_shim  - observable invite-mail side effects
 // No shared file outside include/blog/handlers/auth/invites/ is modified.

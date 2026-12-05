@@ -59,7 +59,7 @@ validation_error(std::string_view property, std::string_view context)
     );
 }
 
-// ---------- permission gate (core_auth:ghost via middleware) ----------
+// ---------- permission gate (plugin_auth:ghost via middleware) ----------
 
 /** @brief An admin bearer token maps to an Administrator/ADMIN_API principal.
  *  Explicit x-blog-* headers always win, so a deliberately weaker caller is denied.

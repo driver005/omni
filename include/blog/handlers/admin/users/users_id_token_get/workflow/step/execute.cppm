@@ -4,7 +4,7 @@ import :users_dto_subresources;
 import std;
 import core_workflow;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import :outbox_shim;
 import blog_handlers_middleware;
 
@@ -36,7 +36,7 @@ public:
         const auto principal = make_principal(in);
         const auto subject = principal.id;
         const std::string target = (id == "me") ? subject : id;
-        const auto authorizer = core::auth::ghost::GhostAuthorizer{};
+        const auto authorizer = plugin::auth::ghost::GhostAuthorizer{};
         const auto decision = authorizer.authorize(principal, "users", "browse", target);
         if (!decision.allowed) {
             return core::workflow::StepResponse<Output>{
@@ -98,7 +98,7 @@ public:
     static blog::BlogContext* s_ctx;
 
 private:
-    static core::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
+    static plugin::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
     {
         auto principal = blog::handlers::middleware::principal_from_request(in);
         auto subject = std::string{in.find_header("x-blog-user-id")};

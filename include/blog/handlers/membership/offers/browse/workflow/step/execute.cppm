@@ -248,7 +248,7 @@ inline void emit(std::string_view type, std::string_view payload, std::string_vi
     );
 }
 
-/** @brief Ghost permissions:true gate, using core_auth:ghost via the middleware. */
+/** @brief Ghost permissions:true gate, using plugin_auth:ghost via the middleware. */
 inline bool authorize(
     interfaces::io::IRequest& req,
     interfaces::io::IResponse& res,

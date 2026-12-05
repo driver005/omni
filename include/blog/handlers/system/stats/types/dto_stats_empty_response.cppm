@@ -5,7 +5,7 @@ export module blog_handlers:stats_dto_stats_empty_response;
 import std;
 import core_serde;
 import core_query;
-import core_auth;
+import plugin_auth;
 import :domain_all;
 import :outbox_shim;
 import blog_handlers_middleware;
@@ -70,7 +70,7 @@ public:
 // of the 17 stats steps/handlers uses the same Ghost-shaped primitives:
 //   core::query           - allowlisted option parsing / validation
 //   blog::mapping         - output clean + `{"stats":[...],"meta":...}` envelope
-//   core_auth + middleware- Ghost permission gate (members/browse | posts/browse)
+//   plugin_auth + middleware- Ghost permission gate (members/browse | posts/browse)
 //   outbox_shim           - observable record of Tinybird outbound calls
 // No shared file outside include/blog/handlers/system/stats/ is modified.
 // ---------------------------------------------------------------------------

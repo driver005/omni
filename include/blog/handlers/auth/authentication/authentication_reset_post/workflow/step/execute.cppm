@@ -4,7 +4,7 @@ import std;
 import core_workflow;
 import core_serde;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import blog_handlers_middleware;
 import :outbox_shim;
 
@@ -40,7 +40,7 @@ public:
         }
         // permissions:true (authentication.js:242).
         const auto decision =
-            core::auth::ghost::GhostAuthorizer{}.authorize(principal, "authentication", "edit");
+            plugin::auth::ghost::GhostAuthorizer{}.authorize(principal, "authentication", "edit");
         if (!decision.allowed) {
             return failure(std::to_string(decision.status), decision.error_json);
         }
@@ -162,7 +162,7 @@ private:
         return {};
     }
 
-    static core::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
+    static plugin::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
     {
         auto principal = blog::handlers::middleware::principal_from_request(in);
         auto subject = std::string{in.find_header("x-blog-user-id")};
@@ -170,9 +170,9 @@ private:
             subject = "bearer";
         }
         principal.id = std::move(subject);
-        if (principal.context == core::auth::ghost::ApiContext::ANONYMOUS &&
+        if (principal.context == plugin::auth::ghost::ApiContext::ANONYMOUS &&
             !principal.id.empty()) {
-            principal.context = core::auth::ghost::ApiContext::ADMIN_API;
+            principal.context = plugin::auth::ghost::ApiContext::ADMIN_API;
         }
         if (principal.role.empty() && !principal.staff && !principal.id.empty()) {
             principal.role = "Owner";

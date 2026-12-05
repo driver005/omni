@@ -18,7 +18,7 @@ import :outbox_shim;
 // the parent session). Shared abstractions used, all already registered:
 //   core::query              - allowlisted NQL filter/order over store rows
 //   core_serde               - JSON decode/encode
-//   core_auth::ghost + blog_handlers_middleware - permission gate (handlers)
+//   plugin_auth::ghost + blog_handlers_middleware - permission gate (handlers)
 //   blog::handlers::outbox   - transactional side-effect log (:outbox_shim)
 //
 // Fixture model: the in-memory ResourceStore stands in for Knex. Installations

@@ -5,7 +5,7 @@ import :domain_all;
 import std;
 import core_workflow;
 import core_query;
-import core_auth;
+import plugin_auth;
 import core_serde;
 import interfaces;
 import :stripe;
@@ -16,7 +16,7 @@ import :outbox_shim;
 // this already-registered partition so no central BUILD / all.cppm edit is
 // needed. The project's registered primitives are used throughout:
 //   core::query     — NQL filter/pagination pipeline
-//   core::auth::ghost + blog_handlers_middleware — Ghost permission service
+//   plugin::auth::ghost + blog_handlers_middleware — Ghost permission service
 //   blog::handlers::outbox (outbox_shim) — observable Stripe / action side effects
 //   ctx.store()     — context-local persistence
 // `blog_handlers:mapping` and `core_adapters` are not registered deps of this
@@ -119,10 +119,10 @@ inline constexpr std::array<std::string_view, 4>
 
 /** @brief Admin API principal. A bearer token with no explicit role is Ghost's
  *         Administrator; x-blog-* headers override the default. */
-[[nodiscard]] inline core::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
+[[nodiscard]] inline plugin::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
 {
-    using core::auth::ghost::ApiContext;
-    core::auth::ghost::Principal p;
+    using plugin::auth::ghost::ApiContext;
+    plugin::auth::ghost::Principal p;
     const auto context = req.find_header("x-blog-context");
     if (context == "CONTENT_API") {
         p.context = ApiContext::CONTENT_API;
@@ -158,10 +158,10 @@ inline constexpr std::array<std::string_view, 4>
 }
 
 /** @brief Ghost `permissions:{docName:'products', method:read|edit}` gate. */
-[[nodiscard]] inline core::auth::ghost::AuthResult
+[[nodiscard]] inline plugin::auth::ghost::AuthResult
 authorize(interfaces::io::IRequest& req, std::string_view method)
 {
-    core::auth::ghost::GhostAuthorizer authorizer;
+    plugin::auth::ghost::GhostAuthorizer authorizer;
     return authorizer.authorize(principal_for(req), true, "products", method);
 }
 

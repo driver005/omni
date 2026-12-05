@@ -26,7 +26,7 @@ public:
     )
     {
         // Ghost `permissions.unsafeAttrsObject` returns the labs setting; its gate
-        // collapses to the same `settings:edit` decision in core_auth:ghost.
+        // collapses to the same `settings:edit` decision in plugin_auth:ghost.
         if (!support::authorize(req, res, send, support::kDocName, "edit")) {
             return;
         }

@@ -1,7 +1,7 @@
 module;
 #include <sodium.h>
 
-export module core_auth:jwt_signer;
+export module plugin_auth:jwt_signer;
 
 import std;
 import :status;
@@ -9,7 +9,7 @@ import :status;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /**
  * @brief HMAC-SHA256 JWT signer/verifier using libsodium. The signing key is
@@ -145,13 +145,13 @@ private:
     std::array<unsigned char, crypto_auth_hmacsha256_KEYBYTES> m_key{};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_jwt_signer"> core_auth_jwt_signer_suite = []
+suite<"plugin_auth_jwt_signer"> plugin_auth_jwt_signer_suite = []
 {
     "signs and verifies a payload"_test = []
     {
@@ -173,5 +173,5 @@ suite<"core_auth_jwt_signer"> core_auth_jwt_signer_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

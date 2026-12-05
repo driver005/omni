@@ -4,7 +4,7 @@ import std;
 import core_workflow;
 import core_query;
 import core_serde;
-import core_auth;
+import plugin_auth;
 import interfaces;
 
 // ---------------------------------------------------------------------------
@@ -15,7 +15,7 @@ import interfaces;
 // central BUILD pass and are recorded in the parity reports.
 //
 // Primitives used:
-//   core_auth:ghost  - unauthorized_error_json (Ghost UnauthorizedError envelope)
+//   plugin_auth:ghost  - unauthorized_error_json (Ghost UnauthorizedError envelope)
 //   core_query       - publisher ordering over store rows (no paging: no meta)
 //   core_serde       - JsonCodec decode/encode of store rows and wire values
 //   ApiError         - Ghost 422 ValidationError envelope (core primitive)
@@ -249,10 +249,10 @@ public:
         // Ghost: router.use(loadMemberIdentity) + rejectWhenAnonymous on this route
         // (web/members/account/routes.ts:24,59). No C++ member-session primitive;
         // identity is carried by X-Member-Id (codebase convention). The 401 body is
-        // the shared core_auth:ghost UnauthorizedError envelope, not a hand-built one.
+        // the shared plugin_auth:ghost UnauthorizedError envelope, not a hand-built one.
         const auto member = in.find_header("X-Member-Id");
         if (member.empty()) {
-            return result(401, core::auth::ghost::unauthorized_error_json(kUnauthorizedMessage));
+            return result(401, plugin::auth::ghost::unauthorized_error_json(kUnauthorizedMessage));
         }
 
         // Ghost: options:['namespace'] + NamespaceSchema parseRequest

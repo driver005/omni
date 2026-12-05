@@ -5,7 +5,7 @@ import std;
 import core_workflow;
 import interfaces;
 import core_query;
-import core_auth;
+import plugin_auth;
 
 export namespace blog::handlers::search_index::search_index_tags_get::workflow {
 
@@ -61,7 +61,7 @@ public:
         const auto principal = principal_for(in);
         const bool pub = is_content(principal);
         const auto spec = ghost_options("tags", pub);
-        core::auth::ghost::GhostAuthorizer authorizer;
+        plugin::auth::ghost::GhostAuthorizer authorizer;
         const auto authorized = authorizer.authorize(principal, spec.doc_name, "browse");
         if (!authorized.allowed) {
             return core::workflow::StepResponse<Output>{

@@ -15,7 +15,7 @@ import :outbox_shim;
 // Shared abstractions used (all in already-registered partitions/modules):
 //   * core::query          - allowlisted NQL filtering/order over the store rows
 //   * core_serde           - JSON decode/encode
-//   * core_auth::ghost + blog_handlers_middleware - permission gate (handler)
+//   * plugin_auth::ghost + blog_handlers_middleware - permission gate (handler)
 //   * blog::handlers::outbox -
 //       transactional side-effect log for manifest challenge/fetch, icon copy,
 //       manifest row writes and activation/suspension (CONTRACTS.md section 4).

@@ -5,7 +5,7 @@ import std;
 import core_workflow;
 import core_serde;
 import core_query;
-import core_auth;
+import plugin_auth;
 import blog_handlers_middleware;
 import interfaces;
 
@@ -68,7 +68,7 @@ public:
 
         // permissions.unsafeAttrs = ['role_id'] (invites.js:94-96).
         const auto principal = blog::handlers::middleware::principal_from_request(in);
-        const auto authorizer = core::auth::ghost::GhostAuthorizer{};
+        const auto authorizer = plugin::auth::ghost::GhostAuthorizer{};
         const auto unsafe = authorizer.unsafe_attrs(principal, "role_id", role_id);
         if (!unsafe.allowed) {
             return core::workflow::StepResponse<Output>{

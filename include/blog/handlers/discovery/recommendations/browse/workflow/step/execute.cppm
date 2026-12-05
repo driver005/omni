@@ -4,7 +4,7 @@ import :outbox_shim;
 import std;
 import core_workflow;
 import core_query;
-import core_auth;
+import plugin_auth;
 import core_serde;
 import interfaces;
 
@@ -50,7 +50,7 @@ namespace local_mapping {
     }
 } // namespace local_mapping
 
-using core::auth::ghost::ApiContext;
+using plugin::auth::ghost::ApiContext;
 using Object = serde::Value::Object;
 using Array = serde::Value::Array;
 
@@ -100,9 +100,9 @@ inline constexpr std::array<std::string_view, 7> kInputFields{
  *        explicit role is Ghost's Administrator; no token is an anonymous
  *        Content API reader (the public recommendations browse surface).
  */
-[[nodiscard]] inline core::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
+[[nodiscard]] inline plugin::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
 {
-    core::auth::ghost::Principal p;
+    plugin::auth::ghost::Principal p;
     const auto context = req.find_header("x-blog-context");
     if (context == "ADMIN_API") {
         p.context = ApiContext::ADMIN_API;
@@ -138,7 +138,7 @@ inline constexpr std::array<std::string_view, 7> kInputFields{
     return p;
 }
 
-[[nodiscard]] inline bool is_public(const core::auth::ghost::Principal& p)
+[[nodiscard]] inline bool is_public(const plugin::auth::ghost::Principal& p)
 {
     return p.context == ApiContext::CONTENT_API;
 }
@@ -146,13 +146,13 @@ inline constexpr std::array<std::string_view, 7> kInputFields{
 /** @brief Ghost `permissions:true` / `{method:'add'}` via the shared authorizer.
  *         Members-app tracking is authorized by loadMemberSession (checked by
  *         member_id() on the required-member path), so it is admitted here. */
-[[nodiscard]] inline core::auth::ghost::AuthResult
-authorize(const core::auth::ghost::Principal& p, std::string_view method)
+[[nodiscard]] inline plugin::auth::ghost::AuthResult
+authorize(const plugin::auth::ghost::Principal& p, std::string_view method)
 {
     if (p.context == ApiContext::MEMBERS_APP) {
-        return core::auth::ghost::AuthResult{.allowed = true, .status = 200, .error_json = {}};
+        return plugin::auth::ghost::AuthResult{.allowed = true, .status = 200, .error_json = {}};
     }
-    core::auth::ghost::GhostAuthorizer authorizer;
+    plugin::auth::ghost::GhostAuthorizer authorizer;
     return authorizer.authorize(p, true, "recommendations", method);
 }
 
@@ -882,7 +882,7 @@ public:
         if (member.empty()) {
             return core::workflow::StepResponse<Output>{
                 {{"status", "401"},
-                 {"body", core::auth::ghost::unauthorized_error_json("Member not found")}}
+                 {"body", plugin::auth::ghost::unauthorized_error_json("Member not found")}}
             };
         }
 

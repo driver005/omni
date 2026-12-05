@@ -5,7 +5,7 @@ import std;
 import core_workflow;
 import interfaces;
 import core_query;
-import core_auth;
+import plugin_auth;
 
 export namespace blog::handlers::search_index::search_index_pages_get::workflow {
 
@@ -60,7 +60,7 @@ public:
         // through the posts doc in Ghost (search-index.js:48-51).
         const auto principal = principal_for(in);
         const auto spec = ghost_options("pages", false);
-        core::auth::ghost::GhostAuthorizer authorizer;
+        plugin::auth::ghost::GhostAuthorizer authorizer;
         const auto authorized = authorizer.authorize(principal, spec.doc_name, "browse");
         if (!authorized.allowed) {
             return core::workflow::StepResponse<Output>{

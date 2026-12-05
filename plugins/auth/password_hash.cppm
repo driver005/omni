@@ -1,7 +1,7 @@
 module;
 #include <sodium.h>
 
-export module core_auth:password_hash;
+export module plugin_auth:password_hash;
 
 import std;
 import :status;
@@ -9,7 +9,7 @@ import :status;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /**
  * @brief An encoded Argon2id password hash (libsodium PHC string), with an
@@ -47,13 +47,13 @@ private:
     std::string m_encoded{};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_password_hash"> core_auth_password_hash_suite = []
+suite<"plugin_auth_password_hash"> plugin_auth_password_hash_suite = []
 {
     "empty hash is invalid and rejects everything"_test = []
     {
@@ -63,5 +63,5 @@ suite<"core_auth_password_hash"> core_auth_password_hash_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

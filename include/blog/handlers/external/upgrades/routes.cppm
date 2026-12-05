@@ -18,7 +18,7 @@ public:
         using Router = utils::openapi::ApiRouter;
         // Ghost: no per-route content-type gate (admin app parses JSON globally)
         // and no bare token check. Each handler applies the shared Ghost
-        // permission gate (core_auth:ghost + blog_handlers_middleware).
+        // permission gate (plugin_auth:ghost + blog_handlers_middleware).
         Router{router, "/upgrades"}
             .get(
                 [&handler](

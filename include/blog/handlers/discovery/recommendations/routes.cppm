@@ -19,7 +19,7 @@ public:
         // Ghost enforces per-route auth in the controller pipeline: admin routes
         // use mw.authAdminApi + permissions:true, the content browse is public,
         // and the members tracking routes use loadMemberSession. Each C++ step
-        // evaluates the same policy through core::auth::ghost::GhostAuthorizer,
+        // evaluates the same policy through plugin::auth::ghost::GhostAuthorizer,
         // so no router-wide bearer check is installed here.
         Router{router, "/recommendations"}
             .use(blog::handlers::middleware::content_type_middleware)

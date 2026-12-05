@@ -29,7 +29,7 @@ namespace upload_detail {
         return core_serde::JsonCodec{}.encode(std::string{s});
     }
 
-    // Ghost error envelopes: same field set as core_auth::ghost, with the help URL
+    // Ghost error envelopes: same field set as plugin_auth::ghost, with the help URL
     // Ghost includes on redirect parse/validation errors.
     [[nodiscard]] inline std::string
     ghost_error(std::string_view message, std::string_view type, std::string_view help = {})

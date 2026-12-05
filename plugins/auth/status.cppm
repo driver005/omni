@@ -1,11 +1,11 @@
-export module core_auth:status;
+export module plugin_auth:status;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /** @brief Outcome codes for auth operations. */
 enum class AuthStatus : std::uint8_t
@@ -45,13 +45,13 @@ public:
     }
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_status"> core_auth_status_suite = []
+suite<"plugin_auth_status"> plugin_auth_status_suite = []
 {
     "names every status"_test = []
     {
@@ -62,5 +62,5 @@ suite<"core_auth_status"> core_auth_status_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

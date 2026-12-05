@@ -1,4 +1,4 @@
-export module core_auth:ghost;
+export module plugin_auth:ghost;
 
 import std;
 import :permission;
@@ -8,7 +8,7 @@ import :rbac;
 import boost.ut;
 #endif
 
-export namespace core::auth::ghost {
+export namespace plugin::auth::ghost {
 
 /** @brief Which Ghost surface a request arrived on. */
 enum class ApiContext
@@ -21,10 +21,10 @@ enum class ApiContext
     ANONYMOUS
 };
 
-} // namespace core::auth::ghost
+} // namespace plugin::auth::ghost
 
 // Internal helpers — not part of the exported surface.
-namespace core::auth::ghost::detail {
+namespace plugin::auth::ghost::detail {
 
 [[nodiscard]] inline bool
 in_set(std::string_view value, std::initializer_list<std::string_view> set) noexcept
@@ -136,7 +136,7 @@ in_set(std::string_view value, std::initializer_list<std::string_view> set) noex
     return method_action(method) == "browse";
 }
 
-/** @brief Coarse core_auth permission bit implied by a Ghost `resource:action` scope. */
+/** @brief Coarse plugin_auth permission bit implied by a Ghost `resource:action` scope. */
 [[nodiscard]] inline Permission coarse_permission(std::string_view permission) noexcept
 {
     const std::size_t colon = permission.find(':');
@@ -167,7 +167,7 @@ in_set(std::string_view value, std::initializer_list<std::string_view> set) noex
     return Permission::WRITE;
 }
 
-/** @brief Coarse core_auth permission bit needed to service a (docName, method) pair. */
+/** @brief Coarse plugin_auth permission bit needed to service a (docName, method) pair. */
 [[nodiscard]] inline Permission
 needed_permission(std::string_view docName, std::string_view method) noexcept
 {
@@ -266,9 +266,9 @@ needed_permission(std::string_view docName, std::string_view method) noexcept
     return std::format("{}-{}-{}-{}-{}", chunk(8), chunk(4), chunk(4), chunk(4), chunk(12));
 }
 
-} // namespace core::auth::ghost::detail
+} // namespace plugin::auth::ghost::detail
 
-export namespace core::auth::ghost {
+export namespace plugin::auth::ghost {
 
 /** @brief The identity a permission decision is made for. */
 struct Principal
@@ -321,7 +321,7 @@ no_permission_error_json(std::string_view docName, std::string_view method)
 }
 
 /**
- * @brief Ghost permission service built on top of the existing core_auth RBAC primitives.
+ * @brief Ghost permission service built on top of the existing plugin_auth RBAC primitives.
  * A default-constructed instance is preloaded with Ghost's built-in roles.
  */
 class GhostAuthorizer
@@ -537,18 +537,18 @@ private:
         return it != m_roles.end() && detail::has_scope(it->second, docName, action);
     }
 
-    core::auth::Rbac m_rbac{};
+    plugin::auth::Rbac m_rbac{};
     std::map<std::string, std::set<std::string>> m_roles{};
     std::map<std::string, bool> m_staff{};
 };
 
-} // namespace core::auth::ghost
+} // namespace plugin::auth::ghost
 
 #ifdef CONGELADO_TEST
-namespace core::auth::ghost::tests {
+namespace plugin::auth::ghost::tests {
 using namespace boost::ut;
 
-suite<"core_auth_ghost"> core_auth_ghost_suite = []
+suite<"plugin_auth_ghost"> plugin_auth_ghost_suite = []
 {
     "default roles authorize and deny"_test = []
     {
@@ -587,5 +587,5 @@ suite<"core_auth_ghost"> core_auth_ghost_suite = []
     };
 };
 
-} // namespace core::auth::ghost::tests
+} // namespace plugin::auth::ghost::tests
 #endif

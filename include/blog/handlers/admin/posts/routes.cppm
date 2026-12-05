@@ -29,7 +29,7 @@ public:
         if (content) {
             // Content API requests arrive anonymously; mark the context so the
             // shared steps use the public option/transformer/gift behavior and
-            // core::auth::ghost grants the public read pass-through.
+            // plugin::auth::ghost grants the public read pass-through.
             const auto content_context = +[](interfaces::io::IRequest& req,
                                              interfaces::io::IResponse& res,
                                              interfaces::NextFn&& next,

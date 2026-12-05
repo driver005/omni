@@ -5,7 +5,7 @@ import std;
 import core_workflow;
 import interfaces;
 import core_query;
-import core_auth;
+import plugin_auth;
 
 export namespace blog::handlers::search_index::search_index_authors_get::workflow {
 
@@ -60,7 +60,7 @@ public:
         // authorizes an anonymous Content API read of public content.
         const auto principal = principal_for(in);
         const auto spec = ghost_options("authors", true);
-        core::auth::ghost::GhostAuthorizer authorizer;
+        plugin::auth::ghost::GhostAuthorizer authorizer;
         const auto authorized = authorizer.authorize(principal, spec.doc_name, "browse");
         if (!authorized.allowed) {
             return core::workflow::StepResponse<Output>{

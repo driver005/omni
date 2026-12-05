@@ -15,7 +15,7 @@ import :outbox_shim;
 // settings step/handler can `import :settings_browse_step;` — no new partition,
 // no BUILD edit. It replaces the old fixture/sentinel workflow with:
 //   * core_query for the Ghost `group` option and NQL `status:paid` filter;
-//   * core_auth:ghost through the registered blog_handlers_middleware (in the
+//   * plugin_auth:ghost through the registered blog_handlers_middleware (in the
 //     handlers, see authorize() there) for per-op settings permissions;
 //   * the registered blog_handlers:outbox_shim for every side effect;
 //   * a local, store-backed SettingsCache/_formatBrowse/output-serializer
@@ -687,7 +687,7 @@ inline constexpr std::string_view kSecretFiltered[]{
 
 // ---------------------------------------------------------------------------
 // Ghost auth gate — `mw.authAdminApi` + per-op permissions under docName
-// 'settings' (core_auth:ghost through the registered middleware partition).
+// 'settings' (plugin_auth:ghost through the registered middleware partition).
 // ---------------------------------------------------------------------------
 
 [[nodiscard]] inline bool authorize(

@@ -5,7 +5,7 @@ export module blog_handlers:search_index_dto_more_resources;
 import std;
 import core_serde;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import core_query;
 
 export namespace blog::dto::search_index {
@@ -260,8 +260,8 @@ public:
 // header (the same mechanism the rest of the handlers use).
 // ---------------------------------------------------------------------------
 
-using core::auth::ghost::ApiContext;
-using core::auth::ghost::Principal;
+using plugin::auth::ghost::ApiContext;
+using plugin::auth::ghost::Principal;
 
 /** @brief Build a Ghost principal for a search-index request.
  *

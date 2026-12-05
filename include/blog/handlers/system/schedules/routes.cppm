@@ -20,7 +20,7 @@ public:
         // http(api.schedules.publish)). Ghost admin uses body parsers, not a
         // Content-Type gate; the auth/permission pipeline (validation ->
         // permissions -> query) is enforced inside PutDetailHandler through the
-        // registered core_auth:ghost helper, so no router-level middleware is
+        // registered plugin_auth:ghost helper, so no router-level middleware is
         // installed here.
         Router{router, "/schedules"}.add_router(
             Router{router, "/:resource"}.add_route(

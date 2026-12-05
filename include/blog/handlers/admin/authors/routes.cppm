@@ -13,7 +13,7 @@ namespace detail {
 
     // Ghost content/routes.js: the Content API router runs CORS then
     // authenticatePublic; the controller then declares `permissions:true`.
-    // core_auth::ghost resolves public content reads for the CONTENT_API surface,
+    // plugin_auth::ghost resolves public content reads for the CONTENT_API surface,
     // so mark the request as that surface before the shared permission guard.
     inline void mark_content_surface(interfaces::io::IRequest& req, interfaces::io::IResponse& res)
     {

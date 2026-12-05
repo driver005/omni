@@ -5,7 +5,7 @@ import core_workflow;
 import core_serde;
 import interfaces;
 import core_query;
-import core_auth;
+import plugin_auth;
 import blog_handlers_middleware;
 import :outbox_shim;
 
@@ -53,11 +53,11 @@ public:
         // permissions:true (authentication.js:147). Public route reached under the
         // trusted trusted-api context; an explicit principal is still authorizable.
         auto principal = blog::handlers::middleware::principal_from_request(in);
-        if (principal.context == core::auth::ghost::ApiContext::ANONYMOUS) {
-            principal.context = core::auth::ghost::ApiContext::INTERNAL;
+        if (principal.context == plugin::auth::ghost::ApiContext::ANONYMOUS) {
+            principal.context = plugin::auth::ghost::ApiContext::INTERNAL;
         }
         const auto decision =
-            core::auth::ghost::GhostAuthorizer{}.authorize(principal, "authentication", "add");
+            plugin::auth::ghost::GhostAuthorizer{}.authorize(principal, "authentication", "add");
         if (!decision.allowed) {
             return failure(std::to_string(decision.status), decision.error_json);
         }

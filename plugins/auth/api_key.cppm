@@ -1,4 +1,4 @@
-export module core_auth:api_key;
+export module plugin_auth:api_key;
 
 import std;
 import :permission;
@@ -7,7 +7,7 @@ import :password_hash;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /** @brief An API key: public id, hashed secret and granted permissions. */
 class ApiKey
@@ -44,13 +44,13 @@ private:
     Permission m_permissions{Permission::NONE};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_api_key"> core_auth_api_key_suite = []
+suite<"plugin_auth_api_key"> plugin_auth_api_key_suite = []
 {
     "matches a secret and checks permissions"_test = []
     {
@@ -63,5 +63,5 @@ suite<"core_auth_api_key"> core_auth_api_key_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

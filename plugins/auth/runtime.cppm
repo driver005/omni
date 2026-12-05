@@ -1,4 +1,4 @@
-export module core_auth:runtime;
+export module plugin_auth:runtime;
 
 import std;
 import :status;
@@ -15,11 +15,11 @@ import :api_key;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 class AuthRuntime;
 }
 
-namespace core::auth {
+namespace plugin::auth {
 
 /** @brief Internal state owned by the facade: hasher, signer, sessions, RBAC. */
 class AuthRuntime
@@ -64,13 +64,13 @@ private:
     std::map<std::string, ApiKey> m_keys{};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_runtime"> core_auth_runtime_suite = []
+suite<"plugin_auth_runtime"> plugin_auth_runtime_suite = []
 {
     "owns auth primitives"_test = []
     {
@@ -80,5 +80,5 @@ suite<"core_auth_runtime"> core_auth_runtime_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

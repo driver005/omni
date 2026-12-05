@@ -21,7 +21,7 @@ public:
         // controller applies authAdminApi + permissions:true in its pipeline.
         // Router-level content_type_middleware / require_auth are removed; each
         // labels handler now enforces the Ghost permission service via
-        // core::auth::ghost + require_ghost_permission (docName "labels").
+        // plugin::auth::ghost + require_ghost_permission (docName "labels").
         Router{router, "/labels"}
             .get(
                 [&handler](

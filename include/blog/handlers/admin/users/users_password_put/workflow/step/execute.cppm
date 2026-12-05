@@ -4,7 +4,7 @@ import :users_dto_subresources;
 import std;
 import core_workflow;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import :outbox_shim;
 import blog_handlers_middleware;
 
@@ -50,7 +50,7 @@ public:
 
         // Ghost permission `{docName:'user', method:'edit', identifier: user_id}`.
         const auto principal = make_principal(in);
-        const auto authorizer = core::auth::ghost::GhostAuthorizer{};
+        const auto authorizer = plugin::auth::ghost::GhostAuthorizer{};
         const auto decision = authorizer.authorize(principal, "user", "edit", user_id);
         if (!decision.allowed) {
             return core::workflow::StepResponse<Output>{
@@ -66,7 +66,7 @@ public:
                 const auto record = blog::api::JsonBody{}.parse_raw(*stored);
                 const auto hash_field = record.find("password");
                 if (hash_field != record.end()) {
-                    const core::auth::PasswordHash stored_hash{decode_hash(hash_field->second)};
+                    const plugin::auth::PasswordHash stored_hash{decode_hash(hash_field->second)};
                     if (stored_hash.valid() && !stored_hash.verify(old_password)) {
                         return core::workflow::StepResponse<Output>{
                             {{"status", "403"},
@@ -86,7 +86,7 @@ public:
         // `options:['ip']` is accepted for parity and recorded with the side effects.
         const auto ip = query_value(in.get_path(), "ip");
 
-        core::auth::PasswordHasher hasher;
+        plugin::auth::PasswordHasher hasher;
         const auto hashed = hasher.hash(new_password);
         if (!hashed) {
             return core::workflow::StepResponse<Output>{
@@ -146,7 +146,7 @@ private:
         return std::string{encoded};
     }
 
-    static core::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
+    static plugin::auth::ghost::Principal make_principal(interfaces::io::IRequest& in)
     {
         auto principal = blog::handlers::middleware::principal_from_request(in);
         auto subject = std::string{in.find_header("x-blog-user-id")};

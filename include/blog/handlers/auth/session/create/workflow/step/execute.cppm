@@ -3,7 +3,7 @@ export module blog_handlers:session_create_step;
 import :domain_all;
 import std;
 import core_workflow;
-import core_auth;
+import plugin_auth;
 import blog_handlers_middleware;
 import interfaces;
 import :outbox_shim;
@@ -19,7 +19,7 @@ export namespace blog::handlers::session::support {
  * regenerates a server session, binds verification to a user, rotates a TOTP
  * challenge and emits a sign-in mail.  These helpers implement that behaviour
  * on top of the shared abstractions that are already registered:
- *   - core_auth::PasswordHasher / PasswordHash / GhostAuthorizer
+ *   - plugin_auth::PasswordHasher / PasswordHash / GhostAuthorizer
  *   - blog_handlers_middleware (principal_from_request, write_error)
  *   - blog_handlers:outbox_shim (observable mail side effects)
  *   - core::cache-backed ResourceStore (cross-request session state)
@@ -268,7 +268,7 @@ session_cookie(blog::BlogContext& ctx, std::string_view sid, interfaces::io::IRe
     if (stored.starts_with('$')) {
         // Real Ghost hashes are bcrypt PHC strings; libsodium verifies Argon2id
         // PHC strings.  A non-PHC hash can never be accepted as plaintext.
-        return core::auth::PasswordHash{std::string{stored}}.verify(supplied);
+        return plugin::auth::PasswordHash{std::string{stored}}.verify(supplied);
     }
     // Fixture-backed compatibility path: unhashed `password` field.
     return stored == supplied;
@@ -605,12 +605,12 @@ inline void verify_session(blog::BlogContext& ctx, SessionState& state)
 
 [[nodiscard]] inline std::string access_denied()
 {
-    return core::auth::ghost::unauthorized_error_json("Access Denied.");
+    return plugin::auth::ghost::unauthorized_error_json("Access Denied.");
 }
 
 [[nodiscard]] inline std::string unauthorized()
 {
-    return core::auth::ghost::unauthorized_error_json("Unauthorized");
+    return plugin::auth::ghost::unauthorized_error_json("Unauthorized");
 }
 
 [[nodiscard]] inline std::string needs_2fa(bool required)

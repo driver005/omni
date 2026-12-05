@@ -4,7 +4,7 @@
 //
 // Shared abstractions used (CONTRACTS.md):
 //   core::query                  — NQL/option parsing, filtering, pagination
-//   core::auth::ghost            — permission decisions + Ghost error envelopes
+//   plugin::auth::ghost            — permission decisions + Ghost error envelopes
 //   blog::mapping (clean/wrap)   — post allow-list + response envelopes
 //   core::outbox                 — post domain events / side effects
 export module blog_handlers:posts_support;
@@ -14,7 +14,7 @@ import :outbox_shim;
 
 import std;
 import interfaces;
-import core_auth;
+import plugin_auth;
 import core_serde;
 import blog_handlers_middleware;
 
@@ -652,7 +652,7 @@ std::optional<std::string>
 unsafe_attrs_error(interfaces::io::IRequest& request, std::string_view payload)
 {
     const auto principal = blog::handlers::middleware::principal_from_request(request);
-    static const core::auth::ghost::GhostAuthorizer authorizer;
+    static const plugin::auth::ghost::GhostAuthorizer authorizer;
     constexpr std::array<std::string_view, 3> attrs{"status", "authors", "visibility"};
     for (const auto attr: attrs) {
         if (payload.find("\"" + std::string{attr} + "\"") == std::string_view::npos) {

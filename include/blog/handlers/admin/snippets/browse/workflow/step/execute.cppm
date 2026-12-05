@@ -3,7 +3,7 @@ import :domain_all;
 import std;
 import core_workflow;
 import core_query;
-import core_auth;
+import plugin_auth;
 import core_serde;
 import :outbox_shim;
 import interfaces;
@@ -48,7 +48,7 @@ namespace local_mapping {
     }
 } // namespace local_mapping
 
-using core::auth::ghost::ApiContext;
+using plugin::auth::ghost::ApiContext;
 
 // Ghost's declared controller options (snippets.js:19,37,57,74,100). `fields`,
 // `include` and `offset` are accepted by the api-framework pipeline as well.
@@ -66,9 +66,9 @@ inline constexpr std::array<std::string_view, 2> kFormats{"mobiledoc", "lexical"
 
 /** @brief Admin API principal. A bearer token with no explicit role is Ghost's
  *         Administrator; x-blog-* headers override the default (authorizeAdminApi). */
-[[nodiscard]] inline core::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
+[[nodiscard]] inline plugin::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
 {
-    core::auth::ghost::Principal p;
+    plugin::auth::ghost::Principal p;
     const auto context = req.find_header("x-blog-context");
     if (context == "CONTENT_API") {
         p.context = ApiContext::CONTENT_API;
@@ -294,7 +294,7 @@ public:
         auto& ctx = *s_ctx;
 
         // Ghost: mw.authAdminApi + permissions:true / docName:'snippets'.
-        core::auth::ghost::GhostAuthorizer authorizer;
+        plugin::auth::ghost::GhostAuthorizer authorizer;
         const auto authorized = authorizer.authorize(principal_for(in), true, "snippets", "browse");
         if (!authorized.allowed) {
             return core::workflow::StepResponse<Output>{

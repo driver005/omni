@@ -19,7 +19,7 @@ public:
         // Ghost's admin app uses JSON/urlencoded body parsers, not a
         // Content-Type/Accept gate; the yaml download/upload endpoints speak
         // plain text / multipart. Each handler runs the Ghost permission gate
-        // (core_auth:ghost) after the router-level presence check.
+        // (plugin_auth:ghost) after the router-level presence check.
         Router{router, "/settings"}
             .use(blog::handlers::middleware::require_auth)
             .get(

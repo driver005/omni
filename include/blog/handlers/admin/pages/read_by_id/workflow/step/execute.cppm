@@ -4,7 +4,7 @@ import :pages_dto_links;
 import std;
 import core_workflow;
 import core_query;
-import core_auth;
+import plugin_auth;
 import core_serde;
 import interfaces;
 
@@ -58,7 +58,7 @@ public:
         auto& ctx = *s_ctx;
 
         const auto principal = principal_for(in);
-        core::auth::ghost::GhostAuthorizer authorizer;
+        plugin::auth::ghost::GhostAuthorizer authorizer;
         const auto authorized = authorizer.authorize(principal, true, "pages", "read");
         if (!authorized.allowed) {
             return core::workflow::StepResponse<Output>{

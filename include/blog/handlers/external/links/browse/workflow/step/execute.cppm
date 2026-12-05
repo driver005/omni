@@ -3,7 +3,7 @@ import :domain_all;
 import std;
 import core_workflow;
 import core_query;
-import core_auth;
+import plugin_auth;
 import core_serde;
 import interfaces;
 import blog_handlers_middleware;
@@ -115,15 +115,15 @@ inline constexpr std::array<std::string_view, 1> kBrowseOptions{"filter"};
 /** @brief Ghost `permissions:true` / `{method:'edit'}` on docName `links`.
  *  A valid admin bearer token maps to an Administrator principal; explicit
  *  x-blog-* headers always win (the same rule as the rest of the harness). */
-[[nodiscard]] inline core::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
+[[nodiscard]] inline plugin::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
 {
     using blog::handlers::middleware::kGhostContextHeader;
     using blog::handlers::middleware::kGhostPermissionsHeader;
     using blog::handlers::middleware::kGhostRoleHeader;
     using blog::handlers::middleware::kGhostStaffHeader;
-    using core::auth::ghost::ApiContext;
+    using plugin::auth::ghost::ApiContext;
 
-    core::auth::ghost::Principal p;
+    plugin::auth::ghost::Principal p;
     const auto context = req.find_header(kGhostContextHeader);
     if (context == "CONTENT_API") {
         p.context = ApiContext::CONTENT_API;

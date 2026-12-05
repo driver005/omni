@@ -4,7 +4,7 @@ import :snippets_browse_step;
 import std;
 import core_workflow;
 import core_query;
-import core_auth;
+import plugin_auth;
 import interfaces;
 
 export namespace blog::handlers::snippets::destroy::workflow {
@@ -22,7 +22,7 @@ public:
         using namespace blog::handlers::snippets::support;
         auto& ctx = *s_ctx;
 
-        core::auth::ghost::GhostAuthorizer authorizer;
+        plugin::auth::ghost::GhostAuthorizer authorizer;
         const auto authorized =
             authorizer.authorize(principal_for(in), true, "snippets", "destroy");
         if (!authorized.allowed) {

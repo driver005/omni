@@ -6,7 +6,7 @@ import interfaces;
 import core_serde;
 import core_query;
 import :outbox_shim;
-import core_auth;
+import plugin_auth;
 import blog_handlers_middleware;
 
 /**
@@ -23,7 +23,7 @@ import blog_handlers_middleware;
  *  - blog::mapping    : `wrap` builds the `{gift_links:[...]}` envelope.
  *  - core::outbox     : transactional action-history side effects (the C++
  *                       stand-in for Ghost's Action.add inside ensureTransaction).
- *  - core_auth::ghost : fine-grained permission decisions (the C++ stand-in
+ *  - plugin_auth::ghost : fine-grained permission decisions (the C++ stand-in
  *                       for manage.gift_link / edit.post / removeAll.gift_link).
  *  - the existing in-memory ApiDataStore for all state changes.
  */
@@ -251,7 +251,7 @@ ghost_error(std::string_view message, std::string_view type, std::string_view pr
 }
 
 // ---------------------------------------------------------------------------
-// Permission gate (core_auth::ghost + require_ghost_permission)
+// Permission gate (plugin_auth::ghost + require_ghost_permission)
 // ---------------------------------------------------------------------------
 
 /**

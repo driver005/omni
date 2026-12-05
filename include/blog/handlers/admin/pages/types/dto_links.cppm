@@ -3,7 +3,7 @@ export module blog_handlers:pages_dto_links;
 import std;
 import core_serde;
 import core_query;
-import core_auth;
+import plugin_auth;
 import :outbox_shim;
 import interfaces;
 
@@ -135,11 +135,11 @@ struct serde::Serializable<blog::dto::pages::AutomationLinksResponse>
 // Shared Ghost-parity helpers for the pages handlers/steps (manifest group 4).
 // Kept in this already-registered partition so no central BUILD/all.cppm wiring
 // is required. All Ghost inputs/options are funnelled through core::query, all
-// permissions through core::auth::ghost, and all events through core::outbox.
+// permissions through plugin::auth::ghost, and all events through core::outbox.
 // ---------------------------------------------------------------------------
 export namespace blog::handlers::pages::support {
 
-using core::auth::ghost::ApiContext;
+using plugin::auth::ghost::ApiContext;
 
 // Ghost's declared `options[]` for the pages controller.
 inline constexpr std::array<std::string_view, 9> kBrowseOptions{
@@ -236,9 +236,9 @@ includes_ok(const std::set<std::string>& includes, std::span<const std::string_v
  * no token means the anonymous Content API reader (which may read published
  * pages). This makes the same handler serve both the admin and public surfaces.
  */
-[[nodiscard]] inline core::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
+[[nodiscard]] inline plugin::auth::ghost::Principal principal_for(interfaces::io::IRequest& req)
 {
-    core::auth::ghost::Principal p;
+    plugin::auth::ghost::Principal p;
     const auto context = req.find_header("x-blog-context");
     if (context == "ADMIN_API") {
         p.context = ApiContext::ADMIN_API;
@@ -275,7 +275,7 @@ includes_ok(const std::set<std::string>& includes, std::span<const std::string_v
 }
 
 /** @brief True when the request is an anonymous/public content read. */
-[[nodiscard]] inline bool is_public(const core::auth::ghost::Principal& p)
+[[nodiscard]] inline bool is_public(const plugin::auth::ghost::Principal& p)
 {
     return p.context == ApiContext::CONTENT_API;
 }

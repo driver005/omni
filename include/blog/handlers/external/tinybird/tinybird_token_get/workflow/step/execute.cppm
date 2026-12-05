@@ -10,7 +10,7 @@ namespace {
 // Ghost signs the Tinybird JWT with jsonwebtoken (HS256, noTimestamp:true).
 // No secret-taking signer exists in the registered core modules (featurebase's
 // strict-parity pass uses the same std-only block), so SHA-256 / HMAC / base64url
-// are implemented here over `import std`. A shared `core_auth` signer is a
+// are implemented here over `import std`. A shared `plugin_auth` signer is a
 // recorded new-partition need; the wire shape matches jsonwebtoken exactly.
 
 constexpr std::array<std::uint32_t, 64> kSha256K{

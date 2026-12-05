@@ -3,7 +3,7 @@ import :domain_all;
 import :recommendations_browse_step;
 import std;
 import core_workflow;
-import core_auth;
+import plugin_auth;
 import interfaces;
 
 export namespace blog::handlers::recommendations::destroy::workflow {

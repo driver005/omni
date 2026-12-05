@@ -19,7 +19,7 @@ public:
 
         // admin API: GET /feedback/:id -> feedbackMembers.browse
         // Ghost binds mw.authAdminApi + permissions:{posts,browse}; both are
-        // enforced by ReadByIdHandler via core::auth::ghost +
+        // enforced by ReadByIdHandler via plugin::auth::ghost +
         // require_ghost_permission. Router-level content_type_middleware is
         // deliberately absent (the Ghost route has no body / Content-Type gate);
         // require_auth mirrors mw.authAdminApi's missing-token 401.

@@ -10,7 +10,7 @@ namespace {
 // std-only HS256 JWT primitives. Ghost signs the Featurebase SSO token with
 // `jsonwebtoken` (HS256, expiresIn '7d'); no third-party JWT lib is available
 // in this module, so SHA-256 / HMAC / base64url are implemented locally over
-// `import std`. A secret-taking signer in `core_auth` is recorded as a shared
+// `import std`. A secret-taking signer in `plugin_auth` is recorded as a shared
 // abstraction need; wire shape and signature match jsonwebtoken exactly.
 
 constexpr std::array<std::uint32_t, 64> kSha256K{

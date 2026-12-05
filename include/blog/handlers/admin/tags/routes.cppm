@@ -19,7 +19,7 @@ public:
         // Ghost's API app uses body parsers rather than a Content-Type gate, and each
         // controller applies authAdminApi / authenticatePublic + permissions:true in its
         // own pipeline. Router-level optional_auth / content_type_middleware are removed;
-        // the handlers now enforce the Ghost permission service (core::auth::ghost via
+        // the handlers now enforce the Ghost permission service (plugin::auth::ghost via
         // require_ghost_permission). See docs/parity/behavior/tags{,-public}.md.
         Router{router, "/tags"}
             .get(

@@ -3,7 +3,7 @@ import :domain_all;
 import std;
 import core_workflow;
 import core_serde;
-import core_auth;
+import plugin_auth;
 import interfaces;
 import blog_handlers_middleware;
 import :outbox_shim;
@@ -15,7 +15,7 @@ import :outbox_shim;
 // central BUILD/all.cppm pass and is recorded in the parity reports).
 //
 // Primitives used:
-//   core_auth:ghost + blog_handlers_middleware:ghost_permission — permissions:true
+//   plugin_auth:ghost + blog_handlers_middleware:ghost_permission — permissions:true
 //   blog_handlers:outbox_shim — observable host-adapter acceptance side effect
 //   core_serde::JsonCodec — input/adapter JSON parsing
 //   ctx.store() — config/settings overrides for the host adapter stand-in
@@ -760,15 +760,15 @@ valid_job(std::string_view json, std::string_view component, std::string_view to
     }
 }
 
-[[nodiscard]] inline core::auth::ghost::Principal principal_for(interfaces::io::IRequest& request)
+[[nodiscard]] inline plugin::auth::ghost::Principal principal_for(interfaces::io::IRequest& request)
 {
     using blog::handlers::middleware::kGhostContextHeader;
     using blog::handlers::middleware::kGhostPermissionsHeader;
     using blog::handlers::middleware::kGhostRoleHeader;
     using blog::handlers::middleware::kGhostStaffHeader;
-    using core::auth::ghost::ApiContext;
+    using plugin::auth::ghost::ApiContext;
 
-    core::auth::ghost::Principal principal;
+    plugin::auth::ghost::Principal principal;
     const auto context = request.find_header(kGhostContextHeader);
     if (context == "CONTENT_API") {
         principal.context = ApiContext::CONTENT_API;
@@ -804,10 +804,10 @@ valid_job(std::string_view json, std::string_view component, std::string_view to
 }
 
 /** @brief Ghost controller `permissions:true`, docName `upgrades`. */
-[[nodiscard]] inline core::auth::ghost::AuthResult
+[[nodiscard]] inline plugin::auth::ghost::AuthResult
 authorize(interfaces::io::IRequest& request, std::string_view method)
 {
-    core::auth::ghost::GhostAuthorizer authorizer;
+    plugin::auth::ghost::GhostAuthorizer authorizer;
     return authorizer.authorize(principal_for(request), true, kDocName, method);
 }
 

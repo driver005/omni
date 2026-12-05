@@ -30,7 +30,7 @@ public:
 
         // Ghost: mw.authAdminApiWithUrl + permissions:{docName:'gifts',method:'flushReminders'}
         // (admin/routes.js:97, gifts.js:16-19). Route the {docName,method} check through the
-        // shared Ghost permission service (core_auth:ghost). No header -> Ghost 401 envelope;
+        // shared Ghost permission service (plugin_auth:ghost). No header -> Ghost 401 envelope;
         // an authenticated non-admin -> 403 NoPermissionError. The admin-token-in-URL variant
         // of authAdminApiWithUrl has no allowed C++ primitive here; see behavior report gaps.
         if (req.find_header(kGhostContextHeader).empty()) {

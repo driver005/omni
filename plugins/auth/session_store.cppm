@@ -1,7 +1,7 @@
 module;
 #include <sodium.h>
 
-export module core_auth:session_store;
+export module plugin_auth:session_store;
 
 import std;
 import :status;
@@ -10,7 +10,7 @@ import :token;
 import boost.ut;
 #endif
 
-export namespace core::auth {
+export namespace plugin::auth {
 
 /** @brief In-memory session store with opaque tokens and expiries. */
 class SessionStore
@@ -69,13 +69,13 @@ private:
     std::map<std::string, Session> m_sessions{};
 };
 
-} // namespace core::auth
+} // namespace plugin::auth
 
 #ifdef CONGELADO_TEST
-namespace core::auth::tests {
+namespace plugin::auth::tests {
 using namespace boost::ut;
 
-suite<"core_auth_session_store"> core_auth_session_store_suite = []
+suite<"plugin_auth_session_store"> plugin_auth_session_store_suite = []
 {
     "creates, finds and removes sessions"_test = []
     {
@@ -96,5 +96,5 @@ suite<"core_auth_session_store"> core_auth_session_store_suite = []
     };
 };
 
-} // namespace core::auth::tests
+} // namespace plugin::auth::tests
 #endif

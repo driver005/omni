@@ -13,10 +13,13 @@ congelado_module_library(
         "push.cppm",
         "token_signer.cppm",
         "api.cppm",
+        "http.cppm",
     ],
     deps = [
         "//include/core/database:core_database",
         "//include/interfaces:interfaces",
+        "//include/core/serde:core_serde",
+        "//include/core/router:core_router",
         "@libsodium//:libsodium",
         "@openssl//:crypto",
     ],

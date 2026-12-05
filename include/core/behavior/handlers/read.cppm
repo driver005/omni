@@ -9,17 +9,19 @@ import :path;
 import :error;
 import :model;
 import :serializer;
+import :hooks;
 
 export namespace core::behavior {
 
 /** @brief GET /table/:id: read one row. */
-template<class T, class Rules>
+template<class T, class Rules, class Hooks>
 class ReadHandler
 {
 public:
-    ReadHandler(core::db::Database& db, Rules rules, RestOptions options) :
+    ReadHandler(core::db::Database& db, Rules rules, Hooks hooks, RestOptions options) :
         m_db{db},
         m_rules{std::move(rules)},
+        m_hooks{std::move(hooks)},
         m_options{std::move(options)}
     {
     }
@@ -67,6 +69,10 @@ public:
             );
             return;
         }
+        if (m_hooks.after_read) {
+            m_hooks.after_read(request, ctx, *found);
+        }
+
         RestSerializer<T>{}.send_one(
             response,
             *found,
@@ -95,6 +101,7 @@ private:
 
     core::db::Database& m_db;
     Rules m_rules;
+    Hooks m_hooks{};
     RestOptions m_options;
     RestModel<T> m_model{};
 };

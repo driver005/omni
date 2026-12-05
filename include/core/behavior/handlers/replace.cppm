@@ -9,17 +9,19 @@ import :path;
 import :error;
 import :model;
 import :serializer;
+import :hooks;
 
 export namespace core::behavior {
 
 /** @brief PUT /table/:id: replace one row. */
-template<class T, class Rules>
+template<class T, class Rules, class Hooks>
 class ReplaceHandler
 {
 public:
-    ReplaceHandler(core::db::Database& db, Rules rules, RestOptions options) :
+    ReplaceHandler(core::db::Database& db, Rules rules, Hooks hooks, RestOptions options) :
         m_db{db},
         m_rules{std::move(rules)},
+        m_hooks{std::move(hooks)},
         m_options{std::move(options)}
     {
     }
@@ -71,6 +73,10 @@ public:
             return;
         }
 
+        if (m_hooks.before_update) {
+            m_hooks.before_update(request, ctx, *existing, *parsed);
+        }
+
         if (!guard.can_update(ctx, *existing, *parsed)) {
             fail(
                 response,
@@ -83,6 +89,9 @@ public:
         }
 
         parsed->update(m_db);
+        if (m_hooks.after_update) {
+            m_hooks.after_update(request, ctx, *existing, *parsed);
+        }
         if (path.prefers_representation(request.find_header("prefer"))) {
             serializer.send_one(
                 response,
@@ -117,6 +126,7 @@ private:
 
     core::db::Database& m_db;
     Rules m_rules;
+    Hooks m_hooks{};
     RestOptions m_options;
     RestModel<T> m_model{};
 };

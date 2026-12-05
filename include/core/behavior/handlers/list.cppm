@@ -13,17 +13,19 @@ import :predicates;
 import :rule_query;
 import :collection;
 import :serializer;
+import :hooks;
 
 export namespace core::behavior {
 
 /** @brief GET /table: PostgREST list with filters, paging and content range. */
-template<class T, class Rules>
+template<class T, class Rules, class Hooks>
 class ListHandler
 {
 public:
-    ListHandler(core::db::Database& db, Rules rules, RestOptions options) :
+    ListHandler(core::db::Database& db, Rules rules, Hooks hooks, RestOptions options) :
         m_db{db},
         m_rules{std::move(rules)},
+        m_hooks{std::move(hooks)},
         m_options{std::move(options)}
     {
     }
@@ -135,6 +137,10 @@ public:
             );
         }
 
+        if (m_hooks.after_list) {
+            m_hooks.after_list(request, ctx, rows);
+        }
+
         std::size_t total = rows.size();
         if (path.prefers_count(request.find_header("prefer"))) {
             auto counted = collection.collect(*query, *predicates, false);
@@ -211,6 +217,7 @@ private:
 
     core::db::Database& m_db;
     Rules m_rules;
+    Hooks m_hooks{};
     RestOptions m_options;
     RestModel<T> m_model{};
 };

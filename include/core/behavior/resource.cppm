@@ -8,6 +8,7 @@ import core_model;
 import :rest_types;
 import :model;
 import :serializer;
+import :hooks;
 import :list_handler;
 import :create_handler;
 import :read_handler;
@@ -25,14 +26,18 @@ export namespace core::behavior {
  * The model opts in by inheriting `Resource<T>` and declaring `field_metadata()`
  * plus `table_name()`. `install()` registers `/table` and `/table/:id` handlers.
  */
-template<class T, class Rules = core::model::RuleSet<T>>
+template<
+    class T,
+    class Rules = core::model::RuleSet<T>,
+    class Hooks = ResourceHooks<T>>
 class Resource : public Serializer<T>
 {
 public:
     Resource() = default;
 
-    explicit Resource(Rules rules) :
-        m_rules{std::move(rules)}
+    explicit Resource(Rules rules, Hooks hooks = {}) :
+        m_rules{std::move(rules)},
+        m_hooks{std::move(hooks)}
     {
     }
 
@@ -46,105 +51,151 @@ public:
             core::db::reflect::ReflectedEntity<T>,
             "Resource<T> requires a reflected entity with field_metadata() and table_name()"
         );
+        if (options.create_table && db.is_open()) {
+            db.register_table(core::db::reflect::EntityMeta<T>::table);
+        }
         const std::string base = options.path.empty()
                                      ? std::string{
                                            core::db::reflect::EntityMeta<T>::table
                                        }
                                      : std::string{options.path};
 
-        ListHandler<T, Rules> list{db, m_rules, options};
-        CreateHandler<T, Rules> create{db, base, m_rules, options};
-        BulkPatchHandler<T, Rules> bulk_patch{db, options.allow_bulk, m_rules, options};
-        BulkDeleteHandler<T, Rules> bulk_delete{db, options.allow_bulk, m_rules, options};
-        ReadHandler<T, Rules> read{db, m_rules, options};
-        ReplaceHandler<T, Rules> replace{db, m_rules, options};
-        PatchHandler<T, Rules> patch{db, m_rules, options};
-        DeleteHandler<T, Rules> remove{db, m_rules, options};
+        ListHandler<T, Rules, Hooks> list{db, m_rules, m_hooks, options};
+        CreateHandler<T, Rules, Hooks> create{db, base, m_rules, m_hooks, options};
+        BulkPatchHandler<T, Rules, Hooks> bulk_patch{
+            db,
+            options.allow_bulk,
+            m_rules,
+            m_hooks,
+            options
+        };
+        BulkDeleteHandler<T, Rules, Hooks> bulk_delete{
+            db,
+            options.allow_bulk,
+            m_rules,
+            m_hooks,
+            options
+        };
+        ReadHandler<T, Rules, Hooks> read{db, m_rules, m_hooks, options};
+        ReplaceHandler<T, Rules, Hooks> replace{db, m_rules, m_hooks, options};
+        PatchHandler<T, Rules, Hooks> patch{db, m_rules, m_hooks, options};
+        DeleteHandler<T, Rules, Hooks> remove{db, m_rules, m_hooks, options};
 
-        core::router::Router<>{router, base}
-            .get(
-                [list](
-                    interfaces::io::IRequest& request,
-                    interfaces::io::IResponse& response,
-                    std::function<void()> send
-                )
-                {
-                    list.handle(request, response, std::move(send));
-                }
-            )
-            .post(
-                [create](
-                    interfaces::io::IRequest& request,
-                    interfaces::io::IResponse& response,
-                    std::function<void()> send
-                )
-                {
-                    create.handle(request, response, std::move(send));
-                }
-            )
-            .patch(
-                [bulk_patch](
-                    interfaces::io::IRequest& request,
-                    interfaces::io::IResponse& response,
-                    std::function<void()> send
-                )
-                {
-                    bulk_patch.handle(request, response, std::move(send));
-                }
-            )
-            .delt(
-                [bulk_delete](
-                    interfaces::io::IRequest& request,
-                    interfaces::io::IResponse& response,
-                    std::function<void()> send
-                )
-                {
-                    bulk_delete.handle(request, response, std::move(send));
-                }
-            )
-            .add_router(
-                core::router::Router<>{router, ":id"}
-                    .get(
-                        [read](
-                            interfaces::io::IRequest& request,
-                            interfaces::io::IResponse& response,
-                            std::function<void()> send
-                        )
-                        {
-                            read.handle(request, response, std::move(send));
-                        }
-                    )
-                    .put(
-                        [replace](
-                            interfaces::io::IRequest& request,
-                            interfaces::io::IResponse& response,
-                            std::function<void()> send
-                        )
-                        {
-                            replace.handle(request, response, std::move(send));
-                        }
-                    )
-                    .patch(
-                        [patch](
-                            interfaces::io::IRequest& request,
-                            interfaces::io::IResponse& response,
-                            std::function<void()> send
-                        )
-                        {
-                            patch.handle(request, response, std::move(send));
-                        }
-                    )
-                    .delt(
-                        [remove](
-                            interfaces::io::IRequest& request,
-                            interfaces::io::IResponse& response,
-                            std::function<void()> send
-                        )
-                        {
-                            remove.handle(request, response, std::move(send));
-                        }
-                    )
-            );
+        core::router::Router<> base_router{router, base};
+        if (options.enable_list) {
+            base_router = std::move(base_router)
+                              .get(
+                                  [list](
+                                      interfaces::io::IRequest& request,
+                                      interfaces::io::IResponse& response,
+                                      std::function<void()> send
+                                  )
+                                  {
+                                      list.handle(request, response, std::move(send));
+                                  }
+                              );
+        }
+        if (options.enable_create) {
+            base_router = std::move(base_router)
+                              .post(
+                                  [create](
+                                      interfaces::io::IRequest& request,
+                                      interfaces::io::IResponse& response,
+                                      std::function<void()> send
+                                  )
+                                  {
+                                      create.handle(request, response, std::move(send));
+                                  }
+                              );
+        }
+        if (options.enable_bulk_patch) {
+            base_router = std::move(base_router)
+                              .patch(
+                                  [bulk_patch](
+                                      interfaces::io::IRequest& request,
+                                      interfaces::io::IResponse& response,
+                                      std::function<void()> send
+                                  )
+                                  {
+                                      bulk_patch.handle(request, response, std::move(send));
+                                  }
+                              );
+        }
+        if (options.enable_bulk_delete) {
+            base_router = std::move(base_router)
+                              .delt(
+                                  [bulk_delete](
+                                      interfaces::io::IRequest& request,
+                                      interfaces::io::IResponse& response,
+                                      std::function<void()> send
+                                  )
+                                  {
+                                      bulk_delete.handle(request, response, std::move(send));
+                                  }
+                              );
+        }
+
+        if (options.enable_read || options.enable_replace || options.enable_patch ||
+            options.enable_delete) {
+            core::router::Router<> item_router{router, ":id"};
+            if (options.enable_read) {
+                item_router = std::move(item_router)
+                                  .get(
+                                      [read](
+                                          interfaces::io::IRequest& request,
+                                          interfaces::io::IResponse& response,
+                                          std::function<void()> send
+                                      )
+                                      {
+                                          read.handle(request, response, std::move(send));
+                                      }
+                                  );
+            }
+            if (options.enable_replace) {
+                item_router = std::move(item_router)
+                                  .put(
+                                      [replace](
+                                          interfaces::io::IRequest& request,
+                                          interfaces::io::IResponse& response,
+                                          std::function<void()> send
+                                      )
+                                      {
+                                          replace.handle(request, response, std::move(send));
+                                      }
+                                  );
+            }
+            if (options.enable_patch) {
+                item_router = std::move(item_router)
+                                  .patch(
+                                      [patch](
+                                          interfaces::io::IRequest& request,
+                                          interfaces::io::IResponse& response,
+                                          std::function<void()> send
+                                      )
+                                      {
+                                          patch.handle(request, response, std::move(send));
+                                      }
+                                  );
+            }
+            if (options.enable_delete) {
+                item_router = std::move(item_router)
+                                  .delt(
+                                      [remove](
+                                          interfaces::io::IRequest& request,
+                                          interfaces::io::IResponse& response,
+                                          std::function<void()> send
+                                      )
+                                      {
+                                          remove.handle(request, response, std::move(send));
+                                      }
+                                  );
+            }
+            base_router = std::move(base_router).add_router(std::move(item_router));
+        }
+
+        if (options.extend_routes) {
+            options.extend_routes(router, db);
+        }
     }
 
     /** @brief Decodes a JSON object into T using the model's reflected fields. */
@@ -154,7 +205,8 @@ public:
     }
 
 private:
-    Rules m_rules;
+    Rules m_rules{};
+    Hooks m_hooks{};
 };
 
 } // namespace core::behavior

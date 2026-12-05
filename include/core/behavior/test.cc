@@ -904,10 +904,65 @@ void test_solver()
     ));
 }
 
+
+void test_hooks()
+{
+    core::db::Database db = core::db::DatabaseBuilder{}
+                                .use_backend(std::make_unique<core::db::InMemoryBackend>())
+                                .build();
+
+    core::behavior::ResourceHooks<Post> hooks;
+    hooks.before_create = [](interfaces::io::IRequest&, const core::model::RuleContext&, Post& row)
+    {
+        row.title = "hooked";
+    };
+    std::string created_title;
+    hooks.after_create =
+        [&](interfaces::io::IRequest&, const core::model::RuleContext&, const Post& row)
+    {
+        created_title = row.title;
+    };
+
+    bool extended = false;
+    core::behavior::RestOptions options;
+    options.extend_routes = [&](core::router::RouterContext<>&, core::db::Database&)
+    {
+        extended = true;
+    };
+
+    core::router::RouterContext<> context;
+    core::behavior::Resource<Post, core::model::RuleSet<Post>, core::behavior::ResourceHooks<Post>>
+        resource{core::model::RuleSet<Post>{}, hooks};
+    resource.install(context, db, options);
+    assert(extended);
+
+    auto routes = context.build();
+    TestRequest request;
+    request.path = "/pgrst_posts";
+    request.set_body_text(R"({"title":"raw","views":1})");
+    TestResponse response;
+    bool sent = false;
+    routes.match(
+        interfaces::io::types::Method::POST,
+        request.path,
+        request,
+        response,
+        [&sent]
+        {
+            sent = true;
+        }
+    );
+
+    assert(sent);
+    assert(response.status == interfaces::io::types::Status::CREATED);
+    assert(created_title == "hooked");
+}
+
 int main()
 {
     test_parser();
     test_model();
+    test_hooks();
     test_audit();
     test_rules();
     test_solver();

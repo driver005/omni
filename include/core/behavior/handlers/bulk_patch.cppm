@@ -12,11 +12,12 @@ import :serializer;
 import :query_parser;
 import :predicates;
 import :collection;
+import :hooks;
 
 export namespace core::behavior {
 
 /** @brief PATCH /table: bulk partial update. */
-template<class T, class Rules>
+template<class T, class Rules, class Hooks>
 class BulkPatchHandler
 {
 public:
@@ -24,11 +25,13 @@ public:
         core::db::Database& db,
         bool allow_bulk,
         Rules rules,
+        Hooks hooks,
         RestOptions options
     ) :
         m_db{db},
         m_allow_bulk{allow_bulk},
         m_rules{std::move(rules)},
+        m_hooks{std::move(hooks)},
         m_options{std::move(options)}
     {
     }
@@ -90,7 +93,7 @@ public:
         }
         RestSerializer<T> serializer;
         const std::string body = request.body_as_string();
-        std::vector<T> pending;
+        std::vector<std::pair<T, T>> pending;
         pending.reserve(rows->size());
         for (const auto& row: *rows) {
             T next = row;
@@ -105,6 +108,9 @@ public:
                 );
                 return;
             }
+            if (m_hooks.before_update) {
+                m_hooks.before_update(request, ctx, row, next);
+            }
             if (!guard.can_update(ctx, row, next)) {
                 fail(
                     response,
@@ -115,11 +121,14 @@ public:
                 );
                 return;
             }
-            pending.push_back(std::move(next));
+            pending.emplace_back(row, std::move(next));
         }
         std::vector<T> updated;
-        for (auto& row: pending) {
+        for (auto& [before, row]: pending) {
             row.update(m_db);
+            if (m_hooks.after_update) {
+                m_hooks.after_update(request, ctx, before, row);
+            }
             if (path.prefers_representation(request.find_header("prefer"))) {
                 updated.push_back(row);
             }
@@ -152,6 +161,7 @@ private:
     core::db::Database& m_db;
     bool m_allow_bulk{true};
     Rules m_rules;
+    Hooks m_hooks{};
     RestOptions m_options;
     RestModel<T> m_model{};
 };

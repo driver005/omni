@@ -9,18 +9,26 @@ import :path;
 import :error;
 import :model;
 import :serializer;
+import :hooks;
 
 export namespace core::behavior {
 
 /** @brief POST /table: insert one row. */
-template<class T, class Rules>
+template<class T, class Rules, class Hooks>
 class CreateHandler
 {
 public:
-    CreateHandler(core::db::Database& db, std::string base, Rules rules, RestOptions options) :
+    CreateHandler(
+        core::db::Database& db,
+        std::string base,
+        Rules rules,
+        Hooks hooks,
+        RestOptions options
+    ) :
         m_db{db},
         m_base{std::move(base)},
         m_rules{std::move(rules)},
+        m_hooks{std::move(hooks)},
         m_options{std::move(options)}
     {
     }
@@ -48,6 +56,10 @@ public:
             return;
         }
 
+        if (m_hooks.before_create) {
+            m_hooks.before_create(request, ctx, *parsed);
+        }
+
         if (!guard.can_create(ctx, *parsed)) {
             fail(
                 response,
@@ -60,6 +72,9 @@ public:
         }
 
         const T saved = parsed->insert(m_db);
+        if (m_hooks.after_create) {
+            m_hooks.after_create(request, ctx, saved);
+        }
         response.set_header(
             interfaces::io::types::Token::LOCATION,
             m_base + "/" + m_model.pk_string(saved)
@@ -103,6 +118,7 @@ private:
     core::db::Database& m_db;
     std::string m_base{};
     Rules m_rules;
+    Hooks m_hooks{};
     RestOptions m_options;
     RestModel<T> m_model{};
 };

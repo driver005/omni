@@ -5,6 +5,7 @@ import interfaces;
 import core_serde;
 import core_database;
 import core_model;
+import core_router;
 
 export namespace core::behavior {
 
@@ -75,6 +76,16 @@ struct RestOptions
 {
     std::string_view path{};
     bool allow_bulk{true};
+    bool create_table{true};
+    bool enable_list{true};
+    bool enable_create{true};
+    bool enable_read{true};
+    bool enable_replace{true};
+    bool enable_patch{true};
+    bool enable_delete{true};
+    bool enable_bulk_patch{true};
+    bool enable_bulk_delete{true};
+    std::function<void(core::router::RouterContext<>&, core::db::Database&)> extend_routes{};
     std::function<core::model::RuleContext(interfaces::io::IRequest&)> resolve_context{};
     std::function<std::vector<core::model::RuleFact>(
         interfaces::io::IRequest&,

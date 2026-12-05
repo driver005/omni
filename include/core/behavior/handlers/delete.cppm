@@ -9,17 +9,19 @@ import :path;
 import :error;
 import :model;
 import :serializer;
+import :hooks;
 
 export namespace core::behavior {
 
 /** @brief DELETE /table/:id: soft-delete one row. */
-template<class T, class Rules>
+template<class T, class Rules, class Hooks>
 class DeleteHandler
 {
 public:
-    DeleteHandler(core::db::Database& db, Rules rules, RestOptions options) :
+    DeleteHandler(core::db::Database& db, Rules rules, Hooks hooks, RestOptions options) :
         m_db{db},
         m_rules{std::move(rules)},
+        m_hooks{std::move(hooks)},
         m_options{std::move(options)}
     {
     }
@@ -57,6 +59,10 @@ public:
             );
             return;
         }
+        if (m_hooks.before_delete) {
+            m_hooks.before_delete(request, ctx, *existing);
+        }
+
         if (!guard.can_remove(ctx, *existing)) {
             fail(
                 response,
@@ -69,6 +75,9 @@ public:
         }
 
         existing->remove(m_db);
+        if (m_hooks.after_delete) {
+            m_hooks.after_delete(request, ctx, *existing);
+        }
         if (path.prefers_representation(request.find_header("prefer"))) {
             RestSerializer<T>{}.send_one(
                 response,
@@ -103,6 +112,7 @@ private:
 
     core::db::Database& m_db;
     Rules m_rules;
+    Hooks m_hooks{};
     RestOptions m_options;
     RestModel<T> m_model{};
 };

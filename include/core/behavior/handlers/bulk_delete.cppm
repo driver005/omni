@@ -12,11 +12,12 @@ import :serializer;
 import :query_parser;
 import :predicates;
 import :collection;
+import :hooks;
 
 export namespace core::behavior {
 
 /** @brief DELETE /table: bulk soft delete. */
-template<class T, class Rules>
+template<class T, class Rules, class Hooks>
 class BulkDeleteHandler
 {
 public:
@@ -24,11 +25,13 @@ public:
         core::db::Database& db,
         bool allow_bulk,
         Rules rules,
+        Hooks hooks,
         RestOptions options
     ) :
         m_db{db},
         m_allow_bulk{allow_bulk},
         m_rules{std::move(rules)},
+        m_hooks{std::move(hooks)},
         m_options{std::move(options)}
     {
     }
@@ -89,6 +92,9 @@ public:
             return;
         }
         for (const auto& row: *rows) {
+            if (m_hooks.before_delete) {
+                m_hooks.before_delete(request, ctx, row);
+            }
             if (!guard.can_remove(ctx, row)) {
                 fail(
                     response,
@@ -104,6 +110,9 @@ public:
         std::vector<T> deleted;
         for (auto& row: *rows) {
             row.remove(m_db);
+            if (m_hooks.after_delete) {
+                m_hooks.after_delete(request, ctx, row);
+            }
             if (path.prefers_representation(request.find_header("prefer"))) {
                 deleted.push_back(row);
             }
@@ -136,6 +145,7 @@ private:
     core::db::Database& m_db;
     bool m_allow_bulk{true};
     Rules m_rules;
+    Hooks m_hooks{};
     RestOptions m_options;
     RestModel<T> m_model{};
 };

@@ -15,6 +15,7 @@ export import :worker_orchestrator;
 export import :workflow_orchestrator;
 export import :payload_storage;
 export import :notify;
+export import :auth;
 export import :events;
 export import :serde;
 export import :cache;

@@ -4,6 +4,7 @@ module;
 export module plugin_auth:password_hasher;
 
 import std;
+import interfaces;
 import :status;
 import :password_hash;
 #ifdef CONGELADO_TEST
@@ -16,12 +17,24 @@ export namespace plugin::auth {
  * @brief Argon2id hasher backed by libsodium (faster than bcrypt at interactive
  * parameters and memory-hard). All methods are instance methods.
  */
-class PasswordHasher
+class PasswordHasher : public interfaces::auth::IPasswordHasher
 {
 public:
     PasswordHasher()
     {
         [[maybe_unused]] const int init_result = sodium_init();
+    }
+
+    [[nodiscard]] std::optional<std::string>
+    create(std::string_view password) const override
+    {
+        const auto value = hash(password);
+        return value ? std::optional<std::string>{value->encoded()} : std::nullopt;
+    }
+
+    [[nodiscard]] bool matches(std::string_view encoded, std::string_view password) const override
+    {
+        return PasswordHash{std::string{encoded}}.verify(password);
     }
 
     [[nodiscard]] std::optional<PasswordHash> hash(std::string_view password) const

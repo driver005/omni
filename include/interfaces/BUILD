@@ -16,6 +16,7 @@ congelado_module_library(
         "otel.cppm",
         "payload_storage.cppm",
         "notify.cppm",
+        "auth.cppm",
         "protocol.cppm",
         "search.cppm",
         "serde.cppm",

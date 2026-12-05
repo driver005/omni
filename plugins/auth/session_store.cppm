@@ -4,6 +4,7 @@ module;
 export module plugin_auth:session_store;
 
 import std;
+import interfaces;
 import :status;
 import :token;
 #ifdef CONGELADO_TEST
@@ -13,7 +14,7 @@ import boost.ut;
 export namespace plugin::auth {
 
 /** @brief In-memory session store with opaque tokens and expiries. */
-class SessionStore
+class SessionStore : public interfaces::auth::ISessionStore
 {
 public:
     SessionStore()
@@ -21,7 +22,7 @@ public:
         [[maybe_unused]] const int init_result = sodium_init();
     }
 
-    [[nodiscard]] Token create(std::string user_id, std::chrono::minutes ttl)
+    [[nodiscard]] Token create(std::string user_id, std::chrono::minutes ttl) override
     {
         std::array<unsigned char, 32> bytes{};
         randombytes_buf(bytes.data(), bytes.size());
@@ -35,7 +36,7 @@ public:
         return token;
     }
 
-    [[nodiscard]] std::optional<std::string> find(std::string_view token) const
+    [[nodiscard]] std::optional<std::string> find(std::string_view token) const override
     {
         const auto it = m_sessions.find(std::string{token});
         if (it == m_sessions.end() || Token::Clock::now() >= it->second.expires) {
@@ -44,12 +45,12 @@ public:
         return it->second.user_id;
     }
 
-    bool remove(std::string_view token)
+    bool remove(std::string_view token) override
     {
         return m_sessions.erase(std::string{token}) != 0;
     }
 
-    [[nodiscard]] std::size_t size() const noexcept
+    [[nodiscard]] std::size_t size() const noexcept override
     {
         return m_sessions.size();
     }

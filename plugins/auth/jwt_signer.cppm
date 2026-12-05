@@ -4,6 +4,7 @@ module;
 export module plugin_auth:jwt_signer;
 
 import std;
+import interfaces;
 import :status;
 #ifdef CONGELADO_TEST
 import boost.ut;
@@ -16,7 +17,7 @@ export namespace plugin::auth {
  * generated at construction, never copied out, and no crypto primitive is
  * hand-written.
  */
-class JwtSigner
+class JwtSigner : public interfaces::auth::ITokenSigner
 {
 public:
     JwtSigner()

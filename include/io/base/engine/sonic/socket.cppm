@@ -2478,7 +2478,7 @@ public:
     // in a top-level try/catch so nothing can escape this noexcept function. It has to stay
     // noexcept: interfaces::io::AsyncSendable's requires-expression demands
     // `{ sock.async_send(...) } noexcept -> std::same_as<void>`, and
-    // io/flow/sender/async.cppm has `static_assert(AsyncSendable<Socket<TCP>, SocketStatus>)`,
+    // io/base/engine/flow/sender/async.cppm has `static_assert(AsyncSendable<Socket<TCP>, SocketStatus>)`,
     // which would stop compiling if this lost noexcept. What can actually throw here:
     // std::make_shared (QUIC branch), converting the completion lambdas to the leverager's
     // `completion_callback`/`std::function` (the type-erasing conversion can allocate), and the

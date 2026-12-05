@@ -88,7 +88,7 @@ public:
      * @brief Builds the io_uring ring right away — no lazy init here, by the time this ctor
      * returns the ring is live and ready to take SQEs.
      * @param entries submission queue depth to reserve.
-     * @param flags io_uring setup flags (e.g. `IORING_SETUP_SQPOLL`).
+     * @param flags io_uring setup flags (e.g. `liburing::SETUP_SQPOLL`).
      * @param wq_fd shared async worker-queue fd to attach to, or 0 for a fresh one.
      * @throws std::system_error via panic_on_err() if `io_uring_queue_init_params` fails.
      */
@@ -100,11 +100,13 @@ public:
     };
 
     /**
-     * @brief Empty by design — the ring itself gets torn down by Leverager<Context>'s
-     * explicit-specialization dtor calling `m_context.~Context()` manually, not by this dtor
-     * running cleanup(). Kinda sus double-teardown pattern but that's how it's wired.
+     * @brief Tears the ring down exactly once via cleanup(). Leverager<Context>'s dtor is
+     * defaulted, so this runs as ordinary member destruction.
      */
-    ~Context() noexcept = default;
+    ~Context() noexcept
+    {
+        cleanup();
+    }
 
     // Non-copyable, non-movable
     /** @brief Deleted — copying an owning `io_uring` ring would double-own kernel resources. */
@@ -143,18 +145,27 @@ public:
 
         // stand up the ring for real — any failure here is fatal, panic_on_err throws
         int ret = liburing::io_uring_queue_init_params(entries, &m_ring, &params);
+        if (ret < 0 && (flags & liburing::SETUP_SQPOLL) != 0) {
+            // SQPOLL is privileged on many kernels; retry as an ordinary ring.
+            params.flags &= ~static_cast<std::uint32_t>(liburing::SETUP_SQPOLL);
+            ret = liburing::io_uring_queue_init_params(entries, &m_ring, &params);
+        }
         if (ret < 0) {
             panic_on_err("queue_init_params", ret, false);
         }
+        m_initialized = true;
 
         verbose_print("Linux io_uring initialized");
     };
 
-    /** @brief Tears down the io_uring ring via `io_uring_queue_exit`. Not called automatically —
-     * see the dtor's note, this thing is invoked manually elsewhere in the teardown path. */
+    /** @brief Tears down the io_uring ring via `io_uring_queue_exit`. Called from the dtor and
+     * safe to call again — the initialized flag makes repeat calls no-ops. */
     void cleanup() noexcept
     {
-        liburing::io_uring_queue_exit(&m_ring);
+        if (m_initialized) {
+            liburing::io_uring_queue_exit(&m_ring);
+            m_initialized = false;
+        }
     };
 
     /**
@@ -170,21 +181,19 @@ public:
     {
         // fast path, bet — SQ isn't full, hand back the SQE straight away
         auto* sqe = liburing::io_uring_get_sqe(&m_ring);
-        if (__builtin_expect(static_cast<long>(sqe != nullptr), 1L) != 0) {
+        if (sqe != nullptr) {
+            ++m_pending_ops;
             return sqe;
         }
 
-        // SQ is full: advance past whatever CQEs we already counted, submit to free up ring
-        // space, and try again
-        verbose_print("{}: SQ is full, flushing {} cqe(s)\n", __FILE__, m_cqe_count);
-
-        liburing::io_uring_cq_advance(&m_ring, m_cqe_count);
-        m_cqe_count = 0;
+        // SQ is full: process completions first so their callbacks run and the ring can
+        // accept more submissions, then retry.
+        process_completions();
         liburing::io_uring_submit(&m_ring);
 
-        // second attempt — if it's still null the ring is genuinely out of memory, straight cooked
         sqe = liburing::io_uring_get_sqe(&m_ring);
-        if (__builtin_expect(static_cast<long>(sqe != nullptr), 1L) != 0) {
+        if (sqe != nullptr) {
+            ++m_pending_ops;
             return sqe;
         }
         panic("liburing::io_uring_get_sqe", liburing::enomem);
@@ -228,6 +237,9 @@ public:
             [&](auto cqe)
             {
                 ++m_cqe_count;
+                if (m_pending_ops > 0) {
+                    --m_pending_ops;
+                }
 
                 // a null op means this cqe wasn't tagged with user_data — no cap, nothing to
                 // reclaim/call
@@ -280,10 +292,17 @@ public:
         return &m_ring;
     }
 
+    [[nodiscard]] unsigned pending_ops() const noexcept
+    {
+        return m_pending_ops;
+    }
+
 
 private:
     liburing::io_uring m_ring;
+    bool m_initialized{false};
     unsigned m_cqe_count = 0;
+    unsigned m_pending_ops = 0;
     // std::array<bool, 128> m_probe_ops;
 };
 
@@ -297,9 +316,7 @@ Leverager<Context>::Leverager(int entries, std::uint32_t flags, std::uint32_t wq
 
 /**
  * @brief io_uring specialization dtor — defaulted, so `m_context` is torn down exactly once via
- * ordinary member destruction (equivalent to the previous manual `m_context.~Context()` call,
- * since `Context::~Context()` is an empty no-op — see its own note). Don't copy this pattern onto
- * a `Context` with a non-trivial dtor without re-checking that equivalence.
+ * ordinary member destruction and its dtor runs `cleanup()` once.
  */
 template<>
 Leverager<Context>::~Leverager() noexcept = default;
@@ -311,8 +328,17 @@ Leverager<Context>::~Leverager() noexcept = default;
 template<>
 void Leverager<Context>::run()
 {
-    liburing::io_uring_submit_and_wait(m_context.get_ring(), 1);
-    m_context.process_completions();
+    if (m_context.pending_ops() == 0 &&
+        liburing::io_uring_cq_ready(m_context.get_ring()) == 0) {
+        return;
+    }
+    int ret = liburing::io_uring_submit_and_wait(m_context.get_ring(), 1);
+    if (ret == -EINTR) {
+        ret = liburing::io_uring_submit_and_wait(m_context.get_ring(), 1);
+    }
+    if (ret >= 0) {
+        m_context.process_completions();
+    }
 }
 
 /**

@@ -18,9 +18,11 @@ congelado_module_library(
         "flow/socket/socket.cppm",
         "flow/socket/sync.cppm",
         "types.cppm",
+        "completion_queue.cppm",
         "slab_pool.cppm",
         "connection_window.cppm",
         "backend.cppm",
+        "socket_backend.cppm",
         "zero_copy_connection.cppm",
     ],
     deps = [

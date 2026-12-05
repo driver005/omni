@@ -628,7 +628,7 @@ suite<"Receiver (async) on_error"> receiver_async_error_suite = []
     };
 
     // NOTE: this pins OBSERVED behavior, not necessarily intended behavior — see the identical
-    // note in include/io/flow/receiver/sync.cppm's own on_error suite. Root-cause investigation
+    // note in include/io/base/engine/flow/receiver/sync.cppm's own on_error suite. Root-cause investigation
     // there (isolated repros, a full `xmake build -r`) could not explain why the production
     // catch(const std::system_error&) clause doesn't match a std::system_error rethrown via
     // std::rethrow_exception(std::make_exception_ptr(...)) in this specific multi-partition test

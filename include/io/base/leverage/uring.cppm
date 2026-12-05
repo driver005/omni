@@ -16,11 +16,13 @@ export namespace liburing {
 inline constexpr int enomem = ENOMEM; // NOLINT(readability-identifier-naming) — ENOMEM is an
                                       // errno.h macro, can't rename to match
 inline constexpr int OP_SYNC_FILE_RANGE = IORING_OP_SYNC_FILE_RANGE;
+inline constexpr unsigned SETUP_SQPOLL = IORING_SETUP_SQPOLL;
 inline constexpr int OP_READ = IORING_OP_READ;
 inline constexpr int OP_WRITE = IORING_OP_WRITE;
 
 using ::io_uring;
 using ::io_uring_cq_advance;
+using ::io_uring_cq_ready;
 using ::io_uring_cqe;
 using ::io_uring_cqe_get_data;
 using ::io_uring_cqe_seen;

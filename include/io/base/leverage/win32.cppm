@@ -317,13 +317,11 @@ Leverager<Context>::Leverager(
 ) :
     m_context{Context{entries}} {};
 
-/** @brief IOCP specialization dtor — manually invokes `m_context.~Context()`, which does the
- * real handle cleanup (unlike the posix `Context` dtor, this one isn't a no-op). */
+/** @brief IOCP specialization dtor — defaulted; `Context::~Context()` closes the handle via
+ * cleanup(), and the guard there makes repeat calls harmless. Calling `m_context.~Context()`
+ * here as well would destroy the object twice. */
 template<>
-Leverager<Context>::~Leverager() noexcept
-{
-    m_context.~Context();
-}
+Leverager<Context>::~Leverager() noexcept = default;
 
 /**
  * @brief IOCP-only helper with no posix equivalent — blocks on a single

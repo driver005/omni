@@ -12,6 +12,7 @@ export import :serializer;
 export import :predicates;
 export import :spec_builder;
 export import :collection;
+export import :rule_query;
 export import :list_handler;
 export import :create_handler;
 export import :read_handler;

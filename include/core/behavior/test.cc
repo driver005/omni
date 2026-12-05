@@ -169,6 +169,9 @@ public:
     uuids::uuid id{};
     std::string owner_id{};
     bool published{};
+    std::int64_t age{};
+    double price{};
+    std::string name{};
 
     [[nodiscard]] static constexpr auto field_metadata()
     {
@@ -185,6 +188,18 @@ public:
                 "published",
                 &SecureDoc::published,
                 serde::FieldOptions::init()>{},
+            serde::FieldMeta<
+                "age",
+                &SecureDoc::age,
+                serde::FieldOptions::init()>{},
+            serde::FieldMeta<
+                "price",
+                &SecureDoc::price,
+                serde::FieldOptions::init()>{},
+            serde::FieldMeta<
+                "name",
+                &SecureDoc::name,
+                serde::FieldOptions::init()>{},
         };
     }
 
@@ -200,6 +215,16 @@ public:
     SecureRules()
     {
         enable();
+        allow_list_expr(
+            [](const core::model::RuleContext& ctx)
+            {
+                core::model::RuleExprBuilder b;
+                return b.or_({
+                    b.eq(b.column("published"), b.boolean(true)),
+                    b.eq(b.column("owner_id"), b.auth_uid()),
+                });
+            }
+        );
         allow_read(
             [](const core::model::RuleContext& ctx, const SecureDoc& row)
             {
@@ -317,14 +342,46 @@ void test_rules()
     assert(all.size() == 1);
     const std::string id = uuids::to_string(all.front().id);
 
-    const auto hidden = send(
+    const auto unconstrained = send(
         interfaces::io::types::Method::GET,
         "/secure_docs",
         "u2",
         ""
     );
-    assert(hidden.status == interfaces::io::types::Status::OK);
-    assert(hidden.body.find(id) == std::string::npos);
+    assert(unconstrained.status == interfaces::io::types::Status::FORBIDDEN);
+
+    const auto owner_list = send(
+        interfaces::io::types::Method::GET,
+        "/secure_docs?owner_id=eq.u1",
+        "u1",
+        ""
+    );
+    assert(owner_list.status == interfaces::io::types::Status::OK);
+    assert(owner_list.body.find(id) != std::string::npos);
+
+    const auto foreign_list = send(
+        interfaces::io::types::Method::GET,
+        "/secure_docs?owner_id=eq.u2",
+        "u1",
+        ""
+    );
+    assert(foreign_list.status == interfaces::io::types::Status::FORBIDDEN);
+
+    const auto public_list = send(
+        interfaces::io::types::Method::GET,
+        "/secure_docs?published=eq.true",
+        "u2",
+        ""
+    );
+    assert(public_list.status == interfaces::io::types::Status::OK);
+
+    const auto private_list = send(
+        interfaces::io::types::Method::GET,
+        "/secure_docs?published=eq.false",
+        "u2",
+        ""
+    );
+    assert(private_list.status == interfaces::io::types::Status::FORBIDDEN);
 
     const auto own_read = send(
         interfaces::io::types::Method::GET,
@@ -682,12 +739,106 @@ void test_audit()
 }
 }
 
+
+void test_solver()
+{
+    core::model::RuleExprBuilder b;
+    core::model::RuleContext ctx;
+    ctx.auth.uid = "u1";
+    core::model::RuleSolver<SecureDoc> solver;
+
+    const auto age = b.column("age");
+    assert(solver.implies(
+        b.ge(age, b.integer(18)),
+        b.gt(age, b.integer(10)),
+        ctx,
+        {}
+    ));
+    assert(!solver.implies(
+        b.gt(age, b.integer(10)),
+        b.ge(age, b.integer(18)),
+        ctx,
+        {}
+    ));
+
+    const auto price = b.column("price");
+    assert(solver.implies(
+        b.le(b.add(price, b.real(5.0)), b.real(100.0)),
+        b.le(price, b.real(95.0)),
+        ctx,
+        {}
+    ));
+    assert(!solver.implies(
+        b.le(price, b.real(100.0)),
+        b.le(b.add(price, b.real(5.0)), b.real(100.0)),
+        ctx,
+        {}
+    ));
+
+    const auto name = b.column("name");
+    assert(solver.implies(
+        b.like(name, "abc%"),
+        b.like(name, "a%"),
+        ctx,
+        {}
+    ));
+    assert(solver.implies(
+        b.like(name, "abc%"),
+        b.like(name, "%b%"),
+        ctx,
+        {}
+    ));
+    assert(!solver.implies(
+        b.like(name, "a%"),
+        b.like(name, "%b%"),
+        ctx,
+        {}
+    ));
+    assert(solver.implies(
+        b.ilike(name, "ABC%"),
+        b.ilike(name, "abc%"),
+        ctx,
+        {}
+    ));
+
+    const core::model::RuleFact membership{
+        .path = "/memberships/u1_team1",
+        .exists = true,
+    };
+    assert(solver.implies(
+        b.boolean(true),
+        b.exists("/memberships/u1_team1"),
+        ctx,
+        {membership}
+    ));
+    assert(!solver.implies(
+        b.boolean(true),
+        b.exists("/memberships/u1_team1"),
+        ctx,
+        {}
+    ));
+
+    const core::model::RuleFact role{
+        .path = "/users/u1",
+        .field = "role",
+        .value = "admin",
+        .exists = true,
+    };
+    assert(solver.implies(
+        b.boolean(true),
+        b.eq(b.get("/users/u1", "role"), b.string("admin")),
+        ctx,
+        {role}
+    ));
+}
+
 int main()
 {
     test_parser();
     test_model();
     test_audit();
     test_rules();
+    test_solver();
 
     std::puts("core_behavior tests passed");
     return 0;

@@ -14,6 +14,9 @@ congelado_module_library(
         "types/rule_types.cppm",
         "rule_set.cppm",
         "rule_guard.cppm",
+        "types/rule_expr_types.cppm",
+        "rule_expr_builder.cppm",
+        "rule_solver.cppm",
     ],
     deps = [
         "//include/core/serde:core_serde",
@@ -21,6 +24,7 @@ congelado_module_library(
         "//include/core/database:core_database",
         "//include/core/cache:core_cache",
         "//include/interfaces:interfaces",
+        "@z3//:z3_static",
     ],
     visibility = ["//visibility:public"],
 )

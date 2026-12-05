@@ -10,6 +10,7 @@ import :path;
 import :error;
 import :query_parser;
 import :predicates;
+import :rule_query;
 import :collection;
 import :serializer;
 
@@ -67,6 +68,25 @@ public:
             query->limit = range->second - range->first + 1;
         }
 
+        const bool proofed = m_rules.has_list_expr();
+        if (proofed) {
+            std::vector<core::model::RuleFact> facts;
+            if (m_options.resolve_facts) {
+                facts = m_options.resolve_facts(request, ctx);
+            }
+            RuleQuery<T, Rules> proof{m_model, m_rules, std::move(facts)};
+            if (!proof.allows_list(*query, ctx)) {
+                fail(
+                    response,
+                    interfaces::io::types::Status::FORBIDDEN,
+                    "PERMISSION_DENIED",
+                    "permission denied",
+                    std::move(send)
+                );
+                return;
+            }
+        }
+
         auto predicates = RestPredicates<T>{m_model, *query}.build();
         if (!predicates) {
             fail(
@@ -92,31 +112,35 @@ public:
             return;
         }
         std::vector<T> rows = std::move(*rows_result);
-        rows.erase(
-            std::remove_if(
-                rows.begin(),
-                rows.end(),
-                [&](const T& row)
-                {
-                    return !guard.can_list(ctx, row);
-                }
-            ),
-            rows.end()
-        );
+        if (!proofed) {
+            rows.erase(
+                std::remove_if(
+                    rows.begin(),
+                    rows.end(),
+                    [&](const T& row)
+                    {
+                        return !guard.can_list(ctx, row);
+                    }
+                ),
+                rows.end()
+            );
+        }
 
         std::size_t total = rows.size();
         if (path.prefers_count(request.find_header("prefer"))) {
             auto counted = collection.collect(*query, *predicates, false);
             if (counted) {
-                total = static_cast<std::size_t>(
-                    std::ranges::count_if(
-                        *counted,
-                        [&](const T& row)
-                        {
-                            return guard.can_list(ctx, row);
-                        }
-                    )
-                );
+                total = proofed
+                            ? counted->size()
+                            : static_cast<std::size_t>(
+                                  std::ranges::count_if(
+                                      *counted,
+                                      [&](const T& row)
+                                      {
+                                          return guard.can_list(ctx, row);
+                                      }
+                                  )
+                              );
             }
         }
 

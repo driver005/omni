@@ -76,6 +76,10 @@ struct RestOptions
     std::string_view path{};
     bool allow_bulk{true};
     std::function<core::model::RuleContext(interfaces::io::IRequest&)> resolve_context{};
+    std::function<std::vector<core::model::RuleFact>(
+        interfaces::io::IRequest&,
+        const core::model::RuleContext&
+    )> resolve_facts{};
 };
 
 } // namespace core::behavior

@@ -2,6 +2,7 @@ export module core_model:rule_set;
 
 import std;
 import :rule_types;
+import :rule_expr_types;
 
 export namespace core::model {
 
@@ -21,6 +22,7 @@ public:
     using UpdateUsingRule = std::function<bool(const RuleContext&, const T&)>;
     using UpdateCheckRule = std::function<bool(const RuleContext&, const T&, const T&)>;
     using RemoveRule = std::function<bool(const RuleContext&, const T&)>;
+    using ListExpr = std::function<RuleExpr(const RuleContext&)>;
 
     /** @brief Enables rules with default deny and no allowances. */
     void enable()
@@ -43,6 +45,27 @@ public:
     {
         m_enabled = true;
         m_list.push_back(std::move(rule));
+    }
+
+    void allow_list_expr(ListExpr expr)
+    {
+        m_enabled = true;
+        m_list_expr.push_back(std::move(expr));
+    }
+
+    [[nodiscard]] bool has_list_expr() const noexcept
+    {
+        return !m_list_expr.empty();
+    }
+
+    [[nodiscard]] std::vector<RuleExpr> list_exprs(const RuleContext& ctx) const
+    {
+        std::vector<RuleExpr> result;
+        result.reserve(m_list_expr.size());
+        for (const auto& expression: m_list_expr) {
+            result.push_back(expression(ctx));
+        }
+        return result;
     }
 
     void allow_read(ReadRule rule)
@@ -143,6 +166,7 @@ private:
     bool m_enabled{false};
     std::vector<ReadRule> m_get{};
     std::vector<ReadRule> m_list{};
+    std::vector<ListExpr> m_list_expr{};
     std::vector<CreateRule> m_create{};
     std::vector<std::pair<UpdateUsingRule, UpdateCheckRule>> m_update{};
     std::vector<RemoveRule> m_remove{};

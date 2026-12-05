@@ -6,7 +6,10 @@ load("//bazel:build_defs.bzl", "congelado_cc_test", "congelado_module_library")
 congelado_module_library(
     name = "core_outbox",
     primary_interface = "outbox.cppm",
-    deps = ["//include/core/database:core_database"],
+    deps = [
+        "//include/core/database:core_database",
+        "//include/core/cron:core_cron",
+    ],
     visibility = ["//visibility:public"],
 )
 

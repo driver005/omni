@@ -2,6 +2,7 @@ export module core_outbox;
 
 import std;
 import core_database;
+import core_cron;
 
 /**
  * @file outbox.cppm
@@ -298,6 +299,41 @@ public:
 
 private:
     core::db::Database& m_db;
+};
+
+/** @brief Drives OutboxStore from a cron tick or a server loop. */
+class OutboxDrainer
+{
+public:
+    static constexpr std::string_view job_name{"outbox.drain"};
+    static constexpr std::string_view job_expression{"* * * * *"};
+
+    OutboxDrainer(OutboxStore& store, Adapter& adapter) :
+        m_store{store},
+        m_adapter{adapter}
+    {
+    }
+
+    std::size_t drain_once(std::size_t limit = 100)
+    {
+        return m_store.drain(m_adapter, limit);
+    }
+
+    /** @brief Registers the drain job on a cron backend. */
+    bool schedule(core::cron::Cron& cron) const
+    {
+        return cron.schedule(job_name, job_expression).has_value();
+    }
+
+    /** @brief Call from the host fire callback; drains when the outbox job fires. */
+    std::size_t on_fire(std::string_view fired_job)
+    {
+        return fired_job == job_name ? drain_once() : 0;
+    }
+
+private:
+    OutboxStore& m_store;
+    Adapter& m_adapter;
 };
 
 } // namespace core::outbox

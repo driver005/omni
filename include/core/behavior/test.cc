@@ -1227,7 +1227,9 @@ void test_outbox()
     };
 
     CountingAdapter adapter;
-    assert(reopened.drain(adapter) == 1);
+    core::outbox::OutboxDrainer drainer{reopened, adapter};
+    assert(drainer.on_fire("other.job") == 0);
+    assert(drainer.on_fire(core::outbox::OutboxDrainer::job_name) == 1);
     assert(adapter.count == 1);
     assert(reopened.pending().empty());
 }

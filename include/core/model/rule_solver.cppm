@@ -308,6 +308,22 @@ private:
         if (expr.args.size() != 2) {
             return std::nullopt;
         }
+        if (expr.args[0].kind == RuleExpr::Kind::null_value ||
+            expr.args[1].kind == RuleExpr::Kind::null_value) {
+            const auto& other =
+                expr.args[0].kind == RuleExpr::Kind::null_value ? expr.args[1] : expr.args[0];
+            const bool optional = other.kind == RuleExpr::Kind::column &&
+                                  is_optional(other.text);
+            if (expr.kind == RuleExpr::Kind::eq) {
+                return optional ? std::optional<z3::expr>{!presence(other.text)}
+                                : std::optional<z3::expr>{m_ctx.bool_val(false)};
+            }
+            if (expr.kind == RuleExpr::Kind::ne) {
+                return optional ? std::optional<z3::expr>{presence(other.text)}
+                                : std::optional<z3::expr>{m_ctx.bool_val(true)};
+            }
+            return std::nullopt;
+        }
         auto left = encode(expr.args[0], ctx);
         auto right = encode(expr.args[1], ctx);
         if (!left || !right) {

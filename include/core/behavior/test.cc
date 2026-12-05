@@ -835,6 +835,26 @@ void test_solver()
         {}
     ));
 
+    core::model::RuleLookup batch_lookup{
+        [](const std::vector<std::pair<std::string, std::string>>& keys)
+        {
+            std::vector<core::model::RuleFact> facts;
+            for (const auto& [path, field]: keys) {
+                facts.push_back(
+                    core::model::RuleFact{
+                        .path = path,
+                        .field = field,
+                        .value = "admin",
+                        .exists = true,
+                    }
+                );
+            }
+            return facts;
+        }
+    };
+    auto batch_facts = batch_lookup.collect({b.exists("/users/u1"), b.get("/users/u1", "role")});
+    assert(batch_facts.size() == 2);
+
     core::model::RuleLookup lookup{
         [](std::string_view path, std::string_view) -> std::optional<core::model::RuleFact>
         {

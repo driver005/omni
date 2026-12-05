@@ -81,6 +81,7 @@ public:
                 m_options.lookup_fact,
                 m_options.solver_options,
                 m_options.proof_cache,
+                m_options.lookup_facts,
             };
             const auto decision = proof.decide_list(*query, ctx);
             if (decision.result != core::model::RuleResult::proved) {

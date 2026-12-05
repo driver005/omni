@@ -37,14 +37,18 @@ public:
         std::function<std::optional<core::model::RuleFact>(std::string_view, std::string_view)>
             lookup = {},
         core::model::RuleSolverOptions options = {},
-        std::shared_ptr<core::model::RuleProofCache> cache = {}
+        std::shared_ptr<core::model::RuleProofCache> cache = {},
+        std::function<std::vector<core::model::RuleFact>(
+            const std::vector<std::pair<std::string, std::string>>&
+        )> batch_lookup = {}
     ) :
         m_model{model},
         m_rules{rules},
         m_facts{std::move(facts)},
         m_lookup{std::move(lookup)},
         m_options{options},
-        m_cache{std::move(cache)}
+        m_cache{std::move(cache)},
+        m_batch_lookup{std::move(batch_lookup)}
     {
     }
 
@@ -66,7 +70,15 @@ public:
             return {core::model::RuleResult::unknown, "empty list rule"};
         }
         std::vector<core::model::RuleFact> facts = m_facts;
-        if (m_lookup) {
+        if (m_batch_lookup) {
+            core::model::RuleLookup lookup{m_batch_lookup, m_options.max_facts};
+            auto fetched = lookup.collect(rules);
+            facts.insert(
+                facts.end(),
+                std::make_move_iterator(fetched.begin()),
+                std::make_move_iterator(fetched.end())
+            );
+        } else if (m_lookup) {
             core::model::RuleLookup lookup{m_lookup, m_options.max_facts};
             auto fetched = lookup.collect(rules);
             facts.insert(
@@ -310,6 +322,9 @@ private:
         m_lookup;
     core::model::RuleSolverOptions m_options{};
     std::shared_ptr<core::model::RuleProofCache> m_cache{};
+    std::function<std::vector<core::model::RuleFact>(
+        const std::vector<std::pair<std::string, std::string>>&
+    )> m_batch_lookup{};
 };
 
 } // namespace core::behavior

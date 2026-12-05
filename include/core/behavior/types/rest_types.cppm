@@ -84,6 +84,9 @@ struct RestOptions
         std::string_view path,
         std::string_view field
     )> lookup_fact{};
+    std::function<std::vector<core::model::RuleFact>(
+        const std::vector<std::pair<std::string, std::string>>& keys
+    )> lookup_facts{};
     core::model::RuleSolverOptions solver_options{};
     std::shared_ptr<core::model::RuleProofCache> proof_cache{};
 };

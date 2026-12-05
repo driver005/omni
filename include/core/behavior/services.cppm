@@ -18,12 +18,16 @@ public:
         core::storage::Storage* storage,
         core::cache::Cache* cache,
         core::cron::Cron* cron,
-        interfaces::notify::IUserNotifier* notifier
+        interfaces::notify::IUserNotifier* notifier,
+        interfaces::ISearchProvider* search = nullptr,
+        interfaces::IWorkerOrchestrator* workers = nullptr
     ) :
         m_storage{storage},
         m_cache{cache},
         m_cron{cron},
-        m_notifier{notifier}
+        m_notifier{notifier},
+        m_search{search},
+        m_workers{workers}
     {
     }
 
@@ -45,6 +49,16 @@ public:
     [[nodiscard]] interfaces::notify::IUserNotifier* notifier() const noexcept
     {
         return m_notifier;
+    }
+
+    [[nodiscard]] interfaces::ISearchProvider* search() const noexcept
+    {
+        return m_search;
+    }
+
+    [[nodiscard]] interfaces::IWorkerOrchestrator* workers() const noexcept
+    {
+        return m_workers;
     }
 
     [[nodiscard]] std::optional<core::storage::StorageRef>
@@ -118,11 +132,54 @@ public:
         return m_notifier->send(message);
     }
 
+    /** @brief Upserts a search document; no-op when no search backend is configured. */
+    void index(
+        std::string_view collection,
+        std::string_view id,
+        std::string_view document_json
+    ) const
+    {
+        if (m_search != nullptr) {
+            m_search->index(
+                collection,
+                id,
+                document_json,
+                [](std::string_view) {}
+            );
+        }
+    }
+
+    /** @brief Removes a search document; no-op when no search backend is configured. */
+    void remove_index(std::string_view collection, std::string_view id) const
+    {
+        if (m_search != nullptr) {
+            m_search->remove(
+                collection,
+                id,
+                [](std::string_view) {}
+            );
+        }
+    }
+
+    /** @brief Enqueues a worker task; no-op when no orchestrator is configured. */
+    void enqueue(std::string_view task_type, const interfaces::Value& input) const
+    {
+        if (m_workers != nullptr) {
+            m_workers->enqueue(
+                task_type,
+                input,
+                [](std::optional<std::string>) {}
+            );
+        }
+    }
+
 private:
     core::storage::Storage* m_storage{nullptr};
     core::cache::Cache* m_cache{nullptr};
     core::cron::Cron* m_cron{nullptr};
     interfaces::notify::IUserNotifier* m_notifier{nullptr};
+    interfaces::ISearchProvider* m_search{nullptr};
+    interfaces::IWorkerOrchestrator* m_workers{nullptr};
 };
 
 } // namespace core::behavior

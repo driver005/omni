@@ -54,6 +54,49 @@ int main()
     assert(opened.has_value() && *opened == "hello");
     assert(!core::mailbox::SealedEnvelope::open(bob_public, bob_secret, sealed).has_value());
 
+    core::mailbox::ResponseInbox responses{db};
+    responses.append(interfaces::mailbox::ResponseEnvelope{
+        .response_id = "r1",
+        .model = "posts",
+        .client_key_id = "client-1",
+        .ciphertext = "opaque",
+        .created_at = "0",
+    });
+    auto inbox = responses.take("client-1", 10);
+    assert(inbox.size() == 1);
+    assert(responses.ack("r1"));
+    assert(responses.take("client-1", 10).empty());
+
+    core::mailbox::TokenStore tokens{db};
+    assert(tokens.consume("hash-1", "posts"));
+    assert(!tokens.consume("hash-1", "posts"));
+
+    std::string received;
+    core::mailbox::ModelWorkerRunner runner{
+        queue,
+        {{"workers", core::mailbox::ModelWorkerRunner::KeyPair{
+                         .secret = alice_secret,
+                         .public_key = alice_public,
+                     }}},
+        [&](std::string_view plaintext, const interfaces::mailbox::Envelope&)
+        {
+            received = std::string{plaintext};
+        },
+    };
+    const auto worker_sealed = core::mailbox::SealedEnvelope::seal(alice_public, "worker payload");
+    queue.append(interfaces::mailbox::Envelope{
+        .message_id = "m3",
+        .model = "workers",
+        .recipient_key_id = "key-1",
+        .ciphertext = std::string{
+            reinterpret_cast<const char*>(worker_sealed.data()),
+            worker_sealed.size(),
+        },
+        .created_at = "0",
+    });
+    assert(runner.run_once("workers", "worker-a", 10, 30) == 1);
+    assert(received == "worker payload");
+
     std::puts("core_mailbox tests passed");
     return 0;
 }

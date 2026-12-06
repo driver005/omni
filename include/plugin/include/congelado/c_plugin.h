@@ -10,6 +10,12 @@ extern "C"
 
 #define CONGELADO_PLUGIN_ABI_VERSION 1u
 
+#define CONGELADO_SERVICE_ROUTER_CONTEXT     100u
+#define CONGELADO_SERVICE_CONTRACT_GROUP     101u
+#define CONGELADO_SERVICE_CONTRACT_REGISTRY  102u
+#define CONGELADO_SERVICE_LEVERAGER          103u
+#define CONGELADO_SERVICE_CONFIG             104u
+
     typedef struct
     {
         const char* data;

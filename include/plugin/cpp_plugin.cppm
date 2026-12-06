@@ -21,6 +21,21 @@ public:
         return 0;
     }
 
+    virtual void attach(const CongeladoHostVTable* host)
+    {
+        m_host = host;
+    }
+
+    virtual void configure(const CongeladoConfig* config)
+    {
+        (void)config;
+    }
+
+    [[nodiscard]] const CongeladoHostVTable* host() const noexcept
+    {
+        return m_host;
+    }
+
     virtual std::int32_t on_ready()
     {
         return 0;
@@ -41,6 +56,9 @@ public:
         (void)out;
         return 0;
     }
+
+private:
+    const CongeladoHostVTable* m_host{nullptr};
 };
 
 /** @brief Generates the storage and C entrypoint for a CppPlugin subclass. */
@@ -83,10 +101,13 @@ private:
         return T::plugin_capabilities();
     }
 
-    static void* create(const CongeladoHostVTable*, const CongeladoConfig*)
+    static void* create(const CongeladoHostVTable* host, const CongeladoConfig* config)
     {
         try {
-            return new T{};
+            auto* instance = new T{};
+            instance->attach(host);
+            instance->configure(config);
+            return instance;
         } catch (...) {
             return nullptr;
         }

@@ -658,7 +658,7 @@ public:
         // dependency in this codebase.
         // FIXME(clang-tidy): bugprone-unhandled-exception-at-new — noexcept push_back() would
         // terminate on bad_alloc; this whole buffering subsystem has no error-return channel
-        // (every push_back()/acquire() across reader/view/writter is noexcept, raw-pointer,
+        // (every push_back()/acquire() across reader/view/writer is noexcept, raw-pointer,
         // terminate-on-OOM by convention) — leaving as-is rather than inventing one locally.
         auto* reader = new NodeReader{node}; // NOLINT(cppcoreguidelines-owning-memory)
         push_back(reader);

@@ -6,12 +6,8 @@ congelado_module_library(
     partitions = [
         "handler.cppm",
         "task_queue.cppm",
-        "transport.cppm",
         "types.cppm",
         "flow.cppm",
-        "logger.cppm",
-        "leverage.cppm",
-        "socket.cppm",
     ],
     deps = [
         "//include/utils/buffering:utils_buffering",

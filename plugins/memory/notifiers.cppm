@@ -1,7 +1,6 @@
 export module memory_notifiers;
 
 import std;
-import core_bridge;
 import interfaces;
 import plugin_notify_registry;
 import plugin_notify_email;
@@ -10,13 +9,12 @@ import memory_backends;
 
 export namespace plugin::notify {
 
-/** @brief Registers the in-memory notification channels on a Bridge. */
+/** @brief Registers the in-memory notification channels on a notifier registry. */
 class MemoryNotifierBootstrap
 {
 public:
-    void register_all(core::bridge::Bridge& bridge)
+    void register_all(NotifierRegistrar& registrar)
     {
-        NotifierRegistrar registrar{bridge};
         registrar.add(
             "notify.email",
             std::make_shared<email::EmailNotifier>(

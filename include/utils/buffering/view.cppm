@@ -543,7 +543,7 @@ public:
      */
     // FIXME(clang-tidy): bugprone-unhandled-exception-at-new — noexcept push_back() would
     // terminate on bad_alloc; this whole buffering subsystem has no error-return channel (every
-    // push_back()/acquire() across reader/view/writter is noexcept, raw-pointer,
+    // push_back()/acquire() across reader/view/writer is noexcept, raw-pointer,
     // terminate-on-OOM by convention) — leaving as-is rather than inventing one locally.
     void push_back(BufferNode* node, std::size_t start, std::size_t length) noexcept
     {

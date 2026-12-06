@@ -6,6 +6,7 @@ module;
 export module plugin_storage_s3:signer;
 
 import std;
+import utils_hash;
 import :config;
 
 export namespace plugin::storage::s3 {
@@ -35,7 +36,7 @@ public:
     {
         const std::string timestamp = amz_date();
         const std::string date = timestamp.substr(0, 8);
-        const std::string payload_hash = sha256_hex(payload);
+        const std::string payload_hash = utils::Sha256::hash_hex(payload);
         const std::string canonical_uri = m_config.object_path(key);
         const std::string host =
             m_config.path_style ? m_config.host() : m_config.bucket + "." + m_config.host();
@@ -54,7 +55,7 @@ public:
             date + "/" + m_config.region + "/s3/aws4_request";
         const std::string string_to_sign =
             "AWS4-HMAC-SHA256\n" + timestamp + "\n" + scope + "\n" +
-            sha256_hex(std::span<const std::byte>{
+            utils::Sha256::hash_hex(std::span<const std::byte>{
                 reinterpret_cast<const std::byte*>(canonical_request.data()),
                 canonical_request.size(),
             });
@@ -159,24 +160,6 @@ private:
             out[i] = static_cast<std::byte>(digest[i]);
         }
         return out;
-    }
-
-    [[nodiscard]] static std::string sha256_hex(std::span<const std::byte> data)
-    {
-        unsigned char digest[EVP_MAX_MD_SIZE];
-        unsigned int length = 0;
-        (void)EVP_Digest(
-            data.data(),
-            data.size(),
-            digest,
-            &length,
-            EVP_sha256(),
-            nullptr
-        );
-        return hex(std::span<const std::byte>(
-            reinterpret_cast<const std::byte*>(digest),
-            length
-        ));
     }
 
     [[nodiscard]] static std::string hex(std::span<const std::byte> data)

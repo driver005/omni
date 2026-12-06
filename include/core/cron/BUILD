@@ -31,5 +31,8 @@ congelado_module_library(
         "cron.cppm",
         "builder.cppm",
     ],
+    deps = [
+        "//include/utils/reflect:utils_reflect",
+    ],
     visibility = ["//visibility:public"],
 )

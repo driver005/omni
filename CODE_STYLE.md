@@ -56,15 +56,16 @@ Persistent summary of the user's preferred C++ style. Mirrors the rules appended
 - Bazel only. No xmake, no conan.
 - Online BCR deps in `MODULE.bazel`; `http_archive` only when no BCR module exists.
 - `Makefile` wraps bazel: `make build`, `make dev`, `make test`, `make core`.
-- External libs do the heavy lifting (POCO for `core_bridge`, hiredis/libpq for plugins),
-  not hand-written platform code.
+- External libs do the heavy lifting (hiredis/libpq for plugins), not hand-written
+  platform code.
 
 ## Plugins
 
-- Only two kept: `plugins/database/postgres_backend`, `plugins/cache/redis_backend`.
-- Each implements `interfaces::IDatabase` / `ICache` and exposes
-  `extern "C" void congelado_bridge_register(void*)` receiving the public `Bridge*`,
-  calling `bridge->register_service(ServiceKey<T>::make<T>("name"), ptr)`.
+- Production backends live under `plugins/` and implement the relevant `interfaces::*`
+  contract.
+- Each plugin exposes the C vtable entrypoint:
+  `extern "C" const CongeladoPluginVTable* congelado_plugin_entry(uint32_t host_abi_version)`.
+- Host-side loading goes through `plugin_loader`; the legacy POCO `core_bridge` stack is gone.
 
 ## Additional rules (user, later session)
 

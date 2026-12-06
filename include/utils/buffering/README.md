@@ -29,8 +29,8 @@ wrapped `BufferNode` (`reader.cppm:92/97`, `view.cppm:84/89`).
 | # | Acquire site | File:line | Balanced by |
 |---|---|---|---|
 | A | `NodeReader` ctor (the chain's stake) | `reader.cppm:20` | `NodeReader` dtor `reader.cppm:26` (runs on `delete`) |
-| B | writer slot, new-node branch | `writter.cppm:69` | `notify_read`/`release` (row R1/R2) |
-| C | writer slot, reuse-tail branch | `writter.cppm:75` | `notify_read`/`release` (row R1/R2) |
+| B | writer slot, new-node branch | `writer.cppm:69` | `notify_read`/`release` (row R1/R2) |
+| C | writer slot, reuse-tail branch | `writer.cppm:75` | `notify_read`/`release` (row R1/R2) |
 | D | `BufferReader::Iterator` ctor / node-hop | `reader.cppm:158,262,304` | Iterator `++`/`+=`/dtor (row R3) |
 | E | `BufferReader::Iterator` copy | `reader.cppm:178,194` | Iterator copy-assign / dtor |
 | F | `BufferReader::peek()` (hands caller an extra ref) | `reader.cppm:426` | caller must `release()` |
@@ -39,8 +39,8 @@ wrapped `BufferNode` (`reader.cppm:92/97`, `view.cppm:84/89`).
 
 | # | Release site | File:line | Balances |
 |---|---|---|---|
-| R1 | `BufferWriter::notify_read` | `writter.cppm:116` | B / C (bytes landed) |
-| R2 | `BufferWriter::release(slot)` | `writter.cppm:139` | B / C (would-block / error, no bytes) |
+| R1 | `BufferWriter::notify_read` | `writer.cppm:116` | B / C (bytes landed) |
+| R2 | `BufferWriter::release(slot)` | `writer.cppm:139` | B / C (would-block / error, no bytes) |
 | R3 | `BufferReader::Iterator` `++`/`+=`/copy-assign | `reader.cppm:265,307,201` | D / E |
 | R4 | `NodeReader` dtor | `reader.cppm:26` | A — fires only via `delete` (below) |
 | R5 | `NodeView` dtor | `view.cppm:26` | G — fires only via `delete` (below) |

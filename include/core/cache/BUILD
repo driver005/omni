@@ -39,7 +39,9 @@ congelado_module_library(
         "builder.cppm",
         "aside.cppm",
     ],
-    deps = [],
+    deps = [
+        "//include/utils/reflect:utils_reflect",
+    ],
 
     visibility = ["//visibility:public"],
 )

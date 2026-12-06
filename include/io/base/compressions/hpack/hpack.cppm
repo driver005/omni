@@ -10,7 +10,7 @@ export import :hpack_table;
 
 import interfaces;
 import :shared;
-import utils_codec;
+import :shared_endian;
 import interfaces;
 #ifdef CONGELADO_TEST
 import boost.ut;
@@ -605,7 +605,7 @@ private:
     {
         // Peek the representation byte and classify its high bits.
         const auto REP = std::forward<R>(range) | std::views::take(1) |
-                         utils::codec::ReadBigEndianAdaptor<std::uint8_t>{};
+                         io::shared_codec::endian::ReadBigEndianAdaptor<std::uint8_t>{};
         const auto REP_TYPE = shared_codec::detect_representation_hpack(REP);
 
         // Indexed Field and Dynamic Table Size Update have no "new name" variant, so

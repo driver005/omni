@@ -9,7 +9,6 @@ import std;
 import io_types;
 import core_error;
 import io_base_compressions;
-import utils_codec;
 import core_events;
 import core_logger;
 import interfaces;
@@ -461,8 +460,8 @@ public:
 
                     auto payload =
                         std::views::empty<std::byte> |
-                        utils::codec::WriteBigEndianAdaptor<std::uint32_t>{header.get_stream_id()} |
-                        utils::codec::WriteBigEndianAdaptor<std::uint32_t>{
+                        io::shared_codec::endian::WriteBigEndianAdaptor<std::uint32_t>{header.get_stream_id()} |
+                        io::shared_codec::endian::WriteBigEndianAdaptor<std::uint32_t>{
                             std::to_underlying(m_stream_helper.get_connection_error_code())
                         };
 
@@ -770,7 +769,7 @@ public:
                     // surface it as a StreamError so the session can respond with a targeted
                     // teardown instead of a full GOAWAY.
                     auto error_code =
-                        reader | std::views::take(4) | utils::codec::ReadBigEndianAdaptor<>{};
+                        reader | std::views::take(4) | io::shared_codec::endian::ReadBigEndianAdaptor<>{};
 
                     extension_registry.for_each(
                         [&](auto& extension)

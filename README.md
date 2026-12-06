@@ -14,7 +14,8 @@ C++ server (Bazel, GCC 16 + C++26 modules) with a copied Ghost frontend.
 
 ## Layout
 
-- `include/`, `plugins/` — C++ server and plugins.
+- `include/`, `plugins/` — C++ modules and their concrete plugin backends.
+- `deploy/` — container definitions and runtime configuration.
 - `visual/` — frontend copied from the Ghost monorepo (`apps/`, `koenig/`, `packages/`,
   `contracts/`). UI only; no request construction or domain rules.
 

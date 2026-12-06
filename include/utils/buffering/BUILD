@@ -5,7 +5,7 @@ congelado_module_library(
     primary_interface = "base.cppm",
     partitions = [
         "deleter.cppm",
-        "writter.cppm",
+        "writer.cppm",
         "reader.cppm",
         "node.cppm",
         "view.cppm",

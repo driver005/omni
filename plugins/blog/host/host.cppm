@@ -1,34 +1,36 @@
 export module blog_host:host;
 
 import std;
-import core_bridge;
+import plugin_loader;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
 export namespace blog::host {
 
-/** @brief Ghost host service: owns the bridge that wires core facades to plugins. */
+/** @brief Ghost host service: owns the loaded plugins. */
 class HostService
 {
 public:
-    HostService() :
-        m_bridge{core::bridge::BridgeBuilder{}.build()}
-    {
-    }
-
-    [[nodiscard]] core::bridge::Bridge& bridge() noexcept
-    {
-        return m_bridge;
-    }
+    HostService() = default;
 
     [[nodiscard]] bool load(const std::string& path)
     {
-        return m_bridge.load_plugin(path) == core::bridge::BridgeStatus::OK;
+        auto loader = std::make_unique<plugin::PluginLoader>(path);
+        if (!loader->loaded()) {
+            return false;
+        }
+        m_plugins.push_back(std::move(loader));
+        return true;
+    }
+
+    [[nodiscard]] std::size_t plugin_count() const noexcept
+    {
+        return m_plugins.size();
     }
 
 private:
-    core::bridge::Bridge m_bridge{};
+    std::vector<std::unique_ptr<plugin::PluginLoader>> m_plugins{};
 };
 
 } // namespace blog::host
@@ -37,10 +39,11 @@ namespace blog::host::tests {
 using namespace boost::ut;
 suite<"blog_host_host"> blog_host_host_suite = []
 {
-    "owns a bridge"_test = []
+    "loads plugins through the C vtable loader"_test = []
     {
         HostService host;
         expect(!host.load("/nonexistent/p.so"));
+        expect(host.plugin_count() == 0);
     };
 };
 } // namespace blog::host::tests

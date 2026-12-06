@@ -46,6 +46,20 @@ public:
         }
         return hex;
     }
+
+    /** @brief SHA-256 of a byte span, rendered as lowercase hex. */
+    [[nodiscard]] static std::string hash_hex(std::span<const std::byte> data) noexcept
+    {
+        if (data.empty()) {
+            return hash_hex(std::string_view{});
+        }
+        return hash_hex(
+            std::string_view{
+                reinterpret_cast<const char*>(data.data()),
+                data.size()
+            }
+        );
+    }
 };
 
 } // namespace utils

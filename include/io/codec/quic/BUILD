@@ -9,5 +9,8 @@ congelado_module_library(
         "tls.cppm",
         "types.cppm",
     ],
+    deps = [
+        "@openssl//:crypto",
+    ],
     visibility = ["//visibility:public"],
 )

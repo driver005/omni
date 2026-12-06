@@ -9,9 +9,9 @@ import std;
 import io_types;
 import io_extension_ping;
 import core_error;
+import io_base_compressions;
 import shared;
 import core_logger;
-import utils_codec;
 import :consts;
 import :frame;
 #ifdef CONGELADO_TEST
@@ -484,9 +484,9 @@ struct ReadSettingsAdaptor : std::ranges::range_adaptor_closure<ReadSettingsAdap
                     {
                         return std::pair{
                             chunk | std::views::take(2) |
-                                utils::codec::ReadBigEndianAdaptor<std::uint16_t>{},
+                                io::shared_codec::endian::ReadBigEndianAdaptor<std::uint16_t>{},
                             chunk | std::views::drop(2) | std::views::take(4) |
-                                utils::codec::ReadBigEndianAdaptor<>{}
+                                io::shared_codec::endian::ReadBigEndianAdaptor<>{}
                         };
                     }
                 ),
@@ -532,8 +532,8 @@ struct WriteSettingsAdaptor : std::ranges::range_adaptor_closure<WriteSettingsAd
         auto emit = [&](const std::uint16_t SETTING_ID, const std::uint32_t VALUE)
         {
             auto entry = std::views::empty<std::byte> |
-                         utils::codec::WriteBigEndianAdaptor<std::uint16_t>{SETTING_ID} |
-                         utils::codec::WriteBigEndianAdaptor<std::uint32_t>{VALUE} |
+                         io::shared_codec::endian::WriteBigEndianAdaptor<std::uint16_t>{SETTING_ID} |
+                         io::shared_codec::endian::WriteBigEndianAdaptor<std::uint32_t>{VALUE} |
                          std::ranges::to<std::vector<std::byte>>();
 
             settings_bytes.insert(settings_bytes.end(), entry.begin(), entry.end());
@@ -813,8 +813,8 @@ suite<"ReadSettingsAdaptor / WriteSettingsAdaptor"> settings_codec_suite = []
         auto append_pair = [&](std::uint16_t setting_id, std::uint32_t value)
         {
             auto entry = std::views::empty<std::byte> |
-                         utils::codec::WriteBigEndianAdaptor<std::uint16_t>{setting_id} |
-                         utils::codec::WriteBigEndianAdaptor<std::uint32_t>{value} |
+                         io::shared_codec::endian::WriteBigEndianAdaptor<std::uint16_t>{setting_id} |
+                         io::shared_codec::endian::WriteBigEndianAdaptor<std::uint32_t>{value} |
                          std::ranges::to<std::vector<std::byte>>();
             bytes.insert(bytes.end(), entry.begin(), entry.end());
         };

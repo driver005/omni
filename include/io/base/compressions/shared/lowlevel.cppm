@@ -6,7 +6,7 @@ export module io_base_compressions:shared_lowlevel;
 
 import std;
 import core_error;
-import utils_codec;
+import :shared_endian;
 import :shared_types;
 import :shared_huffman;
 #ifdef CONGELADO_TEST
@@ -309,7 +309,7 @@ public:
 
         // Pull the first byte and mask out the prefix metadata bits (if the caller wants them).
         const auto FIRST_BYTE =
-            all | std::views::take(1) | utils::codec::ReadBigEndianAdaptor<std::uint8_t>{};
+            all | std::views::take(1) | io::shared_codec::endian::ReadBigEndianAdaptor<std::uint8_t>{};
 
         std::size_t consumed = 1;
 
@@ -472,7 +472,7 @@ public:
 
         // Peek the H-bit off the first byte to decide raw vs. Huffman decode further down.
         const bool H_FLAG =
-            (data | std::views::take(1) | utils::codec::ReadBigEndianAdaptor<std::uint8_t>{}) &
+            (data | std::views::take(1) | io::shared_codec::endian::ReadBigEndianAdaptor<std::uint8_t>{}) &
             0x80U;
 
         // Decode the 7-bit-prefixed length, then validate it against both the sanity cap and

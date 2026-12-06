@@ -19,6 +19,7 @@ cc_library(
     linkopts = ["-lcurl", "-lssl", "-lcrypto"],
     deps = [
         "//include/core/storage:core_storage",
+        "//include/utils/hash:utils_hash",
         "@openssl//:crypto",
         "@system_libstdcxx//:std",
     ],

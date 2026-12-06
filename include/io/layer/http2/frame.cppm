@@ -9,9 +9,9 @@ export module io_layer_http2:frame;
 import std;
 import io_types;
 import core_error;
+import io_base_compressions;
 import core_logger;
 import shared;
-import utils_codec;
 import :consts;
 
 export namespace io::layer::http2 {
@@ -742,7 +742,7 @@ public:
 
         // First 3 bytes are the payload length.
         std::uint32_t len =
-            range | std::views::take(3) | utils::codec::ReadBigEndianAdaptor<std::uint32_t>{};
+            range | std::views::take(3) | io::shared_codec::endian::ReadBigEndianAdaptor<std::uint32_t>{};
 
         // Reject up front if the peer's declaring a frame bigger than we're willing to accept.
         if (len > m_max_frame_size) {
@@ -775,15 +775,15 @@ public:
         // Byte 3 is the type, byte 4 is the flags — straightforward single-byte reads.
         auto type = static_cast<types::FrameType>(
             range | std::views::drop(3) | std::views::take(1) |
-            utils::codec::ReadBigEndianAdaptor<std::uint8_t>{}
+            io::shared_codec::endian::ReadBigEndianAdaptor<std::uint8_t>{}
         );
 
         auto flags = range | std::views::drop(4) | std::views::take(1) |
-                     utils::codec::ReadBigEndianAdaptor<std::uint8_t>{};
+                     io::shared_codec::endian::ReadBigEndianAdaptor<std::uint8_t>{};
 
         // Last 4 bytes are the stream id — mask off the reserved high bit same as everywhere else.
         std::uint32_t id = 0x7F'FF'FF'FFU & (range | std::views::drop(5) | std::views::take(4) |
-                                             utils::codec::ReadBigEndianAdaptor<std::uint32_t>{});
+                                             io::shared_codec::endian::ReadBigEndianAdaptor<std::uint32_t>{});
 
         return {len, type, flags, id};
     }
@@ -801,11 +801,11 @@ private:
 //     template <std::ranges::viewable_range R>
 //     constexpr auto operator()(R &&range) const {
 //         return std::forward<R>(range) |
-//                (utils::codec::WriteBigEndianAdaptor<std::uint32_t>{m_header.get_length()} |
+//                (io::shared_codec::endian::WriteBigEndianAdaptor<std::uint32_t>{m_header.get_length()} |
 //                std::views::take(3)) |
-//                utils::codec::WriteBigEndianAdaptor<std::uint8_t>{std::to_underlying(m_header.get_type())}
-//                | utils::codec::WriteBigEndianAdaptor<std::uint8_t>{m_header.get_flags()} |
-//                utils::codec::WriteBigEndianAdaptor<std::uint32_t>{m_header.get_stream_id() &
+//                io::shared_codec::endian::WriteBigEndianAdaptor<std::uint8_t>{std::to_underlying(m_header.get_type())}
+//                | io::shared_codec::endian::WriteBigEndianAdaptor<std::uint8_t>{m_header.get_flags()} |
+//                io::shared_codec::endian::WriteBigEndianAdaptor<std::uint32_t>{m_header.get_stream_id() &
 //                0x7FFFFFFF};
 //     }
 //
@@ -849,11 +849,11 @@ public:
     [[nodiscard]] constexpr auto operator()(R&& range) const
     {
         return std::forward<R>(range) |
-               (utils::codec::WriteBigEndianAdaptor<std::uint32_t>{m_length} |
+               (io::shared_codec::endian::WriteBigEndianAdaptor<std::uint32_t>{m_length} |
                 std::views::drop(1)) |
-               utils::codec::WriteBigEndianAdaptor<std::uint8_t>{std::to_underlying(m_type)} |
-               utils::codec::WriteBigEndianAdaptor<std::uint8_t>{m_flags} |
-               utils::codec::WriteBigEndianAdaptor<std::uint32_t>{m_clean_stream_id};
+               io::shared_codec::endian::WriteBigEndianAdaptor<std::uint8_t>{std::to_underlying(m_type)} |
+               io::shared_codec::endian::WriteBigEndianAdaptor<std::uint8_t>{m_flags} |
+               io::shared_codec::endian::WriteBigEndianAdaptor<std::uint32_t>{m_clean_stream_id};
     }
 
 private:
@@ -1012,7 +1012,7 @@ struct ReadWindowIncrementAdaptor : std::ranges::range_adaptor_closure<ReadWindo
     {
         // Decode the 4-byte increment, masking off the reserved high bit same as stream ids.
         std::uint32_t inc =
-            (std::forward<R>(range) | std::views::take(4) | utils::codec::ReadBigEndianAdaptor{}) &
+            (std::forward<R>(range) | std::views::take(4) | io::shared_codec::endian::ReadBigEndianAdaptor{}) &
             0x7F'FF'FF'FF;
 
         // A zero increment is explicitly illegal per spec — "don't actually update the window"

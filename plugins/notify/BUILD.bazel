@@ -4,7 +4,6 @@ congelado_module_library(
     name = "plugin_notify_registry",
     primary_interface = "registration.cppm",
     deps = [
-        "//include/core/bridge:core_bridge",
         "//include/interfaces:interfaces",
     ],
     visibility = ["//visibility:public"],

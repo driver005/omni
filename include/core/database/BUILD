@@ -46,7 +46,9 @@ congelado_module_library(
     ],
     deps = [
         "@stduuid//:stduuid",
-        "//include/core/serde:core_serde",],
+        "//include/core/serde:core_serde",
+        "//include/utils/reflect:utils_reflect",
+    ],
 
     visibility = ["//visibility:public"],
 )

@@ -3,6 +3,9 @@ load("//bazel:build_defs.bzl", "congelado_cc_test", "congelado_module_library")
 congelado_module_library(
     name = "utils_hash",
     primary_interface = "sha256.cppm",
+    deps = [
+        "@openssl//:crypto",
+    ],
     visibility = ["//visibility:public"],
 )
 

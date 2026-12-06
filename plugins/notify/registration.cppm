@@ -1,30 +1,33 @@
 export module plugin_notify_registry;
 
 import std;
-import core_bridge;
 import interfaces;
 
 export namespace plugin::notify {
 
-/** @brief Registers IUserNotifier implementations with the core service registry. */
+/** @brief Typed registry for IUserNotifier implementations. */
 class NotifierRegistrar
 {
 public:
-    explicit NotifierRegistrar(core::bridge::Bridge& bridge) :
-        m_bridge{bridge}
-    {
-    }
-
     void add(std::string_view name, std::shared_ptr<interfaces::notify::IUserNotifier> notifier)
     {
-        const auto key = core::bridge::ServiceKey{}.make<
-            std::shared_ptr<interfaces::notify::IUserNotifier>
-        >(name);
-        (void)m_bridge.register_service(key, std::move(notifier));
+        m_notifiers.insert_or_assign(std::string{name}, std::move(notifier));
+    }
+
+    [[nodiscard]] std::shared_ptr<interfaces::notify::IUserNotifier>
+    find(std::string_view name) const
+    {
+        const auto it = m_notifiers.find(std::string{name});
+        return it == m_notifiers.end() ? nullptr : it->second;
+    }
+
+    [[nodiscard]] std::size_t size() const noexcept
+    {
+        return m_notifiers.size();
     }
 
 private:
-    core::bridge::Bridge& m_bridge;
+    std::map<std::string, std::shared_ptr<interfaces::notify::IUserNotifier>> m_notifiers{};
 };
 
 } // namespace plugin::notify

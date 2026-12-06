@@ -30,7 +30,6 @@ congelado_module_library(
         "//include/core/events:core_events",
         "//include/core/contracts:core_contract",
         "//include/core/error:core_error",
-        "//include/utils/codec:utils_codec",
         "//include/core/config:core_config",
         "//include/core/router:core_router",
         "//include/io/base/engine:io_base_engine",

@@ -12,7 +12,7 @@ congelado_module_library(
         "flow/sender/sender.cppm",
         "flow/sender/async.cppm",
         "flow/sender/sync.cppm",
-        "flow/receiver/reveiver.cppm",
+        "flow/receiver/receiver.cppm",
         "flow/receiver/async.cppm",
         "flow/receiver/sync.cppm",
         "flow/socket/socket.cppm",

@@ -13,7 +13,6 @@ import utils_buffering;
 import core_events;
 import core_logger;
 import shared;
-import utils_codec;
 import interfaces;
 import :extension;
 import :request;
@@ -541,8 +540,8 @@ private:
     void send_goaway(error::http::Http2ErrorCode code, std::uint32_t stream_id)
     {
         auto payload = std::views::empty<std::byte> |
-                       utils::codec::WriteBigEndianAdaptor{stream_id} |
-                       utils::codec::WriteBigEndianAdaptor{std::to_underlying(code)} |
+                       io::shared_codec::endian::WriteBigEndianAdaptor{stream_id} |
+                       io::shared_codec::endian::WriteBigEndianAdaptor{std::to_underlying(code)} |
                        std::ranges::to<std::vector<std::byte>>();
 
         auto frame = FrameBuilder<types::FrameRole::SENDER>{}

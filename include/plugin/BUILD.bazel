@@ -1,28 +1,13 @@
 load("//bazel:build_defs.bzl", "congelado_cc_test", "congelado_cxx26_copts", "congelado_module_library")
 
 # Plugin base classes and CONGELADO_CAP_* helpers, used by every plugin backend.
-congelado_module_library(
-    name = "congelado_plugin",
-    primary_interface = "congelado_plugin.cppm",
-    hdrs = [
-        "include/congelado/c_plugin.h",
-        "include/congelado/plugin.h",
-        "include/congelado/mode.h",
-        "//include/congelado:headers",
-    ],
-    deps = [
-        "//include/interfaces:interfaces",
-        "//include/core/manager:core_plugin",
-    ],
-    visibility = ["//visibility:public"],
-)
 
 congelado_module_library(
     name = "plugin_loader",
     primary_interface = "loader.cppm",
     hdrs = ["include/congelado/c_plugin.h"],
     copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
-    deps = [":congelado_plugin"],
+
     visibility = ["//visibility:public"],
 )
 

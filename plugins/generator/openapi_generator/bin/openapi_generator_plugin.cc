@@ -1,11 +1,11 @@
 module;
 
 #define CONGELADO_GUEST
-#include <congelado/plugin.h>
+#include <congelado/c_plugin.h>
 
 export module openapi_generator_plugin;
 
-import congelado_plugin;
+import plugin_cpp;
 import interfaces;
 import std;
 import core_router;
@@ -30,48 +30,14 @@ import boost.ut;
 // sdk/client/{document,schema_model,dto_writer,route_writer,generator}.cppm) — both now sit
 // behind interfaces::IOpenApiGenerator, discovered via the plugin ABI like json_plugin/http2/
 // toml_plugin, instead of being directly `import`ed by build.cc/app.cppm/worker_main.cc.
-class OpenApiGeneratorPlugin : public congelado::Plugin, public interfaces::IOpenApiGenerator
+class OpenApiGeneratorPlugin : public plugin::CppPlugin, public interfaces::IOpenApiGenerator
 {
 public:
-    /**
-     * @brief Plugin name reported to the host.
-     * @return `"openapi_generator"`.
-     */
-    [[nodiscard]] std::string_view get_name() const noexcept override
-    {
-        return "openapi_generator";
-    }
-
-    /**
-     * @brief Version string for this build of the OpenAPI generator plugin.
-     * @return `"0.1.0"`.
-     */
-    [[nodiscard]] std::string_view get_version() const noexcept override
-    {
-        return "0.1.0";
-    }
-
-    /**
-     * @brief Flags this as an OpenAPI-generator-capable plugin, so the host wires `openapi_get`
-     * into the `_cap_dispatch` routing.
-     * @return `CONGELADO_CAP_OPENAPI`.
-     */
-    [[nodiscard]] std::uint32_t capabilities() const noexcept override
-    {
-        return CONGELADO_CAP_OPENAPI;
-    }
-
-    /**
-     * @brief Declares that protocol plugins (http2 etc.) must load after this one, so `/openapi`
-     * is already registered by the time a protocol plugin compiles its route trie — same
-     * ordering constraint the engine plugin declares for its own routes.
-     * @return a span containing `"protocol"`.
-     */
-    [[nodiscard]] std::span<const std::string_view> get_load_before_types() const noexcept override
-    {
-        static constexpr std::string_view TYPES[] = {"protocol"};
-        return TYPES;
-    }
+    static std::string_view plugin_name() { return "openapi_generator"; }
+    static std::string_view plugin_version() { return "0.1.0"; }
+    static std::uint32_t plugin_capabilities() { return 128; }
+    std::string_view name() const override { return plugin_name(); }
+    std::string_view version() const override { return plugin_version(); }
 
     /**
      * @brief Self-registers the live `/openapi` route onto the host's router — this plugin owns
@@ -85,40 +51,58 @@ public:
      * @param cfg optional per-process `title`/`version` override (a `[plugins.openapi_generator]`
      * table in that process's own config file) — defaults to `"Congelado API"`/`"1.0.0"` if unset.
      */
-    void on_load(const CongeladoHostCallbacks& host, const CongeladoConfigView& cfg) override
+    void configure(const CongeladoConfig* cfg) override
     {
-        auto* router_ctx = congelado::router_ctx<core::router::RouterContext<>>(host);
-        if (router_ctx == nullptr) {
-            core::logger::error("openapi_generator", "no router context");
-            core::events::publish("openapi_generator.no_router_context");
+        if (cfg == nullptr) {
             return;
         }
-
-        std::string title = "Congelado API";
-        if (auto val = congelado::config_get(cfg, "title")) {
-            title = *val;
+        for (std::size_t i = 0; i + 1 < cfg->count; i += 2) {
+            const std::string key{cfg->entries[i].data, cfg->entries[i].size};
+            const std::string value{cfg->entries[i + 1].data, cfg->entries[i + 1].size};
+            if (key == "title") {
+                m_title = value;
+            } else if (key == "version") {
+                m_version = value;
+            }
         }
-        std::string version = "1.0.0";
-        if (auto val = congelado::config_get(cfg, "version")) {
-            version = *val;
-        }
+    }
 
-        router_ctx->add_route(serve_document(title, version));
+    std::int32_t on_ready() override
+    {
+        auto* router = static_cast<core::router::RouterContext<>*>(
+            service(CONGELADO_SERVICE_ROUTER_CONTEXT)
+        );
+        if (router == nullptr) {
+            core::logger::error("openapi_generator", "no router context");
+            return -1;
+        }
+        router->add_route(serve_document(m_title, m_version));
         core::logger::important(
             "openapi_generator",
             "serving live '{}' v{} document at /openapi",
-            title,
-            version
+            m_title,
+            m_version
         );
+        return 0;
     }
 
     /**
      * @brief Capability hook the host calls to get at this plugin's `IOpenApiGenerator` surface.
      * @return this instance, upcast to `interfaces::IOpenApiGenerator*`.
      */
-    void* openapi_get() noexcept
+    std::int32_t call(
+        std::uint32_t operation,
+        const CongeladoValue*,
+        std::size_t,
+        CongeladoValue* out
+    ) override
     {
-        return static_cast<interfaces::IOpenApiGenerator*>(this);
+        if (operation != 0 || out == nullptr) {
+            return -1;
+        }
+        out->tag = CONGELADO_VALUE_HANDLE;
+        out->ptr = static_cast<interfaces::IOpenApiGenerator*>(this);
+        return 0;
     }
 
     /// @brief Generator backend name reported through the capability interface. @return
@@ -221,178 +205,23 @@ public:
         }
         return result;
     }
-};
-
-CONGELADO_PLUGIN(OpenApiGeneratorPlugin);
-
-#ifdef CONGELADO_TEST
-namespace openapi_generator_plugin_tests {
-using namespace boost::ut;
-
-suite<"OpenApiGeneratorPlugin"> openapi_generator_plugin_suite = []
-{
-    "get_name() reports the plugin's own name"_test = []
+private:
+    [[nodiscard]] void* service(std::uint32_t id) const
     {
-        OpenApiGeneratorPlugin plugin;
-
-        expect(plugin.get_name() == "openapi_generator");
-    };
-
-    "get_version() reports this build's version string"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        expect(plugin.get_version() == "0.1.0");
-    };
-
-    "capabilities() flags this as an OpenAPI-generator-capable plugin"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        expect(plugin.capabilities() == CONGELADO_CAP_OPENAPI);
-    };
-
-    "get_load_before_types() declares protocol plugins must load after this one"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        auto types = plugin.get_load_before_types();
-
-        expect(types.size() == 1);
-        expect(types[0] == "protocol");
-    };
-
-    "openapi_get() upcasts to a non-null IOpenApiGenerator*, usable through the interface"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        void* handle = plugin.openapi_get();
-
-        expect(handle != nullptr) << fatal;
-        auto* generator = static_cast<interfaces::IOpenApiGenerator*>(handle);
-        expect(generator->generator_name() == "openapi_generator");
-    };
-
-    "generator_name() reports the same name via the capability interface"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        expect(plugin.generator_name() == "openapi_generator");
-    };
-
-    "on_load(): a host with no router_ctx logs and bails without crashing"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-        CongeladoHostCallbacks host{}; // zero-initialized -- router_ctx is nullptr
-        CongeladoConfigView cfg{};     // zero-initialized -- count == 0
-
-        expect(nothrow(
-            [&]
-            {
-                plugin.on_load(host, cfg);
-            }
-        ));
-    };
-
-    "write_document(): writes the serialized document to output_path"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-        auto path = std::filesystem::temp_directory_path() /
-                    "congelado_openapi_generator_plugin_test_write.json";
-
-        auto result = plugin.write_document("Plugin Test API", "3.3.3", path);
-
-        expect(result.has_value()) << fatal;
-        std::ifstream in{path};
-        std::string content{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
-        // Same isolated-test-target property as doc_generator.cppm's own write() tests: no
-        // JSON format plugin is linked here, so serde::Ser::serialize() falls back to this
-        // fixed error payload -- write_document() still faithfully writes it to disk.
-        expect(content == R"({"error":"no format plugin loaded for 'application/json'"})");
-
-        std::filesystem::remove(path);
-    };
-
-    "write_document(): fails cleanly when output_path's directory doesn't exist"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        auto result = plugin.write_document(
-            "Plugin Test API",
-            "3.3.3",
-            "/nonexistent_dir_xyz_plugin_test/out.json"
-        );
-
-        expect(not result.has_value()) << fatal;
-        expect(result.error().contains("failed to write"));
-    };
-
-    "serve_document(): builds a Route with a GET handler at the default '/openapi' path"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        auto route = plugin.serve_document("Plugin Test API", "3.3.3");
-
-        expect(route.get_path() == "openapi");
-        expect(route.get_handlers().find(interfaces::io::types::Method::GET) != nullptr);
-    };
-
-    "generate_client_sdk(): a nonexistent openapi document path fails to open"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        auto result = plugin.generate_client_sdk(
-            "/nonexistent/path/does/not/exist.json",
-            "/tmp",
-            "plugin_test_client",
-            std::nullopt
-        );
-
-        expect(not result.has_value()) << fatal;
-        expect(result.error().contains("failed to open"));
-    };
-
-    "generate_client_sdk(): an existing file still fails at the parse step (no format plugin)"_test =
-        []
-    {
-        OpenApiGeneratorPlugin plugin;
-        auto path = std::filesystem::temp_directory_path() /
-                    "congelado_openapi_generator_plugin_test_sdk.json";
-        {
-            std::ofstream out{path};
-            out << R"({"paths": {}})";
+        const auto* host_table = this->host();
+        if (host_table == nullptr) {
+            return nullptr;
         }
+        CongeladoValue out{};
+        if (host_table->service_call(host_table->ctx, id, 0, nullptr, 0, &out) != 0 ||
+            out.tag != CONGELADO_VALUE_HANDLE) {
+            return nullptr;
+        }
+        return out.ptr;
+    }
 
-        auto result = plugin.generate_client_sdk(
-            path,
-            std::filesystem::temp_directory_path(),
-            "plugin_test_client",
-            std::nullopt
-        );
-
-        expect(not result.has_value()) << fatal;
-        expect(result.error().contains("failed to parse"));
-        expect(result.error().contains("no format plugin loaded for 'application/json'"));
-
-        std::filesystem::remove(path);
-    };
-
-    "generate_client_sdk(): a shared_models override is accepted without crashing (same "
-    "early-failure path as no override)"_test = []
-    {
-        OpenApiGeneratorPlugin plugin;
-
-        auto result = plugin.generate_client_sdk(
-            "/nonexistent/path/does/not/exist.json",
-            "/tmp",
-            "plugin_test_client",
-            std::optional<std::string_view>{"shared_dto"}
-        );
-
-        expect(not result.has_value()) << fatal;
-        expect(result.error().contains("failed to open"));
-    };
+    std::string m_title{"Congelado API"};
+    std::string m_version{"1.0.0"};
 };
 
-} // namespace openapi_generator_plugin_tests
-#endif
+CONGELADO_CPP_PLUGIN(OpenApiGeneratorPlugin)

@@ -157,7 +157,8 @@ public:
             m_base + "/" + m_model.pk_string(response_row)
         );
 
-        if (RestPath{request.get_path()}.prefers_representation(
+        if (m_options.default_representation ||
+            RestPath{request.get_path()}.prefers_representation(
                 request.find_header("prefer")
             )) {
             serializer.send_one(

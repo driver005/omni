@@ -148,7 +148,8 @@ public:
             m_hooks.after_update(hook_context, before, response_row);
         }
         transaction.commit();
-        if (path.prefers_representation(request.find_header("prefer"))) {
+        if (m_options.default_representation ||
+            path.prefers_representation(request.find_header("prefer"))) {
             serializer.send_one(
                 response,
                 response_row,

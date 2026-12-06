@@ -46,6 +46,7 @@ private:
     [[nodiscard]] std::string json() const
     {
         serde::Value::Object object;
+        object.insert(std::string{"error"}, serde::Value{m_body.message});
         object.insert(std::string{"code"}, serde::Value{m_body.code});
         object.insert(std::string{"details"}, serde::Value{m_body.details});
         object.insert(std::string{"hint"}, serde::Value{m_body.hint});

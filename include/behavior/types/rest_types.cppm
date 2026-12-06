@@ -100,6 +100,8 @@ class RestOptions
     public:
     std::string_view path{};
     bool allow_bulk{true};
+    /** @brief Send the created/updated row body even without `Prefer: return=representation`. */
+    bool default_representation{false};
     bool create_table{true};
     bool enable_list{true};
     bool enable_create{true};

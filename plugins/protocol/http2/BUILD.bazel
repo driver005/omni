@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_library")
-load("//bazel:build_defs.bzl", "congelado_cxx26_copts")
+load("//bazel:build_defs.bzl", "congelado_cc_test", "congelado_cxx26_copts")
 load("//third_party:copts.bzl", "congelado_linkopts")
 
 
@@ -24,4 +24,19 @@ cc_library(
     ],
     features = ["cpp_modules"],
     visibility = ["//visibility:public"],
+)
+
+congelado_cc_test(
+    name = "http2_c_plugin_load",
+    srcs = ["loader_test.cc"],
+    copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
+    deps = [
+        ":http2_protocol_plugin",
+        "//include/plugin:plugin_loader",
+        "@openssl//:crypto",
+        "@openssl//:ssl",
+    ],
+    data = [":http2_protocol_plugin"],
+    # Export the core/io module symbols the .so resolves at dlopen time.
+    linkopts = ["-rdynamic"],
 )

@@ -1,4 +1,4 @@
-load("//bazel:build_defs.bzl", "congelado_module_library")
+load("//bazel:build_defs.bzl", "congelado_cxx26_copts", "congelado_module_library")
 
 # `interfaces` spans 4 dirs (interfaces/, codec/, io/, plugin/), all partitions of one flat module.
 
@@ -38,8 +38,9 @@ congelado_module_library(
         "plugin/bridge.cppm",
     ],
     hdrs = [
-        "//include/core/manager:headers",
+        "//include/plugin:abi_headers",
     ],
+    copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
     deps = [
         "//include/shared:shared",
         "//include/utils/buffering:utils_buffering",

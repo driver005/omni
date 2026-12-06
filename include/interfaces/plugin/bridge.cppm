@@ -1,5 +1,5 @@
 module;
-#include "core/manager/abi.h"
+#include <congelado/c_plugin.h>
 export module interfaces:plugin_bridge;
 
 import std;
@@ -30,20 +30,21 @@ public:
     IBridge& operator=(IBridge&&) = delete;
 
     /**
-     * @brief Wraps a raw native pointer into a `CongeladoAny` so the plugin ABI can pass it
-     * around without either side needing to know the concrete type. This is the whole point of
-     * a bridge — keeping both languages from having to know each other's business.
+     * @brief Wraps a raw native pointer into a `CongeladoValue` handle so the plugin ABI can
+     * pass it around without either side needing to know the concrete type. This is the whole
+     * point of a bridge — keeping both languages from having to know each other's business.
      * @param native_obj raw pointer coming from the native (host language) side.
-     * @return a `CongeladoAny` wrapping that pointer for cross-boundary use.
+     * @return a `CongeladoValue` handle wrapping that pointer for cross-boundary use.
      */
-    [[nodiscard]] virtual CongeladoAny from_native(void* native_obj) = 0;
+    [[nodiscard]] virtual CongeladoValue from_native(void* native_obj) = 0;
     /**
-     * @brief Unwraps a `CongeladoAny` back down to the raw native pointer it came from — the
-     * exact inverse of from_native(), gotta stay symmetric with it or things get cooked fast.
+     * @brief Unwraps a `CongeladoValue` handle back down to the raw native pointer it came
+     * from — the exact inverse of from_native(), gotta stay symmetric with it or things get
+     * cooked fast.
      * @param value the wrapped value to unwrap.
      * @return the raw native pointer underneath.
      */
-    virtual void* to_native(const CongeladoAny& value) = 0;
+    virtual void* to_native(const CongeladoValue& value) = 0;
     /**
      * @brief Registers a method so it's callable from the target language, keyed by `lang_name`
      * — this is how a plugin actually exposes its motion to whatever language is on the other
@@ -106,17 +107,17 @@ namespace interfaces::plugin_bridge_tests {
 class MockBridge final : public interfaces::IBridge
 {
 public:
-    [[nodiscard]] CongeladoAny from_native(void* native_obj) override
+    [[nodiscard]] CongeladoValue from_native(void* native_obj) override
     {
-        CongeladoAny any{};
-        any.type_index = CG_PTR;
-        any.v_ptr = native_obj;
-        return any;
+        CongeladoValue value{};
+        value.tag = CONGELADO_VALUE_HANDLE;
+        value.ptr = native_obj;
+        return value;
     }
 
-    void* to_native(const CongeladoAny& value) override
+    void* to_native(const CongeladoValue& value) override
     {
-        return value.v_ptr;
+        return value.tag == CONGELADO_VALUE_HANDLE ? value.ptr : nullptr;
     }
 
     void install_method(std::unique_ptr<FnContext>, const std::string&) override {}

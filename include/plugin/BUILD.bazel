@@ -1,5 +1,13 @@
 load("//bazel:build_defs.bzl", "congelado_cc_test", "congelado_cxx26_copts", "congelado_module_library")
 
+# Pure C plugin ABI header, usable without pulling the C++ authoring layer.
+
+filegroup(
+    name = "abi_headers",
+    srcs = ["include/congelado/c_plugin.h"],
+    visibility = ["//visibility:public"],
+)
+
 # Plugin base classes and CONGELADO_CAP_* helpers, used by every plugin backend.
 
 congelado_module_library(

@@ -5,7 +5,7 @@ import std;
 export namespace core::config {
 
 // Config for one plugin section. All TOML keys are stored verbatim in m_fields
-// and forwarded to the plugin's on_load() via CongeladoConfigView.
+// and forwarded to the plugin's configure() via the C CongeladoConfig.
 // The plugin itself owns the interpretation of every key — no host-side schema.
 class PluginConfig
 {

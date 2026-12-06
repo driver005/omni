@@ -472,26 +472,6 @@ private:
     }
 
     /**
-     * @brief Alternate ctor that seeds the STATUS header straight from a `Status` enum.
-     * @warning Doesn't forward to `IResponse{stream_id}` or the public
-     * `HttpResponse(stream_id)` ctor at all — falls through to the base's default ctor, which
-     * sets `m_stream_id` to 0. Stream 0 is the reserved connection-level stream in HTTP/2, not
-     * a valid per-request stream id, so building a response through this ctor and actually
-     * sending it on a real stream would tag it wrong. Currently unused anywhere in the
-     * codebase (grep confirms zero call sites), so it's dormant rather than actively broken —
-     * but wiring a caller up to this one without also setting the stream id after the fact
-     * would be a real L.
-     * @param status the status to seed the STATUS header with.
-     */
-    HttpResponse(interfaces::io::types::Status status)
-    {
-        set_header(
-            interfaces::io::types::Token::STATUS,
-            std::to_string(interfaces::io::types::status_code(status))
-        );
-    }
-
-    /**
      * @brief Looks up a static header field by its token slot directly, bypassing whatever a
      * `find_header()`-style string-view-only accessor would give you.
      * @param token the token to look up.

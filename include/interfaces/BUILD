@@ -9,7 +9,6 @@ congelado_module_library(
         "cache.cppm",
         "client.cppm",
         "consts.cppm",
-        "cron.cppm",
         "database.cppm",
         "events.cppm",
         "logger.cppm",

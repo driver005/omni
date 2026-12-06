@@ -111,7 +111,6 @@ congelado_cc_binary(
         "//include/shared:shared",
         "//include/utils:utils_errno_translator",
         "//include/io/buffering:io_buffering",
-        "//test/backends:test_backends",
         "@openssl//:crypto",
         "@openssl//:ssl",
     ],

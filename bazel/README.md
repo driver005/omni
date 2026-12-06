@@ -31,11 +31,10 @@ Verified:
 ```
 bazel build //include/core/database:core_database \
             //include/core/cache:core_cache \
-            //plugins/cache/redis_backend:redis_backend_plugin \
-            //plugins/database/postgres_backend:postgres_backend_plugin
+            //plugins/cache/redis_backend:redis_backend_plugin
 ```
 
-Both plugins produce `.a` and `.so` artifacts.
+The plugin produces `.a` and `.so` artifacts.
 
 `.bazelrc` autoloads only `cc_library`/`cc_binary`/`cc_test` so older BCR BUILD
 files work; `cc_toolchain_suite` is excluded (removed in Bazel 9).

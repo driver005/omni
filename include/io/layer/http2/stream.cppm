@@ -1231,39 +1231,6 @@ public:
     }
 
     /**
-     * @brief Appends received bytes to `m_recv_buffer`, gated on the stream actually being in a
-     * state where receiving data is legal.
-     * @note `m_recv_buffer` here is separate from the request body view populated in the DATA
-     * case of the stream-level `receive()` above (`m_stream_helper.get_request().get_body()`)
-     * — the actual DATA-frame handling path reads straight into the request body via
-     * `reader.grow_view()`, it never calls this method. Grep confirms zero call sites for
-     * this method anywhere in the codebase — `m_recv_buffer` looks like a secondary/legacy
-     * accumulation path that isn't wired into the live receive flow at all.
-     * @param data the bytes to append.
-     * @throws error::http::StreamError if the current state doesn't permit receiving data (see
-     * `StreamStateMachine::can_receive_data()`).
-     */
-    void append_received_data(std::span<const std::byte> data)
-    {
-        // Guard — only append while the state machine says receiving is still legal here.
-        if (!m_state_machine.can_receive_data()) {
-            throw error::http::StreamError(
-                get_stream_id(),
-                error::http::Http2ErrorCode::STREAM_CLOSED,
-                "Received data on stream not in receiving state"
-            );
-        }
-        core::logger::debug(
-            "http2/stream",
-            "stream {} append {} bytes",
-            get_stream_id(),
-            data.size()
-        );
-
-        m_recv_buffer.insert(m_recv_buffer.end(), data.begin(), data.end());
-    }
-
-    /**
      * @brief Checks whether the remote side has finished sending on this stream — thin
      * pass-through to the stream helper's flag.
      * @note Only enabled `requires(IsStreamBased)` — the connection-level stream doesn't track
@@ -1359,17 +1326,6 @@ public:
     void apply_recv_window(std::uint32_t increment) noexcept
     {
         m_recv_window += static_cast<std::int32_t>(increment);
-    }
-
-    /**
-     * @brief Moves `m_recv_buffer` out to the caller, leaving it empty behind.
-     * @note Pairs with `append_received_data()` — and shares the same "no live call sites"
-     * status, grep turns up nothing calling this anywhere in the codebase either.
-     * @return the accumulated received bytes, moved out.
-     */
-    std::vector<std::byte> take_received_data()
-    {
-        return std::move(m_recv_buffer);
     }
 
     /**
@@ -1512,8 +1468,7 @@ private:
     }
 
     /**
-     * @brief Resets per-stream transient state — clears the (largely-unused, see
-     * `append_received_data()`'s note) recv buffer, and for stream-based instances resets the
+     * @brief Resets per-stream transient state — for stream-based instances resets the
      * expecting-continuation flag so a fresh HEADERS block can start clean. Called from the
      * dtor and from both `receive()` overloads whenever the state machine lands on CLOSED.
      */
@@ -1523,13 +1478,11 @@ private:
 
         // Recv buffer clears unconditionally; the continuation flag only exists on
         // stream-based instances, so that reset is gated behind the same compile-time check.
-        m_recv_buffer.clear();
         if constexpr (IsStreamBased) {
             m_stream_helper.set_expecting_continuation(false);
         }
     }
 
-    std::vector<std::byte> m_recv_buffer;
     StreamStateMachine m_state_machine;
     std::int32_t m_send_window;
     std::int32_t m_recv_window;

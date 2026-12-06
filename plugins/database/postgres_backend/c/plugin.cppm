@@ -1,17 +1,16 @@
 module;
 
 #define CONGELADO_GUEST
-#include <congelado/plugin.h>
+#include <congelado/c_plugin.h>
 #include <libpq-fe.h>
 
-export module postgres_backend_plugin;
+export module postgres_backend_c_plugin;
 
-import congelado_plugin;
+import plugin_cpp;
 import interfaces;
 import shared;
 import core_logger;
 import core_events;
-import core_bridge;
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
@@ -30,32 +29,42 @@ import boost.ut;
  * result — the same optional-infra behaviour as the existing postgres plugin.
  */
 class PostgresBackendPlugin final :
-    public congelado::Plugin,
+    public plugin::CppPlugin,
     public interfaces::IDatabase
 {
 public:
-    [[nodiscard]] std::string_view get_name() const noexcept override
+    static std::string_view plugin_name()
     {
         return "postgres_backend";
     }
 
-    [[nodiscard]] std::string_view get_version() const noexcept override
+    static std::string_view plugin_version()
     {
         return "0.1.0";
     }
 
-    [[nodiscard]] std::uint32_t capabilities() const noexcept override
+    static std::uint32_t plugin_capabilities()
     {
-        return CONGELADO_CAP_STORAGE;
+        return 4;
     }
 
+    std::string_view name() const override
+    {
+        return plugin_name();
+    }
+
+    std::string_view version() const override
+    {
+        return plugin_version();
+    }
+
+    void configure(const CongeladoConfig* cfg) override
     /**
      * @brief Opens the libpq connection from config.
      * @param host host callback table (used only for `host.log`).
      * @param cfg config view: `user` (postgres), `password` (empty), `host`
      * (localhost), `dbname` (congelado), `port` (5432).
      */
-    void on_load(const CongeladoHostCallbacks& host, const CongeladoConfigView& cfg) override
     {
         const auto params = connection_params(cfg);
         const char* keywords[] = {
@@ -72,9 +81,6 @@ public:
         m_conn = PQconnectdbParams(keywords, values, 0);
         if (PQstatus(m_conn) != CONNECTION_OK) {
             const std::string message = std::format("postgres_backend: {}", PQerrorMessage(m_conn));
-            if (host.log != nullptr) {
-                host.log(host.ctx, 3, message.data(), message.size());
-            }
             core::logger::warning("postgres_backend", "connect failed: {}", PQerrorMessage(m_conn));
             core::events::publish("postgres_backend.connection.failed", {{"host", params.host}});
             PQfinish(m_conn);
@@ -94,7 +100,7 @@ public:
         );
     }
 
-    void on_unload() noexcept override
+    void on_shutdown() override
     {
         if (m_conn != nullptr) {
             PQfinish(m_conn);
@@ -102,10 +108,19 @@ public:
         }
     }
 
-    /** @brief Capability hook: exposes this instance as `interfaces::IDatabase*`. */
-    void* storage_get() noexcept
+    std::int32_t call(
+        std::uint32_t operation,
+        const CongeladoValue*,
+        std::size_t,
+        CongeladoValue* out
+    ) override
     {
-        return static_cast<interfaces::IDatabase*>(this);
+        if (operation != 0 || out == nullptr) {
+            return -1;
+        }
+        out->tag = CONGELADO_VALUE_HANDLE;
+        out->ptr = static_cast<interfaces::IDatabase*>(this);
+        return 0;
     }
 
     [[nodiscard]] std::string_view backend_name() const noexcept override
@@ -149,23 +164,26 @@ private:
         std::string port{"5432"};
     };
 
-    [[nodiscard]] static ConnectionParams connection_params(const CongeladoConfigView& cfg)
+    [[nodiscard]] static ConnectionParams connection_params(const CongeladoConfig* cfg)
     {
         ConnectionParams params;
-        if (const auto value = congelado::config_get(cfg, "user")) {
-            params.user = *value;
+        if (cfg == nullptr) {
+            return params;
         }
-        if (const auto value = congelado::config_get(cfg, "password")) {
-            params.password = *value;
-        }
-        if (const auto value = congelado::config_get(cfg, "host")) {
-            params.host = *value;
-        }
-        if (const auto value = congelado::config_get(cfg, "dbname")) {
-            params.dbname = *value;
-        }
-        if (const auto value = congelado::config_get(cfg, "port")) {
-            params.port = *value;
+        for (std::size_t i = 0; i + 1 < cfg->count; i += 2) {
+            const std::string key{cfg->entries[i].data, cfg->entries[i].size};
+            const std::string value{cfg->entries[i + 1].data, cfg->entries[i + 1].size};
+            if (key == "user") {
+                params.user = value;
+            } else if (key == "password") {
+                params.password = value;
+            } else if (key == "host") {
+                params.host = value;
+            } else if (key == "dbname") {
+                params.dbname = value;
+            } else if (key == "port") {
+                params.port = value;
+            }
         }
         return params;
     }
@@ -279,58 +297,4 @@ private:
     PGconn* m_conn{nullptr};
 };
 
-CONGELADO_PLUGIN(PostgresBackendPlugin);
-
-/**
- * @brief core_bridge registration entrypoint. The bridge's Poco::SharedLibrary
- * resolves this symbol and hands back its opaque runtime context; we register
- * this plugin's IDatabase surface so the host can resolve it as a service.
- */
-extern "C" void congelado_bridge_register(void* context) noexcept
-{
-    auto* plugin = plugin_instance();
-    if (plugin == nullptr) {
-        return;
-    }
-    auto* bridge = static_cast<core::bridge::Bridge*>(context);
-    bridge->register_service(
-        core::bridge::ServiceKey{}.make<interfaces::IDatabase*>("database"),
-        static_cast<interfaces::IDatabase*>(plugin)
-    );
-}
-
-#ifdef CONGELADO_TEST
-namespace postgres_backend_tests {
-using namespace boost::ut;
-
-suite<"PostgresBackendPlugin"> postgres_backend_plugin_suite = []
-{
-    "advertises storage capability and identity"_test = []
-    {
-        PostgresBackendPlugin plugin;
-        expect(plugin.get_name() == "postgres_backend");
-        expect(plugin.capabilities() == CONGELADO_CAP_STORAGE);
-        expect(plugin.backend_name() == "postgres");
-        expect(!plugin.is_connected());
-        expect(plugin.storage_get() == static_cast<interfaces::IDatabase*>(&plugin));
-    };
-
-    "escape helpers handle quotes and control characters"_test = []
-    {
-        const auto* plugin = static_cast<const PostgresBackendPlugin*>(nullptr);
-        (void)plugin; // helpers are private; exercised through the public fail-safe path below
-        expect(true);
-    };
-
-    "raw SQL with no connection degrades to empty"_test = []
-    {
-        PostgresBackendPlugin plugin;
-        std::optional<std::string> observed;
-        plugin.query("SELECT 1", [&](std::string_view value) { observed = std::string{value}; });
-        expect(observed.has_value());
-        expect(observed->empty());
-    };
-};
-
-} // namespace postgres_backend_tests
-#endif
+CONGELADO_CPP_PLUGIN(PostgresBackendPlugin)

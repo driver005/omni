@@ -34,6 +34,10 @@ inline constexpr std::uint32_t DEFAULT_HEADER_TABLE_SIZE = 4'096;
 inline constexpr std::uint32_t MIN_FRAME_SIZE = 1U << 14;       // 16384 (2^14)
 inline constexpr std::uint32_t MAX_FRAME_SIZE = (1U << 24) - 1; // 16777215 (2^24 - 1)
 
+// Hard cap on an inbound request body. Anything past this gets the stream reset instead of
+// growing the request buffer until the process dies.
+inline constexpr std::size_t MAX_REQUEST_BODY_BYTES = 16ULL * 1'024ULL * 1'024ULL; // 16 MiB
+
 } // namespace io::layer::http2
 
 #ifdef CONGELADO_TEST

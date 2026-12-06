@@ -17,6 +17,7 @@ import :extension;
 import :settings;
 import :frame;
 import :helper;
+import :consts;
 import :request;
 import :response;
 
@@ -624,13 +625,16 @@ public:
      */
     template<types::FrameRole Role>
         requires IsStreamBased
-    void receive(
+    std::optional<FrameBuilder<types::FrameRole::SENDER>> receive(
         const FrameHeader<Role>& header,
         ::io::buffering::BufferReader& reader,
         HttpExtensionRegistry& extension_registry
     )
     {
         const auto& type = header.get_type();
+
+        // Reply frame this call wants sent back, if any (currently only WINDOW_UPDATE top-ups).
+        std::optional<FrameBuilder<types::FrameRole::SENDER>> response;
 
         core::logger::debug(
             "http2/stream",
@@ -663,9 +667,39 @@ public:
                     auto& view = m_stream_helper.get_incoming_body();
                     std::size_t size_before = view.size();
                     if (header.get_length() > 0) {
+                        if (size_before + header.get_length() > MAX_REQUEST_BODY_BYTES) {
+                            throw error::http::StreamError(
+                                get_stream_id(),
+                                error::http::Http2ErrorCode::ENHANCE_YOUR_CALM,
+                                std::format(
+                                    "Request body exceeds the {} byte cap",
+                                    MAX_REQUEST_BODY_BYTES
+                                )
+                            );
+                        }
+
                         consume_window(header.get_length(), false);
 
                         reader.grow_view(view, header.get_length());
+
+                        // Top the stream window back up as data lands, otherwise the peer's
+                        // send window drains to zero at ~64 KiB and uploads stall forever.
+                        if (needs_recv_window_update()) {
+                            if (const auto INCREMENT = recv_window_increment(); INCREMENT != 0) {
+                                auto payload =
+                                    std::views::empty<std::byte> |
+                                    io::shared_codec::endian::WriteBigEndianAdaptor{INCREMENT} |
+                                    std::ranges::to<std::vector<std::byte>>();
+
+                                apply_recv_window(INCREMENT);
+                                response = FrameBuilder<types::FrameRole::SENDER>{}
+                                               .add_type(types::FrameType::WINDOW_UPDATE)
+                                               .add_flags(0)
+                                               .add_stream_id(get_stream_id())
+                                               .add_payload(payload)
+                                               .build();
+                            }
+                        }
                         if (view.size() != size_before + header.get_length()) {
                             throw error::http::ConnectionError(
                                 error::http::Http2ErrorCode::INTERNAL_ERROR,
@@ -879,7 +913,10 @@ public:
         // Stream fully closed as a result of this frame — release its transient state.
         if (m_state_machine.is_closed()) {
             cleanup_resources();
+            response.reset(); // nothing to top up on a dead stream
         }
+
+        return response;
     }
 
     /**
@@ -1292,7 +1329,11 @@ public:
      */
     [[nodiscard]] bool needs_recv_window_update() const
     {
-        return m_recv_window < m_remote_settings.get().get_initial_window_size() / 2;
+        // Our receive window is governed by the INITIAL_WINDOW_SIZE *we* advertised (local
+        // settings), not the peer's.
+        return m_recv_window < static_cast<std::int32_t>(
+                                   m_local_settings.get().get_initial_window_size() / 2
+                               );
     }
 
     /**
@@ -1302,9 +1343,22 @@ public:
      */
     [[nodiscard]] std::uint32_t recv_window_increment() const
     {
-        return static_cast<std::uint32_t>(
-            m_remote_settings.get().get_initial_window_size() - m_recv_window
+        const auto TARGET = static_cast<std::int32_t>(
+            m_local_settings.get().get_initial_window_size()
         );
+        if (TARGET <= m_recv_window) {
+            return 0;
+        }
+        return static_cast<std::uint32_t>(TARGET - m_recv_window);
+    }
+
+    /**
+     * @brief Credits the receive window after a WINDOW_UPDATE frame goes out.
+     * @param increment the byte count advertised to the peer.
+     */
+    void apply_recv_window(std::uint32_t increment) noexcept
+    {
+        m_recv_window += static_cast<std::int32_t>(increment);
     }
 
     /**

@@ -780,25 +780,29 @@ public:
         m_sender.set_closed();
         m_receiver.set_closed();
 
-        // Called from inside one of this worker's own contract callbacks (a read/send error
-        // tears the worker out of the map synchronously) — there the releaser can only run once
-        // that callback returns, so waiting here would just burn the timeout.
-        const bool INSIDE_CONTRACT =
-            shared::this_handler::current_id != std::numeric_limits<std::uint32_t>::max();
+        // Which contract are we inside right now, if any? A read/send error tears this worker
+        // out of the map from inside one of its own callbacks, and that contract's releaser can
+        // only run after the callback returns — waiting on it here would just burn the timeout.
+        // The *other* contract may still be mid-run on a different thread, and that one must be
+        // waited for or `sync_close()` frees the SSL object under its feet.
+        const std::uint32_t CURRENT =
+            shared::this_handler::current_id;
 
         // Release the sender/receiver contracts so the controller stops scheduling them, then
         // wait for the releaser: it runs after any in-flight worker() call returns, which is the
         // only proof this object isn't still being used by another thread.
         if (m_sender_contract.has_value()) {
+            const bool IS_CURRENT = m_sender_contract->id() == CURRENT;
             m_sender_contract->release();
-            if (!INSIDE_CONTRACT) {
+            if (!IS_CURRENT) {
                 m_sender_contract->wait_release(std::chrono::seconds(2));
             }
             m_sender_contract.reset();
         }
         if (m_receiver_contract.has_value()) {
+            const bool IS_CURRENT = m_receiver_contract->id() == CURRENT;
             m_receiver_contract->release();
-            if (!INSIDE_CONTRACT) {
+            if (!IS_CURRENT) {
                 m_receiver_contract->wait_release(std::chrono::seconds(2));
             }
             m_receiver_contract.reset();

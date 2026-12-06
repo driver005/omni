@@ -1,6 +1,7 @@
 module;
 
 #include <cstdio>
+#include <cstdlib>
 
 export module core_logger:facade;
 
@@ -9,6 +10,49 @@ import interfaces;
 import :registry;
 
 namespace core::logger {
+
+/**
+ * @brief Minimum level the stderr fallback path prints.
+ * @note Every plugin .so carries its own copy of this module and its own (empty) logger
+ * registry, so plugin log calls always land on the fallback path — unfiltered, at debug, per
+ * scheduler pass. That produced multi-megabyte logs in minutes. Filter the fallback by level
+ * instead; a host that registered loggers still sees everything. Override with
+ * `CONGELADO_LOG_LEVEL=debug|info|warning|error`.
+ * @return the process-wide fallback threshold.
+ */
+inline std::atomic<interfaces::LogLevel>& fallback_level() noexcept
+{
+    static std::atomic<interfaces::LogLevel> level = []
+    {
+        const char* configured = std::getenv("CONGELADO_LOG_LEVEL");
+        if (configured != nullptr) {
+            const std::string_view VALUE{configured};
+            if (VALUE == "debug") {
+                return interfaces::LogLevel::DEBUG;
+            }
+            if (VALUE == "info") {
+                return interfaces::LogLevel::INFO;
+            }
+            if (VALUE == "warning" || VALUE == "warn") {
+                return interfaces::LogLevel::WARNING;
+            }
+            if (VALUE == "error") {
+                return interfaces::LogLevel::ERROR;
+            }
+        }
+        return interfaces::LogLevel::INFO;
+    }();
+    return level;
+}
+
+/**
+ * @brief Overrides the stderr fallback threshold (see fallback_level()).
+ * @param level lowest level the fallback still prints.
+ */
+inline void set_fallback_level(interfaces::LogLevel level) noexcept
+{
+    fallback_level().store(level, std::memory_order_relaxed);
+}
 
 // Never throws. Falls back to stderr before any logger is registered.
 // After registration, fans out to all registered loggers.
@@ -23,6 +67,9 @@ inline void write_to_plugin(interfaces::LogLevel level, std::string_view message
         const auto& all_loggers =
             active_registry != nullptr ? active_registry->get_loggers() : EMPTY_LOGGERS;
         if (all_loggers.empty()) {
+            if (level < fallback_level().load(std::memory_order_relaxed)) {
+                return;
+            }
             std::println(stderr, "[pre-logger] {}", message);
             if (level == interfaces::LogLevel::FATAL) {
                 std::abort();

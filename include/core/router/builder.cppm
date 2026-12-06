@@ -3,6 +3,7 @@ module;
 export module core_router:builder;
 
 import std;
+import core_logger;
 import :utils;
 import :router;
 import :consts;
@@ -138,8 +139,9 @@ public:
             );
         }
 
-        std::println(
-            "Finished building: {} registrations -> {} nodes ({} duplicates merged)",
+        core::logger::debug(
+            "core/router",
+            "finished building: {} registrations -> {} nodes ({} duplicates merged)",
             m_router_size,
             flat.size(),
             tree.merged_count()

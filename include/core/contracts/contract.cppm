@@ -60,6 +60,12 @@ public:
         m_group.get().release(m_local_id);
     }
 
+    /// @brief This contract's slot id inside its group.
+    [[nodiscard]] std::uint32_t id() const noexcept
+    {
+        return m_local_id;
+    }
+
     /**
      * @brief Blocks until this contract's releaser has actually run (or `timeout` elapses).
      * @note This is the only safe way to destroy whatever the worker/releaser capture: `release()`

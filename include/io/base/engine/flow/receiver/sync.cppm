@@ -328,10 +328,13 @@ private:
         auto* slot = m_pool.acquire();
         SlotGuard guard{m_pool, slot};
 
+        // Read starting at the slot's *written* offset, not at the node base. acquire() reuses
+        // the tail node when it still has room, so a short read followed by a reuse would
+        // otherwise overwrite the bytes already buffered and desync the chain from size().
         auto [result, status] = m_worker.get().sync_receive(
             slot->get_data(),
             static_cast<unsigned>(slot->get_limit()),
-            0
+            slot->get_written()
         );
 
         // Dispatch on what actually happened: real data forwards to m_on_read, a would-block

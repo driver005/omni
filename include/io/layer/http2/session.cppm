@@ -117,9 +117,21 @@ public:
 
         core::logger::debug("http2/session", "HEADERS frame size={}", node.get_written());
 
-        // Drive the stream state machine forward for the send side before actually shipping bytes.
-        // TODO: check if that is correct?
-        stream.advance_send(types::FrameType::HEADERS, types::Flags::END_STREAM);
+        // Drive the stream state machine forward for the send side. END_STREAM belongs on this
+        // HEADERS frame only when there is no body: with a body, the encoder appends DATA frames
+        // and the last one carries END_STREAM, so marking it here too would close the stream
+        // before the body and the peer would reset it.
+        const bool HAS_BODY = !request.get_body().empty();
+        stream.advance_send(
+            types::FrameType::HEADERS,
+            HAS_BODY ? std::uint8_t{0} : static_cast<std::uint8_t>(types::Flags::END_STREAM)
+        );
+        if (HAS_BODY) {
+            stream.advance_send(
+                types::FrameType::DATA,
+                static_cast<std::uint8_t>(types::Flags::END_STREAM)
+            );
+        }
 
         send_node(std::move(node));
     }
@@ -303,7 +315,32 @@ private:
                 }
 
                 auto& stream = get_or_create_stream(stream_id);
-                stream.receive(header, reader, m_extension_registry.get());
+                if (auto reply = stream.receive(header, reader, m_extension_registry.get());
+                    reply.has_value()) {
+                    send_frame(reply.value());
+                }
+
+                // Connection-level window also drains as those bytes land — top it up too,
+                // otherwise a single stream's flow-control credit is useless.
+                if (m_connection_stream.needs_recv_window_update()) {
+                    if (const auto INCREMENT = m_connection_stream.recv_window_increment();
+                        INCREMENT != 0) {
+                        auto payload =
+                            std::views::empty<std::byte> |
+                            io::shared_codec::endian::WriteBigEndianAdaptor{INCREMENT} |
+                            std::ranges::to<std::vector<std::byte>>();
+
+                        m_connection_stream.apply_recv_window(INCREMENT);
+                        send_frame(
+                            FrameBuilder<types::FrameRole::SENDER>{}
+                                .add_type(types::FrameType::WINDOW_UPDATE)
+                                .add_flags(0)
+                                .add_stream_id(0)
+                                .add_payload(payload)
+                                .build()
+                        );
+                    }
+                }
 
                 // `is_remote_done()` stays true for the rest of the stream's life, and peers
                 // keep sending WINDOW_UPDATE/RST_STREAM after END_STREAM — dispatching on every

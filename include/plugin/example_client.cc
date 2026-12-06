@@ -28,6 +28,10 @@ int main(int argc, char** argv)
     const std::uint16_t PORT =
         argc > 2 ? static_cast<std::uint16_t>(std::stoi(argv[2])) : std::uint16_t{18'080};
     const std::string PATH = argc > 3 ? argv[3] : "/health";
+    // Optional 4th arg turns the request into a POST carrying that body — exercises the
+    // body-carrying request path (HEADERS without END_STREAM + DATA with END_STREAM).
+    const std::optional<std::string> BODY =
+        argc > 4 ? std::optional<std::string>{argv[4]} : std::nullopt;
 
     // Core contexts first — without an active logger every message falls back to the raw
     // `[pre-logger]` stderr path.
@@ -94,7 +98,19 @@ int main(int argc, char** argv)
     }
 
     const std::string AUTHORITY = std::format("{}:{}", HOST, PORT);
-    auto request = core::client::Client::get(PATH).build(client);
+    auto request =
+        (BODY ? core::client::Client::post(PATH) : core::client::Client::get(PATH))
+            .build(client);
+    if (BODY) {
+        request->get_body().push_back(
+            new io::buffering::BufferNode{std::vector<std::byte>{
+                reinterpret_cast<const std::byte*>(BODY->data()),
+                reinterpret_cast<const std::byte*>(BODY->data()) + BODY->size(),
+            }},
+            0,
+            BODY->size()
+        );
+    }
     request->set_header(interfaces::io::types::Token::SCHEME, "https");
     request->set_header(interfaces::io::types::Token::AUTHORITY, AUTHORITY);
     request->set_header("user-agent", "congelado-example-client");

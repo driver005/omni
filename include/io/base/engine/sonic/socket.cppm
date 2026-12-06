@@ -3084,6 +3084,7 @@ public:
     {
         // No-op on an already-closed/default-constructed Socket — nothing to tear down.
         if (m_socket != INVALID_SOCKET) {
+            std::lock_guard ssl_lock{m_ssl_mutex};
             // TLS/QUIC: mark both directions shut, run the SSL shutdown handshake, then free
             // the SSL object, context, and (QUIC-only) the shared BIO.
             if constexpr (Protocol == Protocol::TLS || Protocol == Protocol::QUIC) {

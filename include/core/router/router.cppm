@@ -4,6 +4,7 @@ import std;
 import interfaces;
 import core_otel;
 import core_events;
+import core_logger;
 import :utils;
 import :handler;
 import :consts;
@@ -546,8 +547,9 @@ public:
             handler.get_mask(),
         };
 
-        std::println(
-            "Adding route: {}, kind: {}, children offset: {}, children size: {}, "
+        core::logger::debug(
+            "core/router",
+            "adding route: {}, kind: {}, children offset: {}, children size: {}, "
             "middleware offset: {}, "
             "middleware size: {}, handler offset: {}, handler mask[GET]: {:04X}",
             path,

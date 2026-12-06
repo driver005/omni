@@ -22,6 +22,7 @@ congelado_module_library(
         "//include/interfaces:interfaces",
         "//include/core/otel:core_otel",
         "//include/core/events:core_events",
+        "//include/core/logger:core_logger",
         "//include/shared:shared",
     ],
     alwayslink = True,

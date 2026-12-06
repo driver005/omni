@@ -1,8 +1,62 @@
-export module utils_buffering:node;
+export module io_buffering:node;
 
 import std;
+import :slab_pool;
 
-export namespace utils::buffering {
+export namespace io::buffering {
+
+
+/** @brief Size-class slab pool backing BufferNode allocations. */
+class NodePool
+{
+public:
+    static NodePool& instance()
+    {
+        static NodePool pool;
+        return pool;
+    }
+
+    NodePool(const NodePool&) = delete;
+    NodePool& operator=(const NodePool&) = delete;
+
+    [[nodiscard]] std::optional<std::span<std::byte>> acquire(std::size_t size) noexcept
+    {
+        std::lock_guard lock{m_mutex};
+        for (auto& bucket: m_buckets) {
+            if (bucket->slot_size() < size) {
+                continue;
+            }
+            if (auto slot = bucket->acquire(); slot) {
+                return slot;
+            }
+        }
+        return std::nullopt;
+    }
+
+    void release(std::span<const std::byte> slot) noexcept
+    {
+        std::lock_guard lock{m_mutex};
+        for (auto& bucket: m_buckets) {
+            if (bucket->slot_size() == slot.size()) {
+                bucket->release(slot);
+                return;
+            }
+        }
+    }
+
+private:
+    NodePool()
+    {
+        m_buckets.push_back(std::make_unique<SlabPool>(1'024, 128));
+        m_buckets.push_back(std::make_unique<SlabPool>(4'096, 128));
+        m_buckets.push_back(std::make_unique<SlabPool>(16'384, 64));
+        m_buckets.push_back(std::make_unique<SlabPool>(65'536, 32));
+        m_buckets.push_back(std::make_unique<SlabPool>(262'144, 8));
+    }
+
+    std::mutex m_mutex{};
+    std::vector<std::unique_ptr<SlabPool>> m_buckets{};
+};
 
 class BufferNode
 {
@@ -13,11 +67,28 @@ public:
      * @param size how many bytes to allocate.
      */
     explicit BufferNode(std::size_t size) :
-        m_data{new std::byte[size], std::default_delete<std::byte[]>()},
         m_limit{size},
         m_written{0},
         m_refs{0}
     {
+        auto acquired = NodePool::instance().acquire(size);
+        if (acquired) {
+            auto* pool = &NodePool::instance();
+            auto slot = *acquired;
+            m_slot = slot;
+            m_data = decltype(m_data){
+                slot.data(),
+                [pool, slot](std::byte*)
+                {
+                    pool->release(slot);
+                }
+            };
+        } else {
+            m_data = decltype(m_data){
+                new std::byte[size],
+                std::default_delete<std::byte[]>()
+            };
+        }
     }
 
     /**
@@ -42,20 +113,9 @@ public:
      * @param bytes the vector whose buffer this node takes ownership of.
      */
     explicit BufferNode(std::vector<std::byte>&& bytes) :
-        m_data{nullptr, [](std::byte*) { /* no-op, replaced below */ }},
-        m_limit{0},
-        m_written{0},
-        m_refs{0}
+        BufferNode{bytes.size()}
     {
-        m_limit = bytes.size();
-        auto* owned = new std::vector<std::byte>(std::move(bytes));
-        m_data = decltype(m_data){
-            owned->data(),
-            [owned](std::byte*)
-            {
-                delete owned;
-            }
-        };
+        std::ranges::copy(bytes, m_data.get());
         m_written.store(m_limit, std::memory_order_relaxed);
     }
 
@@ -100,6 +160,7 @@ public:
      * @param other the node to move from.
      */
     BufferNode(BufferNode&& other) noexcept :
+        m_slot{std::move(other.m_slot)},
         m_data{std::move(other.m_data)},
         m_limit{other.m_limit},
         m_written{other.m_written.load(std::memory_order_relaxed)},
@@ -116,6 +177,7 @@ public:
     {
         // Steal the backing storage and capacity outright, then carry the atomics over with
         // relaxed loads/stores — same no-concurrent-access assumption as the move ctor.
+        m_slot = std::move(other.m_slot);
         m_data = std::move(other.m_data);
         m_limit = other.m_limit;
         m_written.store(other.m_written.load(std::memory_order_relaxed), std::memory_order_relaxed);
@@ -293,6 +355,7 @@ public:
     }
 
 private:
+    std::span<std::byte> m_slot{};
     std::unique_ptr<std::byte[], std::function<void(std::byte*)>> m_data;
     std::size_t m_limit;
     std::atomic<std::size_t> m_written;
@@ -300,4 +363,4 @@ private:
 };
 
 
-} // namespace utils::buffering
+} // namespace io::buffering

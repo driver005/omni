@@ -12,7 +12,7 @@ import core_outbox;
 import core_database;
 import core_router;
 import interfaces;
-import utils_buffering;
+import io_buffering;
 import test_backends;
 
 namespace {
@@ -82,7 +82,7 @@ class TestRequest : public interfaces::io::IRequest
 public:
     std::string path{};
     std::unordered_map<std::string, std::string> headers{};
-    utils::buffering::BufferView body_view{};
+    ::io::buffering::BufferView body_view{};
 
     void set_body_text(std::string_view text)
     {
@@ -93,7 +93,7 @@ public:
         }
         const std::size_t size = bytes.size();
         body_view.push_back(
-            new utils::buffering::BufferNode(std::move(bytes)),
+            new ::io::buffering::BufferNode(std::move(bytes)),
             0,
             size
         );
@@ -120,12 +120,12 @@ public:
         return find_header(std::string_view{"accept"});
     }
 
-    [[nodiscard]] utils::buffering::BufferView& get_body() noexcept override
+    [[nodiscard]] ::io::buffering::BufferView& get_body() noexcept override
     {
         return body_view;
     }
 
-    [[nodiscard]] const utils::buffering::BufferView& get_body() const noexcept override
+    [[nodiscard]] const ::io::buffering::BufferView& get_body() const noexcept override
     {
         return body_view;
     }

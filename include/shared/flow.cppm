@@ -1,7 +1,7 @@
 export module shared:flow;
 
 import std;
-import utils_buffering;
+import io_buffering;
 import :handler;
 #ifdef CONGELADO_TEST
 import boost.ut;
@@ -9,8 +9,8 @@ import boost.ut;
 
 export namespace shared {
 
-using ReadCallback = std::move_only_function<void(utils::buffering::BufferReader&)>;
-using SendCallback = std::move_only_function<void(utils::buffering::BufferNode&&)>;
+using ReadCallback = std::move_only_function<void(::io::buffering::BufferReader&)>;
+using SendCallback = std::move_only_function<void(::io::buffering::BufferNode&&)>;
 using CloseCallback = std::move_only_function<void()>;
 using ErrorCallback = std::move_only_function<void(int, int)>;
 using CompletionCallback = std::move_only_function<void(int)>;
@@ -46,7 +46,7 @@ public:
 
     ReadCallback on_read()
     {
-        return [](utils::buffering::BufferReader&) {};
+        return [](::io::buffering::BufferReader&) {};
     }
 };
 
@@ -95,7 +95,7 @@ public:
 
     SendCallback on_send(int)
     {
-        return [](utils::buffering::BufferNode&&) {};
+        return [](::io::buffering::BufferNode&&) {};
     }
 };
 

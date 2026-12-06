@@ -1,11 +1,11 @@
-export module utils_buffering:deleter;
+export module io_buffering:deleter;
 
 import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
 
-export namespace utils::buffering {
+export namespace io::buffering {
 
 class Deleter
 {
@@ -178,10 +178,10 @@ private:
     Internal* m_internal;
 };
 
-} // namespace utils::buffering
+} // namespace io::buffering
 
 #ifdef CONGELADO_TEST
-namespace utils::buffering::tests {
+namespace io::buffering::tests {
 using namespace boost::ut;
 
 suite<"Deleter"> deleter_suite = []
@@ -243,5 +243,5 @@ suite<"Deleter"> deleter_suite = []
     };
 };
 
-} // namespace utils::buffering::tests
+} // namespace io::buffering::tests
 #endif

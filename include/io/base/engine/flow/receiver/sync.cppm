@@ -6,7 +6,7 @@ import core_logger;
 import shared;
 import interfaces;
 import :sonic;
-import utils_buffering;
+import io_buffering;
 import utils_errno_translator;
 
 export namespace io::base::flow::sync {
@@ -309,8 +309,8 @@ private:
         class SlotGuard
         {
             public:
-            utils::buffering::BufferWriter& pool;
-            utils::buffering::NodeReader* slot;
+            ::io::buffering::BufferWriter& pool;
+            ::io::buffering::NodeReader* slot;
 
             ~SlotGuard()
             {
@@ -387,7 +387,7 @@ private:
     }
 
     std::reference_wrapper<Worker> m_worker;
-    utils::buffering::BufferWriter m_pool;
+    ::io::buffering::BufferWriter m_pool;
     shared::ReadCallback m_on_read;
     shared::ErrorCallback m_on_error;
     bool m_stalled;

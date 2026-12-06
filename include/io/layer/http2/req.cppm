@@ -8,7 +8,7 @@ import io_types;
 import hashmap;
 import interfaces;
 import io_base_compressions;
-import utils_buffering;
+import io_buffering;
 import utils_encode;
 import interfaces;
 import :frame;
@@ -419,7 +419,7 @@ public:
      * @brief `IRequest::get_body()` override — mutable access.
      * @return a mutable `BufferView` over the body bytes.
      */
-    [[nodiscard]] utils::buffering::BufferView& get_body() noexcept override
+    [[nodiscard]] ::io::buffering::BufferView& get_body() noexcept override
     {
         return m_body;
     }
@@ -428,7 +428,7 @@ public:
      * @brief `IRequest::get_body()` const override — read-only access.
      * @return a read-only `BufferView` over the body bytes.
      */
-    [[nodiscard]] const utils::buffering::BufferView& get_body() const noexcept override
+    [[nodiscard]] const ::io::buffering::BufferView& get_body() const noexcept override
     {
         return m_body;
     }
@@ -450,7 +450,7 @@ public:
         // NOLINTNEXTLINE(cppcoreguidelines-owning-memory) — same raw-`new`-into-`push_back()`
         // pattern `BufferWriter::acquire()` uses elsewhere in this buffering subsystem; the
         // chain's ref-counted acquire()/release() owns it from here.
-        auto* node = new utils::buffering::BufferNode{std::from_range, std::move(body)};
+        auto* node = new ::io::buffering::BufferNode{std::from_range, std::move(body)};
         m_body.push_back(node, 0, node->get_written());
     }
 
@@ -607,7 +607,7 @@ private:
         SwissHashMap<std::string_view, std::shared_ptr<interfaces::io::HeaderField<false>>>
             m_headers;
 
-    utils::buffering::BufferView m_body;
+    ::io::buffering::BufferView m_body;
 };
 
 class WriteHttpRequestAdaptor : public std::ranges::range_adaptor_closure<WriteHttpRequestAdaptor>

@@ -4,7 +4,7 @@ import std;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
-import utils_buffering;
+import io_buffering;
 import utils_encode;
 import :io_types;
 import :io_header;
@@ -884,7 +884,7 @@ public:
      * @warning Base impl aborts — mandatory override.
      * @return a mutable `BufferView` over the body bytes.
      */
-    [[nodiscard]] virtual utils::buffering::BufferView& get_body() noexcept
+    [[nodiscard]] virtual ::io::buffering::BufferView& get_body() noexcept
     {
         std::abort();
     }
@@ -895,7 +895,7 @@ public:
      * @warning Base impl aborts — mandatory override.
      * @return a read-only `BufferView` over the body bytes.
      */
-    [[nodiscard]] virtual const utils::buffering::BufferView& get_body() const noexcept
+    [[nodiscard]] virtual const ::io::buffering::BufferView& get_body() const noexcept
     {
         std::abort();
     }

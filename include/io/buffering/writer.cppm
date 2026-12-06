@@ -1,10 +1,10 @@
-export module utils_buffering:writer;
+export module io_buffering:writer;
 
 import std;
 import :node;
 import :reader;
 
-export namespace utils::buffering {
+export namespace io::buffering {
 
 class BufferWriter
 {
@@ -179,4 +179,4 @@ private:
 };
 
 
-} // namespace utils::buffering
+} // namespace io::buffering

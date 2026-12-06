@@ -36,7 +36,7 @@ public:
         m_session{std::move(send), std::move(close), extension_registry, std::move(dispatch)},
         m_handshake{
             m_session.get_local_settings(),
-            [this](utils::buffering::BufferNode&& node)
+            [this](::io::buffering::BufferNode&& node)
             {
                 m_session.send_node(std::move(node));
             }
@@ -77,7 +77,7 @@ public:
      */
     ::shared::ReadCallback on_read()
     {
-        return [this](utils::buffering::BufferReader& view)
+        return [this](::io::buffering::BufferReader& view)
         {
             core::logger::debug("http2/server/flow", "rx {} bytes", view.size());
 
@@ -152,7 +152,7 @@ public:
         m_session{std::move(on_send), std::move(close), extension_registry, std::move(dispatch)},
         m_handshake{
             m_session.get_local_settings(),
-            [this](utils::buffering::BufferNode&& node)
+            [this](::io::buffering::BufferNode&& node)
             {
                 m_session.send_node(std::move(node));
             }
@@ -186,7 +186,7 @@ public:
             core::logger::debug("http2/client/flow", "handshake ok");
 
             // Steady-state read callback for everything that comes back after the handshake.
-            return [this](utils::buffering::BufferReader& view)
+            return [this](::io::buffering::BufferReader& view)
             {
                 core::logger::debug("http2/client/flow", "rx {} bytes", view.size());
                 if (!view.empty()) {

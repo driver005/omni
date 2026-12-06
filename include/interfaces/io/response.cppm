@@ -1,7 +1,7 @@
 export module interfaces:io_response;
 
 import std;
-import utils_buffering;
+import io_buffering;
 import :io_header;
 import :io_types;
 
@@ -629,7 +629,7 @@ public:
      * @warning Base impl aborts — mandatory override.
      * @return a mutable `BufferView` over the body bytes.
      */
-    [[nodiscard]] virtual utils::buffering::BufferView& get_body() noexcept
+    [[nodiscard]] virtual ::io::buffering::BufferView& get_body() noexcept
     {
         std::abort();
     }
@@ -639,7 +639,7 @@ public:
      * @warning Base impl aborts — mandatory override.
      * @return a read-only `BufferView` over the body bytes.
      */
-    [[nodiscard]] virtual const utils::buffering::BufferView& get_body() const noexcept
+    [[nodiscard]] virtual const ::io::buffering::BufferView& get_body() const noexcept
     {
         std::abort();
     }

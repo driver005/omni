@@ -5,7 +5,7 @@ import core_events;
 import core_logger;
 import core_contract;
 import :sonic;
-import utils_buffering;
+import io_buffering;
 import io_base_leverage;
 import :flow_sender;
 import :flow_receiver;
@@ -1056,7 +1056,7 @@ public:
         // Look up the worker for this fd — no worker means no send path.
         auto value = m_workers.find(socket_fd);
         if (value) {
-            return [sender = &value->get_sender()](utils::buffering::BufferNode&& node)
+            return [sender = &value->get_sender()](::io::buffering::BufferNode&& node)
             {
                 sender->send(std::move(node));
             };
@@ -1145,7 +1145,7 @@ private:
                         // callback bound to this worker and a close callback that drops it from the
                         // map.
                         auto read_calback = m_on_established(
-                            [worker](utils::buffering::BufferNode&& node)
+                            [worker](::io::buffering::BufferNode&& node)
                             {
                                 worker->get_sender().send(std::move(node));
                             },
@@ -1353,7 +1353,7 @@ public:
         // through to nullptr instead of throwing std::bad_optional_access.
         if (m_worker.has_value()) {
             auto& value = *m_worker;
-            return [sender = &value->get_sender()](utils::buffering::BufferNode&& node)
+            return [sender = &value->get_sender()](::io::buffering::BufferNode&& node)
             {
                 sender->send(std::move(node));
             };
@@ -1501,7 +1501,7 @@ private:
                 // Ask the application layer for the read handler, handing it a send callback
                 // bound to this worker and a close callback that resets m_worker.
                 auto read_calback = m_on_established(
-                    [worker](utils::buffering::BufferNode&& node)
+                    [worker](::io::buffering::BufferNode&& node)
                     {
                         worker->get_sender().send(std::move(node));
                     },

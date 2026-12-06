@@ -1,4 +1,4 @@
-# `utils::buffering` — ownership & reference-counting map
+# `io::buffering` — ownership & reference-counting map
 
 This subsystem moves bytes through chains of heap `BufferNode`s without copying. Two
 *separate* ownership concerns run in parallel here — mixing them up is how the leak in this

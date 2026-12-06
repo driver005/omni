@@ -4,7 +4,7 @@ import std;
 import core_events;
 import core_logger;
 import interfaces;
-import utils_buffering;
+import io_buffering;
 import io_base_leverage;
 import :sonic;
 import shared;
@@ -96,7 +96,7 @@ public:
      * resume()/arm_write().
      * @param slot the buffer node to enqueue for sending.
      */
-    void send(utils::buffering::BufferNode slot)
+    void send(::io::buffering::BufferNode slot)
     {
         core::logger::debug(
             "io/send",
@@ -215,7 +215,7 @@ public:
      */
     shared::SendCallback get_submitter()
     {
-        return [this](utils::buffering::BufferNode&& node)
+        return [this](::io::buffering::BufferNode&& node)
         {
             this->send(std::move(node));
         };
@@ -364,7 +364,7 @@ private:
     }
 
     std::reference_wrapper<Worker> m_worker;
-    utils::buffering::BufferWriter m_pool;
+    ::io::buffering::BufferWriter m_pool;
     shared::ErrorCallback m_on_error;
     bool m_stalled;
     bool m_closed;

@@ -9,7 +9,7 @@ congelado_module_library(
     ],
     deps = [
         "//include/interfaces:interfaces",
-        "//include/utils/buffering:utils_buffering",
+        "//include/io/buffering:io_buffering",
         "//include/core/otel:core_otel",
         "//include/shared:shared",
     ],

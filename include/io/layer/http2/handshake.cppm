@@ -4,7 +4,7 @@ export module io_layer_http2:handshake;
 
 import std;
 import io_types;
-import utils_buffering;
+import io_buffering;
 import core_events;
 import core_logger;
 import :extension;
@@ -56,7 +56,7 @@ public:
      * (and got consumed off `view`), `PREFACE_ERROR` if what's there doesn't match.
      */
     HandshakeState
-    process(utils::buffering::BufferReader& view, HttpExtensionRegistry& extension_registry)
+    process(::io::buffering::BufferReader& view, HttpExtensionRegistry& extension_registry)
         requires IsServer
     {
         core::logger::debug("http2/handshake", "process size={}", view.size());
@@ -96,7 +96,7 @@ private:
      * @return `AWAITING_PREFACE` if `view` doesn't have 24 bytes yet, `COMPLETED` with the
      * preface consumed if it matches, `PREFACE_ERROR` if it's there but wrong.
      */
-    HandshakeState is_valid_preface(utils::buffering::BufferReader& view) const
+    HandshakeState is_valid_preface(::io::buffering::BufferReader& view) const
     {
         const auto& preface = HTTP2_CONNECTION_PREFACE;
         // Not enough bytes buffered yet to even compare — nothing to do but wait for more.
@@ -180,7 +180,7 @@ private:
                 m_local_settings.get().get_max_frame_size()
             };
             auto node = std::span{HTTP2_CONNECTION_PREFACE} | adaptor |
-                        std::ranges::to<utils::buffering::BufferNode>(size);
+                        std::ranges::to<::io::buffering::BufferNode>(size);
             m_submiter(std::move(node));
         } else {
             auto size = frame.get_size();
@@ -189,7 +189,7 @@ private:
                 m_local_settings.get().get_max_frame_size()
             };
             auto node = std::views::empty<std::byte> | adaptor |
-                        std::ranges::to<utils::buffering::BufferNode>(size);
+                        std::ranges::to<::io::buffering::BufferNode>(size);
             m_submiter(std::move(node));
         }
 
@@ -209,13 +209,13 @@ using namespace boost::ut;
 
 /// @brief Builds a BufferReader wrapping exactly `bytes` — same helper shape used across this
 /// module's other partitions (see stream.cppm's make_reader).
-static utils::buffering::BufferReader make_reader(const std::vector<std::byte>& bytes)
+static ::io::buffering::BufferReader make_reader(const std::vector<std::byte>& bytes)
 {
-    auto* node = new utils::buffering::BufferNode(bytes.size());
+    auto* node = new ::io::buffering::BufferNode(bytes.size());
     for (auto b: bytes) {
         node->push_back(b);
     }
-    utils::buffering::BufferReader reader;
+    ::io::buffering::BufferReader reader;
     reader.push_back(node);
     return reader;
 }
@@ -228,7 +228,7 @@ suite<"Handshake<true> (server)"> server_handshake_suite = []
         Settings local;
         int send_calls = 0;
         std::vector<std::byte> last_bytes;
-        shared::SendCallback submiter = [&](utils::buffering::BufferNode&& node)
+        shared::SendCallback submiter = [&](::io::buffering::BufferNode&& node)
         {
             ++send_calls;
             last_bytes.assign(node.get_data(), node.get_data() + node.get_written());
@@ -256,7 +256,7 @@ suite<"Handshake<true> (server)"> server_handshake_suite = []
         []
     {
         Settings local;
-        shared::SendCallback submiter = [](utils::buffering::BufferNode&& /*node*/) {};
+        shared::SendCallback submiter = [](::io::buffering::BufferNode&& /*node*/) {};
         Handshake<true> handshake{local, std::move(submiter)};
         HttpExtensionRegistry registry;
 
@@ -275,7 +275,7 @@ suite<"Handshake<true> (server)"> server_handshake_suite = []
     "process() with a mismatched preface returns PREFACE_ERROR"_test = []
     {
         Settings local;
-        shared::SendCallback submiter = [](utils::buffering::BufferNode&& /*node*/) {};
+        shared::SendCallback submiter = [](::io::buffering::BufferNode&& /*node*/) {};
         Handshake<true> handshake{local, std::move(submiter)};
         HttpExtensionRegistry registry;
 
@@ -294,7 +294,7 @@ suite<"Handshake<false> (client)"> client_handshake_suite = []
         Settings local;
         int send_calls = 0;
         std::vector<std::byte> last_bytes;
-        shared::SendCallback submiter = [&](utils::buffering::BufferNode&& node)
+        shared::SendCallback submiter = [&](::io::buffering::BufferNode&& node)
         {
             ++send_calls;
             last_bytes.assign(node.get_data(), node.get_data() + node.get_written());

@@ -12,7 +12,7 @@ import io_base_compressions;
 import core_events;
 import core_logger;
 import interfaces;
-import utils_buffering;
+import io_buffering;
 import :extension;
 import :settings;
 import :frame;
@@ -106,7 +106,7 @@ public:
             // Incoming streams on a server decode HEADERS into the request sink.
             true,
         },
-        m_header_block{std::make_optional<utils::buffering::BufferView>()}
+        m_header_block{std::make_optional<::io::buffering::BufferView>()}
     {
     }
 
@@ -151,7 +151,7 @@ public:
      * @throws error::http::ConnectionError if the header block was already cleared (i.e. a
      * second collection of headers is being attempted on this stream).
      */
-    utils::buffering::BufferView& get_header_block()
+    ::io::buffering::BufferView& get_header_block()
     {
         // Guard — a cleared header block means headers were already fully collected once on
         // this stream; HTTP/2 doesn't allow a second collection, that's a straight L for whoever
@@ -176,11 +176,11 @@ public:
      * @throws error::http::ConnectionError only via `get_header_block()` if the primary block
      * was already cleared but `m_primary_headers_done` wasn't set (the empty-primary edge case).
      */
-    utils::buffering::BufferView& get_header_block_for_write()
+    ::io::buffering::BufferView& get_header_block_for_write()
     {
         if (m_primary_headers_done) {
             if (!m_trailer_block.has_value()) {
-                m_trailer_block = std::make_optional<utils::buffering::BufferView>();
+                m_trailer_block = std::make_optional<::io::buffering::BufferView>();
             }
             return m_trailer_block.value();
         }
@@ -274,8 +274,8 @@ private:
     HttpRequest m_request;
     HttpResponse m_response;
     codec::hpack::Hpack<> m_hpack;
-    std::optional<utils::buffering::BufferView> m_header_block;
-    std::optional<utils::buffering::BufferView> m_trailer_block;
+    std::optional<::io::buffering::BufferView> m_header_block;
+    std::optional<::io::buffering::BufferView> m_trailer_block;
     bool m_expecting_continuation{false};
     bool m_remote_done{false};
     bool m_primary_headers_done{false};
@@ -411,7 +411,7 @@ public:
         requires(!IsStreamBased)
     std::optional<FrameBuilder<types::FrameRole::SENDER>> receive(
         const FrameHeader<Role>& header,
-        utils::buffering::BufferReader& reader,
+        ::io::buffering::BufferReader& reader,
         HttpExtensionRegistry& extension_registry
     )
     {
@@ -548,7 +548,7 @@ public:
                     // ignored. Before discarding, hand the raw frame to every extension's
                     // on_frame_complete().
                     if (extension_registry.has_extensions()) {
-                        utils::buffering::BufferView view;
+                        ::io::buffering::BufferView view;
                         if (header.get_length() > 0) {
                             reader.grow_view(view, header.get_length());
                         }
@@ -609,7 +609,7 @@ public:
         requires IsStreamBased
     void receive(
         const FrameHeader<Role>& header,
-        utils::buffering::BufferReader& reader,
+        ::io::buffering::BufferReader& reader,
         HttpExtensionRegistry& extension_registry
     )
     {
@@ -823,7 +823,7 @@ public:
                     // ignored. Before discarding, hand the raw frame to every extension's
                     // on_frame_complete().
                     if (extension_registry.has_extensions()) {
-                        utils::buffering::BufferView view;
+                        ::io::buffering::BufferView view;
                         if (header.get_length() > 0) {
                             reader.grow_view(view, header.get_length());
                         }
@@ -886,7 +886,7 @@ public:
      * if decoding itself fails (compression error or a bad dynamic-table index).
      */
     void handle_header(
-        utils::buffering::BufferView& view,
+        ::io::buffering::BufferView& view,
         HttpExtensionRegistry& extension_registry
     )
     {
@@ -1365,7 +1365,7 @@ private:
      */
     std::optional<FrameBuilder<types::FrameRole::SENDER>> handle_settings(
         const FrameHeader<types::FrameRole::RECEIVER>& header,
-        utils::buffering::BufferReader& reader,
+        ::io::buffering::BufferReader& reader,
         HttpExtensionRegistry& extension_registry
     )
         requires(!IsStreamBased)

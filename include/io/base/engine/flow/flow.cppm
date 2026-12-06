@@ -3,7 +3,7 @@ export module io_base_engine:flow;
 import std;
 import shared;
 import io_base_leverage;
-import utils_buffering;
+import io_buffering;
 
 export import :flow_sender;
 export import :flow_receiver;
@@ -156,7 +156,7 @@ public:
 
     shared::SendCallback on_send(int)
     {
-        return [](utils::buffering::BufferNode&&) {};
+        return [](::io::buffering::BufferNode&&) {};
     }
 };
 

@@ -9,7 +9,7 @@ export module io_layer_http2:session;
 import std;
 import io_types;
 import io_base_compressions;
-import utils_buffering;
+import io_buffering;
 import core_events;
 import core_logger;
 import shared;
@@ -104,7 +104,7 @@ public:
         // Pre-size the buffer node up front from the estimated wire size, then encode straight
         // into it.
         auto node =
-            utils::buffering::BufferNode{request.get_size(m_local_settings.get_max_frame_size())};
+            ::io::buffering::BufferNode{request.get_size(m_local_settings.get_max_frame_size())};
 
         node | WriteHttpRequestAdaptor{
                    request,
@@ -144,7 +144,7 @@ public:
      * @param reader the bytes received off the wire so far — gets consumed incrementally as
      * frames are fully parsed off the front.
      */
-    void receive(utils::buffering::BufferReader& reader)
+    void receive(::io::buffering::BufferReader& reader)
     {
         try {
             // No header buffered from a previous partial call — try to parse a fresh one.
@@ -281,7 +281,7 @@ public:
      * the same `m_submiter` call directly).
      * @param node the pre-encoded bytes to submit.
      */
-    void send_node(utils::buffering::BufferNode&& node)
+    void send_node(::io::buffering::BufferNode&& node)
     {
         m_submiter(std::move(node));
     }
@@ -297,7 +297,7 @@ public:
         auto size = frame.get_size();
         auto node = std::views::empty<std::byte> |
                     WriteFrameBuilderAdaptor{frame, m_local_settings.get_max_frame_size()} |
-                    std::ranges::to<utils::buffering::BufferNode>(size);
+                    std::ranges::to<::io::buffering::BufferNode>(size);
 
         core::logger::debug("http2/session", "sending frame size={}", node.get_written());
 
@@ -444,7 +444,7 @@ private:
 
         // Encode whatever the handler (or the NOT_FOUND/500 fallback) produced and ship it.
         auto node =
-            utils::buffering::BufferNode{res.get_size(m_local_settings.get_max_frame_size())};
+            ::io::buffering::BufferNode{res.get_size(m_local_settings.get_max_frame_size())};
         node |
             WriteHttpResponseAdaptor{res, m_encoding_table, m_local_settings.get_max_frame_size()};
         send_node(std::move(node));
@@ -565,7 +565,7 @@ private:
      * retry.
      */
     std::optional<FrameHeader<types::FrameRole::RECEIVER>>
-    receive_header(utils::buffering::BufferReader& target)
+    receive_header(::io::buffering::BufferReader& target)
     {
         // Not enough bytes buffered yet for a full fixed-size header — caller retries later.
         if (target.size() < HEADER_SIZE) {
@@ -582,7 +582,7 @@ private:
         // Parse the header then advance the reader past those 9 bytes in the same pipeline.
         auto header = target | std::views::take(HEADER_SIZE) |
                       ReadFrameHeaderAdaptor{m_local_settings.get_max_frame_size()} |
-                      utils::buffering::AdvanceReaderAdaptor{target, HEADER_SIZE};
+                      ::io::buffering::AdvanceReaderAdaptor{target, HEADER_SIZE};
 
         return header;
     }

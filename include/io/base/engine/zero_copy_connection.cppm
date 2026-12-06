@@ -2,11 +2,13 @@ export module io_base_engine:zero_copy_connection;
 
 import std;
 import :types;
-import :slab_pool;
+import io_buffering;
 import :connection_window;
 import :backend;
 
 export namespace io::base::engine {
+
+using ::io::buffering::SlabPool;
 
 template<AsyncSocketBackend Backend>
 class ZeroCopyConnection

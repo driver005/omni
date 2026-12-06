@@ -6,7 +6,7 @@ import core_logger;
 import shared;
 import interfaces;
 import :sonic;
-import utils_buffering;
+import io_buffering;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
@@ -287,7 +287,7 @@ private:
      * @param node the buffer slot the read landed in.
      * @param result the io_uring/syscall result: byte count on success, `<= 0` on error, no cap.
      */
-    void on_read_complete(utils::buffering::NodeReader* node, int result)
+    void on_read_complete(::io::buffering::NodeReader* node, int result)
     {
         const auto DESCRIPTOR = m_worker.get().get_fd();
         // `result <= 0` means the read failed — flip fatal for good and report it, no retrying.
@@ -313,7 +313,7 @@ private:
     }
 
     std::reference_wrapper<Worker> m_worker;
-    utils::buffering::BufferWriter m_pool;
+    ::io::buffering::BufferWriter m_pool;
     shared::ReadCallback m_on_read;
     shared::ErrorCallback m_on_error;
     bool m_fatal;
@@ -432,7 +432,7 @@ suite<"Receiver (async) construction/build"> receiver_async_ctor_suite = []
     "the fully-wired ctor attaches immediately"_test = []
     {
         MockAsyncWorker worker;
-        TestReceiver receiver{worker, [](utils::buffering::BufferReader&) {}, [](int, int) {}};
+        TestReceiver receiver{worker, [](::io::buffering::BufferReader&) {}, [](int, int) {}};
 
         expect(worker.m_attach_count == 1);
     };
@@ -456,7 +456,7 @@ suite<"Receiver (async) construction/build"> receiver_async_ctor_suite = []
     {
         MockAsyncWorker worker;
         TestReceiver receiver{worker};
-        receiver.add_on_read([](utils::buffering::BufferReader&) {});
+        receiver.add_on_read([](::io::buffering::BufferReader&) {});
 
         expect(
             throws<std::runtime_error>(
@@ -472,7 +472,7 @@ suite<"Receiver (async) construction/build"> receiver_async_ctor_suite = []
     {
         MockAsyncWorker worker;
         TestReceiver receiver{worker};
-        receiver.add_on_read([](utils::buffering::BufferReader&) {});
+        receiver.add_on_read([](::io::buffering::BufferReader&) {});
         receiver.add_on_error([](int, int) {});
 
         expect(nothrow(
@@ -490,7 +490,7 @@ suite<"Receiver (async) resume/arm_read"> receiver_async_resume_suite = []
     "resume() arms an async read and stays alive"_test = []
     {
         MockAsyncWorker worker;
-        TestReceiver receiver{worker, [](utils::buffering::BufferReader&) {}, [](int, int) {}};
+        TestReceiver receiver{worker, [](::io::buffering::BufferReader&) {}, [](int, int) {}};
 
         expect(receiver.resume());
         expect(worker.m_async_read_count == 1);
@@ -504,7 +504,7 @@ suite<"Receiver (async) resume/arm_read"> receiver_async_resume_suite = []
         std::size_t last_size = 0;
         TestReceiver receiver{
             worker,
-            [&](utils::buffering::BufferReader& view)
+            [&](::io::buffering::BufferReader& view)
             {
                 ++read_calls;
                 last_size = view.size();
@@ -528,7 +528,7 @@ suite<"Receiver (async) resume/arm_read"> receiver_async_resume_suite = []
         int error_code = 0;
         TestReceiver receiver{
             worker,
-            [](utils::buffering::BufferReader&) {},
+            [](::io::buffering::BufferReader&) {},
             [&](int fd, int code)
             {
                 error_fd = fd;
@@ -558,7 +558,7 @@ suite<"Receiver (async) on_execute/on_released"> receiver_async_lifecycle_suite 
         shared::this_handler::current_id = 3;
 
         MockAsyncWorker worker;
-        TestReceiver receiver{worker, [](utils::buffering::BufferReader&) {}, [](int, int) {}};
+        TestReceiver receiver{worker, [](::io::buffering::BufferReader&) {}, [](int, int) {}};
 
         auto work = receiver.on_execute();
         work();
@@ -576,7 +576,7 @@ suite<"Receiver (async) on_execute/on_released"> receiver_async_lifecycle_suite 
         shared::this_handler::current_id = 3;
 
         MockAsyncWorker worker;
-        TestReceiver receiver{worker, [](utils::buffering::BufferReader&) {}, [](int, int) {}};
+        TestReceiver receiver{worker, [](::io::buffering::BufferReader&) {}, [](int, int) {}};
 
         receiver.resume();
         worker.m_read_callback(-1); // fatal
@@ -592,7 +592,7 @@ suite<"Receiver (async) on_execute/on_released"> receiver_async_lifecycle_suite 
     "on_released() detaches and closes the worker"_test = []
     {
         MockAsyncWorker worker;
-        TestReceiver receiver{worker, [](utils::buffering::BufferReader&) {}, [](int, int) {}};
+        TestReceiver receiver{worker, [](::io::buffering::BufferReader&) {}, [](int, int) {}};
 
         auto released = receiver.on_released();
         released();
@@ -610,7 +610,7 @@ suite<"Receiver (async) on_error"> receiver_async_error_suite = []
         int error_calls = 0;
         TestReceiver receiver{
             worker,
-            [](utils::buffering::BufferReader&) {},
+            [](::io::buffering::BufferReader&) {},
             [&](int, int)
             {
                 ++error_calls;
@@ -640,7 +640,7 @@ suite<"Receiver (async) on_error"> receiver_async_error_suite = []
         int error_code = 0;
         TestReceiver receiver{
             worker,
-            [](utils::buffering::BufferReader&) {},
+            [](::io::buffering::BufferReader&) {},
             [&](int, int code)
             {
                 error_code = code;
@@ -662,7 +662,7 @@ suite<"Receiver (async) on_error"> receiver_async_error_suite = []
         int error_code = 0;
         TestReceiver receiver{
             worker,
-            [](utils::buffering::BufferReader&) {},
+            [](::io::buffering::BufferReader&) {},
             [&](int, int code)
             {
                 error_code = code;
@@ -681,7 +681,7 @@ suite<"Receiver (async) on_error"> receiver_async_error_suite = []
         int error_code = 0;
         TestReceiver receiver{
             worker,
-            [](utils::buffering::BufferReader&) {},
+            [](::io::buffering::BufferReader&) {},
             [&](int, int code)
             {
                 error_code = code;

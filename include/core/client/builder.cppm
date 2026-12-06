@@ -2,7 +2,7 @@ export module core_client:builder;
 
 import std;
 import interfaces;
-import utils_buffering;
+import io_buffering;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
@@ -258,7 +258,7 @@ public:
             // gsl::owner<BufferNode *>, but this codebase has no GSL dependency; the buffering
             // subsystem's push_back()/acquire() are all noexcept, raw-pointer, terminate-on-OOM
             // by convention.
-            auto* node = new utils::buffering::BufferNode(
+            auto* node = new ::io::buffering::BufferNode(
                 m_body.size()
             ); // NOLINT(cppcoreguidelines-owning-memory)
             for (char character: m_body) {

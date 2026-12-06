@@ -23,7 +23,7 @@ congelado_module_library(
     deps = [
         "//include/shared:shared",
         "//include/core/logger:core_logger",
-        "//include/utils/buffering:utils_buffering",
+        "//include/io/buffering:io_buffering",
         "//include/io/types:io_types",
         "//include/io/extension/ping:io_extension_ping",
         "//include/interfaces:interfaces",

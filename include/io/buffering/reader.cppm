@@ -1,13 +1,13 @@
 module;
 #include <cassert>
-export module utils_buffering:reader;
+export module io_buffering:reader;
 
 import std;
 import :node;
 import :deleter;
 import :view;
 
-export namespace utils::buffering {
+export namespace io::buffering {
 
 class NodeReader
 {
@@ -824,4 +824,4 @@ class AdvanceReaderAdaptor : public std::ranges::range_adaptor_closure<AdvanceRe
     std::size_t m_count;
 };
 
-}; // namespace utils::buffering
+}; // namespace io::buffering

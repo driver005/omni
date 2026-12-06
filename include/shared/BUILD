@@ -10,7 +10,7 @@ congelado_module_library(
         "flow.cppm",
     ],
     deps = [
-        "//include/utils/buffering:utils_buffering",
+        "//include/io/buffering:io_buffering",
     ],
     alwayslink = True,
     visibility = ["//visibility:public"],

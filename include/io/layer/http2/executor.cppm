@@ -3,7 +3,7 @@ export module io_layer_http2:executor;
 import std;
 import shared;
 import core_logger;
-import utils_buffering;
+import io_buffering;
 import :session;
 
 export namespace io::layer::http2 {
@@ -126,7 +126,7 @@ public:
      * straight away — the actual parse runs later on this executor's worker turn.
      * @param view the receiver's buffer of freshly-read bytes; drained empty by the splice.
      */
-    void feed(utils::buffering::BufferReader& view)
+    void feed(::io::buffering::BufferReader& view)
     {
         m_handoff.get_view().splice(view);
     }
@@ -157,7 +157,7 @@ private:
     }
 
     std::reference_wrapper<Session> m_session;
-    utils::buffering::BufferWriter m_handoff;
+    ::io::buffering::BufferWriter m_handoff;
     std::atomic<bool> m_resume{false};
     bool m_closing{false};
 };

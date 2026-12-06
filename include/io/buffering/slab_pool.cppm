@@ -1,8 +1,8 @@
-export module io_base_engine:slab_pool;
+export module io_buffering:slab_pool;
 
 import std;
 
-export namespace io::base::engine {
+export namespace io::buffering {
 
 /** @brief Fixed-size slab allocator with validated release. */
 class SlabPool
@@ -104,4 +104,4 @@ private:
     std::vector<bool> m_in_use{};
 };
 
-} // namespace io::base::engine
+} // namespace io::buffering

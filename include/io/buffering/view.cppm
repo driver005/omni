@@ -1,9 +1,9 @@
-export module utils_buffering:view;
+export module io_buffering:view;
 
 import std;
 import :node;
 
-export namespace utils::buffering {
+export namespace io::buffering {
 
 class NodeView
 {
@@ -600,4 +600,4 @@ private:
     std::size_t m_size{0};
 };
 
-} // namespace utils::buffering
+} // namespace io::buffering

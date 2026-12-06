@@ -5,6 +5,7 @@ congelado_module_library(
     name = "congelado_plugin",
     primary_interface = "congelado_plugin.cppm",
     hdrs = [
+        "include/congelado/c_plugin.h",
         "include/congelado/plugin.h",
         "include/congelado/mode.h",
         "//include/congelado:headers",

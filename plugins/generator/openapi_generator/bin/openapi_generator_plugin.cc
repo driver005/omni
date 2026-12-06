@@ -1,11 +1,10 @@
 module;
 
 #define CONGELADO_GUEST
-#include <congelado/c_plugin.h>
+#include <congelado/cpp_plugin.hpp>
 
 export module openapi_generator_plugin;
 
-import plugin_cpp;
 import interfaces;
 import std;
 import core_router;

@@ -1,10 +1,9 @@
 module;
 
-#include <congelado/c_plugin.h>
+#include <congelado/cpp_plugin.hpp>
 
 export module plugin_mailbox_server;
 
-import plugin_cpp;
 import std;
 
 namespace plugin::mailbox {

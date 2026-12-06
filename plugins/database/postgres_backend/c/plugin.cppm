@@ -1,12 +1,11 @@
 module;
 
 #define CONGELADO_GUEST
-#include <congelado/c_plugin.h>
+#include <congelado/cpp_plugin.hpp>
 #include <libpq-fe.h>
 
 export module postgres_backend_c_plugin;
 
-import plugin_cpp;
 import interfaces;
 import shared;
 import core_logger;

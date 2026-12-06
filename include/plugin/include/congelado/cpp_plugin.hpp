@@ -1,12 +1,17 @@
-module;
-
+// NOLINTBEGIN
+#pragma once
 #include <congelado/c_plugin.h>
 
-export module plugin_cpp;
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
 
-import std;
+// C++ authoring surface implemented by plugins. This header is compiled into
+// every plugin translation unit (it is deliberately header-only): the inline
+// virtuals, vtable and RTTI then live inside the plugin's own .so, so dlopen()
+// never needs the host to export any C++ symbol. The ABI itself stays plain C.
 
-export namespace plugin {
+namespace plugin {
 
 /** @brief C++ authoring surface implemented by plugins; the ABI remains plain C. */
 class CppPlugin
@@ -169,3 +174,4 @@ private:
                    ? plugin::CppPluginVTable<T>::entry()                                            \
                    : nullptr;                                                                      \
     }
+// NOLINTEND

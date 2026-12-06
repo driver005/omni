@@ -1,10 +1,9 @@
-#include <congelado/c_plugin.h>
+#include <congelado/cpp_plugin.hpp>
 
 #include <cassert>
 #include <cstdio>
 
 import std;
-import plugin_cpp;
 import plugin_host_services;
 
 namespace {

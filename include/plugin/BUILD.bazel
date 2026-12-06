@@ -1,3 +1,4 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
 load("//bazel:build_defs.bzl", "congelado_cc_test", "congelado_cxx26_copts", "congelado_module_library")
 
 # Pure C plugin ABI header, usable without pulling the C++ authoring layer.
@@ -19,11 +20,15 @@ congelado_module_library(
     visibility = ["//visibility:public"],
 )
 
-congelado_module_library(
+# Header-only on purpose: compiled into each plugin .so so dlopen() needs no
+# C++ symbols from the host.
+cc_library(
     name = "plugin_cpp",
-    primary_interface = "cpp_plugin.cppm",
-    hdrs = ["include/congelado/c_plugin.h"],
-    copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
+    hdrs = [
+        "include/congelado/c_plugin.h",
+        "include/congelado/cpp_plugin.hpp",
+    ],
+    includes = ["include/plugin"],
     visibility = ["//visibility:public"],
 )
 
@@ -43,4 +48,12 @@ congelado_cc_test(
         ":plugin_cpp",
         ":plugin_host_services",
     ],
+)
+
+congelado_cc_test(
+    name = "plugin_loader",
+    srcs = ["loader_test.cc"],
+    copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
+    deps = [":plugin_loader"],
+    data = ["//plugins/mailbox:plugin_mailbox_server"],
 )

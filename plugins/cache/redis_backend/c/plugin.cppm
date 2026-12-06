@@ -1,12 +1,11 @@
 module;
 
 #define CONGELADO_GUEST
-#include <congelado/c_plugin.h>
+#include <congelado/cpp_plugin.hpp>
 #include <hiredis/hiredis.h>
 
 export module redis_backend_c_plugin;
 
-import plugin_cpp;
 import interfaces;
 import shared;
 import core_logger;

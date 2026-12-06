@@ -1,10 +1,9 @@
 module;
 
-#include <congelado/c_plugin.h>
+#include <congelado/cpp_plugin.hpp>
 
 export module http2_protocol_plugin_c;
 
-import plugin_cpp;
 import std;
 import shared;
 import interfaces;

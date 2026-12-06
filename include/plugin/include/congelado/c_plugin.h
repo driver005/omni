@@ -112,5 +112,13 @@ extern "C"
 
 #ifdef __cplusplus
 }
+
+#define CONGELADO_CPP_PLUGIN(T)                                                                    \
+    extern "C" const CongeladoPluginVTable* congelado_plugin_entry(std::uint32_t host_abi_version) \
+    {                                                                                              \
+        return host_abi_version == CONGELADO_PLUGIN_ABI_VERSION                                     \
+                   ? plugin::CppPluginVTable<T>::entry()                                            \
+                   : nullptr;                                                                      \
+    }
 #endif
 // NOLINTEND

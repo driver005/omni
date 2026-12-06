@@ -31,7 +31,7 @@ cc_library(
     hdrs = ["server_plugin.cppm"],
     copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
     deps = [
-        "//include/plugin:congelado_plugin",
+        "//include/plugin:plugin_cpp",
         "@system_libstdcxx//:std",
     ],
     features = ["cpp_modules"],
@@ -44,7 +44,7 @@ cc_library(
     hdrs = ["worker_plugin.cppm"],
     copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
     deps = [
-        "//include/plugin:congelado_plugin",
+        "//include/plugin:plugin_cpp",
         "@system_libstdcxx//:std",
     ],
     features = ["cpp_modules"],

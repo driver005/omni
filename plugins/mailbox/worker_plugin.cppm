@@ -1,35 +1,43 @@
 module;
 
-#define CONGELADO_GUEST
-#include <congelado/plugin.h>
+#include <congelado/c_plugin.h>
 
 export module plugin_mailbox_worker;
 
-import congelado_plugin;
+import plugin_cpp;
 import std;
 
-export namespace plugin::mailbox {
+namespace plugin::mailbox {
 
-/** @brief Loadable mailbox worker plugin. Pull loop wiring lands in on_ready. */
-class MailboxWorkerPlugin final : public congelado::Plugin
+class MailboxWorkerPlugin final : public plugin::CppPlugin
 {
 public:
-    [[nodiscard]] std::string_view get_name() const noexcept override
+    static std::string_view plugin_name()
     {
         return "mailbox_worker";
     }
 
-    [[nodiscard]] std::string_view get_version() const noexcept override
+    static std::string_view plugin_version()
     {
         return "0.1.0";
     }
 
-    [[nodiscard]] std::string_view get_unique_type() const noexcept override
+    static std::uint32_t plugin_capabilities()
     {
-        return "mailbox";
+        return 1;
+    }
+
+    std::string_view name() const override
+    {
+        return plugin_name();
+    }
+
+    std::string_view version() const override
+    {
+        return plugin_version();
     }
 };
 
 } // namespace plugin::mailbox
 
-CONGELADO_PLUGIN(plugin::mailbox::MailboxWorkerPlugin)
+CONGELADO_CPP_PLUGIN(plugin::mailbox::MailboxWorkerPlugin)

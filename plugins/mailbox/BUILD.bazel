@@ -1,3 +1,4 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
 load("//bazel:build_defs.bzl", "congelado_cxx26_copts", "congelado_module_library")
 
 congelado_module_library(
@@ -21,5 +22,31 @@ congelado_module_library(
         "//include/interfaces:interfaces",
     ],
     copts = congelado_cxx26_copts() + ["-Iinclude"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "plugin_mailbox_server",
+    module_interfaces = ["server_plugin.cppm"],
+    hdrs = ["server_plugin.cppm"],
+    copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
+    deps = [
+        "//include/plugin:congelado_plugin",
+        "@system_libstdcxx//:std",
+    ],
+    features = ["cpp_modules"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "plugin_mailbox_worker",
+    module_interfaces = ["worker_plugin.cppm"],
+    hdrs = ["worker_plugin.cppm"],
+    copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
+    deps = [
+        "//include/plugin:congelado_plugin",
+        "@system_libstdcxx//:std",
+    ],
+    features = ["cpp_modules"],
     visibility = ["//visibility:public"],
 )

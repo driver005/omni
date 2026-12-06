@@ -42,7 +42,7 @@ congelado_cc_test(
     srcs = ["test.cc"],
     deps = [
         ":core_workflow",
-        "//plugins/memory:memory_backends",
+        "//test/backends:test_backends",
     ],
     linkopts = ["-lcrypto", "-lssl"],
 )

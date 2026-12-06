@@ -5,7 +5,7 @@ module;
 export module plugin_mailbox_demo;
 
 import std;
-import core_behavior;
+import behavior;
 import core_serde;
 import core_logger;
 import interfaces;
@@ -13,7 +13,7 @@ import interfaces;
 export namespace plugin::mailbox::demo {
 
 /** @brief Minimal behavior model used by the mailbox demo worker. */
-class DemoNote : public core::behavior::Resource<DemoNote>
+class DemoNote : public behavior::Resource<DemoNote>
 {
 public:
     uuids::uuid id{};

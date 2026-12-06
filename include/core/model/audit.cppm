@@ -8,11 +8,11 @@ import std;
 import core_serde;
 import :serializer;
 
-export namespace core::behavior {
+export namespace core::model {
 
 /** @brief Identity, timestamps and soft-delete shared by every model. */
 template<class D>
-struct Audit : core::behavior::Serializer<D>
+struct Audit : core::model::Serializer<D>
 {
     uuids::uuid id{};
     std::string created_at{};
@@ -39,4 +39,4 @@ struct Audit : core::behavior::Serializer<D>
     }
 };
 
-} // namespace core::behavior
+} // namespace core::model

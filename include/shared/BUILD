@@ -12,5 +12,6 @@ congelado_module_library(
     deps = [
         "//include/utils/buffering:utils_buffering",
     ],
+    alwayslink = True,
     visibility = ["//visibility:public"],
 )

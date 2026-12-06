@@ -5,7 +5,7 @@ import interfaces;
 import core_error;
 import :policy_types;
 
-export namespace core::behavior {
+export namespace core::model {
 template<class P>
 concept RequestPolicy = requires(
     P& policy,
@@ -122,4 +122,4 @@ private:
     Policy& m_policy;
 };
 
-} // namespace core::behavior
+} // namespace core::model

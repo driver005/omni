@@ -4,7 +4,7 @@ import std;
 import core_serde;
 import interfaces;
 
-export namespace core::behavior {
+export namespace core::model {
 
 /**
  * @brief Expected-shaped runtime result that knows how to publish itself to a ResponseSink.
@@ -222,4 +222,4 @@ public:
     }
 };
 
-} // namespace core::behavior
+} // namespace core::model

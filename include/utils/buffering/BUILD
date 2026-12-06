@@ -10,5 +10,6 @@ congelado_module_library(
         "node.cppm",
         "view.cppm",
     ],
+    alwayslink = True,
     visibility = ["//visibility:public"],
 )

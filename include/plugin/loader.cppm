@@ -1,7 +1,7 @@
 module;
 
-#include <dlfcn.h>
 #include <congelado/c_plugin.h>
+#include <dylib.hpp>
 
 export module plugin_loader;
 
@@ -9,40 +9,39 @@ import std;
 
 export namespace plugin {
 
-/** @brief Loads a plugin .so through the single C vtable entrypoint. */
+/** @brief Loads a plugin shared library through the single C vtable entrypoint. */
 class PluginLoader
 {
 public:
     explicit PluginLoader(std::string path) :
         m_path{std::move(path)}
     {
-        m_handle = dlopen(m_path.c_str(), RTLD_NOW | RTLD_LOCAL);
-        if (m_handle == nullptr) {
-            return;
+        try {
+            auto library = std::make_unique<dylib::library>(
+                m_path,
+                dylib::decorations::none()
+            );
+            using Entry = const CongeladoPluginVTable*(std::uint32_t);
+            auto* entry = library->get_function<Entry>("congelado_plugin_entry");
+            const CongeladoPluginVTable* vtable = entry(CONGELADO_PLUGIN_ABI_VERSION);
+            if (vtable == nullptr ||
+                vtable->abi_version != CONGELADO_PLUGIN_ABI_VERSION ||
+                vtable->struct_size < sizeof(CongeladoPluginVTable)) {
+                m_error = "plugin ABI mismatch";
+                return;
+            }
+            m_vtable = vtable;
+            m_library = std::move(library);
+            cache_metadata();
+        } catch (const std::exception& error) {
+            m_error = error.what();
         }
-        using Entry = const CongeladoPluginVTable* (*)(uint32_t);
-        auto* symbol = dlsym(m_handle, "congelado_plugin_entry");
-        if (symbol == nullptr) {
-            return;
-        }
-        auto entry = reinterpret_cast<Entry>(symbol);
-        const CongeladoPluginVTable* vtable = entry(CONGELADO_PLUGIN_ABI_VERSION);
-        if (vtable == nullptr || vtable->abi_version != CONGELADO_PLUGIN_ABI_VERSION ||
-            vtable->struct_size < sizeof(CongeladoPluginVTable)) {
-            return;
-        }
-        m_vtable = vtable;
     }
 
     PluginLoader(const PluginLoader&) = delete;
     PluginLoader& operator=(const PluginLoader&) = delete;
-
-    ~PluginLoader()
-    {
-        if (m_handle != nullptr) {
-            dlclose(m_handle);
-        }
-    }
+    PluginLoader(PluginLoader&&) noexcept = default;
+    PluginLoader& operator=(PluginLoader&&) noexcept = default;
 
     [[nodiscard]] const CongeladoPluginVTable* vtable() const noexcept
     {
@@ -59,9 +58,53 @@ public:
         return m_path;
     }
 
+    [[nodiscard]] const std::string& error() const noexcept
+    {
+        return m_error;
+    }
+
+    [[nodiscard]] std::string_view name() const noexcept
+    {
+        return m_name;
+    }
+
+    [[nodiscard]] std::string_view version() const noexcept
+    {
+        return m_version;
+    }
+
+    [[nodiscard]] std::uint32_t capabilities() const noexcept
+    {
+        return m_capabilities;
+    }
+
+    [[nodiscard]] std::string_view stem() const noexcept
+    {
+        return m_stem;
+    }
+
 private:
-    std::string m_path;
-    void* m_handle{nullptr};
+    void cache_metadata()
+    {
+        const CongeladoStr NAME = m_vtable->name();
+        const CongeladoStr VERSION = m_vtable->version();
+        m_name.assign(NAME.data, NAME.size);
+        m_version.assign(VERSION.data, VERSION.size);
+        m_capabilities = m_vtable->capabilities();
+
+        m_stem = std::filesystem::path{m_path}.stem().string();
+        if (m_stem.starts_with("lib")) {
+            m_stem.erase(0, 3);
+        }
+    }
+
+    std::string m_path{};
+    std::string m_error{};
+    std::string m_name{};
+    std::string m_version{};
+    std::string m_stem{};
+    std::uint32_t m_capabilities{0};
+    std::unique_ptr<dylib::library> m_library{};
     const CongeladoPluginVTable* m_vtable{nullptr};
 };
 

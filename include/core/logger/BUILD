@@ -11,5 +11,6 @@ congelado_module_library(
     deps = [
         "//include/interfaces:interfaces",
     ],
+    alwayslink = True,
     visibility = ["//visibility:public"],
 )

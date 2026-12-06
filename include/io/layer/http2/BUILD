@@ -38,5 +38,6 @@ congelado_module_library(
         "//include/io/base/compressions:io_base_compressions",
         "//include/utils:utils_encode",
     ],
+    alwayslink = True,
     visibility = ["//visibility:public"],
 )

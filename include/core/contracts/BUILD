@@ -13,5 +13,6 @@ congelado_module_library(
         "//include/core/logger:core_logger",
         "//include/shared:shared",
     ],
+    alwayslink = True,
     visibility = ["//visibility:public"],
 )

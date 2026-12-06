@@ -16,7 +16,7 @@ congelado_module_library(
     name = "plugin_mailbox_demo",
     primary_interface = "demo_model.cppm",
     deps = [
-        "//include/core/behavior:core_behavior",
+        "//include/behavior:behavior",
         "//include/core/logger:core_logger",
         "//include/core/serde:core_serde",
         "//include/interfaces:interfaces",

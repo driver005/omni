@@ -25,6 +25,23 @@ public:
         m_handlers.insert_or_assign(service, std::move(handler));
     }
 
+    /** @brief Binds a service to a raw typed handle returned to plugins. */
+    void bind_handle(std::uint32_t service, void* handle)
+    {
+        bind(
+            service,
+            [handle](std::uint32_t, std::uint32_t, const CongeladoValue*, std::size_t, CongeladoValue* out)
+            {
+                if (out == nullptr) {
+                    return -1;
+                }
+                out->tag = CONGELADO_VALUE_HANDLE;
+                out->ptr = handle;
+                return 0;
+            }
+        );
+    }
+
     [[nodiscard]] const CongeladoHostVTable* vtable()
     {
         m_vtable = CongeladoHostVTable{

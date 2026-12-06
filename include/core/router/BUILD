@@ -24,5 +24,6 @@ congelado_module_library(
         "//include/core/events:core_events",
         "//include/shared:shared",
     ],
+    alwayslink = True,
     visibility = ["//visibility:public"],
 )

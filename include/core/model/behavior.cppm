@@ -692,7 +692,7 @@ void ensure_primary_key(T& model)
 
 // ─── Public surface ──────────────────────────────────────────────────────────────────────────
 
-export namespace core::behavior {
+export namespace core::model {
 
 /**
  * @brief A metrics sink exposes `counter(name).increment()` plus `record_flow(name)` — either
@@ -715,7 +715,7 @@ concept AuditSink = requires(Sink& sink, std::string_view op, std::string_view p
 /**
  * @brief Behavior mixin for a reflected model `T`.
  *
- * Inherit through `core::behavior::Serializer<T>`, not directly. Every method casts `this`
+ * Inherit through `core::model::Serializer<T>`, not directly. Every method casts `this`
  * back to `T`, so CRTP discovery of FieldOptions metadata works without virtual dispatch.
  * DB writes use the model's `db_fields()` projection; query-only fields (QueryRole::filter/
  * limit/offset/order) live only in `Serializable::fields()` and never reach the DB, wire or
@@ -935,4 +935,4 @@ private:
     }
 };
 
-} // namespace core::behavior
+} // namespace core::model

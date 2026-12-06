@@ -13,6 +13,7 @@ congelado_module_library(
     deps = [
         "//include/shared:shared",
     ],
+    alwayslink = True,
     visibility = ["//visibility:public"],
 )
 

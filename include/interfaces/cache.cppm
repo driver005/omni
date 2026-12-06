@@ -69,4 +69,64 @@ public:
     virtual void remove(std::string_view key, shared::QueryReadFn&& result) noexcept = 0;
 };
 
+/** @brief One claimed queue item with its lease token. */
+struct QueueLease
+{
+    std::string id{};
+    std::string token{};
+    std::string payload{};
+};
+
+using QueueClaimFn = std::move_only_function<void(std::vector<QueueLease>)>;
+
+/**
+ * @brief Queue operations layered on top of a cache backend.
+ *
+ * Derived from ICache so a queue-capable cache plugin can still be used for
+ * ordinary key/value caching. Keep ICache's vtable untouched so existing cache
+ * plugins stay loadable.
+ */
+class IQueueCache : public ICache
+{
+public:
+    ~IQueueCache() override = default;
+
+    virtual void enqueue(
+        std::string_view queue,
+        std::string_view payload,
+        shared::QueryReadFn&& result
+    ) noexcept = 0;
+
+    virtual void claim(
+        std::string_view queue,
+        std::string_view worker_id,
+        std::size_t limit,
+        std::int64_t lease_ms,
+        QueueClaimFn&& result
+    ) noexcept = 0;
+
+    virtual void ack(
+        std::string_view queue,
+        std::string_view id,
+        std::string_view token,
+        shared::QueryReadFn&& result
+    ) noexcept = 0;
+
+    virtual void nack(
+        std::string_view queue,
+        std::string_view id,
+        std::string_view token,
+        std::string_view error,
+        shared::QueryReadFn&& result
+    ) noexcept = 0;
+
+    virtual void renew(
+        std::string_view queue,
+        std::string_view id,
+        std::string_view token,
+        std::int64_t lease_ms,
+        shared::QueryReadFn&& result
+    ) noexcept = 0;
+};
+
 } // namespace interfaces

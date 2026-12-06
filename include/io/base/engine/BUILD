@@ -37,5 +37,6 @@ congelado_module_library(
         "//include/utils/buffering:utils_buffering",
         "//include/utils/hashmap:hashmap",
     ],
+    alwayslink = True,
     visibility = ["//visibility:public"],
 )

@@ -51,7 +51,7 @@ public:
         if (config == nullptr) {
             return;
         }
-        for (std::size_t i = 0; i < config->count; ++i) {
+        for (std::size_t i = 0; i + 1 < config->count; i += 2) {
             const std::string key{config->entries[i].data, config->entries[i].size};
             const std::string value{
                 config->entries[i + 1].data,

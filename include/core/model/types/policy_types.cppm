@@ -2,7 +2,7 @@ export module core_model:policy_types;
 
 import std;
 
-export namespace core::behavior {
+export namespace core::model {
 
 struct AuthSpec
 {
@@ -35,4 +35,4 @@ struct CallContext
     std::unordered_map<std::string, std::string> claims{};
 };
 
-} // namespace core::behavior
+} // namespace core::model

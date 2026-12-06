@@ -8,7 +8,7 @@ import std;
 import core_serde;
 import :behavior;
 
-export namespace core::behavior {
+export namespace core::model {
 
 /**
  * @brief Drop-in replacement for `serde::Serializer<T>` with Behavior mixed in.
@@ -21,4 +21,4 @@ template<class T>
 class Serializer : public serde::Serializer<T>, public Behavior<T>
 {};
 
-} // namespace core::behavior
+} // namespace core::model

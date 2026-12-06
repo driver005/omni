@@ -4,7 +4,7 @@ import std;
 import core_serde;
 import :audit;
 
-export namespace core::behavior {
+export namespace core::model {
 
 /** @brief Shared query/pagination fields. Inherits Audit so models name one base. */
 template<class D>
@@ -46,4 +46,4 @@ struct Query : Audit<D>
     }
 };
 
-} // namespace core::behavior
+} // namespace core::model

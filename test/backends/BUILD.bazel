@@ -1,0 +1,19 @@
+load("//bazel:build_defs.bzl", "congelado_module_library")
+
+# Test-only reference backends. Production backends live in //plugins.
+congelado_module_library(
+    name = "test_backends",
+    primary_interface = "base.cppm",
+    partitions = [
+        "database.cppm",
+        "workflow.cppm",
+        "queue_cache.cppm",
+    ],
+    deps = [
+        "//include/core/database:core_database",
+        "//include/core/workflow:core_workflow",
+        "//include/interfaces:interfaces",
+        "//include/shared:shared",
+    ],
+    visibility = ["//visibility:public"],
+)

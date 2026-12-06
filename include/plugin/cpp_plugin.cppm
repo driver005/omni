@@ -1,0 +1,142 @@
+module;
+
+#include <congelado/c_plugin.h>
+
+export module plugin_cpp;
+
+import std;
+
+export namespace plugin {
+
+/** @brief C++ authoring surface implemented by plugins; the ABI remains plain C. */
+class CppPlugin
+{
+public:
+    virtual ~CppPlugin() = default;
+
+    [[nodiscard]] virtual std::string_view name() const = 0;
+    [[nodiscard]] virtual std::string_view version() const = 0;
+    [[nodiscard]] virtual std::uint32_t capabilities() const noexcept
+    {
+        return 0;
+    }
+
+    virtual std::int32_t on_ready()
+    {
+        return 0;
+    }
+
+    virtual void on_shutdown() {}
+
+    virtual std::int32_t call(
+        std::uint32_t operation,
+        const CongeladoValue* args,
+        std::size_t arg_count,
+        CongeladoValue* out
+    )
+    {
+        (void)operation;
+        (void)args;
+        (void)arg_count;
+        (void)out;
+        return 0;
+    }
+};
+
+/** @brief Generates the storage and C entrypoint for a CppPlugin subclass. */
+template<class T>
+class CppPluginVTable
+{
+public:
+    static const CongeladoPluginVTable* entry()
+    {
+        static const CongeladoPluginVTable TABLE{
+            .abi_version = CONGELADO_PLUGIN_ABI_VERSION,
+            .struct_size = sizeof(CongeladoPluginVTable),
+            .name = &name,
+            .version = &version,
+            .capabilities = &capabilities,
+            .create = &create,
+            .destroy = &destroy,
+            .on_ready = &on_ready,
+            .on_shutdown = &on_shutdown,
+            .call = &call,
+        };
+        return &TABLE;
+    }
+
+private:
+    static CongeladoStr name()
+    {
+        const auto value = T::plugin_name();
+        return CongeladoStr{value.data(), value.size()};
+    }
+
+    static CongeladoStr version()
+    {
+        const auto value = T::plugin_version();
+        return CongeladoStr{value.data(), value.size()};
+    }
+
+    static std::uint32_t capabilities()
+    {
+        return T::plugin_capabilities();
+    }
+
+    static void* create(const CongeladoHostVTable*, const CongeladoConfig*)
+    {
+        try {
+            return new T{};
+        } catch (...) {
+            return nullptr;
+        }
+    }
+
+    static void destroy(void* instance)
+    {
+        delete static_cast<T*>(instance);
+    }
+
+    static std::int32_t on_ready(void* instance)
+    {
+        if (instance == nullptr) {
+            return -1;
+        }
+        try {
+            return static_cast<T*>(instance)->on_ready();
+        } catch (...) {
+            return -1;
+        }
+    }
+
+    static void on_shutdown(void* instance)
+    {
+        if (instance == nullptr) {
+            return;
+        }
+        try {
+            static_cast<T*>(instance)->on_shutdown();
+        } catch (...) {
+        }
+    }
+
+    static std::int32_t call(
+        void* instance,
+        std::uint32_t operation,
+        const CongeladoValue* args,
+        std::size_t arg_count,
+        CongeladoValue* out
+    )
+    {
+        if (instance == nullptr) {
+            return -1;
+        }
+        try {
+            return static_cast<T*>(instance)->call(operation, args, arg_count, out);
+        } catch (...) {
+            return -1;
+        }
+    }
+};
+
+} // namespace plugin

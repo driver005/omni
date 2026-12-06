@@ -25,3 +25,11 @@ congelado_module_library(
     deps = [":congelado_plugin"],
     visibility = ["//visibility:public"],
 )
+
+congelado_module_library(
+    name = "plugin_cpp",
+    primary_interface = "cpp_plugin.cppm",
+    hdrs = ["include/congelado/c_plugin.h"],
+    copts = congelado_cxx26_copts() + ["-Iinclude/plugin/include"],
+    visibility = ["//visibility:public"],
+)

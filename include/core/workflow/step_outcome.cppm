@@ -7,8 +7,9 @@ import :state;
 export namespace core::workflow {
 
 /** @brief Type-erased result of one step invocation, stored in a checkpoint. */
-struct StepOutcome
+class StepOutcome
 {
+    public:
     StepSignal signal{StepSignal::NONE};
     WorkflowValue output{std::monostate{}};
     WorkflowValue compensate_input{std::monostate{}};

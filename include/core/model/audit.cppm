@@ -12,8 +12,9 @@ export namespace core::model {
 
 /** @brief Identity, timestamps and soft-delete shared by every model. */
 template<class D>
-struct Audit : core::model::Serializer<D>
+class Audit : public core::model::Serializer<D>
 {
+    public:
     uuids::uuid id{};
     std::string created_at{};
     std::string updated_at{};

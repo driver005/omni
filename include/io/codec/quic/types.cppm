@@ -104,8 +104,9 @@ varint_decode(const std::byte* buf, std::size_t len) noexcept
 export constexpr std::size_t CID_MAX_LEN = 20;
 export constexpr std::size_t CID_DEFAULT_LEN = 8;
 
-export struct ConnectionId
+export class ConnectionId
 {
+    public:
     std::uint8_t
         data[CID_MAX_LEN]{}; // NOLINT(readability-identifier-naming) — renaming to m_data would
                              // break the public-field access in crypto.cppm (cid.data)
@@ -450,8 +451,9 @@ private:
 } // namespace quic
 
 template<>
-struct std::hash<quic::ConnectionId>
+class std::hash<quic::ConnectionId>
 {
+    public:
     /**
      * @brief FNV-1a hash over the CID's active bytes — lets ConnectionId ride in
      * `std::unordered_map`/`unordered_set` without a bespoke hasher at every call site.

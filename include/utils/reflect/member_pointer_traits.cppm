@@ -9,11 +9,12 @@ export namespace utils::reflect {
 
 /** @brief Decomposes `V C::*` into its owner and value types. */
 template<typename>
-struct MemberPointerTraits;
+class MemberPointerTraits;
 
 template<typename C, typename V>
-struct MemberPointerTraits<V C::*>
+class MemberPointerTraits<V C::*>
 {
+    public:
     using class_t = C;
     using value_t = std::remove_cv_t<V>;
 };
@@ -24,8 +25,9 @@ struct MemberPointerTraits<V C::*>
 namespace utils::reflect::tests {
 using namespace boost::ut;
 
-struct TraitsSample
+class TraitsSample
 {
+    public:
     std::string label{};
 };
 

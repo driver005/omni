@@ -1,6 +1,7 @@
 load("//bazel:build_defs.bzl", "congelado_module_library")
 
-# HTTP Message Signatures (RFC 9421) via OpenSSL — no hand-written crypto.
+# HTTP Message Signatures (RFC 9421) via the shared core_crypto HMAC — no
+# hand-written crypto.
 congelado_module_library(
     name = "plugin_notify_activitypub",
     primary_interface = "base.cppm",
@@ -16,6 +17,10 @@ congelado_module_library(
         "builder.cppm",
         "notifier.cppm",
     ],
-    deps = ["//include/interfaces:interfaces", "@openssl//:crypto"],
+    deps = [
+        "//include/core/crypto:core_crypto",
+        "//include/interfaces:interfaces",
+        "@openssl//:crypto",
+    ],
     visibility = ["//visibility:public"],
 )

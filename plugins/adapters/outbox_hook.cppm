@@ -14,8 +14,9 @@ export namespace plugin::adapters {
  * .aggregate_id = call.operation }. Until then this file is the local recording hook
  * used by tests and by the main agent for verification.
  */
-struct OutboundCall
+class OutboundCall
 {
+    public:
     std::string adapter{};
     std::string operation{};
     std::string method{};
@@ -47,8 +48,9 @@ using OutboundHook = std::function<void(const OutboundCall&)>;
 
 namespace detail {
 
-    struct OutboxState
+    class OutboxState
     {
+        public:
         std::mutex mutex;
         OutboundHook hook;
         std::vector<OutboundCall> calls;

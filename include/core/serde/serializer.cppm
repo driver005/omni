@@ -15,22 +15,25 @@ import :error;
 namespace serializer_detail {
 
 template<class V>
-struct field_value
+class field_value
 {
+    public:
     using type = V;
 };
 
 template<class V>
     requires requires { typename V::value_type; }
-struct field_value<V>
+class field_value<V>
 {
+    public:
     using type = typename field_value<typename V::value_type>::type;
 };
 
 template<class V>
     requires requires { typename V::element_type; }
-struct field_value<V>
+class field_value<V>
 {
+    public:
     using type = typename field_value<typename V::element_type>::type;
 };
 
@@ -158,8 +161,9 @@ class Serializer
 public:
     static constexpr std::string_view content_type = json_content_type;
 
-    struct metadata
+    class metadata
     {
+        public:
         using fields_type = decltype(serde::Serializable<T>::fields());
 
         static constexpr std::size_t field_count()

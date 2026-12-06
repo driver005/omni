@@ -5,8 +5,9 @@ import std;
 export namespace interfaces::mailbox {
 
 /** @brief Opaque sealed message as stored by the server. */
-struct Envelope
+class Envelope
 {
+    public:
     std::string message_id{};
     std::string model{};
     std::string recipient_key_id{};
@@ -15,8 +16,9 @@ struct Envelope
 };
 
 /** @brief One claimed message plus its lease token. */
-struct LeasedMessage
+class LeasedMessage
 {
+    public:
     std::int64_t id{0};
     Envelope envelope{};
     std::string lease_token{};
@@ -36,8 +38,9 @@ public:
 };
 
 /** @brief Opaque worker responses waiting for a client. */
-struct ResponseEnvelope
+class ResponseEnvelope
 {
+    public:
     std::string response_id{};
     std::string model{};
     std::string client_key_id{};

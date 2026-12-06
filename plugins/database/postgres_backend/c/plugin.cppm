@@ -154,8 +154,9 @@ public:
 
 private:
     /** @brief Connection parameters with local-dev defaults. Pure, testable. */
-    struct ConnectionParams
+    class ConnectionParams
     {
+        public:
         std::string user{"postgres"};
         std::string password{};
         std::string host{"localhost"};

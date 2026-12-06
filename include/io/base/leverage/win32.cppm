@@ -27,8 +27,9 @@ using LPFN_CONNECTEX = BOOL(PASCAL FAR*)(
     LPOVERLAPPED lpOverlapped
 );
 
-struct pending_op
+class pending_op
 {
+    public:
     completion_callback callback;
     void* buffer = nullptr;
     unsigned buffer_size = 0;

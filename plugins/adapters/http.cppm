@@ -17,8 +17,9 @@ import :json;
 export namespace plugin::adapters {
 
 /** @brief Parsed absolute URL. Only http(s) is supported; mocks use plain http on loopback. */
-struct ParsedUrl
+class ParsedUrl
 {
+    public:
     std::string scheme{};
     std::string host{};
     std::string authority{}; // host[:port], for the Host header
@@ -90,8 +91,9 @@ struct ParsedUrl
 }
 
 /** @brief Synchronous outbound HTTP request. */
-struct HttpRequest
+class HttpRequest
 {
+    public:
     std::string method{"GET"};
     std::string url{};
     std::vector<std::pair<std::string, std::string>> headers{};
@@ -99,8 +101,9 @@ struct HttpRequest
 };
 
 /** @brief Synchronous outbound HTTP response. Transport errors never throw. */
-struct HttpResponse
+class HttpResponse
 {
+    public:
     int status{0};
     std::string body{};
     std::vector<std::pair<std::string, std::string>> headers{};
@@ -113,8 +116,9 @@ struct HttpResponse
 };
 
 /** @brief Adapter result: HTTP status plus a Ghost-shaped JSON body. */
-struct Result
+class Result
 {
+    public:
     int status{200};
     std::string body{};
 
@@ -390,8 +394,9 @@ public:
     }
 
 private:
-    struct Route
+    class Route
     {
+        public:
         std::string method;
         std::string url_contains;
         Handler handler;

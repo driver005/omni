@@ -47,8 +47,12 @@ Persistent summary of the user's preferred C++ style. Mirrors the rules appended
 
 ## Reflection / queries
 
-- Entity/job classes stay plain structs; macro emits ADL metadata hook. Names, member
-  pointers, field roles, expressions are compile-time constants.
+- **No `struct` in project C++ code.** Use `class` with private members, constructors,
+  read-only accessors and fluent mutators. Exceptions: C ABI headers, system types,
+  vendored third-party code, and standard-library specializations.
+- Entity/job classes are classes with private state; a public static `field_metadata()`
+  hook emits the reflection descriptors, and `static constexpr` member pointers are exposed
+  only when external query helpers need them.
 - Query builders are fluent and typed; member pointers validated with `static_assert`.
 
 ## Build
@@ -73,11 +77,11 @@ Persistent summary of the user's preferred C++ style. Mirrors the rules appended
   non-exported declarations inside interface partitions, or separate internal
   partitions named without `detail`. Rename all existing `::detail` namespaces.
 - **Core = abstractions/implementation only. Plugins = runners/concrete backends.**
-  Move all in-memory/local/memory backends out of `include/core/` into plugins:
-  `MemoryDatabase`/`InMemoryBackend`, `MemoryCache`/`LocalCacheBackend`,
-  `MemoryStorageBackend`, `MemorySearchBackend`, `LocalEmailProvider`,
-  `LocalCronBackend`, `LocalWorkflowDriver`, etc. Core drivers accept injected
-  backends; plugins register/construct them.
+  Production in-memory backends are gone; test-only reference backends live under
+  `test/backends`. Core drivers accept injected interfaces or concrete test doubles.
+- **Crypto lives in `core/crypto`.** AES-GCM, SHA-256, HMAC, sealed boxes, Ed25519,
+  blind RSA, random bytes, hex and base64 belong there. Plugins keep only
+  protocol-specific signing formats.
 - **No redundant module-name prefixes in filenames.** In `include/core/<m>/`, files
   must not start with `<m>_`. Use `builder.cppm`, `runtime.cppm`, `query.cppm`,
   `hit.cppm`, `result.cppm`, `backend.cppm`, `status.cppm`, etc. Applies to

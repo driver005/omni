@@ -106,8 +106,9 @@ public:
 #ifdef CONGELADO_TEST
 namespace core::db::reflect::tests {
 
-struct SqlSample
+class SqlSample
 {
+    public:
     std::int64_t id{};
     std::string name{};
     bool active{};

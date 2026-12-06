@@ -147,8 +147,9 @@ private:
 #ifdef CONGELADO_TEST
 namespace core::cron::tests {
 
-struct FacadeJob
+class FacadeJob
 {
+    public:
     void run() {}
 };
 

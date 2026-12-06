@@ -130,8 +130,9 @@ public:
     }
 
 private:
-    struct PendingRequest
+    class PendingRequest
     {
+        public:
         interfaces::io::IRequest* req{nullptr};
         interfaces::io::IResponse* res{nullptr};
         std::function<void()> send;

@@ -70,8 +70,9 @@ public:
 };
 
 /** @brief One claimed queue item with its lease token. */
-struct QueueLease
+class QueueLease
 {
+    public:
     std::string id{};
     std::string token{};
     std::string payload{};

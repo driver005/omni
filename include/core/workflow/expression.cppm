@@ -73,8 +73,9 @@ private:
 namespace core::workflow::tests {
 using namespace boost::ut;
 
-struct Brand
+class Brand
 {
+    public:
     std::string id{};
 };
 

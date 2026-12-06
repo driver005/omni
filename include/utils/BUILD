@@ -1,6 +1,6 @@
 load("//bazel:build_defs.bzl", "congelado_module_library")
 
-# Independent single-file modules; subdirs (buffering/, hash/, ...) have their own BUILD.
+# Independent single-file modules; subdirs (buffering/, reflect/, ...) have their own BUILD.
 
 congelado_module_library(
     name = "utils_encode",

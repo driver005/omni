@@ -12,8 +12,9 @@ export namespace interfaces {
 /// `WorkerInfo`. `queued_total`/`in_flight_total` are the dispatch backlog view; `alive` flips
 /// false if the backend loses its store. Fed to the health callback whenever the snapshot
 /// changes.
-struct OrchestratorInfo
+class OrchestratorInfo
 {
+    public:
     std::string backend;
     bool alive{true};
     std::size_t queued_total{0};

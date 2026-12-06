@@ -14,8 +14,9 @@ constexpr std::size_t GROUP_WIDTH = 16;
 export namespace hashmap::swiss {
 
 template<typename K, typename V>
-struct Entry
+class Entry
 {
+    public:
     /**
      * @brief Builds an entry from a key/value pair, moving both in.
      * @param key_arg the key to store.
@@ -988,15 +989,16 @@ namespace std {
 // enables structured bindings on `hashmap::swiss::Entry`, so this is left as-is.
 // NOTE: this tells the compiler the size to use structured bindings
 template<typename K, typename V>
-struct tuple_size<hashmap::swiss::Entry<K, V>> : std::integral_constant<std::size_t, 2>
+class tuple_size<hashmap::swiss::Entry<K, V>> : public std::integral_constant<std::size_t, 2>
 {}; // NOLINT(bugprone-std-namespace-modification) — required tuple_size specialization for
     // structured bindings, permitted under [namespace.std]
 
 // FIXME(clang-tidy): bugprone-std-namespace-modification — same rationale as tuple_size above.
 // NOTE: this tells the compiler the types to use for structured bindings
 template<std::size_t I, typename K, typename V>
-struct tuple_element<I, hashmap::swiss::Entry<K, V>>
-{ // NOLINT(bugprone-std-namespace-modification) — required tuple_element specialization for
+class tuple_element<I, hashmap::swiss::Entry<K, V>>
+{
+    public: // NOLINT(bugprone-std-namespace-modification) — required tuple_element specialization for
   // structured bindings, permitted under [namespace.std]
     // Simple swith at compile time via std::conditional_t to return the correct type based on the
     // index I

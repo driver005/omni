@@ -9,8 +9,9 @@ import std;
 // ---------------------------------------------------------------------------
 export namespace core::query {
 
-struct ParsedQuery
+class ParsedQuery
 {
+    public:
     std::map<std::string, std::string> options;               // allowlisted Ghost options
     std::vector<std::pair<std::string, std::string>> filters; // field,value pairs
     std::string raw_filter;                                   // bare `filter` NQL
@@ -212,8 +213,9 @@ inline constexpr std::size_t kAll = std::numeric_limits<std::size_t>::max();
 
 // ------------------------------ JSON value --------------------------------
 
-struct JsonValue
+class JsonValue
 {
+    public:
     enum class Type
     {
         Null,
@@ -759,8 +761,9 @@ serialize_array(const std::vector<JsonObject>& rows, const std::set<std::string>
     return std::string_view::npos;
 }
 
-struct Predicate
+class Predicate
 {
+    public:
     enum class Op
     {
         Eq,

@@ -7,8 +7,9 @@ export namespace io::base::engine {
 template<typename T>
 using IoResult = std::expected<T, std::error_code>;
 
-struct IoCompletion
+class IoCompletion
 {
+    public:
     std::uint64_t user_data{0};
     std::int32_t result{0};
 };

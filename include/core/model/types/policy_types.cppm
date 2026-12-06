@@ -4,8 +4,9 @@ import std;
 
 export namespace core::model {
 
-struct AuthSpec
+class AuthSpec
 {
+    public:
     std::string_view permission{};
     bool allow_connected{false};
     bool allow_platform{false};
@@ -13,16 +14,18 @@ struct AuthSpec
     bool allow_platform_self_operation{false};
 };
 
-struct Scope
+class Scope
 {
+    public:
     std::string merchant_id{};
     std::string profile_id{};
     std::string org_id{};
     std::string connected_merchant_id{};
 };
 
-struct CallContext
+class CallContext
 {
+    public:
     std::string operation{};
     std::string merchant_id{};
     std::string profile_id{};

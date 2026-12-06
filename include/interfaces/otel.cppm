@@ -42,8 +42,9 @@ using AttributeValue = std::variant<std::string_view, std::int64_t, double, bool
 /**
  * @brief One key/value attribute attached to a span, event, log record, or metric point.
  */
-struct Attribute
+class Attribute
 {
+    public:
     std::string_view key;
     AttributeValue value;
 };
@@ -58,8 +59,9 @@ struct Attribute
  * mirrors the W3C spec's own "all-zero is invalid" convention, don't hand out an all-zero id as
  * if it were real.
  */
-struct SpanContext
+class SpanContext
 {
+    public:
     std::array<std::byte, 16> trace_id{};
     std::array<std::byte, 8> span_id{};
     std::array<std::byte, 8> parent_span_id{};
@@ -233,8 +235,9 @@ public:
  * `core::logger::*` call, carrying whatever ambient trace/span context was active on the
  * calling thread at the time.
  */
-struct LogRecord
+class LogRecord
 {
+    public:
     std::string_view body;
     LogSeverity severity{LogSeverity::INFO};
     std::span<const Attribute> attrs;

@@ -87,8 +87,9 @@ public:
 } // namespace core::error
 
 template<>
-struct serde::Serializable<core::error::AppError>
+class serde::Serializable<core::error::AppError>
 {
+    public:
     static constexpr auto fields()
     {
         return std::tuple{

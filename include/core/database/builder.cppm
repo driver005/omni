@@ -67,8 +67,9 @@ private:
 #ifdef CONGELADO_TEST
 namespace core::db::tests {
 
-struct BuiltSample
+class BuiltSample
 {
+    public:
     std::int64_t id{};
 };
 

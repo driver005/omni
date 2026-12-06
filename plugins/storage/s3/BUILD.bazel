@@ -18,9 +18,8 @@ cc_library(
     copts = congelado_cxx26_copts(),
     linkopts = ["-lcurl", "-lssl", "-lcrypto"],
     deps = [
+        "//include/core/crypto:core_crypto",
         "//include/core/storage:core_storage",
-        "//include/utils/hash:utils_hash",
-        "@openssl//:crypto",
         "@system_libstdcxx//:std",
     ],
     features = ["cpp_modules"],

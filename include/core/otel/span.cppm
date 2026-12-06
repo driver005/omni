@@ -66,8 +66,9 @@ namespace core::otel {
 
 /// @brief The two pieces every new span needs: its ids, and one live `ISpan` per currently
 /// registered `ITracerProvider`.
-struct NewSpan
+class NewSpan
 {
+    public:
     interfaces::SpanContext ctx;
     std::vector<std::shared_ptr<interfaces::ISpan>> spans;
 };

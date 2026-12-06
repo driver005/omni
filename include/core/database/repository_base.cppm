@@ -76,8 +76,9 @@ private:
 #ifdef CONGELADO_TEST
 namespace core::db::tests {
 
-struct RepoItem
+class RepoItem
 {
+    public:
     std::int64_t id{};
     std::string name{};
 };

@@ -9,8 +9,9 @@ export namespace utils::reflect {
 
 /** @brief Structural NTTP wrapper so a string literal can be a template argument. */
 template<std::size_t N>
-struct StringLiteral
+class StringLiteral
 {
+    public:
     char value[N]{};
 
     consteval StringLiteral(const char (&source)[N]) noexcept

@@ -247,8 +247,9 @@ private:
 } // namespace congelado::client
 
 export template<>
-struct std::formatter<congelado::client::SchemaKind>
+class std::formatter<congelado::client::SchemaKind>
 {
+    public:
     /**
      * @brief No format-spec support here, lowkey by design — SchemaKind only ever formats as
      * its plain name, so parsing just accepts an empty spec and bails immediately.

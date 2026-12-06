@@ -9,8 +9,9 @@ export namespace interfaces {
 /// string, paginated. Shape mirrors Conductor's own search query params
 /// (query/freeText/start/size/sort) — `query`'s grammar is left up to whichever backend is
 /// actually active (SQL `WHERE`-style for postgres, Lucene-style for Elasticsearch).
-struct SearchQuery
+class SearchQuery
 {
+    public:
     std::string query;
     std::string free_text;
     std::uint32_t start{0};

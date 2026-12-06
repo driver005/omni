@@ -16,8 +16,9 @@ enum class ApiContext
 };
 
 /** @brief The identity a permission decision is made for. */
-struct Principal
+class Principal
 {
+    public:
     ApiContext context{ApiContext::ANONYMOUS};
     std::string id{};
     std::string role{};
@@ -26,8 +27,9 @@ struct Principal
 };
 
 /** @brief Outcome of a permission check. */
-struct AuthDecision
+class AuthDecision
 {
+    public:
     bool allowed{false};
     int status{200};
     std::string error_json{};

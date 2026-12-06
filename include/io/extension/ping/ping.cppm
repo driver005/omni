@@ -15,8 +15,9 @@ public:
     using Duration = Clock::duration;
     using Payload = std::vector<std::byte>;
 
-    struct RttStats
+    class RttStats
     {
+        public:
         Duration m_srtt{};   ///< smoothed RTT (EWMA, α=0.125)
         Duration m_rttvar{}; ///< RTT variance (EWMA, β=0.25)
         Duration m_min_rtt{Duration::max()};
@@ -30,14 +31,16 @@ public:
         SEND_GOAWAY
     };
 
-    struct Action
+    class Action
     {
+        public:
         ActionKind m_kind;
         Payload m_payload; ///< valid when kind == SEND_PING
     };
 
-    struct Config
+    class Config
     {
+        public:
         /// How long to wait before sending a keepalive PING when idle.
         Duration m_keepalive_interval = std::chrono::seconds(20);
         /// How long to wait for a PING ACK before declaring the peer dead.
@@ -208,8 +211,9 @@ public:
     }
 
 private:
-    struct PendingPing
+    class PendingPing
     {
+        public:
         TimePoint m_sent_at;
     };
 

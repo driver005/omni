@@ -12,8 +12,9 @@ template<std::ranges::view Inner, std::unsigned_integral UInt = std::uint32_t>
 class BigEndianView : public std::ranges::view_interface<BigEndianView<Inner, UInt>>
 {
 public:
-    struct Iterator
+    class Iterator
     {
+        public:
         using base_iterator = std::ranges::iterator_t<Inner>;
         using iterator_category = std::forward_iterator_tag;
         using iterator_concept = std::forward_iterator_tag;
@@ -146,8 +147,9 @@ template<std::ranges::viewable_range R, std::unsigned_integral UInt>
 BigEndianView(R, UInt) -> BigEndianView<std::views::all_t<R>, UInt>;
 
 template<std::unsigned_integral UInt = std::uint32_t>
-struct WriteBigEndianAdaptor : std::ranges::range_adaptor_closure<WriteBigEndianAdaptor<UInt>>
+class WriteBigEndianAdaptor : public std::ranges::range_adaptor_closure<WriteBigEndianAdaptor<UInt>>
 {
+    public:
     /**
      * @brief Binds the adaptor to the value it'll serialize. Bet — nothing happens till this gets
      * piped or invoked.
@@ -187,8 +189,9 @@ struct WriteBigEndianAdaptor : std::ranges::range_adaptor_closure<WriteBigEndian
 };
 
 template<std::unsigned_integral UInt = std::uint32_t>
-struct ReadBigEndianAdaptor : std::ranges::range_adaptor_closure<ReadBigEndianAdaptor<UInt>>
+class ReadBigEndianAdaptor : public std::ranges::range_adaptor_closure<ReadBigEndianAdaptor<UInt>>
 {
+    public:
     /**
      * @brief Default ctor, no state to bind — the value being read comes from whatever range gets
      * piped in at call time.
@@ -243,8 +246,9 @@ public:
     static constexpr std::uint64_t LIMIT_14BIT = 16'384;        // 2^14
     static constexpr std::uint64_t LIMIT_30BIT = 1'073'741'824; // 2^30
 
-    struct Iterator
+    class Iterator
     {
+        public:
         using base_iterator = std::ranges::iterator_t<Inner>;
         using iterator_category = std::forward_iterator_tag;
         using iterator_concept = std::forward_iterator_tag;
@@ -418,9 +422,10 @@ template<std::ranges::viewable_range R, std::unsigned_integral UInt>
 VariantEndianView(R, UInt) -> VariantEndianView<std::views::all_t<R>, UInt>;
 
 template<std::unsigned_integral UInt = std::uint32_t>
-struct WriteVariantEndianAdaptor :
+class WriteVariantEndianAdaptor : public
     std::ranges::range_adaptor_closure<WriteVariantEndianAdaptor<UInt>>
 {
+    public:
     /**
      * @brief Binds the adaptor to the value it'll serialize.
      * @param val the integer to serialize when invoked.
@@ -459,8 +464,9 @@ struct WriteVariantEndianAdaptor :
 };
 
 template<std::unsigned_integral UInt = std::uint32_t>
-struct ReadVariantEndianAdaptor : std::ranges::range_adaptor_closure<ReadVariantEndianAdaptor<UInt>>
+class ReadVariantEndianAdaptor : public std::ranges::range_adaptor_closure<ReadVariantEndianAdaptor<UInt>>
 {
+    public:
     /**
      * @brief Default ctor, no state to bind.
      */

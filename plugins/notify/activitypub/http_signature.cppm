@@ -1,12 +1,7 @@
-module;
-#include <openssl/crypto.h>
-#include <openssl/evp.h>
-#include <openssl/hmac.h>
-#include <openssl/rand.h>
-
 export module plugin_notify_activitypub:http_signature;
 
 import std;
+import core_crypto;
 #ifdef CONGELADO_TEST
 import boost.ut;
 #endif
@@ -14,8 +9,9 @@ import boost.ut;
 export namespace plugin::notify::activitypub {
 
 /**
- * @brief HTTP Message Signatures (RFC 9421) primitive — HMAC-SHA256 via OpenSSL.
- * The signing secret is generated once at construction and never leaves the class.
+ * @brief HTTP Message Signatures (RFC 9421) primitive — HMAC-SHA256 via the
+ * shared core_crypto helper. The signing secret is generated once at
+ * construction and never leaves the class.
  */
 class HttpSignature
 {
@@ -23,7 +19,7 @@ public:
     HttpSignature()
     {
         std::array<unsigned char, 32> bytes{};
-        if (RAND_bytes(bytes.data(), static_cast<int>(bytes.size())) == 1) {
+        if (core::crypto::fill_random(std::span<unsigned char>{bytes})) {
             m_secret.assign(bytes.begin(), bytes.end());
         }
     }
@@ -35,18 +31,20 @@ public:
 
     [[nodiscard]] std::vector<unsigned char> sign(std::string_view message) const
     {
-        std::vector<unsigned char> signature(EVP_MAX_MD_SIZE);
-        unsigned int length{0};
-        HMAC(
-            EVP_sha256(),
-            m_secret.data(),
-            static_cast<int>(m_secret.size()),
-            reinterpret_cast<const unsigned char*>(message.data()),
-            message.size(),
-            signature.data(),
-            &length
+        const auto tag = core::crypto::hmac_sha256(
+            std::span<const std::byte>{
+                reinterpret_cast<const std::byte*>(m_secret.data()),
+                m_secret.size(),
+            },
+            std::span<const std::byte>{
+                reinterpret_cast<const std::byte*>(message.data()),
+                message.size(),
+            }
         );
-        signature.resize(length);
+        std::vector<unsigned char> signature(tag.size());
+        for (std::size_t i = 0; i < tag.size(); ++i) {
+            signature[i] = static_cast<unsigned char>(tag[i]);
+        }
         return signature;
     }
 
@@ -57,7 +55,16 @@ public:
         if (expected.size() != signature.size()) {
             return false;
         }
-        return CRYPTO_memcmp(expected.data(), signature.data(), expected.size()) == 0;
+        return core::crypto::constant_time_equal(
+            std::span<const std::byte>{
+                reinterpret_cast<const std::byte*>(expected.data()),
+                expected.size(),
+            },
+            std::span<const std::byte>{
+                reinterpret_cast<const std::byte*>(signature.data()),
+                signature.size(),
+            }
+        );
     }
 
     [[nodiscard]] bool valid() const noexcept

@@ -48,8 +48,9 @@ private:
 #ifdef CONGELADO_TEST
 namespace core::cron::tests {
 
-struct BuiltCronJob
+class BuiltCronJob
 {
+    public:
     void run() {}
 };
 

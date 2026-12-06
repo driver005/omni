@@ -12,8 +12,9 @@ import core_config;
 
 export namespace plugin {
 
-struct PluginInfo
+class PluginInfo
 {
+    public:
     std::string stem{};
     std::string path{};
     std::string name{};
@@ -241,8 +242,9 @@ public:
     }
 
 private:
-    struct Loaded
+    class Loaded
     {
+        public:
         PluginLoader loader;
         void* instance{nullptr};
     };

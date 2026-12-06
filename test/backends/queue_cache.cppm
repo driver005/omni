@@ -175,8 +175,9 @@ private:
         LEASED,
     };
 
-    struct Job
+    class Job
     {
+        public:
         std::string id{};
         std::string queue{};
         std::string payload{};

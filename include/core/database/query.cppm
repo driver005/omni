@@ -125,8 +125,9 @@ private:
 #ifdef CONGELADO_TEST
 namespace core::db::tests {
 
-struct Widget
+class Widget
 {
+    public:
     std::int64_t id{};
     std::string label{};
 };

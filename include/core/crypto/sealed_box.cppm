@@ -2,11 +2,11 @@ module;
 
 #include <sodium.h>
 
-export module mailbox:envelope;
+export module core_crypto:sealed_box;
 
 import std;
 
-export namespace mailbox {
+export namespace core::crypto {
 
 /** @brief Anonymous sealed-box envelope: only the recipient key can open it. */
 class SealedEnvelope
@@ -74,4 +74,4 @@ public:
     }
 };
 
-} // namespace mailbox
+} // namespace core::crypto

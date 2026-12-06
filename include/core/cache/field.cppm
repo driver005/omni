@@ -26,8 +26,9 @@ export namespace core::cache::reflect {
 
 /** @brief One reflected member: its name, member pointer and role. Compile-time only. */
 template<StringLiteral Name, auto MemberPointer, FieldRole Role = FieldRole::PAYLOAD>
-struct CacheField
+class CacheField
 {
+    public:
     using traits = MemberPointerTraits<decltype(MemberPointer)>;
     using entity_type = typename traits::class_t;
     using value_type = typename traits::value_t;
@@ -45,8 +46,9 @@ struct CacheField
 namespace core::cache::reflect::tests {
 using namespace boost::ut;
 
-struct FieldSample
+class FieldSample
 {
+    public:
     std::int64_t id{};
 };
 

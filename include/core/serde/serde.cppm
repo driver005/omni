@@ -75,8 +75,9 @@ private:
 } // namespace serde::tests
 
 template<>
-struct serde::Serializable<serde::tests::NumericTestRecord>
+class serde::Serializable<serde::tests::NumericTestRecord>
 {
+    public:
     static constexpr auto fields()
     {
         return std::tuple{

@@ -791,8 +791,9 @@ private:
     std::atomic<std::size_t> m_size;
 };
 
-struct AdvanceReaderAdaptor : std::ranges::range_adaptor_closure<AdvanceReaderAdaptor>
+class AdvanceReaderAdaptor : public std::ranges::range_adaptor_closure<AdvanceReaderAdaptor>
 {
+    public:
     /**
      * @brief Binds the adaptor to a target reader and a byte count to consume once invoked.
      * @param view the reader to consume() from.

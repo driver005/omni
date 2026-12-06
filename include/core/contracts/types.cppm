@@ -43,8 +43,9 @@ constexpr ContractState operator&(ContractState first_state, ContractState secon
 } // namespace core::contract
 
 export template<>
-struct std::formatter<core::contract::ContractState>
+class std::formatter<core::contract::ContractState>
 {
+    public:
     /**
      * @brief No custom format-spec parsing needed — just accepts whatever's there and bails
      * immediately.

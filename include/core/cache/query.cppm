@@ -85,8 +85,9 @@ private:
 #ifdef CONGELADO_TEST
 namespace core::cache::tests {
 
-struct QuerySample
+class QuerySample
 {
+    public:
     std::int64_t id{};
     std::string name{};
     bool active{};

@@ -22,6 +22,10 @@ congelado_module_library(
         "builder.cppm",
         "ghost.cppm",
     ],
-    deps = ["//include/interfaces:interfaces", "@libsodium//:libsodium"],
+    deps = [
+        "//include/core/crypto:core_crypto",
+        "//include/interfaces:interfaces",
+        "@libsodium//:libsodium",
+    ],
     visibility = ["//visibility:public"],
 )

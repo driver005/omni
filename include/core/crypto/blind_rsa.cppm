@@ -1,15 +1,16 @@
 module;
 
 #include <openssl/bn.h>
-#include <openssl/evp.h>
 #include <openssl/rsa.h>
-#include <openssl/sha.h>
 
-export module mailbox:token_signer;
+export module core_crypto:blind_rsa;
 
 import std;
+import :bytes;
+import :hash;
+import :random;
 
-export namespace mailbox {
+export namespace core::crypto {
 
 /** @brief Privacy-Pass style blind RSA-3072 issuer/verifier. */
 class BlindRsaIssuer
@@ -42,11 +43,11 @@ public:
 
     [[nodiscard]] static std::string random_token()
     {
-        std::array<unsigned char, 32> bytes{};
-        for (auto& byte: bytes) {
-            byte = static_cast<unsigned char>(std::rand() % 256);
+        const auto bytes = random_bytes(32);
+        if (bytes.size() != 32) {
+            return {};
         }
-        return base64(bytes);
+        return base64_encode(std::span<const std::byte>{bytes});
     }
 
     [[nodiscard]] Blinded blind(std::string_view token) const
@@ -123,13 +124,15 @@ public:
 private:
     [[nodiscard]] static BIGNUM* hash_to_bn(std::string_view token)
     {
-        std::array<unsigned char, SHA256_DIGEST_LENGTH> digest{};
-        SHA256(
-            reinterpret_cast<const unsigned char*>(token.data()),
-            token.size(),
-            digest.data()
+        const auto digest = sha256(token);
+        if (!digest) {
+            return BN_new();
+        }
+        return BN_bin2bn(
+            reinterpret_cast<const unsigned char*>(digest->data()),
+            static_cast<int>(digest->size()),
+            nullptr
         );
-        return BN_bin2bn(digest.data(), digest.size(), nullptr);
     }
 
     [[nodiscard]] static std::string bn_to_base64(const BIGNUM* value)
@@ -137,45 +140,20 @@ private:
         const int size = BN_num_bytes(value);
         std::vector<unsigned char> bytes(static_cast<std::size_t>(size));
         BN_bn2bin(value, bytes.data());
-        return base64(bytes);
+        return base64_encode(std::span<const unsigned char>{bytes});
     }
 
     [[nodiscard]] static BIGNUM* base64_to_bn(std::string_view text)
     {
         const auto bytes = base64_decode(text);
-        return BN_bin2bn(bytes.data(), static_cast<int>(bytes.size()), nullptr);
-    }
-
-    [[nodiscard]] static std::string base64(std::span<const unsigned char> data)
-    {
-        std::string out;
-        out.resize(4 * ((data.size() + 2) / 3) + 1);
-        const int length = EVP_EncodeBlock(
-            reinterpret_cast<unsigned char*>(out.data()),
-            data.data(),
-            static_cast<int>(data.size())
-        );
-        out.resize(static_cast<std::size_t>(length));
-        return out;
-    }
-
-    [[nodiscard]] static std::vector<unsigned char> base64_decode(std::string_view text)
-    {
-        std::vector<unsigned char> out((text.size() / 4) * 3 + 3);
-        const int length = EVP_DecodeBlock(
-            out.data(),
-            reinterpret_cast<const unsigned char*>(text.data()),
-            static_cast<int>(text.size())
-        );
-        if (length < 0) {
-            return {};
+        if (!bytes || bytes->empty()) {
+            return BN_new();
         }
-        std::size_t padding = 0;
-        while (padding < 2 && !text.empty() && text[text.size() - 1 - padding] == '=') {
-            ++padding;
-        }
-        out.resize(static_cast<std::size_t>(length) - padding);
-        return out;
+        return BN_bin2bn(
+            reinterpret_cast<const unsigned char*>(bytes->data()),
+            static_cast<int>(bytes->size()),
+            nullptr
+        );
     }
 
     RSA* m_rsa{nullptr};
@@ -184,4 +162,4 @@ private:
     const BIGNUM* m_d{nullptr};
 };
 
-} // namespace mailbox
+} // namespace core::crypto

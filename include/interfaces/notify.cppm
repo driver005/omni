@@ -19,22 +19,25 @@ enum class Channel
     sms,
 };
 
-struct Recipient
+class Recipient
 {
+    public:
     std::string id{};
     std::string address{};
     std::string name{};
 };
 
-struct Attachment
+class Attachment
 {
+    public:
     std::string filename{};
     std::string content_type{};
     std::vector<std::byte> bytes{};
 };
 
-struct Message
+class Message
 {
+    public:
     Channel channel{Channel::email};
     Audience audience{Audience::direct};
     std::vector<Recipient> recipients{};
@@ -46,8 +49,9 @@ struct Message
     std::string payload_json{};
 };
 
-struct Receipt
+class Receipt
 {
+    public:
     bool accepted{false};
     std::string id{};
     std::string error{};

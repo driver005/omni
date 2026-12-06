@@ -8,8 +8,9 @@ export namespace core::model {
 
 /** @brief Shared query/pagination fields. Inherits Audit so models name one base. */
 template<class D>
-struct Query : Audit<D>
+class Query : public Audit<D>
 {
+    public:
     std::optional<std::int64_t> limit{};
     std::optional<std::int64_t> offset{};
     std::optional<std::int64_t> skip{};

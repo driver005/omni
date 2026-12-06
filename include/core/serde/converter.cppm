@@ -61,8 +61,9 @@ error_code tag_invoke(deserialize_tag tag, V& json_value, T& object);
 export namespace serde {
 
 template<typename VT>
-struct FieldConverter
+class FieldConverter
 {
+    public:
     using rfl_type = VT;
 
     /**
@@ -120,8 +121,9 @@ struct FieldConverter
 // ─── uint32_t ─────────────────────────────────────────────────────────────────
 
 template<>
-struct FieldConverter<std::uint32_t>
+class FieldConverter<std::uint32_t>
 {
+    public:
     using rfl_type = std::uint32_t;
 
     /**
@@ -196,8 +198,9 @@ struct FieldConverter<std::uint32_t>
  */
 template<typename E>
     requires std::is_enum_v<E>
-struct FieldConverter<E>
+class FieldConverter<E>
 {
+    public:
     using rfl_type = E;
 
     /**
@@ -279,8 +282,9 @@ struct FieldConverter<E>
 // ─── uuids::uuid ──────────────────────────────────────────────────────────────
 
 template<>
-struct FieldConverter<uuids::uuid>
+class FieldConverter<uuids::uuid>
 {
+    public:
     using rfl_type = std::string;
 
     /**
@@ -358,8 +362,9 @@ struct FieldConverter<uuids::uuid>
 // ─── std::optional<uuids::uuid> ───────────────────────────────────────────────
 
 template<>
-struct FieldConverter<std::optional<uuids::uuid>>
+class FieldConverter<std::optional<uuids::uuid>>
 {
+    public:
     using rfl_type = std::optional<std::string>;
 
     /**
@@ -457,8 +462,9 @@ struct FieldConverter<std::optional<uuids::uuid>>
 using TP = std::chrono::system_clock::time_point;
 
 template<>
-struct FieldConverter<TP>
+class FieldConverter<TP>
 {
+    public:
     using rfl_type = std::int64_t;
 
     /**
@@ -519,8 +525,9 @@ struct FieldConverter<TP>
 // ─── std::optional<time_point> ────────────────────────────────────────────────
 
 template<>
-struct FieldConverter<std::optional<TP>>
+class FieldConverter<std::optional<TP>>
 {
+    public:
     using rfl_type = std::optional<std::int64_t>;
 
     /**
@@ -598,8 +605,9 @@ struct FieldConverter<std::optional<TP>>
 // ─── std::vector<std::string> ─────────────────────────────────────────────────
 
 template<>
-struct FieldConverter<std::vector<std::string>>
+class FieldConverter<std::vector<std::string>>
 {
+    public:
     using rfl_type = std::vector<std::string>;
 
     /**
@@ -687,8 +695,9 @@ struct FieldConverter<std::vector<std::string>>
 // ─── std::optional<std::string> ───────────────────────────────────────────────
 
 template<>
-struct FieldConverter<std::optional<std::string>>
+class FieldConverter<std::optional<std::string>>
 {
+    public:
     using rfl_type = std::optional<std::string>;
 
     /**
@@ -755,8 +764,9 @@ struct FieldConverter<std::optional<std::string>>
 // ─── std::unordered_map<std::string, std::string> ────────────────────────────
 
 template<>
-struct FieldConverter<std::unordered_map<std::string, std::string>>
+class FieldConverter<std::unordered_map<std::string, std::string>>
 {
+    public:
     using rfl_type = std::map<std::string, std::string>;
 
     /**
@@ -918,8 +928,9 @@ void apply_named_tuple_to(T& object, const NT& named_tuple, std::tuple<Fds...> f
  */
 template<typename VT>
     requires ISerializable<VT>
-struct FieldConverter<VT>
+class FieldConverter<VT>
 {
+    public:
     using rfl_type =
         decltype(build_named_tuple(std::declval<const VT&>(), Serializable<VT>::fields()));
 
@@ -989,8 +1000,9 @@ struct FieldConverter<VT>
  */
 template<typename VT>
     requires ISerializable<VT>
-struct FieldConverter<std::optional<VT>>
+class FieldConverter<std::optional<VT>>
 {
+    public:
     using InnerRfl = FieldConverter<VT>::rfl_type;
     using rfl_type = std::optional<InnerRfl>;
 
@@ -1078,8 +1090,9 @@ struct FieldConverter<std::optional<VT>>
  */
 template<typename VT>
     requires ISerializable<VT>
-struct FieldConverter<std::vector<VT>>
+class FieldConverter<std::vector<VT>>
 {
+    public:
     using InnerRfl = FieldConverter<VT>::rfl_type;
     using rfl_type = std::vector<InnerRfl>;
 
@@ -1316,8 +1329,9 @@ export namespace rfl {
  * @tparam T the serializable type being reflected; constrained to `serde::ISerializable`.
  */
 template<serde::ISerializable T>
-struct Reflector<T>
+class Reflector<T>
 {
+    public:
     using ReflType = decltype(serde::rfl_build_from(std::declval<const T&>()));
 
     /**

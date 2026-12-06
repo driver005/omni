@@ -8,8 +8,9 @@ import :step_outcome;
 export namespace core::workflow {
 
 /** @brief Checkpointed state of one step, including both invoke and compensate sides. */
-struct StepCheckpoint
+class StepCheckpoint
 {
+    public:
     std::string name{};
     StepState invoke_state{StepState::NOT_STARTED};
     StepState compensate_state{StepState::DORMANT};

@@ -13,8 +13,9 @@ export namespace core::cron::reflect {
  * `cron_reflect_meta(E*)`, emitted by CORE_CRON_JOB in the class's namespace.
  */
 template<typename E>
-struct CronJobMeta
+class CronJobMeta
 {
+    public:
 private:
     using MetaTuple = decltype(cron_reflect_meta(static_cast<E*>(nullptr)));
 
@@ -52,8 +53,9 @@ concept ReflectedCronJob = requires { cron_reflect_meta(static_cast<E*>(nullptr)
 #ifdef CONGELADO_TEST
 namespace core::cron::reflect::tests {
 
-struct NightlyJob
+class NightlyJob
 {
+    public:
     void run() {}
 };
 

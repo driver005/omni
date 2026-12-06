@@ -364,8 +364,9 @@ private:
     utils::buffering::BufferView m_body;
 };
 
-struct WriteHttpResponseAdaptor : std::ranges::range_adaptor_closure<WriteHttpResponseAdaptor>
+class WriteHttpResponseAdaptor : public std::ranges::range_adaptor_closure<WriteHttpResponseAdaptor>
 {
+    public:
     /**
      * @brief Range adaptor closure ctor — stashes the response to encode, the HPACK table to
      * encode headers against, and the frame-chunking config.

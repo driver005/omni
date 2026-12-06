@@ -1,9 +1,7 @@
-module;
-#include <sodium.h>
-
 export module plugin_auth:jwt_signer;
 
 import std;
+import core_crypto;
 import interfaces;
 import :status;
 #ifdef CONGELADO_TEST
@@ -13,17 +11,19 @@ import boost.ut;
 export namespace plugin::auth {
 
 /**
- * @brief HMAC-SHA256 JWT signer/verifier using libsodium. The signing key is
- * generated at construction, never copied out, and no crypto primitive is
- * hand-written.
+ * @brief HMAC-SHA256 JWT signer/verifier using the shared core_crypto
+ * primitive. The signing key is generated at construction, never copied out,
+ * and no crypto primitive is hand-written.
  */
 class JwtSigner : public interfaces::auth::ITokenSigner
 {
 public:
     JwtSigner()
     {
-        [[maybe_unused]] const int init_result = sodium_init();
-        randombytes_buf(m_key.data(), m_key.size());
+        [[maybe_unused]] const bool ready = core::crypto::fill_random(std::span<unsigned char>{
+            m_key.data(),
+            m_key.size(),
+        });
     }
 
     /** @brief Signs a payload string, returning "<header>.<payload>.<sig>". */
@@ -32,13 +32,11 @@ public:
         const std::string header = b64url(R"({"alg":"HS256","typ":"JWT"})");
         const std::string body = b64url(payload);
         const std::string signing_input = header + "." + body;
-        std::array<unsigned char, crypto_auth_hmacsha256_BYTES> signature{};
-        crypto_auth_hmacsha256(
-            signature.data(),
-            reinterpret_cast<const unsigned char*>(signing_input.data()),
-            signing_input.size(),
-            m_key.data()
-        );
+        const std::string_view key{
+            reinterpret_cast<const char*>(m_key.data()),
+            m_key.size(),
+        };
+        const auto signature = core::crypto::hmac_sha256(key, signing_input);
         return signing_input + "." +
                b64url(
                    std::string_view{
@@ -60,17 +58,19 @@ public:
         const auto signing_input = token.substr(0, second);
         const auto encoded_signature = token.substr(second + 1);
         const auto decoded = b64url_decode(encoded_signature);
-        if (!decoded || decoded->size() != crypto_auth_hmacsha256_BYTES) {
+        if (!decoded || decoded->size() != 32) {
             return std::nullopt;
         }
-        std::array<unsigned char, crypto_auth_hmacsha256_BYTES> expected{};
-        crypto_auth_hmacsha256(
-            expected.data(),
-            reinterpret_cast<const unsigned char*>(signing_input.data()),
-            signing_input.size(),
-            m_key.data()
-        );
-        if (sodium_memcmp(expected.data(), decoded->data(), expected.size()) != 0) {
+        const std::string_view key{
+            reinterpret_cast<const char*>(m_key.data()),
+            m_key.size(),
+        };
+        const auto expected = core::crypto::hmac_sha256(key, signing_input);
+        const std::span<const std::byte> provided{
+            reinterpret_cast<const std::byte*>(decoded->data()),
+            decoded->size(),
+        };
+        if (!core::crypto::constant_time_equal(expected, provided)) {
             return std::nullopt;
         }
         return b64url_decode(token.substr(first + 1, second - first - 1));
@@ -143,7 +143,7 @@ private:
         return out;
     }
 
-    std::array<unsigned char, crypto_auth_hmacsha256_KEYBYTES> m_key{};
+    std::array<unsigned char, 32> m_key{};
 };
 
 } // namespace plugin::auth

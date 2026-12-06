@@ -8,8 +8,9 @@ import :serializer;
 export namespace behavior {
 
 /** @brief Append-only audit row for one CRUD mutation. */
-struct AuditRecord
+class AuditRecord
 {
+    public:
     std::int64_t id{};
     std::string table_name{};
     std::string operation{};

@@ -34,8 +34,9 @@ public:
 export namespace serde {
 
 template<>
-struct FieldConverter<RawJson>
+class FieldConverter<RawJson>
 {
+    public:
     using rfl_type = rfl::Generic;
 
     static rfl_type to_rfl(const RawJson& value)

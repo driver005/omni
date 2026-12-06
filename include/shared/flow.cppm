@@ -67,8 +67,9 @@ public:
 
     void release(std::uint32_t) {}
 
-    struct Scheduled
+    class Scheduled
     {
+        public:
         void schedule() {}
 
         void deschedule() {}

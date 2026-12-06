@@ -59,8 +59,9 @@ public:
     }
 
 private:
-    struct Entry
+    class Entry
     {
+        public:
         std::list<std::string>::iterator position;
         std::chrono::steady_clock::time_point expires;
     };

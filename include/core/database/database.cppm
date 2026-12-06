@@ -299,8 +299,9 @@ private:
 namespace core::db::tests {
 using namespace boost::ut;
 
-struct DbFacadeItem
+class DbFacadeItem
 {
+    public:
     std::int64_t id{};
     std::string name{};
 };

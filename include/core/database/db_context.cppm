@@ -86,8 +86,9 @@ private:
 #ifdef CONGELADO_TEST
 namespace core::db::tests {
 
-struct ContextSample
+class ContextSample
 {
+    public:
     std::int64_t id{};
 };
 

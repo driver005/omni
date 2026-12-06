@@ -31,16 +31,18 @@ export namespace core::outbox {
 
 /** One record in the outbox: an event type, an opaque JSON-ish payload and the id of the
  * aggregate that produced it. Mirrors the Ghost "events / jobs / side effects" tuple. */
-struct Event
+class Event
 {
+    public:
     std::string type;
     std::string payload;
     std::string aggregate_id;
 };
 
 /** A sink for drained outbox events (e.g. a real external adapter — see `core_adapters`). */
-struct Adapter
+class Adapter
 {
+    public:
     virtual ~Adapter() = default;
     virtual void dispatch(const Event&) = 0;
 };
@@ -170,8 +172,9 @@ inline void set_event_sink(detail::EventSink sink) noexcept
 }
 
 /** @brief Persistent event row stored in the database. */
-struct OutboxRecord
+class OutboxRecord
 {
+    public:
     std::int64_t id{};
     std::string type{};
     std::string payload{};
@@ -472,8 +475,9 @@ enum class OutboxTarget
 };
 
 /** @brief One event-type to service-destination mapping. */
-struct OutboxBinding
+class OutboxBinding
 {
+    public:
     std::string event_type{};
     OutboxTarget target{OutboxTarget::search};
     std::string destination{};

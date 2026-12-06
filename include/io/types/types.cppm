@@ -24,8 +24,9 @@ enum class FrameRole : bool
     RECEIVER
 };
 
-struct Flags
+class Flags
 {
+    public:
     static constexpr std::uint8_t END_STREAM = 0x01;
     static constexpr std::uint8_t ACK = 0x01;
     static constexpr std::uint8_t END_HEADERS = 0x04;
@@ -51,8 +52,9 @@ enum class FrameType : std::uint8_t
 } // namespace io::types
 
 export template<>
-struct std::formatter<io::types::StreamState>
+class std::formatter<io::types::StreamState>
 {
+    public:
     /**
      * @brief No format-spec support here — StreamState only ever prints as its plain name, so
      * parsing just accepts an empty spec and bounces straight back.
@@ -128,8 +130,9 @@ struct std::formatter<io::types::StreamState>
 };
 
 export template<>
-struct std::formatter<io::types::FrameType>
+class std::formatter<io::types::FrameType>
 {
+    public:
     /**
      * @brief Same deal as the StreamState formatter above — no format-spec support, empty spec
      * only.

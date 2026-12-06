@@ -23,8 +23,9 @@ template<
     FieldFlags Flags = FieldFlags::NONE,
     serde::Collation Coll = serde::Collation::binary,
     serde::FieldCollationName CollName = {}>
-struct Field
+class Field
 {
+    public:
     using traits = MemberPointerTraits<decltype(MemberPointer)>;
     using entity_type = typename traits::class_t;
     using value_type = typename traits::value_t;
@@ -43,11 +44,12 @@ struct Field
 
 
 template<typename>
-struct SetterValue;
+class SetterValue;
 
 template<typename C, typename V>
-struct SetterValue<void (C::*)(V)>
+class SetterValue<void (C::*)(V)>
 {
+    public:
     using type = std::remove_cvref_t<V>;
 };
 
@@ -65,8 +67,9 @@ template<
     bool Unique = false,
     serde::Collation Coll = serde::Collation::binary,
     serde::FieldCollationName CollName = {}>
-struct SerdeField
+class SerdeField
 {
+    public:
     using traits = MemberPointerTraits<decltype(Getter)>;
     using entity_type = typename traits::class_t;
     using value_type = typename SetterValue<decltype(Setter)>::type;
@@ -90,8 +93,9 @@ template<
     bool PrimaryKey = false,
     serde::Collation Coll = serde::Collation::binary,
     serde::FieldCollationName CollName = {}>
-struct SerdeDataField
+class SerdeDataField
 {
+    public:
     using traits = MemberPointerTraits<decltype(Member)>;
     using entity_type = typename traits::class_t;
     using value_type = std::remove_cvref_t<typename traits::value_t>;
@@ -134,8 +138,9 @@ template<typename UserRole, typename FieldDesc>
 namespace core::db::reflect::tests {
 using namespace boost::ut;
 
-struct FieldSample
+class FieldSample
 {
+    public:
     std::int64_t id{};
 };
 

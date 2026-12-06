@@ -61,8 +61,9 @@ public:
     }
 
 private:
-    struct Session
+    class Session
     {
+        public:
         std::string user_id{};
         Token::Clock::time_point expires{Token::Clock::time_point::min()};
     };

@@ -892,8 +892,9 @@ suite<"Document"> document_suite = []
 #endif
 
 template<>
-struct serde::Serializable<utils::openapi::SchemaObject>
+class serde::Serializable<utils::openapi::SchemaObject>
 {
+    public:
     /**
      * @brief Field-descriptor table wiring SchemaObject's JSON keys ("type", "$ref", "items",
      * etc.) to its getters/setters — this is what serde actually walks to (de)serialize the
@@ -923,8 +924,9 @@ struct serde::Serializable<utils::openapi::SchemaObject>
 };
 
 template<>
-struct serde::Serializable<utils::openapi::Components>
+class serde::Serializable<utils::openapi::Components>
 {
+    public:
     /**
      * @brief Field-descriptor table wiring Components' "schemas" key to get_schemas()/add_schema().
      * @return the tuple of FieldDesc entries serde uses for this type.
@@ -939,8 +941,9 @@ struct serde::Serializable<utils::openapi::Components>
 };
 
 template<>
-struct serde::Serializable<utils::openapi::MediaType>
+class serde::Serializable<utils::openapi::MediaType>
 {
+    public:
     /**
      * @brief Field-descriptor table wiring MediaType's "schema" key to get_schema()/set_schema().
      * @return the tuple of FieldDesc entries serde uses for this type.
@@ -955,8 +958,9 @@ struct serde::Serializable<utils::openapi::MediaType>
 };
 
 template<>
-struct serde::Serializable<utils::openapi::RequestBody>
+class serde::Serializable<utils::openapi::RequestBody>
 {
+    public:
     /**
      * @brief Field-descriptor table wiring RequestBody's "required"/"content" keys to their
      * getters/setters.
@@ -973,8 +977,9 @@ struct serde::Serializable<utils::openapi::RequestBody>
 };
 
 template<>
-struct serde::Serializable<utils::openapi::Response>
+class serde::Serializable<utils::openapi::Response>
 {
+    public:
     /**
      * @brief Field-descriptor table wiring Response's "description"/"content" keys to their
      * getters/setters.
@@ -992,8 +997,9 @@ struct serde::Serializable<utils::openapi::Response>
 };
 
 template<>
-struct serde::Serializable<utils::openapi::Parameter>
+class serde::Serializable<utils::openapi::Parameter>
 {
+    public:
     static constexpr auto fields()
     {
         using utils::openapi::Parameter;
@@ -1007,8 +1013,9 @@ struct serde::Serializable<utils::openapi::Parameter>
 };
 
 template<>
-struct serde::Serializable<utils::openapi::Operation>
+class serde::Serializable<utils::openapi::Operation>
 {
+    public:
     /**
      * @brief Field-descriptor table wiring Operation's keys ("summary", "tags", "requestBody",
      * "responses", etc.) to their getters/setters — this is the whole reason .body<T>()/
@@ -1040,8 +1047,9 @@ struct serde::Serializable<utils::openapi::Operation>
 };
 
 template<>
-struct serde::Serializable<utils::openapi::Info>
+class serde::Serializable<utils::openapi::Info>
 {
+    public:
     /**
      * @brief Field-descriptor table wiring Info's "title"/"version" keys to their
      * getters/setters. Small class, small table, no cap.
@@ -1058,8 +1066,9 @@ struct serde::Serializable<utils::openapi::Info>
 };
 
 template<>
-struct serde::Serializable<utils::openapi::Document>
+class serde::Serializable<utils::openapi::Document>
 {
+    public:
     /**
      * @brief Field-descriptor table wiring Document's top-level keys ("openapi", "info",
      * "components", "paths") to their getters/setters — the root of the whole serialized

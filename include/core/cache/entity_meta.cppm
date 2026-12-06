@@ -14,8 +14,9 @@ export namespace core::cache::reflect {
  * no cross-module specialization needed.
  */
 template<typename E>
-struct CacheEntityMeta
+class CacheEntityMeta
 {
+    public:
 private:
     using MetaTuple = decltype(core_cache_reflect_meta(static_cast<E*>(nullptr)));
 
@@ -87,8 +88,9 @@ consteval std::string_view name_of()
 #ifdef CONGELADO_TEST
 namespace core::cache::reflect::tests {
 
-struct MetaSample
+class MetaSample
 {
+    public:
     std::int64_t id{};
     std::string name{};
 };

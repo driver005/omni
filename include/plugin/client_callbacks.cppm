@@ -6,8 +6,9 @@ import interfaces;
 
 export namespace plugin {
 
-struct ClientCallback
+class ClientCallback
 {
+    public:
     std::string client_id{};
     std::string url{};
     std::string secret{};

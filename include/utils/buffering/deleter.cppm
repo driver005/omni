@@ -10,8 +10,9 @@ export namespace utils::buffering {
 class Deleter
 {
 public:
-    struct Internal
+    class Internal
     {
+        public:
         int m_ref_count{1};
         /**
          * @brief Fires the wrapped action. Pure virtual — every concrete action type plugs its
@@ -37,8 +38,9 @@ public:
     };
 
     template<std::invocable Action>
-    struct ConcreteInternal final : Internal
+    class ConcreteInternal final : public Internal
     {
+        public:
         Action m_action;
 
         /**

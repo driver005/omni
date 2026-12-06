@@ -33,23 +33,26 @@ inline constexpr bool RestHasSoftDelete = []<std::size_t... I>(std::index_sequen
 }(std::make_index_sequence<std::tuple_size_v<RestStorageFields<T>>>{});
 
 /** @brief One raw PostgREST filter: `column=operator.value`. */
-struct RestFilter
+class RestFilter
 {
+    public:
     std::string column{};
     std::string op{};
     std::string value{};
 };
 
 /** @brief One parsed ORDER BY entry. */
-struct RestOrder
+class RestOrder
 {
+    public:
     std::string column{};
     core::db::SortOrder direction{core::db::SortOrder::ASC};
 };
 
 /** @brief Parsed PostgREST query string, still untyped. */
-struct RestQuery
+class RestQuery
 {
+    public:
     std::vector<std::string> select{};
     std::vector<RestOrder> order{};
     std::optional<std::size_t> limit{};
@@ -60,15 +63,17 @@ struct RestQuery
 };
 
 /** @brief Field predicates produced by one REST query: AND filters plus OR groups. */
-struct RestPredicateSet
+class RestPredicateSet
 {
+    public:
     std::vector<core::db::Predicate> filters{};
     std::vector<std::vector<core::db::Predicate>> or_groups{};
 };
 
 /** @brief PostgREST-compatible error payload: `{code, details, hint, message}`. */
-struct RestErrorBody
+class RestErrorBody
 {
+    public:
     std::string code{};
     std::string details{};
     std::string hint{};
@@ -76,8 +81,9 @@ struct RestErrorBody
 };
 
 /** @brief Per-field encryption configuration. */
-struct FieldCipherOptions
+class FieldCipherOptions
 {
+    public:
     std::set<std::string> fields{};
     std::function<std::string(std::string_view)> encrypt{};
     std::function<std::string(std::string_view)> decrypt{};
@@ -89,8 +95,9 @@ struct FieldCipherOptions
 };
 
 /** @brief Per-resource installation options. */
-struct RestOptions
+class RestOptions
 {
+    public:
     std::string_view path{};
     bool allow_bulk{true};
     bool create_table{true};

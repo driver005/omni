@@ -19,8 +19,9 @@ template<std::unsigned_integral UInt = std::uint32_t>
 class EncodeIntView : public std::ranges::view_interface<EncodeIntView<UInt>>
 {
 public:
-    struct Iterator
+    class Iterator
     {
+        public:
         using iterator_category = std::forward_iterator_tag;
         using iterator_concept = std::forward_iterator_tag;
         using value_type = std::byte;

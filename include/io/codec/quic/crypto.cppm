@@ -16,8 +16,9 @@ import boost.ut;
 
 namespace quic::crypto {
 
-export struct CryptoError : std::runtime_error
+export class CryptoError : public std::runtime_error
 {
+    public:
     /**
      * @brief Builds a runtime_error whose message is `ctx` plus whatever OpenSSL's error queue
      * says went down — pulls the top error off the queue at construction time, so build this

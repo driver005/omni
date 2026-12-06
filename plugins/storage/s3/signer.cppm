@@ -1,12 +1,11 @@
 module;
 
-#include <openssl/evp.h>
-#include <openssl/hmac.h>
+#include <ctime>
 
 export module plugin_storage_s3:signer;
 
 import std;
-import utils_hash;
+import core_crypto;
 import :config;
 
 export namespace plugin::storage::s3 {
@@ -36,7 +35,7 @@ public:
     {
         const std::string timestamp = amz_date();
         const std::string date = timestamp.substr(0, 8);
-        const std::string payload_hash = utils::Sha256::hash_hex(payload);
+        const std::string payload_hash = core::crypto::sha256_hex(payload);
         const std::string canonical_uri = m_config.object_path(key);
         const std::string host =
             m_config.path_style ? m_config.host() : m_config.bucket + "." + m_config.host();
@@ -55,13 +54,13 @@ public:
             date + "/" + m_config.region + "/s3/aws4_request";
         const std::string string_to_sign =
             "AWS4-HMAC-SHA256\n" + timestamp + "\n" + scope + "\n" +
-            utils::Sha256::hash_hex(std::span<const std::byte>{
+            core::crypto::sha256_hex(std::span<const std::byte>{
                 reinterpret_cast<const std::byte*>(canonical_request.data()),
                 canonical_request.size(),
             });
 
         const std::string signing_key = signing_key_for(date);
-        const std::string signature = hex(hmac_sha256(
+        const std::string signature = core::crypto::hex_encode(core::crypto::hmac_sha256(
             std::span<const std::byte>{
                 reinterpret_cast<const std::byte*>(signing_key.data()),
                 signing_key.size(),
@@ -105,7 +104,7 @@ private:
 
     [[nodiscard]] std::string signing_key_for(std::string_view date) const
     {
-        auto key = hmac_sha256(
+        auto key = core::crypto::hmac_sha256(
             std::span<const std::byte>{
                 reinterpret_cast<const std::byte*>("AWS4"),
                 4,
@@ -122,7 +121,7 @@ private:
             "aws4_request",
         };
         for (const std::string_view part: parts) {
-            key = hmac_sha256(
+            key = core::crypto::hmac_sha256(
                 std::span<const std::byte>{
                     reinterpret_cast<const std::byte*>(key.data()),
                     key.size(),
@@ -137,39 +136,6 @@ private:
             reinterpret_cast<const char*>(key.data()),
             key.size(),
         };
-    }
-
-    [[nodiscard]] static std::vector<std::byte> hmac_sha256(
-        std::span<const std::byte> key,
-        std::span<const std::byte> data
-    )
-    {
-        unsigned char digest[EVP_MAX_MD_SIZE];
-        unsigned int length = 0;
-        (void)HMAC(
-            EVP_sha256(),
-            reinterpret_cast<const unsigned char*>(key.data()),
-            static_cast<int>(key.size()),
-            reinterpret_cast<const unsigned char*>(data.data()),
-            data.size(),
-            digest,
-            &length
-        );
-        std::vector<std::byte> out(length);
-        for (unsigned int i = 0; i < length; ++i) {
-            out[i] = static_cast<std::byte>(digest[i]);
-        }
-        return out;
-    }
-
-    [[nodiscard]] static std::string hex(std::span<const std::byte> data)
-    {
-        std::string out;
-        out.reserve(data.size() * 2);
-        for (const std::byte value: data) {
-            out += std::format("{:02x}", static_cast<unsigned>(value));
-        }
-        return out;
     }
 
     S3Config m_config;

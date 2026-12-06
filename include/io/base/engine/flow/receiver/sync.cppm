@@ -306,8 +306,9 @@ private:
         // RAII guard for the buffer slot — every exit path must drop the reference acquire()
         // handed out, otherwise the BufferNode leaks. Disarm the guard on the success path
         // because notify_read() itself drops exactly this reference.
-        struct SlotGuard
+        class SlotGuard
         {
+            public:
             utils::buffering::BufferWriter& pool;
             utils::buffering::NodeReader* slot;
 

@@ -8,8 +8,9 @@ import boost.ut;
 export namespace core::cache {
 
 /** @brief Tag stored in a CacheValue to represent a lookup miss. */
-struct Miss
+class Miss
 {
+    public:
     constexpr bool operator==(const Miss&) const noexcept = default;
 };
 

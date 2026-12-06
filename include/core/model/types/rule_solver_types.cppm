@@ -18,8 +18,9 @@ enum class RuleResult
     unknown,
 };
 
-struct RuleSolverOptions
+class RuleSolverOptions
 {
+    public:
     std::uint32_t timeout_ms{1'000};
     std::uint32_t nonlinear_timeout_ms{5'000};
     std::size_t max_nodes{1'024};
@@ -29,8 +30,9 @@ struct RuleSolverOptions
     LikeDialect like_dialect{LikeDialect::postgres};
 };
 
-struct RuleDecision
+class RuleDecision
 {
+    public:
     RuleResult result{RuleResult::unknown};
     std::string reason{};
 };

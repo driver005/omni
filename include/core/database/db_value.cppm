@@ -11,8 +11,9 @@ import boost.ut;
 export namespace core::db {
 
 /** @brief Explicit tag for a SQL NULL cell. */
-struct Null
+class Null
 {
+    public:
     constexpr bool operator==(const Null&) const noexcept = default;
 };
 

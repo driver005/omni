@@ -83,7 +83,7 @@ public:
     void close() noexcept;
 
 private:
-    struct Runtime;
+    class Runtime;
     std::unique_ptr<Runtime> m_runtime{};
 
     explicit Cache(std::unique_ptr<Runtime> runtime) noexcept;
@@ -97,8 +97,9 @@ private:
 
 namespace core::cache {
 
-struct Cache::Runtime
+class Cache::Runtime
 {
+    public:
     explicit Runtime(std::unique_ptr<CacheRuntime> value) noexcept :
         impl{std::move(value)}
     {
@@ -235,8 +236,9 @@ void Cache::close() noexcept
 #ifdef CONGELADO_TEST
 namespace core::cache::tests {
 
-struct CacheUser
+class CacheUser
 {
+    public:
     std::int64_t id{};
     std::string name{};
     bool admin{};

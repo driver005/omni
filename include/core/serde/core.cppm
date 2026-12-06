@@ -29,8 +29,9 @@ enum class Collation : std::uint8_t
 // Usage: template <StringLiteral S> — caller writes MyTemplate<"application/json">.
 
 template<std::size_t N>
-struct StringLiteral
+class StringLiteral
 {
+    public:
     /**
      * @brief Copies a string literal's characters (including the trailing NUL) into `value`
      * at compile time — this is the whole trick that lets a literal ride along as a
@@ -80,18 +81,20 @@ struct StringLiteral
 // ─── MFPTraits ────────────────────────────────────────────────────────────────
 
 template<typename MFP>
-struct MFPTraits;
+class MFPTraits;
 
 template<typename C, typename R>
-struct MFPTraits<R (C::*)() const>
+class MFPTraits<R (C::*)() const>
 {
+    public:
     using class_t = C;
     using value_t = std::remove_cvref_t<R>;
 };
 
 template<typename C, typename R>
-struct MFPTraits<R (C::*)() const noexcept>
+class MFPTraits<R (C::*)() const noexcept>
 {
+    public:
     using class_t = C;
     using value_t = std::remove_cvref_t<R>;
 };
@@ -99,8 +102,9 @@ struct MFPTraits<R (C::*)() const noexcept>
 /** @brief Data-member pointers, for reflectors built from public members. */
 template<typename C, typename R>
     requires std::is_member_object_pointer_v<R C::*>
-struct MFPTraits<R C::*>
+class MFPTraits<R C::*>
 {
+    public:
     using class_t = C;
     using value_t = std::remove_cvref_t<R>;
 };
@@ -409,8 +413,9 @@ public:
 /**
  * @brief One field's participation in a wire shape: views, order, and optional key override.
  */
-struct WireUse
+class WireUse
 {
+    public:
     WireView views{};
     std::uint16_t order{};
     FieldWireName name{};
@@ -768,8 +773,9 @@ public:
 // ─── FieldDesc ────────────────────────────────────────────────────────────────
 
 /** @brief Default encode normalizer — leaves the stored value untouched. */
-struct identity_normalizer
+class identity_normalizer
 {
+    public:
     template<typename T>
     [[nodiscard]] constexpr T&& operator()(T&& value) const noexcept
     {
@@ -778,8 +784,9 @@ struct identity_normalizer
 };
 
 /** @brief A pre-rendered JSON fragment, emitted verbatim by the wire converter. */
-struct RawJson
+class RawJson
 {
+    public:
     std::string json{};
 };
 
@@ -789,8 +796,9 @@ template<
     auto Setter,
     FieldOptions Opts = FieldOptions{},
     auto Normalize = identity_normalizer{}>
-struct FieldDesc
+class FieldDesc
 {
+    public:
     // FIXME(clang-tidy): readability-identifier-naming — name/getter/setter/options have
     // external callers across 20+ files (e.g. include/model/**, include/serde/sql.cppm,
     // include/serde/cache.cppm, sdk/client/**, plugins/engine/handler/**); rename needs a
@@ -824,8 +832,9 @@ template<
     auto MemberPtr,
     FieldOptions Opts = FieldOptions{},
     auto Normalize = identity_normalizer{}>
-struct DataFieldDesc
+class DataFieldDesc
 {
+    public:
     static constexpr auto name = Name;
     static constexpr auto member = MemberPtr;
     static constexpr FieldOptions options = Opts;
@@ -840,8 +849,9 @@ template<
     auto MemberPtr,
     FieldOptions Opts = FieldOptions{},
     auto Normalize = identity_normalizer{}>
-struct FieldMeta
+class FieldMeta
 {
+    public:
     using Descriptor = DataFieldDesc<Name, MemberPtr, Opts, Normalize>;
     static constexpr auto descriptor = Descriptor{};
     static constexpr auto name = Name;
@@ -891,8 +901,9 @@ consteval auto wire_fields()
     using Metadata = decltype(T::field_metadata());
     constexpr std::size_t total = std::tuple_size_v<Metadata>;
 
-    struct Entry
+    class Entry
     {
+        public:
         std::string_view name;
         std::uint16_t order;
         std::uint16_t declaration;
@@ -990,12 +1001,13 @@ constexpr void set_field_value(T& object, V&& value)
 // ─── Serializable<T> + concepts ───────────────────────────────────────────────
 
 template<typename T>
-struct Serializable;
+class Serializable;
 
 /** @brief Serialization source for any model declaring field_metadata() and table_name(). */
 template<typename T>
-struct Serializable
+class Serializable
 {
+    public:
     [[nodiscard]] static constexpr auto fields()
         requires requires { T::field_metadata(); }
     {
@@ -1205,8 +1217,9 @@ public:
 } // namespace serde::tests
 
 template<>
-struct serde::Serializable<serde::tests::CoreTestRecord>
+class serde::Serializable<serde::tests::CoreTestRecord>
 {
+    public:
     static constexpr auto fields()
     {
         return std::tuple{

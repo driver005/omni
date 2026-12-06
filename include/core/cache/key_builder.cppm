@@ -76,8 +76,9 @@ private:
 #ifdef CONGELADO_TEST
 namespace core::cache::reflect::tests {
 
-struct KeySample
+class KeySample
 {
+    public:
     std::int64_t id{};
     std::string name{};
 };

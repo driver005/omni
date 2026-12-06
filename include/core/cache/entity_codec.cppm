@@ -138,8 +138,9 @@ public:
 #ifdef CONGELADO_TEST
 namespace core::cache::reflect::tests {
 
-struct CodecSample
+class CodecSample
 {
+    public:
     std::int64_t id{};
     std::string name{};
     bool active{};

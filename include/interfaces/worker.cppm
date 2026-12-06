@@ -170,8 +170,9 @@ private:
 /// queue the worker serves (the engine keys dispatch off this), `concurrency` is how many poll
 /// cycles it runs, and `config_path` is an opaque config file handed to the worker process —
 /// the manager never reads it, it just forwards it to whatever it spawns.
-struct WorkerSpec
+class WorkerSpec
 {
+    public:
     std::string worker_type;
     std::size_t concurrency{1};
     std::string config_path;
@@ -182,8 +183,9 @@ struct WorkerSpec
 /// supervisor, a shared-memory key for a future in-process pool).
 /// `alive`/`last_heartbeat_ms`/`in_flight` are the manager's health view — task dispatch still
 /// lives engine-side, so these are supervision signals, not scheduling state.
-struct WorkerInfo
+class WorkerInfo
 {
+    public:
     std::string worker_id;
     std::string worker_type;
     std::string endpoint;

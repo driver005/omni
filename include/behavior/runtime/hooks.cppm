@@ -36,8 +36,9 @@ public:
 
 /** @brief Before/after callbacks for one CRUD resource. Empty functions are skipped. */
 template<class T>
-struct ResourceHooks
+class ResourceHooks
 {
+    public:
     using CreateBefore = std::function<void(HookContext&, T&)>;
     using CreateAfter = std::function<void(HookContext&, const T&)>;
 

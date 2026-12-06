@@ -21,8 +21,9 @@ import plugin_runtime;
 
 export namespace plugin {
 
-struct ServerRuntimeOptions
+class ServerRuntimeOptions
 {
+    public:
     std::filesystem::path config_path{"deploy/config/congelado.toml"};
     std::filesystem::path plugin_directory{"plugins"};
     bool recursive_plugins{false};

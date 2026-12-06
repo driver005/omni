@@ -55,7 +55,7 @@ inline const char* inet_ntop(int af, const void* src, char* dst, socklen_t size)
 namespace win32_specific {
     /// Forward declare the object that will permit to manage the WSAStartup/Cleanup
     /// automatically
-    struct WSA;
+    class WSA;
 
     /// Enclose the global pointer in this namespace. Only use this inside a shared_ptr
     namespace internal_state {
@@ -63,8 +63,9 @@ namespace win32_specific {
     }
 
     /// WSA object. Only to be constructed with std::make_shared()
-    struct WSA : std::enable_shared_from_this<WSA>
+    class WSA : public std::enable_shared_from_this<WSA>
     {
+        public:
         // For safety, only initialize Windows Socket API once, and delete it once
         /// Prevent copy construct
         WSA(const WSA&) = delete;

@@ -12,8 +12,9 @@ import boost.ut;
 namespace io::shared_codec::table {
 
 template<typename... Ts>
-struct Overloaded : Ts...
+class Overloaded : public Ts...
 {
+    public:
     using Ts::operator()...;
 };
 
@@ -209,8 +210,9 @@ private:
     HeaderKeyType m_type;
 };
 
-struct HeaderEqual
+class HeaderEqual
 {
+    public:
     using is_transparent = void;
 
     /**
@@ -263,8 +265,9 @@ struct HeaderEqual
     }
 };
 
-struct HeaderHasher
+class HeaderHasher
 {
+    public:
     using is_transparent = void;
 
     /**

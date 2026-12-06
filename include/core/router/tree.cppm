@@ -12,8 +12,9 @@ export namespace core::router {
 
 /// @brief One registration to insert into the routing tree. Handlers/middlewares are
 /// borrowed from the caller's route array and only read during build().
-struct RouteInput
+class RouteInput
 {
+    public:
     std::string_view segment{};
     std::size_t parent_router{0};
     std::size_t router_number{0};
@@ -23,8 +24,9 @@ struct RouteInput
 
 /// @brief One entry of the flattened, contiguous child-table representation consumed
 /// by RouteHandler. `children_offset` is relative to this entry's own flat index.
-struct FlatRoute
+class FlatRoute
 {
+    public:
     EdgeKind kind{EdgeKind::PATH};
     std::string segment{};
     Handler<8> handlers{};

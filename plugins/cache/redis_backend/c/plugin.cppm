@@ -399,8 +399,9 @@ private:
         }
     }
 
-    struct ConnectionParams
+    class ConnectionParams
     {
+        public:
         std::string host{"localhost"};
         int port{6379};
         std::string password{};

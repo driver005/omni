@@ -75,15 +75,17 @@ constexpr socket_t INVALID_SOCKET_VALUE = -1;
 
 #ifdef _WIN32
 
-struct iovec
+class iovec
 {
+    public:
     void* iov_base;
     size_t iov_len;
 };
 
 // statx compatibility
-struct statx
+class statx
 {
+    public:
     std::uint32_t stx_mask;
     std::uint32_t stx_blksize;
     std::uint64_t stx_attributes;
@@ -108,15 +110,17 @@ struct statx
 };
 
 // timespec for Windows
-struct __kernel_timespec
+class __kernel_timespec
 {
+    public:
     long long tv_sec;
     long long tv_nsec;
 };
 
 // sockaddr compatibility (already in winsock)
-struct msghdr
+class msghdr
 {
+    public:
     void* msg_name;           // Optional address
     unsigned int msg_namelen; // Size of address
     struct iovec* msg_iov;    // Scatter/gather array
@@ -245,8 +249,9 @@ using loff_t = long long;
 using ssize_t = long long;
 
 // timespec
-struct timespec
+class timespec
 {
+    public:
     long long tv_sec;
     long long tv_nsec;
 };

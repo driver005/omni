@@ -5,8 +5,9 @@ import std;
 export namespace plugin::adapters {
 
 /** @brief Outbound credentials/endpoints for one provider. Empty fields mean "unconfigured". */
-struct Config
+class Config
 {
+    public:
     std::string base_url{};
     std::string api_key{};
     std::string workspace_id{};

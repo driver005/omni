@@ -557,8 +557,9 @@ public:
 
 
 private:
-    struct FactoryTag
-    {};
+    class FactoryTag
+    {
+        public:};
 
     /**
      * @brief Tag-dispatched factory ctor — builds a request pre-loaded with METHOD and PATH in
@@ -609,8 +610,9 @@ private:
     utils::buffering::BufferView m_body;
 };
 
-struct WriteHttpRequestAdaptor : std::ranges::range_adaptor_closure<WriteHttpRequestAdaptor>
+class WriteHttpRequestAdaptor : public std::ranges::range_adaptor_closure<WriteHttpRequestAdaptor>
 {
+    public:
     /**
      * @brief Range adaptor closure ctor — stashes the request to encode, the HPACK table to
      * encode headers against, and the frame-chunking config.

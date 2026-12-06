@@ -276,14 +276,16 @@ inline constexpr std::pair<std::uint32_t, std::uint8_t> CODES[SYM_COUNT] = {
     /* EOS*/ {0x3F'FF'FF'FF, 30},
 };
 
-struct TrieNode
+class TrieNode
 {
+    public:
     int m_child[2] = {-1, -1};
     std::uint32_t m_sym = SYM_NONE;
 };
 
-struct Trie
+class Trie
 {
+    public:
     std::array<TrieNode, TRIE_CAP> m_nodes{};
     std::size_t m_size = 1;
 };
@@ -317,8 +319,9 @@ Trie build_trie()
 }
 
 template<int W>
-struct TransTable
+class TransTable
 {
+    public:
     static constexpr int CHUNK_COUNT = 1 << W;
     std::array<std::pair<std::uint16_t, std::uint16_t>, TABLE_CAP> m_entries{};
     std::uint16_t m_row_count = 0;
@@ -795,8 +798,9 @@ private:
     R m_base;
 };
 
-struct HuffmanEncodeAdaptor : std::ranges::range_adaptor_closure<HuffmanEncodeAdaptor>
+class HuffmanEncodeAdaptor : public std::ranges::range_adaptor_closure<HuffmanEncodeAdaptor>
 {
+    public:
     /**
      * @brief Pipe-adaptor call: turns `range | HuffmanEncodeAdaptor{}` into a lazy
      * HuffmanEncodeView over it. This is what makes `some_range | huffman::Huffman<>::encode()`
@@ -815,8 +819,9 @@ struct HuffmanEncodeAdaptor : std::ranges::range_adaptor_closure<HuffmanEncodeAd
 
 template<int W = 4>
     requires DecodeWidth<W>
-struct HuffmanDecodeAdaptor : std::ranges::range_adaptor_closure<HuffmanDecodeAdaptor<W>>
+class HuffmanDecodeAdaptor : public std::ranges::range_adaptor_closure<HuffmanDecodeAdaptor<W>>
 {
+    public:
     /**
      * @brief Pipe-adaptor call: turns `range | HuffmanDecodeAdaptor<W>{}` into a lazy
      * HuffmanDecodeView over it.
@@ -834,8 +839,9 @@ struct HuffmanDecodeAdaptor : std::ranges::range_adaptor_closure<HuffmanDecodeAd
 
 template<int W = 4>
     requires DecodeWidth<W>
-struct Huffman
+class Huffman
 {
+    public:
     /**
      * @brief Gets a pipeable encode adaptor.
      * @return a fresh HuffmanEncodeAdaptor, stateless so any instance works.

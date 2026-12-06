@@ -15,15 +15,17 @@ namespace core::otel {
  * re-create the instrument on every call. Mutex-guarded since counters get bumped from many
  * threads (HTTP handlers, poll-cycle contracts) concurrently.
  */
-struct CounterCache
+class CounterCache
 {
+    public:
     std::mutex mutex;
     std::unordered_map<std::string, std::vector<std::shared_ptr<interfaces::ICounter>>> entries;
 };
 
 /// @brief Same caching deal as `CounterCache`, for histogram instruments.
-struct HistogramCache
+class HistogramCache
 {
+    public:
     std::mutex mutex;
     std::unordered_map<std::string, std::vector<std::shared_ptr<interfaces::IHistogram>>> entries;
 };

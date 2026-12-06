@@ -994,8 +994,9 @@ private:
     bool m_no_data;
 };
 
-struct ReadWindowIncrementAdaptor : std::ranges::range_adaptor_closure<ReadWindowIncrementAdaptor>
+class ReadWindowIncrementAdaptor : public std::ranges::range_adaptor_closure<ReadWindowIncrementAdaptor>
 {
+    public:
     /**
      * @brief Reads the 4-byte big-endian increment off a WINDOW_UPDATE payload, masking off
      * the reserved high bit same as stream ids get (RFC 9113 §6.9 — that bit's reserved, MUST

@@ -143,9 +143,9 @@ public:
                 }
                 const std::string body = std::format(
                     R"({{"key_id":"{}","public_key":"{}","signature":"{}"}})",
-                    key->key_id,
-                    key->public_key,
-                    key->signature
+                    key->key_id(),
+                    key->public_key(),
+                    key->signature()
                 );
                 send_json(response, interfaces::io::types::Status::OK, body, std::move(send));
             });

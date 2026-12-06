@@ -440,8 +440,9 @@ public:
     }
 
     /// @brief One dispatchable (method, path) pair present in the compiled trie.
-    struct DispatchRoute
+    class DispatchRoute
     {
+        public:
         interfaces::io::types::Method method{interfaces::io::types::Method::UNKNOWN};
         std::string path{};
     };

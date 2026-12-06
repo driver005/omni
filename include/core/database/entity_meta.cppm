@@ -16,8 +16,9 @@ export namespace core::db::reflect {
  * specialization across module boundaries — the macro works anywhere.
  */
 template<typename E>
-struct EntityMeta
+class EntityMeta
 {
+    public:
 private:
     using MetaTuple = decltype(core_db_reflect_meta(static_cast<E*>(nullptr)));
 
@@ -101,8 +102,9 @@ consteval serde::FieldCollationName serde_collation_name()
 
 /** @brief EntityMeta bridge: DB field descriptors built from serde FieldDesc. */
 template<SerdeReflected E>
-struct EntityMeta<E>
+class EntityMeta<E>
 {
+    public:
 private:
     template<typename Descriptor>
     static consteval auto make_one()
@@ -254,8 +256,9 @@ consteval std::string_view column_of()
 #ifdef CONGELADO_TEST
 namespace core::db::reflect::tests {
 
-struct MetaSample
+class MetaSample
 {
+    public:
     std::int64_t id{};
     std::string name{};
 };

@@ -30,8 +30,9 @@ enum class SettingsState : std::uint8_t
 } // namespace io::layer::http2
 
 template<>
-struct std::formatter<io::layer::http2::SettingsState>
+class std::formatter<io::layer::http2::SettingsState>
 {
+    public:
     /**
      * @brief No-op format-spec parser — this formatter doesn't support any `{:...}` spec
      * options, just accepts whatever's there and moves on.
@@ -449,8 +450,9 @@ private:
     std::vector<std::pair<std::uint16_t, std::uint32_t>> m_vendor_settings;
 };
 
-struct ReadSettingsAdaptor : std::ranges::range_adaptor_closure<ReadSettingsAdaptor>
+class ReadSettingsAdaptor : public std::ranges::range_adaptor_closure<ReadSettingsAdaptor>
 {
+    public:
     /**
      * @brief Defaulted, stateless — nothing to configure for reading settings off the wire.
      */
@@ -500,8 +502,9 @@ struct ReadSettingsAdaptor : std::ranges::range_adaptor_closure<ReadSettingsAdap
     }
 };
 
-struct WriteSettingsAdaptor : std::ranges::range_adaptor_closure<WriteSettingsAdaptor>
+class WriteSettingsAdaptor : public std::ranges::range_adaptor_closure<WriteSettingsAdaptor>
 {
+    public:
     /**
      * @brief Range adaptor closure ctor — stashes the settings instance to encode. Bet, that's
      * it, that's the whole ctor.

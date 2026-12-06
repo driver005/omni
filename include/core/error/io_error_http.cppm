@@ -362,8 +362,9 @@ public:
 } // namespace io::error::http
 
 export template<>
-struct std::formatter<io::error::http::Http2ErrorCode>
+class std::formatter<io::error::http::Http2ErrorCode>
 {
+    public:
     /**
      * @brief Parses the format spec for `Http2ErrorCode` — there isn't one, this thing only ever
      * prints its name, so parsing is just handing back the untouched begin iterator.

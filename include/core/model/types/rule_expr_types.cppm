@@ -5,8 +5,9 @@ import std;
 export namespace core::model {
 
 /** @brief One typed literal value in a rule expression. */
-struct RuleValue
+class RuleValue
 {
+    public:
     enum class Kind { boolean, integer, real, string, null_value };
 
     Kind kind{Kind::string};
@@ -22,8 +23,9 @@ struct RuleValue
  * `text` carries column names, string literals, claim names, patterns, lookup
  * paths and lookup fields depending on `kind`. `args` holds operands.
  */
-struct RuleExpr
+class RuleExpr
 {
+    public:
     enum class Kind {
         boolean,
         integer,
@@ -67,8 +69,9 @@ struct RuleExpr
 };
 
 /** @brief A fact loaded for a request, used to prove get()/exists() rules. */
-struct RuleFact
+class RuleFact
 {
+    public:
     std::string path{};
     std::string field{};
     std::string value{};

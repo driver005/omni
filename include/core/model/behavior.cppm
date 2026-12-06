@@ -37,20 +37,23 @@ using field_value_t = typename Fd::ValueType;
 
 /** @brief Peels optional/pointer wrappers so timestamps can set the inner scalar. */
 template<class V>
-struct field_inner
+class field_inner
 {
+    public:
     using type = V;
 };
 
 template<class V>
-struct field_inner<std::optional<V>>
+class field_inner<std::optional<V>>
 {
+    public:
     using type = V;
 };
 
 template<class V>
-struct field_inner<V*>
+class field_inner<V*>
 {
+    public:
     using type = V;
 };
 

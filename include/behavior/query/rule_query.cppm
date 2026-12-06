@@ -18,14 +18,16 @@ class RuleQuery
 {
 private:
     template<class V>
-    struct Inner
+    class Inner
     {
+        public:
         using type = V;
     };
 
     template<class V>
-    struct Inner<std::optional<V>>
+    class Inner<std::optional<V>>
     {
+        public:
         using type = V;
     };
 

@@ -148,7 +148,6 @@ public:
             const auto FILE_DESCRIPTOR = m_worker.get().get_fd();
             // Still open — arm another read and stay in the scheduler's rotation.
             if (resume()) {
-                core::logger::debug("io/recv", "fd {} rescheduled", FILE_DESCRIPTOR);
                 shared::this_handler::shedule();
             } else {
                 // Closed — reschedule would spin forever competing for a scheduler slot with a
@@ -354,7 +353,6 @@ private:
                     return;
                 }
             case socket::VALUES::NON_BLOCKING_WOULD_HAVE_BLOCKED:
-                core::logger::debug("io/recv", "fd {} would block", FILE_DESCRIPTOR);
                 // Guard releases the slot on the way out — no bytes landed.
                 m_stalled = false;
                 return;

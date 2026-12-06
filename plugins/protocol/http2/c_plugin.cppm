@@ -89,11 +89,31 @@ public:
         try {
             m_server = std::make_unique<io::layer::http2::Server>();
             m_server->build(static_cast<void*>(router));
+
+            // The router executor is a contract worker owned by the host: without this the
+            // dispatch closure queues a request and only *then* discovers it has no way to wake
+            // anything, so every parsed request silently sits in the executor's pending queue.
+            m_executor_contract.emplace(
+                m_server->executor()
+                    .template create<core::contract::ContractGroup<>>(*group)
+            );
+            m_server->executor().set_wake(
+                [this]
+                {
+                    if (m_executor_contract) {
+                        m_executor_contract->schedule();
+                    }
+                }
+            );
+
             m_flow.emplace(
                 io::base::socket::Endpoint{m_host, m_port},
                 *leverager,
                 *group
             );
+            if (!m_cert.empty() && !m_key.empty()) {
+                m_flow->set_certificate(m_cert, m_key);
+            }
             m_flow->add_on_accept(
                 [this](shared::SendCallback send, shared::CloseCallback close)
                     -> shared::ReadCallback
@@ -117,6 +137,8 @@ public:
             m_server->close();
         }
         m_flow.reset();
+        // Executor lives inside the server, so drop its contract first.
+        m_executor_contract.reset();
         m_server.reset();
     }
 
@@ -140,6 +162,7 @@ private:
     std::string m_key;
     std::uint16_t m_port{0};
     std::unique_ptr<io::layer::http2::Server> m_server;
+    std::optional<core::contract::Contract<>> m_executor_contract;
     std::optional<io::base::flow::sync::ServerFlowSocket<
         core::contract::ContractGroup<>,
         io::base::socket::Protocol::TLS>>

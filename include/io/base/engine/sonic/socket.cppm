@@ -2072,11 +2072,8 @@ public:
                 const auto ERR = get_error_code();
 
                 if (ERR == EWOULDBLOCK || ERR == EAGAIN || ERR == EINTR) {
-                    core::logger::debug(
-                        "SocketLib",
-                        "socket {} accept would have blocked, no new connections pending to accept",
-                        m_socket
-                    );
+                    // Normal steady state for a non-blocking accept poll — no log, this fires on
+                    // every scheduler pass.
                     return Socket<Protocol>{};
                 }
 
@@ -2350,6 +2347,11 @@ public:
     {
         std::size_t sent_bytes{0};
         int ssl_call_result{0};
+
+        std::unique_lock<std::mutex> ssl_lock{m_ssl_mutex, std::defer_lock};
+        if constexpr (Protocol == Protocol::TLS || Protocol == Protocol::QUIC) {
+            ssl_lock.lock();
+        }
 
         // Dispatch the actual write per-protocol — plain send() for TCP/UDP, SSL_write_ex for
         // TLS/QUIC unless kTLS has taken over the record layer (then it's a plain send() too).
@@ -2643,6 +2645,12 @@ public:
         // call, then figure out how much room is actually left for the read.
         std::advance(out, START_OFFSET);
         const auto MAX_LENGTH = LENGTH - START_OFFSET;
+
+        std::unique_lock<std::mutex> ssl_lock{m_ssl_mutex, std::defer_lock};
+        if constexpr (Protocol == Protocol::TLS || Protocol == Protocol::QUIC) {
+            ssl_lock.lock();
+        }
+
         if (MAX_LENGTH < 0) {
             core::logger::error(
                 "SocketLib",
@@ -2801,6 +2809,11 @@ public:
     {
         std::size_t received_bytes{0};
         int ssl_call_result{0};
+
+        std::unique_lock<std::mutex> ssl_lock{m_ssl_mutex, std::defer_lock};
+        if constexpr (Protocol == Protocol::TLS || Protocol == Protocol::QUIC) {
+            ssl_lock.lock();
+        }
 
         // Plain TCP: MSG_WAITALL blocks until `length` bytes show up; otherwise grab whatever's
         // there right now. Non-Windows does that per-call via MSG_DONTWAIT; Windows has no
@@ -3075,8 +3088,12 @@ public:
             // the SSL object, context, and (QUIC-only) the shared BIO.
             if constexpr (Protocol == Protocol::TLS || Protocol == Protocol::QUIC) {
                 if (m_ssl != nullptr) {
-                    SSL_set_shutdown(m_ssl, SSL_RECEIVED_SHUTDOWN | SSL_SENT_SHUTDOWN);
+                    // Best effort close_notify first — setting both shutdown flags before this
+                    // call turns SSL_shutdown into a no-op, so peers saw an abrupt TCP close and
+                    // logged a fatal SSL error instead of a clean teardown. One call only: the
+                    // second call is the one that waits for the peer.
                     SSL_shutdown(m_ssl);
+                    SSL_set_shutdown(m_ssl, SSL_RECEIVED_SHUTDOWN | SSL_SENT_SHUTDOWN);
                     SSL_free(m_ssl);
                 }
 
@@ -3690,32 +3707,13 @@ private:
         switch (SSL_ERR) {
             case SSL_ERROR_WANT_READ:
                 {
-                    core::logger::warning(
-                        "SocketLib",
-                        "Read on socket `{}` would have blocked (SSL - Pending: {}, Want: {})",
-                        m_socket,
-                        SSL_pending(m_ssl),
-                        SSL_want(m_ssl)
-                    );
-                    core::events::publish(
-                        "socket.tls.receive.want_read",
-                        {{"fd", std::to_string(m_socket)}}
-                    );
+                    // Steady state for a polled non-blocking TLS socket: no data yet. Deliberately
+                    // silent — this fires on every scheduler pass.
                     return std::make_pair(0, SocketStatus(VALUES::NON_BLOCKING_WOULD_HAVE_BLOCKED));
                 }
             case SSL_ERROR_WANT_WRITE:
                 {
-                    core::logger::warning(
-                        "SocketLib",
-                        "Write on socket `{}` would have blocked (SSL - Pending: {}, Want: {})",
-                        m_socket,
-                        SSL_pending(m_ssl),
-                        SSL_want(m_ssl)
-                    );
-                    core::events::publish(
-                        "socket.tls.receive.want_write",
-                        {{"fd", std::to_string(m_socket)}}
-                    );
+                    // Same steady-state poll as WANT_READ above — silent.
                     return std::make_pair(0, SocketStatus(VALUES::NON_BLOCKING_WOULD_HAVE_BLOCKED));
                 }
             case SSL_ERROR_ZERO_RETURN:
@@ -3864,11 +3862,8 @@ private:
         const auto ERR = get_error_code();
 
         if (ERR == EWOULDBLOCK || ERR == EAGAIN || ERR == EINTR) {
-            core::logger::debug(
-                "SocketLib",
-                "socket {} accept would have blocked, no new connections pending to accept",
-                m_socket
-            );
+            // Normal steady state for a non-blocking accept poll — no log, this fires on every
+            // scheduler pass.
             callback(Socket<Protocol>{});
             return true;
         }
@@ -4879,6 +4874,11 @@ private:
 
     SOCKET m_socket;
     SSL* m_ssl;
+    // One SSL object, potentially two threads: the sync flows read on the receiver contract and
+    // write on the sender contract, and an OpenSSL SSL object is not safe for concurrent use —
+    // overlapping SSL_read_ex/SSL_write_ex corrupts the record layer (fatal decode_error alerts,
+    // SSL_ERROR_SSL on the next read). Serialize every sync TLS/QUIC call on this.
+    mutable std::mutex m_ssl_mutex;
     SSL_CTX* m_ssl_ctx;
     BIO* m_bio;
     Endpoint m_endpoint;

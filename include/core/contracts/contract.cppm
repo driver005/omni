@@ -25,9 +25,14 @@ public:
      * @param group the owning ContractGroup this contract's state actually lives in.
      * @param local_id this contract's id/slot within `group`.
      */
-    Contract(ContractGroup<MaxCapacity>& group, std::uint32_t local_id) noexcept :
+    Contract(
+        ContractGroup<MaxCapacity>& group,
+        std::uint32_t local_id,
+        std::shared_ptr<std::atomic<bool>> release_done = nullptr
+    ) noexcept :
         m_group{group},
-        m_local_id{local_id}
+        m_local_id{local_id},
+        m_release_done{std::move(release_done)}
     {
     }
 
@@ -55,9 +60,33 @@ public:
         m_group.get().release(m_local_id);
     }
 
+    /**
+     * @brief Blocks until this contract's releaser has actually run (or `timeout` elapses).
+     * @note This is the only safe way to destroy whatever the worker/releaser capture: `release()`
+     * alone is asynchronous, so tearing the owning object down straight after it races the
+     * callback. Bounded so a stopped pool can't hang shutdown forever.
+     * @param timeout how long to wait before giving up.
+     * @return true if the releaser definitely ran, false on timeout.
+     */
+    bool wait_release(std::chrono::milliseconds timeout) const noexcept
+    {
+        if (!m_release_done) {
+            return true;
+        }
+        const auto DEADLINE = std::chrono::steady_clock::now() + timeout;
+        while (!m_release_done->load(std::memory_order_acquire)) {
+            if (std::chrono::steady_clock::now() >= DEADLINE) {
+                return false;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        return true;
+    }
+
 private:
     std::reference_wrapper<ContractGroup<MaxCapacity>> m_group;
     std::uint32_t m_local_id;
+    std::shared_ptr<std::atomic<bool>> m_release_done{};
 };
 
 template<std::size_t MaxCapacity = 1'024>
@@ -127,7 +156,7 @@ public:
                 );
         }
 
-        return Contract<MaxCapacity>{*this, CONTRACT_ID};
+        return Contract<MaxCapacity>{*this, CONTRACT_ID, m_release_done[CONTRACT_ID]};
     }
 
     /**
@@ -202,18 +231,26 @@ public:
      */
     void release(std::uint32_t contract_id) override
     {
+        auto& worker = m_workers[contract_id]; // FIXME(clang-tidy): unchecked operator[],
+                                               // consider .at(); non-constant array index
+
         // Mark it released first — that's the flag process_next_contract() checks to decide
         // whether to run the releaser instead of the worker.
-        m_workers[contract_id].add_flags(
-            ContractState::RELEASED
-        ); // FIXME(clang-tidy): unchecked operator[], consider .at();
-           // non-constant array index
+        worker.add_flags(ContractState::RELEASED);
 
-        // Not already on the run queue — force it there so the release actually gets processed.
-        if (!m_workers[contract_id].is_scheduled()) { // FIXME(clang-tidy): unchecked operator[],
-                                                      // consider .at(); non-constant array index
-            schedule(contract_id);
+        // Already on the run queue — nothing to do, the releaser will get picked up.
+        if (worker.is_scheduled()) {
+            return;
         }
+
+        // Otherwise force it onto the tree directly. Can't go through schedule(): that bails on
+        // a RELEASED worker (by design, for normal scheduling), which would leave the releaser
+        // stranded and every `wait_release()` on the owner timing out.
+        if (worker.schedule()) {
+            m_signal_tree.schedule(contract_id);
+        }
+        // worker.schedule() returning false means the slot is currently EXECUTING; it still set
+        // the SCHEDULED bit, and AutoClearExecuteFlag re-adds the id once that run returns.
     }
 
     /**
@@ -227,15 +264,17 @@ public:
      * might throw, that's an L waiting to happen.
      * @param bias_flags rotating bias state threaded through the signal tree's bit-scan, kept
      * across calls so scheduling stays fair instead of always favoring the same branch.
+     * @return true if this call actually ran a contract, false if nothing was ready (or another
+     * thread claimed it first) — lets the caller sleep only when there was genuinely no work.
      */
-    void process_next_contract(std::uint64_t& bias_flags)
+    bool process_next_contract(std::uint64_t& bias_flags)
     {
         // This is a fast, lock-free bit-scan.
         auto ready_id = m_signal_tree.next(bias_flags);
 
         // Nothing ready this pass — bail, nothing to run.
         if (!ready_id) {
-            return;
+            return false;
         }
 
         auto& worker = m_workers[*ready_id]; // FIXME(clang-tidy): unchecked operator[], consider
@@ -260,6 +299,10 @@ public:
                     if (releaser) {
                         releaser();
                     }
+                    // Tells a destroy-side waiter that the owner is now safe to free.
+                    if (m_release_done[*ready_id]) {
+                        m_release_done[*ready_id]->store(true, std::memory_order_release);
+                    }
                 } catch (...) {
                     core::logger::warning("core/contract", "released worker {} error", *ready_id);
                     core::events::publish(
@@ -276,7 +319,6 @@ public:
                 }
             } else {
                 // Normal scheduled run — call the worker itself.
-                core::logger::debug("core/contract", "cycle: worker {} executing", *ready_id);
                 AutoClearExecuteFlag clear_guard{worker, *ready_id, m_signal_tree};
                 try {
                     worker();
@@ -297,7 +339,11 @@ public:
             }
 
             shared::this_handler::current_id = std::numeric_limits<std::uint32_t>::max();
+            return true;
         }
+
+        // Another thread got there first — nothing ran in this pass.
+        return false;
     }
 
 
@@ -321,6 +367,7 @@ private:
                                                // .at(); non-constant array index
         m_errors[id] = std::move(error_handler); // FIXME(clang-tidy): unchecked operator[],
                                                  // consider .at(); non-constant array index
+        m_release_done[id] = std::make_shared<std::atomic<bool>>(false);
         return id;
     }
 
@@ -422,6 +469,9 @@ private:
     std::array<Worker, MaxCapacity> m_workers{};
     std::array<shared::ReleaseFunction, MaxCapacity> m_releasers{};
     std::array<shared::ErrorHandler, MaxCapacity> m_errors{};
+    // One "releaser has run" latch per slot, shared with the Contract handle. See
+    // Contract::wait_release().
+    std::array<std::shared_ptr<std::atomic<bool>>, MaxCapacity> m_release_done{};
 };
 
 template<std::size_t MaxCapacity = 1'024>
@@ -482,23 +532,22 @@ public:
 private:
     /**
      * @brief Per-thread loop — inits this thread's handler context, then repeatedly pulls and
-     * runs the next ready contract with a 1s sleep between polls while `m_running` stays true.
-     * @warning That sleep is a flat 1000ms busy-wait guard, not a condvar/wakeup — so there's
-     * up to a full second of latency between a contract becoming ready and this thread
-     * actually picking it up. Lowkey not great for anything latency-sensitive.
+     * runs the next ready contract.
+     * @note 1ms backoff after every pass. The sync io contracts poll their sockets by
+     * re-scheduling themselves, so the signal tree is basically never empty — sleeping only on
+     * an empty tree would spin the CPU at 100%. The old flat 1s sleep instead made every
+     * request take seconds end to end (receiver → executor → sender are separate contract
+     * passes), which made the server look hung.
      */
     void worker_loop()
     {
-        core::logger::debug("core/thread_pool", "thread {} started", std::this_thread::get_id());
         std::uint64_t dynamic_bias = 0;
         // Ensure the ContractGroup is initialized in this thread context
         m_group.get().init();
         while (m_running) {
-            // Pull the next ready contract, if any, and run it.
+            // Pull and run the next ready contract, then back off briefly before the next pass.
             m_group.get().process_next_contract(dynamic_bias);
-
-            // Optional: Sleep briefly to prevent busy-waiting when no contracts are ready
-            std::this_thread::sleep_for(std::chrono::milliseconds(1'000));
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
 

@@ -29,8 +29,16 @@ public:
     /**
      * @brief Sets up an empty context — slots 0 and 1 are reserved for the root and fallback
      * routes, so `m_router_size` starts at 2, no cap.
+     * @note Routes live on the heap, not in a fixed inline array. A `RouterSize`-sized array of
+     * `Route<>` is ~7.4 MiB at the defaults, which blew the 8 MiB thread stack the moment a
+     * `RouterContext` was constructed as a member of a stack object (see the server runtime).
+     * `RouterSize` is now only the hard registration cap.
      */
-    constexpr RouterContext() = default;
+    RouterContext()
+    {
+        // Reserve both sentinel slots up front — RouteBuilder::build() assigns into them.
+        m_routes.resize(2);
+    }
 
     /**
      * @brief Appends a route to the flat route array and bumps the base-router child count if it
@@ -39,14 +47,15 @@ public:
      * @return the index the route landed at — that's your handle for future lookups via
      * `operator[]`.
      */
-    constexpr std::size_t add_route(Route<MaxHandlerSize, MaxMiddlewareSize> route)
+    std::size_t add_route(Route<MaxHandlerSize, MaxMiddlewareSize> route)
     {
         // claim the next free slot and stash the route there
         const std::size_t SLOT_INDEX = m_router_size++;
+        if (SLOT_INDEX >= RouterSize) {
+            throw std::length_error("RouterContext is full");
+        }
         const std::size_t BASE_ROUTER = route.get_base_router();
-        m_routes[SLOT_INDEX] = std::move(
-            route
-        ); // FIXME(clang-tidy): unchecked operator[], consider .at(); non-constant array index
+        m_routes.emplace_back(std::move(route));
         // base router (0) is the root — routes hanging straight off it get counted so the
         // root node's child count can be synced up later at build() time
         if (BASE_ROUTER == 0) {
@@ -62,7 +71,7 @@ public:
      * @throws std::out_of_range if `index` is past the currently used range — no silent clamping,
      * you get bounced hard.
      */
-    constexpr Route<MaxHandlerSize, MaxMiddlewareSize>& operator[](std::size_t index)
+    Route<MaxHandlerSize, MaxMiddlewareSize>& operator[](std::size_t index)
     {
         // hard guard — out-of-range reads bounce instead of silently clamping
         if (index >= m_router_size) {
@@ -358,7 +367,7 @@ private:
     }
 
     // Middleware<MaxMiddlewareSize> m_middlewares;
-    std::array<Route<MaxHandlerSize, MaxMiddlewareSize>, RouterSize> m_routes{};
+    std::vector<Route<MaxHandlerSize, MaxMiddlewareSize>> m_routes{};
     std::size_t m_router_size{2};
     // Shared across every RouterContext<RouterSize, MaxHandlerSize, MaxMiddlewareSize> instance
     // in the process — see get_highest_router_number()'s own doc comment for why this can't be
@@ -1078,7 +1087,7 @@ public:
      * syncs the root's child count from the context's tracked base-router children, and delegates
      * to `RouterContext::build()`.
      * @param ctx the router context to build from, taken by rvalue reference — a by-value
-     * parameter would copy the multi-megabyte route array onto the (small) call stack.
+     * parameter would copy the whole route list onto the (small) call stack.
      * @return the fully built `RouteHandler`, straight from `ctx.build()`.
      */
     auto build(RouterContext<>&& ctx)

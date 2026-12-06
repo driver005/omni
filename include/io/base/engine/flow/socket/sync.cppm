@@ -55,6 +55,8 @@ public:
     ServerBaseSocket(ServerBaseSocket&& other) noexcept :
         m_socket{std::move(other.m_socket)},
         m_on_accept{std::move(other.m_on_accept)},
+        m_cert_path{std::move(other.m_cert_path)},
+        m_key_path{std::move(other.m_key_path)},
         m_closed{other.m_closed}
     {
     }
@@ -70,10 +72,24 @@ public:
         if (this != &other) {
             m_socket = std::move(other.m_socket);
             m_on_accept = std::move(other.m_on_accept);
+            m_cert_path = std::move(other.m_cert_path);
+            m_key_path = std::move(other.m_key_path);
             m_closed = other.m_closed;
         }
         return *this;
     };
+
+    /**
+     * @brief Points the TLS material at the given files instead of the `./server.crt` /
+     * `./server.key` defaults. Missing files still get minted by `generate_certificate()`.
+     * @param cert_path PEM certificate chain path.
+     * @param key_path PEM private key path.
+     */
+    void set_certificate(std::string cert_path, std::string key_path)
+    {
+        m_cert_path = std::move(cert_path);
+        m_key_path = std::move(key_path);
+    }
 
     /**
      * @brief Wires the callback invoked every time a new connection gets accepted.
@@ -115,9 +131,10 @@ public:
         // Bind + listen to actually start accepting connections.
         m_socket.bind(true);
         m_socket.listen();
-        // Generate then immediately load the TLS cert/key pair the handshake will need.
-        m_socket.generate_certificate("./server.crt", "server.key");
-        m_socket.load_certificate("./server.crt", "server.key");
+        // Generate then immediately load the TLS cert/key pair the handshake will need. The
+        // generator no-ops when both files already exist, so configured material is loaded as-is.
+        m_socket.generate_certificate(m_cert_path, m_key_path);
+        m_socket.load_certificate(m_cert_path, m_key_path);
     }
 
     /**
@@ -262,6 +279,8 @@ public:
 private:
     socket::Socket<Protocol, true> m_socket;
     OnAcceptCallback m_on_accept{nullptr};
+    std::string m_cert_path{"./server.crt"};
+    std::string m_key_path{"./server.key"};
     bool m_closed{false};
 };
 
@@ -761,13 +780,27 @@ public:
         m_sender.set_closed();
         m_receiver.set_closed();
 
-        // Release the sender/receiver contracts so the controller stops scheduling them.
+        // Called from inside one of this worker's own contract callbacks (a read/send error
+        // tears the worker out of the map synchronously) — there the releaser can only run once
+        // that callback returns, so waiting here would just burn the timeout.
+        const bool INSIDE_CONTRACT =
+            shared::this_handler::current_id != std::numeric_limits<std::uint32_t>::max();
+
+        // Release the sender/receiver contracts so the controller stops scheduling them, then
+        // wait for the releaser: it runs after any in-flight worker() call returns, which is the
+        // only proof this object isn't still being used by another thread.
         if (m_sender_contract.has_value()) {
             m_sender_contract->release();
+            if (!INSIDE_CONTRACT) {
+                m_sender_contract->wait_release(std::chrono::seconds(2));
+            }
             m_sender_contract.reset();
         }
         if (m_receiver_contract.has_value()) {
             m_receiver_contract->release();
+            if (!INSIDE_CONTRACT) {
+                m_receiver_contract->wait_release(std::chrono::seconds(2));
+            }
             m_receiver_contract.reset();
         }
 
@@ -870,6 +903,13 @@ public:
         // core::events::publish are noexcept end to end, and Endpoint::to_string() (the one
         // real throw site this used to guard) is noexcept now too — see its own doc.
         m_base_socket.set_closed();
+        // Same releaser race as stop_accepting(): the accept contract's releaser calls back into
+        // this object, so it must have run before the members go away.
+        if (m_base_socket_contract.has_value()) {
+            m_base_socket_contract->release();
+            m_base_socket_contract->wait_release(std::chrono::seconds(5));
+            m_base_socket_contract.reset();
+        }
         core::logger::debug(
             "io/flow",
             "closing base socket {}",
@@ -938,6 +978,17 @@ public:
     }
 
     /**
+     * @brief Overrides the TLS material the base socket loads during `build()` — lets the
+     * plugin pass its configured cert/key instead of the `./server.crt` defaults.
+     * @param cert_path PEM certificate chain path.
+     * @param key_path PEM private key path.
+     */
+    void set_certificate(std::string cert_path, std::string key_path) &
+    {
+        m_base_socket.set_certificate(std::move(cert_path), std::move(key_path));
+    }
+
+    /**
      * @brief Validates the established callback is set, wires up the base socket's accept
      * pipeline via helper(), then starts it.
      * @throws std::runtime_error if the established callback hasn't been set yet.
@@ -978,6 +1029,9 @@ public:
         close_pending_connectors();
         if (m_base_socket_contract.has_value()) {
             m_base_socket_contract->release();
+            // The releaser closes the listening socket (SSL_CTX teardown included) through a
+            // lambda that captures this object, so it has to finish before we can be destroyed.
+            m_base_socket_contract->wait_release(std::chrono::seconds(5));
             m_base_socket_contract.reset();
         }
     }

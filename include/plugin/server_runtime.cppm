@@ -179,6 +179,12 @@ private:
     {
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
+#ifdef SIGPIPE
+        // A client that hangs up mid-write must not take the whole server down. Everything here
+        // writes to sockets from contract worker threads, where SIGPIPE defaults to a fatal
+        // signal — without this, one disconnecting peer kills the process (exit 141).
+        std::signal(SIGPIPE, SIG_IGN);
+#endif
     }
 
     static core::config::Config load_config(const std::filesystem::path& path)

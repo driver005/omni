@@ -149,7 +149,13 @@ public:
         HttpExtensionRegistry& extension_registry,
         interfaces::io::ReceiveDispatchFn dispatch = {}
     ) :
-        m_session{std::move(on_send), std::move(close), extension_registry, std::move(dispatch)},
+        m_session{
+            std::move(on_send),
+            std::move(close),
+            extension_registry,
+            std::move(dispatch),
+            false
+        },
         m_handshake{
             m_session.get_local_settings(),
             [this](::io::buffering::BufferNode&& node)

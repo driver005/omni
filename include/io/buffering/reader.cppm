@@ -574,6 +574,13 @@ public:
      */
     void consume(std::size_t bytes) noexcept
     {
+        // Clamp first — over-consuming used to wrap the unsigned counter around to a huge value,
+        // which made `size()` lie and sent iterators walking off the end of an empty chain.
+        const std::size_t AVAILABLE = m_size.load(std::memory_order_relaxed);
+        if (bytes > AVAILABLE) {
+            bytes = AVAILABLE;
+        }
+
         // Publish the shrink up front — see the doxygen warning, straight up this fires
         // unconditionally before the loop below even checks the chain actually has this much
         // data.
@@ -702,48 +709,34 @@ public:
     }
 
     /**
-     * @brief Pulls up to `length` bytes off the front of the chain and copies references into
-     * `view` as `NodeView` slices, consuming them from this reader as it goes (same node-hopping
-     * logic as consume(), but building a view instead of just discarding).
-     * @param[out] view the buffer view to append the pulled slices onto.
-     * @param length how many bytes to move over into `view`.
+     * @brief Slices up to `length` unconsumed bytes off the front of the chain into `view` as
+     * `NodeView` slices, **without** advancing this reader.
+     * @note Non-advancing on purpose: the caller pairs it with `consume(length)` once it is done
+     * with the payload. The old implementation advanced the chain here and relied on that trailing
+     * consume to settle `size()` — any throw in between (a bad frame, a failed header decode) left
+     * `size()` counting bytes that were no longer linked, which then made sized views walk past
+     * the end of an empty chain.
+     * @param[out] view the buffer view to append the slices onto.
+     * @param length how many bytes to pull into `view`.
      */
-    void grow_view(BufferView& view, std::size_t length) noexcept
+    void grow_view(BufferView& view, std::size_t length) const noexcept
     {
-        // Same node-hopping shape as consume(), except instead of just discarding bytes it slices
-        // each chunk off into `view` as it goes.
-        while (length > 0) {
-            auto* head = get_head();
-            if (head == nullptr) {
-                break;
-            }
+        auto* head = get_head();
+        std::size_t offset = m_offset.load(std::memory_order_relaxed);
 
-            std::size_t offset = m_offset.load(std::memory_order_relaxed);
-            std::size_t available = head->get_written() - offset;
-            std::size_t to_take = std::min(available, length);
+        while (length > 0 && head != nullptr) {
+            const std::size_t AVAILABLE = head->get_written() - offset;
+            const std::size_t TO_TAKE = std::min(AVAILABLE, length);
 
-            // Slice out whatever's available (capped at what's left to pull) and hand it to the
-            // view.
-            view.push_back(head->get_node(), offset, to_take);
+            view.push_back(head->get_node(), offset, TO_TAKE);
 
-            if (to_take < available) {
-                // Didn't need the whole node — just nudge the offset and we're done.
-                m_offset.store(offset + to_take, std::memory_order_relaxed);
-                length = 0;
+            length -= TO_TAKE;
+            if (TO_TAKE < AVAILABLE) {
+                // Sliced only part of this node and ran out of requested length.
+                offset += TO_TAKE;
             } else {
-                // Took the rest of this node — unlink it and move to the next, same tail-clearing
-                // logic as consume(). The slice handed to `view` holds its own BufferNode ref via
-                // NodeView, so deleting the reader wrapper here won't free the bytes underneath it.
-                length -= to_take;
-                auto* next = head->get_next();
-                m_head.store(next, std::memory_order_release);
-                m_offset.store(0, std::memory_order_relaxed);
-                if (next == nullptr) {
-                    m_tail.store(nullptr, std::memory_order_release);
-                }
-                // Delete the wrapper (see consume() — ~NodeReader drops the BufferNode ref).
-                // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-                delete head;
+                head = head->get_next();
+                offset = 0;
             }
         }
     }

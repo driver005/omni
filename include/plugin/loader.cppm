@@ -9,6 +9,25 @@ import std;
 
 export namespace plugin {
 
+namespace detail {
+
+/**
+ * @brief Process-lifetime hold on every plugin library that was successfully dlopen()ed.
+ * @note Deliberately never cleared. Plugin .so files hand the host C++ objects whose destructors
+ * and type-erased manager thunks live inside the plugin image (contract worker/releaser
+ * `std::function`s, vtables, RTTI). `dlclose()` at loader destruction unmaps that code while
+ * `ContractGroup`, the thread pool and friends are still alive holding it, which segfaults in
+ * teardown. Keeping the image mapped until process exit is the standard plugin-host trade-off.
+ * @return the live library registry.
+ */
+inline std::vector<std::shared_ptr<dylib::library>>& retained_libraries()
+{
+    static auto* libraries = new std::vector<std::shared_ptr<dylib::library>>();
+    return *libraries;
+}
+
+} // namespace detail
+
 /** @brief Loads a plugin shared library through the single C vtable entrypoint. */
 class PluginLoader
 {
@@ -17,7 +36,7 @@ public:
         m_path{std::move(path)}
     {
         try {
-            auto library = std::make_unique<dylib::library>(
+            auto library = std::make_shared<dylib::library>(
                 m_path,
                 dylib::decorations::none()
             );
@@ -31,6 +50,9 @@ public:
                 return;
             }
             m_vtable = vtable;
+            // Retain the image for the process lifetime before handing the loader its handle —
+            // see retained_libraries() for why it must never be dlclose()d early.
+            detail::retained_libraries().push_back(library);
             m_library = std::move(library);
             cache_metadata();
         } catch (const std::exception& error) {
@@ -104,7 +126,7 @@ private:
     std::string m_version{};
     std::string m_stem{};
     std::uint32_t m_capabilities{0};
-    std::unique_ptr<dylib::library> m_library{};
+    std::shared_ptr<dylib::library> m_library{};
     const CongeladoPluginVTable* m_vtable{nullptr};
 };
 

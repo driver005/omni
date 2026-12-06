@@ -318,7 +318,159 @@ public:
         return m_body;
     }
 
+    /**
+     * @brief `IResponse::get_status()` override — parses the STATUS header back into the enum.
+     * @note Without this every read-side `IResponse` call (a client correlating a response, the
+     * `core_client` register recording the span status) hit the base class's `std::abort()`.
+     * @return the parsed status, or a zero-valued `Status` when the header is missing.
+     */
+    [[nodiscard]] interfaces::io::types::Status get_status() const noexcept override
+    {
+        const std::string_view VALUE =
+            find_static(interfaces::io::types::Token::STATUS);
+        std::uint16_t code = 0;
+        const auto [END, ERROR] =
+            std::from_chars(VALUE.data(), VALUE.data() + VALUE.size(), code);
+        if (ERROR != std::errc{} || END == VALUE.data()) {
+            return interfaces::io::types::Status{};
+        }
+        return static_cast<interfaces::io::types::Status>(code);
+    }
+
+    /**
+     * @brief `IResponse::get_status_text()` override — no reason phrase is carried on the wire
+     * in HTTP/2, so this is always empty.
+     * @return an empty view.
+     */
+    [[nodiscard]] std::string_view get_status_text() const noexcept override
+    {
+        return {};
+    }
+
+    /// @brief `IResponse::get_content_type()` override.
+    [[nodiscard]] std::string_view get_content_type() const noexcept override
+    {
+        return find_static(interfaces::io::types::Token::CONTENT_TYPE);
+    }
+
+    /// @brief `IResponse::get_content_length()` override.
+    [[nodiscard]] std::size_t get_content_length() const noexcept override
+    {
+        return static_cast<std::size_t>(m_body.size());
+    }
+
+    /// @brief `IResponse::get_location()` override.
+    [[nodiscard]] std::string_view get_location() const noexcept override
+    {
+        return find_static(interfaces::io::types::Token::LOCATION);
+    }
+
+    /// @brief `IResponse::get_etag()` override.
+    [[nodiscard]] std::string_view get_etag() const noexcept override
+    {
+        return find_static(interfaces::io::types::Token::E_TAG);
+    }
+
+    /// @brief `IResponse::get_date()` override.
+    [[nodiscard]] std::string_view get_date() const noexcept override
+    {
+        return find_static(interfaces::io::types::Token::DATE);
+    }
+
+    /// @brief `IResponse::get_server()` override.
+    [[nodiscard]] std::string_view get_server() const noexcept override
+    {
+        return find_static(interfaces::io::types::Token::SERVER);
+    }
+
+    /// @brief `IResponse::get_cache_control()` override.
+    [[nodiscard]] std::string_view get_cache_control() const noexcept override
+    {
+        return find_static(interfaces::io::types::Token::CACHE_CONTROL);
+    }
+
+    /// @brief `IResponse::get_last_modified()` override.
+    [[nodiscard]] std::string_view get_last_modified() const noexcept override
+    {
+        return find_static(interfaces::io::types::Token::LAST_MODIFIED);
+    }
+
+    /// @brief `IResponse::get_set_cookies()` override — scans the dynamic header map.
+    [[nodiscard]] std::vector<interfaces::io::HeaderEntry> get_set_cookies() const noexcept override
+    {
+        std::vector<interfaces::io::HeaderEntry> result;
+        for (const auto& entry: m_headers) {
+            if (entry.value()->get_name() == "set-cookie") {
+                result.emplace_back(entry.value());
+            }
+        }
+        return result;
+    }
+
+    /**
+     * @brief `IResponse::is_keep_alive()` override — HTTP/2 connections are persistent by
+     * construction, there's no "close after this response" signal.
+     * @return always true.
+     */
+    [[nodiscard]] bool is_keep_alive() const noexcept override
+    {
+        return true;
+    }
+
+    /// @brief `IResponse::is_informational()` override — 1xx range.
+    [[nodiscard]] bool is_informational() const noexcept override
+    {
+        return in_status_range(100, 199);
+    }
+
+    /// @brief `IResponse::is_success()` override — 2xx range.
+    [[nodiscard]] bool is_success() const noexcept override
+    {
+        return in_status_range(200, 299);
+    }
+
+    /// @brief `IResponse::is_redirection()` override — 3xx range.
+    [[nodiscard]] bool is_redirection() const noexcept override
+    {
+        return in_status_range(300, 399);
+    }
+
+    /// @brief `IResponse::is_client_error()` override — 4xx range.
+    [[nodiscard]] bool is_client_error() const noexcept override
+    {
+        return in_status_range(400, 499);
+    }
+
+    /// @brief `IResponse::is_server_error()` override — 5xx range.
+    [[nodiscard]] bool is_server_error() const noexcept override
+    {
+        return in_status_range(500, 599);
+    }
+
 private:
+    /// @brief Numeric status code carried on the STATUS header, 0 when unset.
+    [[nodiscard]] std::uint16_t numeric_status() const noexcept
+    {
+        return interfaces::io::types::status_code(get_status());
+    }
+
+    /// @brief Whether the numeric status falls inside `[low, high]`.
+    [[nodiscard]] bool in_status_range(std::uint16_t low, std::uint16_t high) const noexcept
+    {
+        const auto CODE = numeric_status();
+        return CODE >= low && CODE <= high;
+    }
+
+    /// @brief Reads a static header slot, empty view when unset.
+    [[nodiscard]] std::string_view
+    find_static(const interfaces::io::types::Token& token) const noexcept
+    {
+        const auto& field = m_static_headers[std::to_underlying(
+            token
+        )]; // FIXME(clang-tidy): unchecked operator[], consider .at(); non-constant array index
+        return field ? std::string_view{field->get_value()} : std::string_view{};
+    }
+
     /**
      * @brief Alternate ctor that seeds the STATUS header straight from a `Status` enum.
      * @warning Doesn't forward to `IResponse{stream_id}` or the public

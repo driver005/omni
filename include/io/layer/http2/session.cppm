@@ -44,16 +44,17 @@ public:
         ::shared::SendCallback send_callback,
         ::shared::CloseCallback close_callback,
         HttpExtensionRegistry& extension_registry,
-        interfaces::io::ReceiveDispatchFn dispatch = {}
+        interfaces::io::ReceiveDispatchFn dispatch = {},
+        bool is_server = true
     ) :
         m_connection_stream{m_local_settings, m_remote_settings},
+        m_is_server{is_server},
         m_submiter{std::move(send_callback)},
         m_closer{std::move(close_callback)},
         m_safe_header{std::nullopt},
         m_dispatch{std::move(dispatch)},
         m_extension_registry{extension_registry}
     {
-        std::println("Session created {}", m_last_server_stream_id);
 
         // A new connection just opened — notify every extension.
         m_extension_registry.get().for_each(
@@ -87,6 +88,8 @@ public:
      */
     void send(HttpRequest& request)
     {
+        std::lock_guard lock{m_streams_mutex};
+
         // Grab a fresh odd client stream id and tag the request with it.
         auto& stream = next_client_stream();
         const auto SID = stream.get_stream_id();
@@ -146,14 +149,73 @@ public:
      */
     void receive(::io::buffering::BufferReader& reader)
     {
+        // Responses are produced on a router contract worker thread while this thread keeps
+        // parsing frames, and both sides touch `m_streams`. Recursive because the synchronous
+        // reply path (`response()` -> `send()` -> `send_response()`) can re-enter on the same
+        // thread.
+        std::lock_guard lock{m_streams_mutex};
         try {
-            // No header buffered from a previous partial call — try to parse a fresh one.
-            if (!m_safe_header.has_value()) {
+            // Drain every fully-buffered frame. The transport hands us one callback per recv(),
+            // and one write from the peer routinely carries several frames (SETTINGS +
+            // WINDOW_UPDATE + HEADERS); parsing one and bailing leaves the rest parked until a
+            // further read event that may never arrive (peer is waiting on the response).
+            while (receive_one(reader)) {
+            }
+        } catch (const error::http::ConnectionError& e) {
+            // Connection-wide violation — tear the whole session down via close()/GOAWAY.
+            core::logger::warning("http2/session", "connection error: {}", e.what());
+            core::events::publish("http2.session.connection_error", {{"error", e.what()}});
+
+            close(e.get_code(), e.get_last_stream_id());
+        } catch (const error::http::StreamError& e) {
+            // Scoped to one stream — send a targeted RST_STREAM and close just that stream,
+            // the rest of the connection keeps running.
+            std::array<std::byte, 4> payload{};
+
+            shared_codec::ByteCodec<>::write_big_endian(
+                payload,
+                std::to_underlying(e.get_code())
+            );
+
+            auto frame = FrameBuilder<types::FrameRole::SENDER>{}
+                             .add_type(types::FrameType::RST_STREAM)
+                             .add_flags(0)
+                             .add_stream_id(e.get_stream_id())
+                             .add_payload(payload)
+                             .build();
+
+            core::logger::warning(
+                "http2/session",
+                "stream {} error: {}",
+                e.get_stream_id(),
+                e.what()
+            );
+            core::events::publish(
+                "http2.session.stream_error",
+                {{"stream_id", std::to_string(e.get_stream_id())}, {"error", e.what()}}
+            );
+
+            send_frame(frame);
+            mark_stream_closed(e.get_stream_id());
+        }
+    }
+
+private:
+    /**
+     * @brief Parses at most one frame off `reader`.
+     * @param reader the buffered inbound bytes, consumed as a frame is completed.
+     * @return true if a complete frame was handled (caller should try the next one), false if
+     * the buffered bytes don't yet hold a whole header or payload.
+     */
+    bool receive_one(::io::buffering::BufferReader& reader)
+    {
+        // No header buffered from a previous partial call — try to parse a fresh one.
+        if (!m_safe_header.has_value()) {
                 auto header_opt = receive_header(reader);
                 // Not enough bytes yet for a full 9-byte header — bail quietly, next call
                 // with more bytes will pick back up.
                 if (!header_opt.has_value()) {
-                    return;
+                    return false;
                 }
 
                 auto header = header_opt.value();
@@ -201,7 +263,7 @@ public:
             // Payload not fully buffered yet either — wait for more bytes, header stays parked
             // in m_safe_header for the next call.
             if (reader.size() < m_safe_header->get_length()) {
-                return;
+                return false;
             }
 
             // Full frame (header + payload) is available now — pull the header back out and
@@ -229,52 +291,33 @@ public:
                     send_frame(frm.value());
                 }
             } else {
+                // Frames for a stream we already finished or reset are late deliveries — peers
+                // legitimately send WINDOW_UPDATE/RST_STREAM alongside or after END_STREAM, and
+                // a cancelled request can be racing its own response. RFC 9113 §5.1 allows
+                // ignoring them; treating them as a connection error tears down an otherwise
+                // healthy keep-alive connection.
+                if (auto closed = m_streams.find(stream_id);
+                    closed != m_streams.end() && !closed->second) {
+                    reader.consume(header.get_length());
+                    return true;
+                }
+
                 auto& stream = get_or_create_stream(stream_id);
                 stream.receive(header, reader, m_extension_registry.get());
 
-                if (stream.is_remote_done()) {
+                // `is_remote_done()` stays true for the rest of the stream's life, and peers
+                // keep sending WINDOW_UPDATE/RST_STREAM after END_STREAM — dispatching on every
+                // such frame runs the handler again and emits a second response for the same
+                // stream. Dispatch exactly once.
+                if (stream.is_remote_done() && !m_dispatched.contains(stream_id)) {
+                    m_dispatched.insert(stream_id);
                     response(stream.get_stream_id());
                 }
             }
-        } catch (const error::http::ConnectionError& e) {
-            // Connection-wide violation — tear the whole session down via close()/GOAWAY.
-            core::logger::warning("http2/session", "connection error: {}", e.what());
-            core::events::publish("http2.session.connection_error", {{"error", e.what()}});
-
-            close(e.get_code(), e.get_last_stream_id());
-        } catch (const error::http::StreamError& e) {
-            // Scoped to one stream — send a targeted RST_STREAM and close just that stream,
-            // the rest of the connection keeps running.
-            std::array<std::byte, 4> payload{};
-
-            shared_codec::ByteCodec<>::write_big_endian(
-                payload,
-                std::to_underlying(e.get_code())
-            );
-
-            auto frame = FrameBuilder<types::FrameRole::SENDER>{}
-                             .add_type(types::FrameType::RST_STREAM)
-                             .add_flags(0)
-                             .add_stream_id(e.get_stream_id())
-                             .add_payload(payload)
-                             .build();
-
-            core::logger::warning(
-                "http2/session",
-                "stream {} error: {}",
-                e.get_stream_id(),
-                e.what()
-            );
-            core::events::publish(
-                "http2.session.stream_error",
-                {{"stream_id", std::to_string(e.get_stream_id())}, {"error", e.what()}}
-            );
-
-            send_frame(frame);
-            mark_stream_closed(e.get_stream_id());
-        }
+            return true;
     }
 
+public:
     /**
      * @brief Hands an already-encoded buffer node off to the transport. Thin wrapper, bet —
      * every other send-path in this class eventually funnels down through here (or duplicates
@@ -316,6 +359,8 @@ public:
      */
     void close(error::http::Http2ErrorCode code, std::uint32_t stream_id = 0)
     {
+        std::lock_guard lock{m_streams_mutex};
+
         // Notify every extension the connection is going down (seam for releasing any
         // per-connection state). No-op if no extensions are registered.
         m_extension_registry.get().for_each(
@@ -349,6 +394,7 @@ public:
      */
     [[nodiscard]] bool is_idle() const noexcept
     {
+        std::lock_guard lock{m_streams_mutex};
         return m_streams.empty();
     }
 
@@ -395,12 +441,28 @@ private:
      */
     void response(std::uint32_t stream_id)
     {
-        auto& stream = *m_streams.at(stream_id);
+        auto it = m_streams.find(stream_id);
+        // The stream can already be gone by the time the remote side finishes — nothing sane to
+        // dispatch against.
+        if (it == m_streams.end() || !it->second) {
+            return;
+        }
+
+        auto& stream = *it->second;
         auto& req = stream.get_request();
         auto& res = stream.get_response();
 
-        // Default to NOT_FOUND up front so an unhandled route still ships a real status.
-        res.set_status(interfaces::io::types::Status::NOT_FOUND);
+        // Default to NOT_FOUND up front so an unhandled route still ships a real status — server
+        // only. On a client this response was just decoded off the wire and the default would
+        // clobber the peer's real status.
+        if (m_is_server) {
+            res.set_status(interfaces::io::types::Status::NOT_FOUND);
+        }
+
+        // The handler runs on a contract worker and holds raw pointers into this stream. Park
+        // the id as in-flight so mark_stream_closed() retires the object instead of destroying
+        // it underneath the handler when the peer resets the stream mid-request.
+        m_inflight.insert(stream_id);
 
         // Single-shot send callback — the handler decides when the response is ready.
         auto send = [this, stream_id, called = std::make_shared<std::atomic<bool>>(false)]()
@@ -409,6 +471,7 @@ private:
                 return;
             }
             send_response(stream_id);
+            erase_inflight(stream_id);
         };
 
         // Run the registered handler — any exception it throws gets downgraded to a plain 500,
@@ -421,7 +484,15 @@ private:
             core::events::publish("http2.session.handler_exception", {{"error", e.what()}});
             res.set_status(interfaces::io::types::Status::INTERNAL_SERVER_ERROR);
             send_response(stream_id);
+            erase_inflight(stream_id);
         }
+    }
+
+    /// @brief Drops `stream_id` from the in-flight set under the session lock.
+    void erase_inflight(std::uint32_t stream_id)
+    {
+        std::lock_guard lock{m_streams_mutex};
+        m_inflight.erase(stream_id);
     }
 
     /**
@@ -431,7 +502,21 @@ private:
      */
     void send_response(std::uint32_t stream_id)
     {
-        auto& stream = *m_streams.at(stream_id);
+        std::lock_guard lock{m_streams_mutex};
+
+        auto it = m_streams.find(stream_id);
+        if (it == m_streams.end() || !it->second) {
+            // The peer reset/cancelled this stream while the handler was running — dropping the
+            // response is the correct outcome, not a crash.
+            core::logger::debug(
+                "http2/session",
+                "stream {} closed before its response was sent, dropping it",
+                stream_id
+            );
+            return;
+        }
+
+        auto& stream = *it->second;
         auto& res = stream.get_response();
 
         // Let every extension observe (and optionally mutate) the response before it's framed.
@@ -515,7 +600,9 @@ private:
             m_decoding_table,
             m_encoding_table,
             m_local_settings,
-            m_remote_settings
+            m_remote_settings,
+            true,
+            m_is_server
         );
 
         auto [new_it, inserted] = m_streams.emplace(stream_id, std::move(stream));
@@ -599,6 +686,8 @@ private:
      */
     void mark_stream_closed(std::uint32_t stream_id)
     {
+        std::lock_guard lock{m_streams_mutex};
+
         // Guard — same reserved-id rule as get_or_create_stream().
         if (stream_id == 0) {
             throw error::http::ConnectionError{
@@ -607,37 +696,65 @@ private:
             };
         }
 
-        // Reset the unique_ptr to null rather than erasing the map entry — leaves a tombstone
-        // so a later lookup rejects the id instead of silently re-opening a finished stream.
-        if (auto it = m_streams.find(stream_id); it != m_streams.end()) {
-            it->second.reset();
+        auto it = m_streams.find(stream_id);
+        if (it == m_streams.end()) {
+            throw error::http::ConnectionError{
+                error::http::Http2ErrorCode::PROTOCOL_ERROR,
+                std::format(
+                    "Stream with ID {} was not found and therefor could not be closed / finished",
+                    stream_id
+                ),
+                m_remote_settings.get_last_stream_id()
+            };
+        }
 
-            // Stream reached graceful teardown — notify every extension.
-            m_extension_registry.get().for_each(
-                [&](auto& extension)
-                {
-                    extension->on_stream_close(stream_id);
-                }
-            );
+        // Already tombstoned — the transport/reset path and the response path can both land
+        // here for the same stream, that's a no-op, not a protocol violation.
+        if (!it->second) {
             return;
         }
 
-        throw error::http::ConnectionError{
-            error::http::Http2ErrorCode::PROTOCOL_ERROR,
-            std::format(
-                "Stream with ID {} was not found and therefor could not be closed / finished",
-                stream_id
-            ),
-            m_remote_settings.get_last_stream_id()
-        };
+        m_closed_streams.insert(stream_id);
+        m_dispatched.erase(stream_id);
+
+        if (m_inflight.contains(stream_id)) {
+            // A router worker still holds request/response pointers into this stream (the peer
+            // reset the stream mid-request). Keep the object alive until the session dies;
+            // the null entry still tombstones the id so it can't be re-opened.
+            m_retired_streams.push_back(std::move(it->second));
+        } else {
+            // Reset the unique_ptr to null rather than erasing the map entry — leaves a
+            // tombstone so a later lookup rejects the id instead of silently re-opening it.
+            it->second.reset();
+        }
+
+        // Stream reached teardown — notify every extension.
+        m_extension_registry.get().for_each(
+            [&](auto& extension)
+            {
+                extension->on_stream_close(stream_id);
+            }
+        );
     }
 
     std::uint32_t m_last_server_stream_id = 0;
     std::uint32_t m_last_client_stream_id = 1;
+    // Whether this endpoint is the server — decides which sink inbound HPACK decodes into.
+    bool m_is_server{true};
     Settings m_local_settings;
     Settings m_remote_settings;
     std::map<std::uint32_t, std::unique_ptr<Stream<>>> m_streams;
     std::set<std::uint32_t> m_closed_streams;
+    // Streams whose handler was still running when the stream closed — kept alive (never
+    // destroyed under the worker's request/response pointers) until the session is torn down.
+    std::vector<std::unique_ptr<Stream<>>> m_retired_streams;
+    // Ids currently dispatched to a router worker, see response()/mark_stream_closed().
+    std::set<std::uint32_t> m_inflight;
+    // Ids whose request was already handed to the router — one dispatch per stream, ever.
+    std::set<std::uint32_t> m_dispatched;
+    // Serializes the io thread's frame parsing against worker-thread response emission.
+    // Recursive: the synchronous reply path re-enters from response() -> send_response().
+    mutable std::recursive_mutex m_streams_mutex;
     std::vector<std::uint8_t> m_header_buffer;
     codec::hpack::HPackTable m_decoding_table;
     codec::hpack::HPackTable m_encoding_table;

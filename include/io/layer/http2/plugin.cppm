@@ -347,9 +347,31 @@ public:
     {
         mark_closed();
 
-        // No timeout — block until the server is naturally drained.
+        // Bounded drain — a stuck stream/executor must not wedge the whole process on SIGTERM.
+        // 5s is already generous: a healthy connection drains in milliseconds.
+        constexpr auto DRAIN_TIMEOUT = std::chrono::seconds{5};
+        const auto DEADLINE = std::chrono::steady_clock::now() + DRAIN_TIMEOUT;
         while (!is_idle()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            if (std::chrono::steady_clock::now() >= DEADLINE) {
+                std::size_t live_flows = 0;
+                for (const auto& flow: m_flows) {
+                    if (!flow->is_idle()) {
+                        ++live_flows;
+                    }
+                }
+                core::logger::warning(
+                    "http2/server",
+                    "close() timed out: {} flow(s) still live, executor idle={}",
+                    live_flows,
+                    m_executor.has_value() && m_executor->is_idle()
+                );
+                core::events::publish(
+                    "http2.server.close_timeout",
+                    {{"live_flows", std::to_string(live_flows)}}
+                );
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
     }
 

@@ -129,7 +129,6 @@ public:
             const auto DESCRIPTOR = m_worker.get().get_fd();
             // Still open — attempt the next write and stay in the scheduler's rotation.
             if (resume()) {
-                core::logger::debug("io/send", "fd {} rescheduled", DESCRIPTOR);
                 shared::this_handler::shedule();
             } else {
                 // Closed — reschedule would spin forever competing for a scheduler slot with a
@@ -336,7 +335,6 @@ private:
                 }
             case socket::VALUES::NON_BLOCKING_WOULD_HAVE_BLOCKED:
                 {
-                    core::logger::debug("io/send", "fd {} would block, reschedule", DESCRIPTOR);
                     m_stalled = false;
                     return;
                 }

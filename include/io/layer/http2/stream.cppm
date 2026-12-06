@@ -88,29 +88,43 @@ public:
      * DATA/window-update accounting can bubble up to it.
      * @param decoding_table the shared HPACK dynamic table for decoding incoming headers.
      * @param encoding_table the shared HPACK dynamic table for encoding outgoing headers.
+     * @param is_server true on a server session (inbound HEADERS decode into the request),
+     * false on a client session (inbound HEADERS decode into the response).
      */
     StreamLevelHelper(
         const std::uint32_t STREAM_ID,
         Stream<false>& connection_stream,
         std::reference_wrapper<codec::hpack::HPackTable> decoding_table,
-        std::reference_wrapper<codec::hpack::HPackTable> encoding_table
+        std::reference_wrapper<codec::hpack::HPackTable> encoding_table,
+        bool is_server
     ) :
         m_connection_stream{connection_stream},
         m_request{STREAM_ID},
         m_response{STREAM_ID},
+        m_is_server{is_server},
         m_hpack{
             decoding_table,
             encoding_table,
             m_request,
             m_response,
-            // Incoming streams on a server decode HEADERS into the request sink.
-            true,
+            // Server: inbound HEADERS are a request; client: they're the response.
+            is_server,
         },
         m_header_block{std::make_optional<::io::buffering::BufferView>()}
     {
     }
 
     // TODO: check if (STREAM_ID % 2 == 0); is true?
+
+    /**
+     * @brief The object inbound DATA belongs on: the request body on a server, the response body
+     * on a client.
+     * @return mutable buffer view for the role-appropriate incoming body.
+     */
+    [[nodiscard]] ::io::buffering::BufferView& get_incoming_body() noexcept
+    {
+        return m_is_server ? m_request.get_body() : m_response.get_body();
+    }
 
     /**
      * @brief Flags whether this stream is mid-way through a HEADERS/PUSH_PROMISE block still
@@ -273,6 +287,7 @@ private:
     std::reference_wrapper<Stream<false>> m_connection_stream;
     HttpRequest m_request;
     HttpResponse m_response;
+    bool m_is_server{true};
     codec::hpack::Hpack<> m_hpack;
     std::optional<::io::buffering::BufferView> m_header_block;
     std::optional<::io::buffering::BufferView> m_trailer_block;
@@ -342,7 +357,8 @@ public:
         std::reference_wrapper<codec::hpack::HPackTable> encoding_table,
         std::reference_wrapper<Settings> local_settings,
         std::reference_wrapper<Settings> remote_settings,
-        bool is_client_initiated = true
+        bool is_client_initiated = true,
+        bool is_server = true
     )
         requires IsStreamBased
         :
@@ -352,7 +368,8 @@ public:
         m_local_settings{local_settings},
         m_remote_settings{remote_settings},
         m_stream_helper{
-            StreamLevelHelper{STREAM_ID, connection_stream, decoding_table, encoding_table}
+            StreamLevelHelper{
+                STREAM_ID, connection_stream, decoding_table, encoding_table, is_server}
         }
     {
         if (is_client_initiated) {
@@ -641,9 +658,9 @@ public:
         switch (type) {
             case types::FrameType::DATA:
                 {
-                    // Debit both flow-control windows, then read the payload into the request body
-                    // — the normal accumulation path, unchanged.
-                    auto& view = m_stream_helper.get_request().get_body();
+                    // Debit both flow-control windows, then read the payload into the inbound
+                    // body — request on a server, response on a client.
+                    auto& view = m_stream_helper.get_incoming_body();
                     std::size_t size_before = view.size();
                     if (header.get_length() > 0) {
                         consume_window(header.get_length(), false);
@@ -850,9 +867,12 @@ public:
         // Consume the frame's payload bytes off the reader regardless of which branch ran.
         reader.consume(header.get_length());
 
-        // Remote side just half-closed — flag it so Session::receive() knows to fire the
-        // response dispatch.
-        if (m_state_machine.get_state() == types::StreamState::HALF_CLOSED_REMOTE) {
+        // Remote side just finished — flag it so Session::receive() knows to fire the response
+        // dispatch. END_STREAM is the reliable signal here: from HALF_CLOSED_LOCAL (client sent
+        // its request with END_STREAM) the peer's final DATA lands the stream in CLOSED, not
+        // HALF_CLOSED_REMOTE, and a state check alone missed the response entirely.
+        if ((header.get_flags() & types::Flags::END_STREAM) != 0 ||
+            m_state_machine.get_state() == types::StreamState::HALF_CLOSED_REMOTE) {
             m_stream_helper.set_remote_done(true);
         }
 
@@ -1245,16 +1265,10 @@ public:
      * @brief Advances the state machine for a frame *we're* about to send, cleaning up if that
      * lands the stream in CLOSED.
      * @note Only enabled `requires(IsStreamBased)`.
-     * @warning No cap, this is a real bug: `is_local` is hardcoded `false` here, but this
-     * method is specifically for frames the local side is sending (that's the entire point of
-     * the `_send` in the name, and the one call site — `Session::send()` — invokes this right
-     * after building and shipping a HEADERS frame with END_STREAM). Per
-     * `StreamStateMachine::advance()`'s OPEN-state logic, `is_local=false` on an END_STREAM
-     * transition routes to HALF_CLOSED_REMOTE instead of HALF_CLOSED_LOCAL — meaning every
-     * client-sent request through this path leaves the stream's tracked state saying "the
-     * *peer* half-closed" when actually *we* did. That's inverted directionality baked into the
-     * one call site that exists for this method. Straight L for anything downstream that reads
-     * stream state to decide who's still allowed to send/receive.
+     * @note `is_local` is `true` here: this method is specifically for frames the local side is
+     * sending. It used to pass `false`, which routed an END_STREAM transition to
+     * HALF_CLOSED_REMOTE — the state then claimed the *peer* had half-closed, so the first
+     * response frame coming back was rejected as "DATA/HEADERS on half-closed (remote) stream".
      * @param type the frame type driving this transition.
      * @param flags the frame's raw flags byte.
      * @throws error::http::ConnectionError or error::http::StreamError per
@@ -1263,8 +1277,8 @@ public:
     void advance_send(const types::FrameType& type, const std::uint8_t& flags)
         requires IsStreamBased
     {
-        // Drive the state machine forward for this outgoing frame...
-        m_state_machine.advance(type, flags, false);
+        // Drive the state machine forward for this outgoing frame — local direction.
+        m_state_machine.advance(type, flags, true);
         // ...and release transient state immediately if that lands the stream in CLOSED.
         if (m_state_machine.is_closed()) {
             cleanup_resources();
@@ -1399,7 +1413,11 @@ private:
         // Decode the peer's SETTINGS payload and write the six negotiable fields back onto
         // m_remote_settings — apply_all() leaves lifecycle state (m_state, m_last_stream_id,
         // ping tracker, pending delta) untouched.
-        auto settings = reader | ReadSettingsAdaptor{};
+        // Bound the range to the frame's own payload: decoding off the raw reader walks straight
+        // past the SETTINGS frame into whatever frames follow it, so the tail of the buffer gets
+        // parsed as bogus settings entries.
+        auto settings =
+            reader | std::views::take(header.get_length()) | ReadSettingsAdaptor{};
         m_remote_settings.get().apply_all(settings);
 
         // Let every extension observe the peer's applied settings — apply_all() carried the

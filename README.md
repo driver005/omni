@@ -1,35 +1,31 @@
-# omni
+# Rust workspace
 
-C++ server (Bazel, GCC 16 + C++26 modules) with a copied Ghost frontend.
-
-> **TIP — GCC 16 module header bug:** On a fresh Linux install you will very likely hit
-> `error: no such file or directory: '.../include/c++/16/bits/std.cc'` on the first build.
-> This is upstream GCC bug [libstdc++/119266](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=119266)
-> in `contrib/relpath.sh`: the generated `libstdc++.modules.json` resolves `bits/std.cc` one
-> directory too shallow, because headers install under `/usr/include/c++/<ver>/` while the
-> manifest lands under `/usr/lib/gcc/<target>/<ver>/`. It is not a build-system bug.
-> Run `scripts/fix-gcc16-modules.sh` once after installing GCC 16 (and again after a GCC
-> major-version bump) to add the symlink that makes the manifest's path resolve correctly,
-> without modifying any package-managed file.
-
-## Layout
-
-- `include/`, `plugins/` — C++ modules and their concrete plugin backends.
-- `deploy/` — container definitions and runtime configuration.
-- `visual/` — frontend copied from the Ghost monorepo (`apps/`, `koenig/`, `packages/`,
-  `contracts/`). UI only; no request construction or domain rules.
-
-## Request flow
-
-```
-visual (TypeScript) -> C++ server
-```
-
-## Common commands
+Port of the C++ backend. Design docs live in `../docs/design/rust/`.
 
 ```sh
-scripts/fix-gcc16-modules.sh  # one-time GCC 16 libstdc++ module symlink fix
-make build
-make test
-make visual-install && make visual-dev
+cargo xtask check-style crates apps plugins
+cargo xtask generate
+cargo test --workspace
+../scripts/rust-ci.sh
 ```
+
+Rules: one type per file, one inherent `impl` block, no free functions, builders as the
+entry point. Generated files are `@generated` and exempt.
+
+Lanes: `crates/interfaces` (ports), `contracts` (wire types), `crypto`/`signal`
+(end-to-end encryption), `schema`/`entities`/`migrations`/`database` (storage),
+`routing`/`transport` (hyper + pluggable backends), `orchestrator`/`relay`/`webhooks`/
+`outbox`/`rules` (control plane), `generators`/`api` (generated REST), `apps/*`.
+
+## Demo: server + workers + client
+
+Requires PostgreSQL (`APP_DATABASE_URL`). No in-memory store exists.
+
+```sh
+export APP_DATABASE_URL='postgres://user:pass@127.0.0.1:5432/omni?sslmode=disable'
+make rust-smoke
+```
+
+The smoke test starts one server and two workers, publishes their prekey bundles, runs two
+clients that seal a task with X3DH + Double Ratchet, decrypts the worker result, and asserts
+the control database contains ciphertext only.

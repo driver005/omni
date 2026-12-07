@@ -1,0 +1,16 @@
+[package]
+name = "db-postgres"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+database.workspace = true
+errors.workspace = true
+async-trait.workspace = true
+sqlx.workspace = true
+
+[lib]
+name = "db_postgres"
+path = "src/lib.rs"

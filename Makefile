@@ -1,82 +1,58 @@
-# Bazel-backed developer entry points.
-#
-# Override the target pattern with `make build TARGETS=//include/...` or the
-# Bazel binary with `make BAZEL=bazelisk`. Configs come from .bazelrc.
+# Rust workspace entry points.
 
-BAZEL   ?= bazel
-TARGET  ?= //include/io/base/leverage:io_base_leverage_ring_test
-TARGETS ?= //...
-FMT     ?= clang-format
-FMT_DIRS = include bazel
-LINT_DIRS = $(FMT_DIRS)
+CARGO ?= cargo
+TARGETS ?= --workspace
 
-.PHONY: all build dev test prod release clean run query deps status fmt format lint help core fresh visual-install visual-dev visual-e2e
+.PHONY: all build release test fmt check style lint generate smoke e2e ci clean help
 
 all: build
 
-## build: build every target (default config)
+## build: compile the workspace
 build:
-	$(BAZEL) build $(TARGETS)
+	$(CARGO) build $(TARGETS)
 
-## dev: build with debug symbols and no stripping (--config=debug)
-dev:
-	$(BAZEL) build --config=debug $(TARGETS)
+## release: optimized build
+release:
+	$(CARGO) build --release $(TARGETS)
 
-## test: run all Bazel test targets
+## test: run all workspace tests
 test:
-	$(BAZEL) test $(TARGETS)
+	$(CARGO) test $(TARGETS)
 
-## prod / release: optimized build (--config=prod)
-prod release:
-	$(BAZEL) build --config=prod $(TARGETS)
+## fmt: format in place
+fmt:
+	$(CARGO) fmt --all
 
-## run: run a single binary target, e.g. make run TARGET=//include/io/base/leverage:io_base_leverage_ring_test
-run:
-	$(BAZEL) run $(TARGET)
+## check: formatting + style + clippy + tests
+check:
+	./scripts/rust-ci.sh
 
-## core: build just the new core module libraries (no third-party repos needed)
-core:
-	$(BAZEL) build //include/core/database:core_database //include/core/cache:core_cache
+## style: enforce one-type-per-file, one impl, no free functions
+style:
+	$(CARGO) xtask check-style crates apps plugins
 
-## query: list all targets; override with PATTERN
-query:
-	$(BAZEL) query '$(if $(PATTERN),$(PATTERN),"$(TARGETS)")'
-
-## deps: show the dependency graph for a target, e.g. make deps TARGET=//include/core/cache:core_cache
-deps:
-	$(BAZEL) query 'deps($(TARGET))' --output=tree
-
-## status: Bazel workspace info
-status:
-	$(BAZEL) info
-
-## clean / fresh: drop the Bazel output tree
-clean fresh:
-	$(BAZEL) clean
-
-## fmt / format: format C++ sources and Starlark files in place
-fmt format:
-	@find $(FMT_DIRS) -type f \( -name '*.cppm' -o -name '*.cc' -o -name '*.cpp' -o -name '*.h' \) \
-		-not -path '*/build/*' -print0 | xargs -0 -r $(FMT) -i
-
-## lint: verify formatting without modifying files
+## lint: formatting check + style + clippy
 lint:
-	@find $(LINT_DIRS) -type f \( -name '*.cppm' -o -name '*.cc' -o -name '*.cpp' -o -name '*.h' \) \
-		-not -path '*/build/*' -print0 | xargs -0 -r $(FMT) --dry-run -Werror
+	$(CARGO) fmt --all --check
+	$(CARGO) xtask check-style crates apps plugins
+	$(CARGO) clippy --workspace --all-targets -- -D warnings
 
-## openapi: removed with include/app; the route metadata source no longer exists
+## generate: regenerate REST artifacts from migrations
+generate:
+	$(CARGO) xtask generate
 
-## visual-install / visual-dev: Ghost frontend workspace copied into visual/
-visual-install:
-	cd visual && corepack pnpm install
+## smoke / e2e: server + workers + client (needs APP_DATABASE_URL)
+smoke e2e:
+	bash tests/smoke.sh
 
-visual-dev:
-	cd visual && corepack pnpm dev
+## ci: full gate including smoke when APP_DATABASE_URL is set
+ci:
+	./scripts/rust-ci.sh
 
-## visual-e2e: Playwright browser tests for the SDK/theme integration
-visual-e2e:
-	cd visual && corepack pnpm exec playwright test --config playwright.e2e.config.ts
+## clean: drop build artifacts
+clean:
+	$(CARGO) clean
 
 ## help: show this list
 help:
-	@grep -E '^## ' $(MAKEFILE_LIST) | sed 's/^## //'
+	@grep -E '^## ' $(MAKEFILE_LIST)

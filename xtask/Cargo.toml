@@ -1,0 +1,18 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio.workspace = true
+errors.workspace = true
+schema.workspace = true
+generators.workspace = true
+syn = { workspace = true }
+proc-macro2 = { workspace = true, features = ["span-locations"] }
+
+[lib]
+name = "xtask"
+path = "src/lib.rs"

@@ -1,0 +1,111 @@
+[workspace]
+resolver = "3"
+members = [
+    "xtask",
+    "crates/interfaces",
+    "crates/errors",
+    "crates/utils",
+    "crates/settings",
+    "crates/logging",
+    "crates/telemetry",
+    "crates/crypto",
+    "crates/signal",
+    "crates/schema",
+    "crates/entities",
+    "crates/migrations",
+    "crates/database",
+    "crates/routing",
+    "crates/transport",
+    "crates/contracts",
+    "crates/orchestrator",
+    "crates/relay",
+    "crates/webhooks",
+    "crates/outbox",
+    "crates/rules",
+    "crates/generators",
+    "crates/api",
+    "apps/client",
+    "apps/server",
+    "apps/worker",
+    "plugins/generator-rest",
+    "plugins/db-postgres",
+    "plugins/cache-redis",
+    "plugins/storage-s3",
+    "plugins/sample-tasks",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MPL-2.0"
+
+[workspace.dependencies]
+interfaces = { path = "crates/interfaces" }
+errors = { path = "crates/errors" }
+utils = { path = "crates/utils" }
+settings = { path = "crates/settings" }
+logging = { path = "crates/logging" }
+telemetry = { path = "crates/telemetry" }
+crypto = { path = "crates/crypto" }
+signal = { path = "crates/signal" }
+schema = { path = "crates/schema" }
+entities = { path = "crates/entities" }
+migrations = { path = "crates/migrations" }
+database = { path = "crates/database" }
+routing = { path = "crates/routing" }
+transport = { path = "crates/transport" }
+contracts = { path = "crates/contracts" }
+orchestrator = { path = "crates/orchestrator" }
+relay = { path = "crates/relay" }
+webhooks = { path = "crates/webhooks" }
+outbox = { path = "crates/outbox" }
+rules = { path = "crates/rules" }
+generators = { path = "crates/generators" }
+api = { path = "crates/api" }
+
+async-trait = "0.1"
+abi_stable = "0.11"
+aes-gcm = "0.10"
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "tokio", "tower-log"] }
+base64 = "0.22"
+bytes = "1"
+chacha20poly1305 = "0.10"
+chrono = { version = "0.4", features = ["serde"] }
+cron = "0.15"
+ed25519-dalek = { version = "2", features = ["rand_core", "serde"] }
+futures = "0.3"
+hex = "0.4"
+hkdf = "0.12"
+hmac = "0.12"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "http2", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "server-auto"] }
+moka = { version = "0.12", features = ["future"] }
+object_store = "0.12"
+prettyplease = "0.2"
+proc-macro2 = "1"
+quote = "1"
+rand = "0.8"
+rand_core = "0.6"
+redis = { version = "0.27", features = ["tokio-comp"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+rustls = "0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "migrate"] }
+subtle = "2"
+syn = { version = "2", features = ["full"] }
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-rustls = "0.26"
+toml = "0.9"
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+x25519-dalek = { version = "2", features = ["static_secrets", "serde"] }
+zeroize = { version = "1", features = ["derive"] }
+z3 = "0.25"

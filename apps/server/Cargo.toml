@@ -1,0 +1,32 @@
+[package]
+name = "server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+api.workspace = true
+transport.workspace = true
+routing.workspace = true
+settings.workspace = true
+logging.workspace = true
+telemetry.workspace = true
+database.workspace = true
+migrations.workspace = true
+entities.workspace = true
+relay.workspace = true
+orchestrator.workspace = true
+generators.workspace = true
+errors.workspace = true
+webhooks.workspace = true
+uuid.workspace = true
+utils.workspace = true
+interfaces.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "server"
+path = "src/main.rs"

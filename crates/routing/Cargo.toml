@@ -1,0 +1,24 @@
+[package]
+name = "routing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+errors.workspace = true
+interfaces.workspace = true
+http.workspace = true
+hyper.workspace = true
+hyper-util = { workspace = true, features = ["service"] }
+axum.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+bytes.workspace = true
+http-body-util.workspace = true
+tower.workspace = true
+
+[lib]
+name = "routing"
+path = "src/lib.rs"

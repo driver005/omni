@@ -1,0 +1,37 @@
+[package]
+name = "api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+errors.workspace = true
+routing.workspace = true
+contracts.workspace = true
+orchestrator.workspace = true
+relay.workspace = true
+generators.workspace = true
+entities.workspace = true
+database.workspace = true
+crypto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+http.workspace = true
+async-trait.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+utils.workspace = true
+
+interfaces.workspace = true
+webhooks.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+chrono.workspace = true
+tokio.workspace = true
+bytes.workspace = true
+
+[lib]
+name = "api"
+path = "src/lib.rs"

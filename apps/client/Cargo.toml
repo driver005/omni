@@ -1,0 +1,29 @@
+[package]
+name = "client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+errors.workspace = true
+contracts.workspace = true
+signal.workspace = true
+crypto.workspace = true
+settings.workspace = true
+logging.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+base64.workspace = true
+
+[[bin]]
+name = "client"
+path = "src/main.rs"
+
+[lib]
+name = "client"
+path = "src/lib.rs"

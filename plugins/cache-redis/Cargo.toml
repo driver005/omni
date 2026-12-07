@@ -1,0 +1,17 @@
+[package]
+name = "cache-redis"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+errors.workspace = true
+interfaces.workspace = true
+redis.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+
+[lib]
+name = "cache_redis"
+path = "src/lib.rs"

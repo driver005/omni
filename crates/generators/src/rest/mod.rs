@@ -1,0 +1,11 @@
+//! REST generation: routes, OpenAPI document, worker client, and models.
+
+mod client_emitter;
+mod generator;
+mod header;
+mod models_emitter;
+mod naming;
+mod openapi_emitter;
+mod routes_emitter;
+
+pub use generator::RestGenerator;

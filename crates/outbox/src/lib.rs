@@ -1,0 +1,20 @@
+//! Transactional outbox: append inside a business action, drain into adapters later.
+//!
+//! The payload of an [`OutboxEvent`] is opaque. Only the event type and aggregate id are
+//! ever inspected, and only those two are safe to log.
+
+mod adapter;
+mod event;
+mod event_builder;
+mod memory_store;
+mod outbox;
+mod outbox_builder;
+mod store;
+
+pub use adapter::Adapter;
+pub use event::OutboxEvent;
+pub use event_builder::OutboxEventBuilder;
+pub use memory_store::InMemoryOutboxStore;
+pub use outbox::Outbox;
+pub use outbox_builder::OutboxBuilder;
+pub use store::OutboxStore;

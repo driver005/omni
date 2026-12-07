@@ -1,7 +1,0 @@
-package(default_visibility = ["//visibility:public"])
-
-exports_files([
-    "build_defs.bzl",
-    "copts.bzl",
-    "conditionals.bzl",
-])

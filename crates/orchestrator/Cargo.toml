@@ -1,0 +1,28 @@
+[package]
+name = "orchestrator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+errors.workspace = true
+interfaces.workspace = true
+contracts.workspace = true
+entities.workspace = true
+utils.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+outbox.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[lib]
+name = "orchestrator"
+path = "src/lib.rs"

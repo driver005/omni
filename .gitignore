@@ -1,7 +1,1 @@
-# Local dependency / Bazel convenience artifacts (never source-controlled)
-node_modules/
-bazel-*/
-
-# Runtime TLS material minted by the example server when no cert/key is configured
-server.crt
-server.key
+/target

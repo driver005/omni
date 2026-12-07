@@ -1,0 +1,19 @@
+[package]
+name = "sample-tasks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+errors.workspace = true
+contracts.workspace = true
+crypto.workspace = true
+signal.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lib]
+name = "sample_tasks"
+path = "src/lib.rs"

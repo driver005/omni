@@ -1,0 +1,15 @@
+[package]
+name = "storage-s3"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+errors.workspace = true
+object_store.workspace = true
+async-trait.workspace = true
+
+[lib]
+name = "storage_s3"
+path = "src/lib.rs"

@@ -214,6 +214,25 @@ impl ApiHandler {
                 let view = self.state.payments().get(&id).await?;
                 response.ok(&view)
             }
+            ApiOperation::WebhookEndpointCreate => {
+                let input: crate::CreateWebhookEndpoint = body.parse(&request)?;
+                let view = self.state.webhook_endpoints().create(input).await?;
+                response.created(&view)
+            }
+            ApiOperation::WebhookEndpointList => {
+                let merchant = QueryParams.get(&request, "merchant_id");
+                let views = self
+                    .state
+                    .webhook_endpoints()
+                    .list(merchant.as_deref())
+                    .await?;
+                response.ok(&views)
+            }
+            ApiOperation::WebhookEndpointDelete => {
+                let id = self.path_param(&request, "id")?;
+                self.state.webhook_endpoints().delete(&id).await?;
+                response.no_content()
+            }
             ApiOperation::PaymentAttempts => {
                 let id = self.path_param(&request, "id")?;
                 let attempts = self.state.payments().attempts(&id).await?;

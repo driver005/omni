@@ -6,7 +6,8 @@ use orchestrator::Engine;
 
 use crate::authorizer::Authorizer;
 use crate::{
-    ApiConfig, ApiState, CrudService, KeyApi, MessageApi, PaymentApi, TaskApi, WorkflowApi,
+    ApiConfig, ApiState, CrudService, KeyApi, MessageApi, PaymentApi, TaskApi, WebhookEndpointApi,
+    WorkflowApi,
 };
 
 /// Builds [`ApiState`], failing when a required collaborator is missing.
@@ -17,6 +18,7 @@ pub struct ApiStateBuilder {
     keys: Option<Arc<KeyApi>>,
     workflows: Option<Arc<WorkflowApi>>,
     payments: Option<Arc<PaymentApi>>,
+    webhook_endpoints: Option<Arc<WebhookEndpointApi>>,
     crud: Option<Arc<CrudService>>,
     engine: Option<Arc<Engine>>,
     authorizer: Option<Arc<dyn Authorizer>>,
@@ -64,6 +66,13 @@ impl ApiStateBuilder {
     #[must_use]
     pub fn payments(mut self, payments: Arc<PaymentApi>) -> Self {
         self.payments = Some(payments);
+        self
+    }
+
+    /// Sets the merchant webhook endpoint service.
+    #[must_use]
+    pub fn webhook_endpoints(mut self, endpoints: Arc<WebhookEndpointApi>) -> Self {
+        self.webhook_endpoints = Some(endpoints);
         self
     }
 
@@ -118,6 +127,8 @@ impl ApiStateBuilder {
             self.keys.ok_or_else(|| missing("keys"))?,
             self.workflows.ok_or_else(|| missing("workflows"))?,
             self.payments.ok_or_else(|| missing("payments"))?,
+            self.webhook_endpoints
+                .ok_or_else(|| missing("webhook_endpoints"))?,
             self.crud.ok_or_else(|| missing("crud"))?,
             self.engine.ok_or_else(|| missing("engine"))?,
             self.authorizer.ok_or_else(|| missing("authorizer"))?,

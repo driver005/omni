@@ -3,8 +3,8 @@
 Status: in progress. The control-plane primitives, payment schema, generated entities, routing
 engine, routing worker, eighteen connector workers, outbox store and merchant webhook relay
 exist. The payment HTTP surface covers create, get, confirm, capture, refund, void, provider
-sync, refund lookup, refund sync and attempt listing. Merchant-facing endpoint management is
-missing. Each document marks its own status.
+sync, refund lookup, refund sync, attempt listing and merchant webhook endpoint management.
+Each document marks its own status.
 
 This directory specifies a Hyperswitch-shaped payment switch on the existing blind
 orchestration platform. The target is feature parity at the resource and lifecycle level, not
@@ -144,6 +144,7 @@ Naming caution: `crates/routing` is the HTTP router for the server. Payment rout
 | `crates/outbox` | outbox store, dispatcher | PostgreSQL store + dispatcher implemented |
 | `crates/webhooks` | worker result and merchant signers | implemented |
 | `app/webhook-dispatcher` | merchant delivery relay: outbox drain, signing, retries, delivery log | implemented |
+| `POST/GET/DELETE /v1/webhook-endpoints` | endpoint registration with sealed URL and secret | implemented |
 
 Layout note: the workspace was consolidated while these docs were written. `apps/worker` is
 now `app/worker`, `apps/routing-worker` is `app/routing-worker`, and every connector is one

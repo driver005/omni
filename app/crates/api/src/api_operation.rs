@@ -29,6 +29,9 @@ pub enum ApiOperation {
     PaymentSync,
     RefundGet,
     RefundSync,
+    WebhookEndpointCreate,
+    WebhookEndpointList,
+    WebhookEndpointDelete,
     GenericCrud,
 }
 
@@ -45,8 +48,10 @@ impl ApiOperation {
             | Self::PaymentGet
             | Self::PaymentAttempts
             | Self::RefundGet
+            | Self::WebhookEndpointList
             | Self::GenericCrud => Method::Get,
             Self::KeyPut => Method::Put,
+            Self::WebhookEndpointDelete => Method::Delete,
             _ => Method::Post,
         }
     }
@@ -80,6 +85,10 @@ impl ApiOperation {
             Self::PaymentSync => format!("{base}/payments/{{id}}/sync"),
             Self::RefundGet => format!("{base}/refunds/{{id}}"),
             Self::RefundSync => format!("{base}/refunds/{{id}}/sync"),
+            Self::WebhookEndpointCreate | Self::WebhookEndpointList => {
+                format!("{base}/webhook-endpoints")
+            }
+            Self::WebhookEndpointDelete => format!("{base}/webhook-endpoints/{{id}}"),
             Self::GenericCrud => String::new(),
         }
     }
@@ -126,6 +135,9 @@ impl ApiOperation {
             Self::PaymentSync,
             Self::RefundGet,
             Self::RefundSync,
+            Self::WebhookEndpointCreate,
+            Self::WebhookEndpointList,
+            Self::WebhookEndpointDelete,
         ]
     }
 }

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use api::{
     ApiConfig, ApiRouter, ApiStateBuilder, BearerAuthorizer, CrudService, KeyApi, MessageApi,
-    PaymentApi, PaymentApiConfig, TaskApi, WorkflowApi,
+    PaymentApi, PaymentApiConfig, TaskApi, WebhookEndpointApi, WorkflowApi,
 };
 use database::{
     DatabaseBuilder, EngineTaskStore, EngineWorkflowStore, PgKeyStore, PgMessageStore, PgTaskStore,
@@ -138,6 +138,18 @@ impl Server {
             .with_outbox(Arc::new(PostgresOutboxStore::new(database.pool().clone()))),
         );
 
+        let webhook_cipher = match std::env::var("APP_WEBHOOK_ENCRYPTION_KEY") {
+            Ok(key) => Some(Arc::new(crypto::Cipher::new(
+                &crypto::SecretKey::from_base64(key.trim())?,
+            ))),
+            Err(_) => None,
+        };
+        let webhook_endpoints = Arc::new(WebhookEndpointApi::new(
+            database.clone(),
+            webhook_cipher,
+            Arc::clone(&ids),
+            Arc::clone(&clock),
+        ));
         let crud = Arc::new(CrudService::new(database.clone()));
         let state = Arc::new(
             ApiStateBuilder::new()
@@ -146,6 +158,7 @@ impl Server {
                 .keys(keys)
                 .workflows(workflows)
                 .payments(payments)
+                .webhook_endpoints(webhook_endpoints)
                 .crud(crud)
                 .engine(engine)
                 .authorizer(Arc::new(BearerAuthorizer::new(

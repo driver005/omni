@@ -4,7 +4,10 @@ use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
 
 use crate::authorizer::Authorizer;
-use crate::{ApiConfig, CrudService, KeyApi, MessageApi, PaymentApi, TaskApi, WorkflowApi};
+use crate::{
+    ApiConfig, CrudService, KeyApi, MessageApi, PaymentApi, TaskApi, WebhookEndpointApi,
+    WorkflowApi,
+};
 
 /// Everything a generated handler needs at request time.
 pub struct ApiState {
@@ -13,6 +16,7 @@ pub struct ApiState {
     keys: Arc<KeyApi>,
     workflows: Arc<WorkflowApi>,
     payments: Arc<PaymentApi>,
+    webhook_endpoints: Arc<WebhookEndpointApi>,
     crud: Arc<CrudService>,
     engine: Arc<Engine>,
     authorizer: Arc<dyn Authorizer>,
@@ -31,6 +35,7 @@ impl ApiState {
         keys: Arc<KeyApi>,
         workflows: Arc<WorkflowApi>,
         payments: Arc<PaymentApi>,
+        webhook_endpoints: Arc<WebhookEndpointApi>,
         crud: Arc<CrudService>,
         engine: Arc<Engine>,
         authorizer: Arc<dyn Authorizer>,
@@ -44,6 +49,7 @@ impl ApiState {
             keys,
             workflows,
             payments,
+            webhook_endpoints,
             crud,
             engine,
             authorizer,
@@ -81,6 +87,12 @@ impl ApiState {
     #[must_use]
     pub fn payments(&self) -> &Arc<PaymentApi> {
         &self.payments
+    }
+
+    /// Merchant webhook endpoint service.
+    #[must_use]
+    pub fn webhook_endpoints(&self) -> &Arc<WebhookEndpointApi> {
+        &self.webhook_endpoints
     }
 
     /// Generic generated-table CRUD service.

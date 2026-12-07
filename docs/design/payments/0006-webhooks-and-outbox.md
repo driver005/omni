@@ -210,7 +210,9 @@ id in the control DB.
 
 ### Dispatcher
 
-Binary: `app/webhook-dispatcher`.
+Binary: `app/webhook-dispatcher`. Endpoint registration: `POST`, `GET` and `DELETE` on
+`/v1/webhook-endpoints`; the URL and signing secret are sealed with
+`APP_WEBHOOK_ENCRYPTION_KEY` and the secret is never returned.
 
 Loop:
 

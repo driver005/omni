@@ -8,6 +8,7 @@ PORT="${PAYMENTS_PORT:-18120}"
 STRIPE_PORT="${MOCK_STRIPE_PORT:-12111}"
 BASE="http://127.0.0.1:${PORT}"
 SECRET="0123456789abcdef0123456789abcdef"
+WEBHOOK_KEY="MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 WORK="$(mktemp -d)"
 PIDS=()
 
@@ -48,7 +49,7 @@ python3 "${ROOT}/tests/mock_stripe.py" "${STRIPE_PORT}" >"${WORK}/stripe.log" 2>
 PIDS+=("$!")
 
 APP_DATABASE_URL="${APP_DATABASE_URL}" APP_BIND="127.0.0.1:${PORT}" \
-    APP_WEBHOOK_SECRET="${SECRET}" \
+    APP_WEBHOOK_SECRET="${SECRET}" APP_WEBHOOK_ENCRYPTION_KEY="${WEBHOOK_KEY}" \
     "${BIN}/server" >"${WORK}/server.log" 2>&1 &
 PIDS+=("$!")
 for _ in $(seq 1 80); do curl -sf "${BASE}/health" >/dev/null 2>&1 && break; sleep 0.2; done
@@ -66,8 +67,7 @@ APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.
 PIDS+=("$!")
 
 APP_DATABASE_URL="${APP_DATABASE_URL}" \
-    APP_MERCHANT_WEBHOOK_URL="http://127.0.0.1:${STRIPE_PORT}/merchant-webhook" \
-    APP_MERCHANT_WEBHOOK_SECRET="${SECRET}" APP_WEBHOOK_POLL_MS=100 \
+    APP_WEBHOOK_ENCRYPTION_KEY="${WEBHOOK_KEY}" APP_WEBHOOK_POLL_MS=100 \
     APP_WEBHOOK_BACKOFF_MS=20 \
     "${BIN}/webhook-dispatcher" >"${WORK}/webhook-dispatcher.log" 2>&1 &
 PIDS+=("$!")
@@ -105,6 +105,14 @@ if command -v "${PSQL_BIN}" >/dev/null 2>&1; then
         "insert into merchants (id, merchant_code, display_name) values (gen_random_uuid(), 'demo-merchant', 'Demo') on conflict (merchant_code) do update set display_name = excluded.display_name returning id" | head -n1)"
     export APP_MERCHANT_ID="${MERCHANT_ID}"
     echo "ok: demo merchant ${MERCHANT_ID}"
+    ENDPOINT_RESPONSE="$(curl -sf -X POST "${BASE}/v1/webhook-endpoints" \
+        -H 'content-type: application/json' \
+        -d "{\"merchant_id\":\"${MERCHANT_ID}\",\"url\":\"http://127.0.0.1:${STRIPE_PORT}/merchant-webhook\",\"secret\":\"${SECRET}\"}")" \
+        || fail "POST /v1/webhook-endpoints"
+    ENDPOINT_ID="$(printf '%s' "${ENDPOINT_RESPONSE}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+    printf '%s' "${ENDPOINT_RESPONSE}" | grep -q 'merchant-webhook' \
+        || fail "endpoint response missing url"
+    echo "ok: merchant webhook endpoint registered"
 fi
 
 
@@ -144,6 +152,17 @@ for entry in entries:
 print(f"verified {len(entries)} signed merchant webhooks: {sorted(types)}")
 VERIFY
 echo "ok: merchant webhook delivered with a valid signature"
+DB_ENDPOINT_DELIVERIES="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+    "select count(*) from merchant_webhook_deliveries where webhook_endpoint_id is not null" | head -n1)"
+[[ "${DB_ENDPOINT_DELIVERIES:-0}" -ge 1 ]] || fail "relay did not deliver through the stored endpoint"
+echo "ok: relay delivered through the stored endpoint"
+
+[[ "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "${BASE}/v1/webhook-endpoints/${ENDPOINT_ID}")" == "204" ]] \
+    || fail "DELETE /v1/webhook-endpoints/{id}"
+if curl -sf "${BASE}/v1/webhook-endpoints" | grep -q "${ENDPOINT_ID}"; then
+    fail "disabled endpoint still listed"
+fi
+echo "ok: webhook endpoint disabled"
 
 
 if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then

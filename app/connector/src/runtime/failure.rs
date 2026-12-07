@@ -1,4 +1,4 @@
-use connector::ConnectorError;
+use crate::core::ConnectorError;
 
 /// Execution failure split by origin.
 ///
@@ -26,7 +26,7 @@ impl From<errors::AppError> for TaskFailure {
 
 #[cfg(test)]
 mod tests {
-    use connector::ConnectorError;
+    use crate::core::ConnectorError;
     use errors::AppError;
 
     use super::TaskFailure;

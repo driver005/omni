@@ -3,7 +3,7 @@
 use errors::AppError;
 use signal::{PreKeyMessage, Session, StoredSessionBuilder, X3dh};
 
-use crate::worker_identity::WorkerIdentity;
+use crate::runtime::identity::WorkerIdentity;
 
 /// Responder side of the X3DH handshake plus session bootstrap.
 #[derive(Debug, Default, Clone, Copy)]
@@ -47,7 +47,7 @@ mod tests {
     use signal::{PreKeyMessage, Session, StoredSessionBuilder, X3dh};
 
     use super::SessionResponder;
-    use crate::worker_identity::WorkerIdentity;
+    use crate::runtime::identity::WorkerIdentity;
 
     #[test]
     fn responder_decrypts_initiator_pre_key_message() {

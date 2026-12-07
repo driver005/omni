@@ -7,7 +7,7 @@ use crypto::{KeyExchange, PublicKey};
 use errors::{AppError, ErrorKind};
 use signal::{PreKeyMessage, Session, StoredSessionBuilder, X3dh};
 
-use crate::worker_identity::WorkerIdentity;
+use crate::runtime::identity::WorkerIdentity;
 
 /// Initiator side of a fresh X3DH handshake for each result.
 pub struct ResultEncryptor {
@@ -105,7 +105,7 @@ mod tests {
     use signal::{PreKeyMessage, Session, StoredSessionBuilder, X3dh};
 
     use super::ResultEncryptor;
-    use crate::worker_identity::WorkerIdentity;
+    use crate::runtime::identity::WorkerIdentity;
 
     #[test]
     fn encrypted_result_can_be_decrypted_by_the_client() {

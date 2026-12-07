@@ -1,6 +1,5 @@
-use connector::{Connector, ConnectorError, ConnectorRequest, ConnectorResponse};
-
-use crate::task_operation::TaskOperation;
+use crate::core::{Connector, ConnectorError, ConnectorRequest, ConnectorResponse};
+use crate::operation::Operation;
 
 /// Routes a decoded connector request to the matching [`Connector`] method.
 #[derive(Debug, Default, Clone, Copy)]
@@ -8,17 +7,21 @@ pub struct TaskDispatcher;
 
 impl TaskDispatcher {
     /// Dispatches one operation and returns the provider-neutral response.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider's error unchanged.
     pub async fn dispatch(
         connector: &dyn Connector,
-        operation: TaskOperation,
+        operation: Operation,
         request: &ConnectorRequest,
     ) -> Result<ConnectorResponse, ConnectorError> {
         match operation {
-            TaskOperation::Authorize => connector.authorize(request).await,
-            TaskOperation::Capture => connector.capture(request).await,
-            TaskOperation::Void => connector.void(request).await,
-            TaskOperation::Refund => connector.refund(request).await,
-            TaskOperation::Payout => connector.payout(request).await,
+            Operation::Authorize => connector.authorize(request).await,
+            Operation::Capture => connector.capture(request).await,
+            Operation::Void => connector.void(request).await,
+            Operation::Refund => connector.refund(request).await,
+            Operation::Payout => connector.payout(request).await,
         }
     }
 }
@@ -28,18 +31,18 @@ mod tests {
     use std::sync::Mutex;
 
     use async_trait::async_trait;
-    use connector::{
+    use serde_json::json;
+
+    use crate::core::{
         Capability, Connector, ConnectorError, ConnectorManifest, ConnectorRequest,
         ConnectorResponse,
     };
-    use serde_json::json;
-
-    use super::TaskDispatcher;
-    use crate::task_operation::TaskOperation;
+    use crate::operation::Operation;
+    use crate::runtime::dispatcher::TaskDispatcher;
 
     struct FakeConnector {
         manifest: ConnectorManifest,
-        seen: Mutex<Vec<TaskOperation>>,
+        seen: Mutex<Vec<Operation>>,
     }
 
     impl FakeConnector {
@@ -64,12 +67,12 @@ mod tests {
             }
         }
 
-        fn record(&self, operation: TaskOperation) -> Result<ConnectorResponse, ConnectorError> {
+        fn record(&self, operation: Operation) -> Result<ConnectorResponse, ConnectorError> {
             self.seen.lock().expect("seen").push(operation);
             Ok(ConnectorResponse::new("ref-1", "ok", json!({})))
         }
 
-        fn seen(&self) -> Vec<TaskOperation> {
+        fn seen(&self) -> Vec<Operation> {
             self.seen.lock().expect("seen").clone()
         }
     }
@@ -84,35 +87,35 @@ mod tests {
             &self,
             _request: &ConnectorRequest,
         ) -> Result<ConnectorResponse, ConnectorError> {
-            self.record(TaskOperation::Authorize)
+            self.record(Operation::Authorize)
         }
 
         async fn capture(
             &self,
             _request: &ConnectorRequest,
         ) -> Result<ConnectorResponse, ConnectorError> {
-            self.record(TaskOperation::Capture)
+            self.record(Operation::Capture)
         }
 
         async fn void(
             &self,
             _request: &ConnectorRequest,
         ) -> Result<ConnectorResponse, ConnectorError> {
-            self.record(TaskOperation::Void)
+            self.record(Operation::Void)
         }
 
         async fn refund(
             &self,
             _request: &ConnectorRequest,
         ) -> Result<ConnectorResponse, ConnectorError> {
-            self.record(TaskOperation::Refund)
+            self.record(Operation::Refund)
         }
 
         async fn payout(
             &self,
             _request: &ConnectorRequest,
         ) -> Result<ConnectorResponse, ConnectorError> {
-            self.record(TaskOperation::Payout)
+            self.record(Operation::Payout)
         }
     }
 
@@ -120,26 +123,11 @@ mod tests {
     async fn dispatches_every_operation() {
         let connector = FakeConnector::new();
         let request = ConnectorRequest::new("idem-1", 100, "USD", "pm_1");
-        for operation in [
-            TaskOperation::Authorize,
-            TaskOperation::Capture,
-            TaskOperation::Void,
-            TaskOperation::Refund,
-            TaskOperation::Payout,
-        ] {
-            TaskDispatcher::dispatch(&connector, operation, &request)
+        for operation in Operation::all() {
+            TaskDispatcher::dispatch(&connector, *operation, &request)
                 .await
                 .expect("dispatch");
         }
-        assert_eq!(
-            connector.seen(),
-            [
-                TaskOperation::Authorize,
-                TaskOperation::Capture,
-                TaskOperation::Void,
-                TaskOperation::Refund,
-                TaskOperation::Payout,
-            ]
-        );
+        assert_eq!(connector.seen(), Operation::all());
     }
 }

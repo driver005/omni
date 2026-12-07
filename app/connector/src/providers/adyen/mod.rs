@@ -1,13 +1,16 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use connector::{
+use serde_json::{Map, Value, json};
+
+use crate::core::{
     Connector, ConnectorError, ConnectorManifest, ConnectorRequest, ConnectorResponse,
     HttpTransport,
 };
-use serde_json::{Map, Value, json};
-
-use crate::adyen_connector_builder::AdyenConnectorBuilder;
+use crate::credential_field::CredentialField;
+use crate::credentials::Credentials;
+use crate::operation::Operation;
+use crate::provider::Provider;
 
 /// Adyen API root used when `ADYEN_BASE_URL` is unset.
 pub const DEFAULT_ADYEN_BASE_URL: &str = "https://checkout-test.adyen.com";
@@ -35,35 +38,6 @@ pub struct AdyenConnector {
 }
 
 impl AdyenConnector {
-    /// Starts a builder with the required API key.
-    #[must_use]
-    pub fn builder(api_key: impl Into<String>) -> AdyenConnectorBuilder {
-        AdyenConnectorBuilder::new(api_key)
-    }
-
-    /// Builds a connector from `ADYEN_API_KEY`, `ADYEN_BASE_URL`, and `ADYEN_SANDBOX`.
-    ///
-    /// `ADYEN_SECRET_KEY` is accepted as an alias for the API key. `ADYEN_SANDBOX=false`
-    /// disables the sandbox flag in the manifest; every other value keeps it enabled.
-    pub fn from_env() -> Result<Self, ConnectorError> {
-        let api_key = std::env::var("ADYEN_API_KEY")
-            .or_else(|_| std::env::var("ADYEN_SECRET_KEY"))
-            .map_err(|_| {
-                ConnectorError::new("missing_api_key", "ADYEN_API_KEY is required", false)
-            })?;
-        let base_url = std::env::var("ADYEN_BASE_URL")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| DEFAULT_ADYEN_BASE_URL.to_owned());
-        let sandbox = std::env::var("ADYEN_SANDBOX")
-            .map(|value| !value.eq_ignore_ascii_case("false") && value != "0")
-            .unwrap_or(true);
-        Self::builder(api_key)
-            .base_url(base_url)
-            .sandbox(sandbox)
-            .build()
-    }
-
     /// Provider base URL without a trailing slash.
     #[must_use]
     pub fn base_url(&self) -> &str {
@@ -361,15 +335,152 @@ impl std::fmt::Debug for AdyenConnector {
     }
 }
 
+/// Adyen provider descriptor.
+///
+/// Everything routing and the worker need is declared here: the id doubles as the task namespace,
+/// the operations bound the claimable verbs, and the credentials drive the loader.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Adyen;
+
+impl Provider for Adyen {
+    const ID: &'static str = "adyen";
+    const DISPLAY_NAME: &'static str = "Adyen";
+    const OPERATIONS: &'static [Operation] = &[
+        Operation::Authorize,
+        Operation::Capture,
+        Operation::Void,
+        Operation::Refund,
+        Operation::Payout,
+    ];
+    const CURRENCIES: &'static [&'static str] = CURRENCIES;
+    const COUNTRIES: &'static [&'static str] = COUNTRIES;
+    const CREDENTIALS: &'static [CredentialField] = &[
+        CredentialField::secret("api_key", &["ADYEN_API_KEY", "ADYEN_SECRET_KEY"]),
+        CredentialField::url("base_url", &["ADYEN_BASE_URL"]).default(DEFAULT_ADYEN_BASE_URL),
+        CredentialField::flag("sandbox", &["ADYEN_SANDBOX"]),
+    ];
+
+    fn build(
+        credentials: &Credentials,
+        transport: Arc<dyn HttpTransport>,
+    ) -> Result<Arc<dyn Connector>, ConnectorError> {
+        let manifest = Self::manifest(credentials)?;
+        let base_url = match credentials.text("base_url") {
+            "" => DEFAULT_ADYEN_BASE_URL.to_owned(),
+            value => value.to_owned(),
+        };
+        let api_key = credentials.required("api_key")?.to_owned();
+        let merchant_account = DEFAULT_ADYEN_MERCHANT_ACCOUNT.to_owned();
+        Ok(Arc::new(AdyenConnector::assemble(
+            manifest,
+            base_url,
+            api_key,
+            merchant_account,
+            transport,
+        )))
+    }
+}
+
+#[cfg(test)]
+mod provider_tests {
+    use std::sync::Arc;
+
+    use crate::core::{Capability, HttpTransport};
+    use crate::credentials::Credentials;
+    use crate::provider::Provider;
+    use crate::providers::adyen::Adyen;
+
+    fn credentials(sandbox: &str) -> Credentials {
+        let mut credentials = Credentials::new();
+        credentials.insert("api_key", "k", true);
+        credentials.insert("base_url", "https://checkout-test.adyen.test", false);
+        credentials.insert("sandbox", sandbox, false);
+        credentials
+    }
+
+    #[test]
+    fn manifest_is_derived_from_provider_constants() {
+        let manifest = Adyen::manifest(&credentials("false")).expect("manifest");
+        assert_eq!(manifest.id(), "adyen");
+        assert_eq!(manifest.display_name(), "Adyen");
+        assert_eq!(manifest.currencies(), ["USD", "EUR", "GBP"]);
+        assert_eq!(manifest.countries(), ["US", "GB", "DE", "FR", "NL"]);
+        assert!(!manifest.sandbox());
+        for operation in Adyen::OPERATIONS {
+            assert!(manifest.supports(operation.capability()));
+        }
+    }
+
+    #[test]
+    fn task_types_are_namespaced_and_closed() {
+        let task_types = Adyen::task_types();
+        assert_eq!(
+            task_types,
+            [
+                "adyen.authorize",
+                "adyen.capture",
+                "adyen.void",
+                "adyen.refund",
+                "adyen.payout",
+            ]
+        );
+        assert!(Adyen::accepts_task_type("adyen.capture"));
+        assert!(!Adyen::accepts_task_type("stripe.capture"));
+        assert!(!Adyen::accepts_task_type("adyen.dispute"));
+    }
+
+    #[test]
+    fn declares_one_secret_and_no_optional_gaps() {
+        let secrets: Vec<&str> = Adyen::CREDENTIALS
+            .iter()
+            .filter(|field| field.is_secret())
+            .map(|field| field.key())
+            .collect();
+        assert_eq!(secrets, ["api_key"]);
+        assert!(
+            Adyen::CREDENTIALS
+                .iter()
+                .find(|field| field.key() == "api_key")
+                .expect("api_key")
+                .is_required()
+        );
+    }
+
+    #[test]
+    fn build_returns_a_connector_with_the_declared_manifest() {
+        struct NoHttp;
+
+        #[async_trait::async_trait]
+        impl HttpTransport for NoHttp {
+            async fn post_json(
+                &self,
+                _url: &str,
+                _headers: &[(String, String)],
+                _body: serde_json::Value,
+            ) -> Result<(u16, serde_json::Value), crate::core::ConnectorError> {
+                Ok((200, serde_json::json!({"pspReference": "psp_1"})))
+            }
+        }
+
+        let transport: Arc<dyn HttpTransport> = Arc::new(NoHttp);
+        let connector = Adyen::build(&credentials("true"), transport).expect("connector");
+        assert_eq!(connector.manifest().id(), "adyen");
+        assert!(connector.manifest().supports(Capability::Authorize));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::{Arc, Mutex};
 
     use async_trait::async_trait;
-    use connector::{Capability, Connector, ConnectorError, ConnectorRequest, HttpTransport};
     use serde_json::{Value, json};
 
-    use super::AdyenConnector;
+    use crate::core::{Capability, Connector, ConnectorError, ConnectorRequest, HttpTransport};
+    use crate::credentials::Credentials;
+    use crate::provider::Provider;
+
+    use super::{Adyen, AdyenConnector};
 
     #[derive(Debug, Clone)]
     struct Call {
@@ -424,14 +535,22 @@ mod tests {
         }
     }
 
+    fn credentials() -> Credentials {
+        let mut credentials = Credentials::new();
+        credentials.insert("api_key", "adyen_api_key_secret", true);
+        credentials.insert("base_url", "https://checkout-test.adyen.test", false);
+        credentials.insert("sandbox", "true", false);
+        credentials
+    }
+
     fn connector(transport: Arc<FakeTransport>) -> AdyenConnector {
-        AdyenConnector::builder("adyen_api_key_secret")
-            .base_url("https://checkout-test.adyen.test/")
-            .merchant_account("TestMerchant")
-            .sandbox(true)
-            .transport(transport)
-            .build()
-            .expect("connector")
+        AdyenConnector::assemble(
+            Adyen::manifest(&credentials()).expect("manifest"),
+            "https://checkout-test.adyen.test".to_owned(),
+            "adyen_api_key_secret".to_owned(),
+            "TestMerchant".to_owned(),
+            transport,
+        )
     }
 
     fn request() -> ConnectorRequest {

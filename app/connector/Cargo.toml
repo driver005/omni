@@ -1,30 +1,39 @@
 [package]
-name = "connector-adyen-worker"
+name = "connectors"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-connector-adyen.workspace = true
-connector.workspace = true
 errors.workspace = true
 contracts.workspace = true
 settings.workspace = true
 logging.workspace = true
 signal.workspace = true
 crypto.workspace = true
-reqwest.workspace = true
-tokio.workspace = true
+webhooks.workspace = true
+orchestrator.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
-webhooks.workspace = true
-orchestrator.workspace = true
 async-trait.workspace = true
+reqwest.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
 uuid.workspace = true
+chrono.workspace = true
+tokio.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lib]
+name = "connectors"
+path = "src/lib.rs"
 
 [[bin]]
 name = "connector-adyen"
-path = "src/main.rs"
+path = "src/bin/connector-adyen.rs"

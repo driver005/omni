@@ -1,35 +1,50 @@
+use std::marker::PhantomData;
 use std::time::Duration;
 
-use connector::{Connector, ConnectorError, ConnectorRequest};
 use contracts::{ClaimRequest, ClaimResponse, ConnectorEnvelope, ResultRequest, TaskView};
 
-use crate::config::ConnectorConfig;
-use crate::task_dispatcher::TaskDispatcher;
-use crate::task_failure::TaskFailure;
-use crate::task_operation::TaskOperation;
-use crate::worker_context::WorkerContext;
+use crate::core::{ConnectorError, ConnectorRequest};
+use crate::operation::Operation;
+use crate::provider::Provider;
+use crate::runtime::config::ConnectorConfig;
+use crate::runtime::context::WorkerContext;
+use crate::runtime::dispatcher::TaskDispatcher;
+use crate::runtime::failure::TaskFailure;
 
-/// Connector worker process: claims encrypted Adyen tasks and posts encrypted results.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct AdyenWorker;
+/// Connector worker process for one provider.
+///
+/// The loop is provider-neutral: the provider only appears in the configuration load and the
+/// connector built into the context. One binary instantiates one provider, which keeps the task
+/// namespace closed.
+pub struct Worker<P: Provider> {
+    provider: PhantomData<P>,
+}
 
-impl AdyenWorker {
+impl<P: Provider> Worker<P> {
+    /// Creates a worker for `P`.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            provider: PhantomData,
+        }
+    }
+
     /// Runs the claim/execute/result loop until shutdown.
     pub async fn run(&self) -> i32 {
         logging::Logging.init("info");
         match self.run_until_shutdown().await {
             Ok(()) => 0,
             Err(error) => {
-                eprintln!("connector-adyen failed: {error}");
+                eprintln!("connector-{} failed: {error}", P::ID);
                 1
             }
         }
     }
 
     async fn run_until_shutdown(&self) -> Result<(), errors::AppError> {
-        let config = ConnectorConfig::load()?;
+        let config = ConnectorConfig::load::<P>()?;
         let poll_interval = Duration::from_millis(config.worker().worker.poll_interval_ms);
-        let context = WorkerContext::build(config)?;
+        let context = WorkerContext::build::<P>(config)?;
         context.publish().await?;
         loop {
             tokio::select! {
@@ -111,10 +126,13 @@ impl AdyenWorker {
             context.responder().open(context.identity(), &ciphertext)?;
         let request: ConnectorRequest =
             serde_json::from_str(&plaintext).map_err(errors::AppError::from)?;
-        let operation = TaskOperation::from_task_type(&task.task_type).ok_or_else(|| {
-            errors::AppError::bad_request(format!("unsupported task type: {}", task.task_type))
-        })?;
-        let response = TaskDispatcher::dispatch(context.connector(), operation, &request).await?;
+        let operation = Operation::from_task_type(connector_id, &task.task_type)
+            .filter(|operation| P::OPERATIONS.contains(operation))
+            .ok_or_else(|| {
+                errors::AppError::bad_request(format!("unsupported task type: {}", task.task_type))
+            })?;
+        let response =
+            TaskDispatcher::dispatch(context.connector().as_ref(), operation, &request).await?;
         let output = serde_json::to_string(&response).map_err(errors::AppError::internal)?;
         let ciphertext = context
             .encryptor()
@@ -174,6 +192,12 @@ impl AdyenWorker {
     }
 }
 
+impl<P: Provider> Default for Worker<P> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
@@ -181,8 +205,11 @@ mod tests {
     use contracts::ConnectorEnvelope;
     use signal::PreKeyMessage;
 
-    use super::AdyenWorker;
-    use crate::task_failure::TaskFailure;
+    use crate::providers::adyen::Adyen;
+    use crate::runtime::failure::TaskFailure;
+    use crate::runtime::worker::Worker;
+
+    type Subject = Worker<Adyen>;
 
     fn envelope_with(entries: [(&str, &str); 2]) -> String {
         let connectors = entries
@@ -201,18 +228,18 @@ mod tests {
             ("checkout", "checkout-sealed-ciphertext"),
         ]);
 
-        let selected = AdyenWorker::select_input(&input, "adyen").expect("adyen entry");
+        let selected = Subject::select_input(&input, "adyen").expect("adyen entry");
         assert_eq!(selected, "adyen-sealed-ciphertext");
     }
 
     #[test]
-    fn missing_adyen_entry_is_a_connector_failure() {
+    fn missing_entry_is_a_connector_failure() {
         let input = envelope_with([
             ("checkout", "checkout-sealed-ciphertext"),
             ("braintree", "braintree-sealed-ciphertext"),
         ]);
 
-        let failure = AdyenWorker::select_input(&input, "adyen").expect_err("missing entry");
+        let failure = Subject::select_input(&input, "adyen").expect_err("missing entry");
         match failure {
             TaskFailure::Connector(error) => {
                 assert_eq!(error.code(), "connector_envelope_missing");
@@ -228,7 +255,7 @@ mod tests {
             .encode()
             .expect("prekey message");
 
-        let selected = AdyenWorker::select_input(&raw, "adyen").expect("raw fallback");
+        let selected = Subject::select_input(&raw, "adyen").expect("raw fallback");
         assert_eq!(selected, raw);
     }
 }

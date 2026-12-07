@@ -1,24 +1,26 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use connector_adyen::AdyenConnector;
 use errors::AppError;
 use orchestrator::ControlTokenVerifier;
 use webhooks::WebhookSigner;
 
-use crate::config::ConnectorConfig;
-use crate::result_encryptor::ResultEncryptor;
-use crate::result_mapper::ResultMapper;
-use crate::session_responder::SessionResponder;
-use crate::worker_identity::WorkerIdentity;
+use crate::core::{Connector, ReqwestTransport};
+use crate::provider::Provider;
+use crate::runtime::config::ConnectorConfig;
+use crate::runtime::encryptor::ResultEncryptor;
+use crate::runtime::identity::WorkerIdentity;
+use crate::runtime::mapper::ResultMapper;
+use crate::runtime::session::SessionResponder;
 
 /// Development fallback secret; production deployments must set `APP_WEBHOOK_SECRET`.
 const DEV_SECRET: &[u8] = b"dev-only-secret-not-for-production";
 
 /// Shared state for one connector-worker process.
 ///
-/// The context owns the HTTP client, Signal identity, Adyen connector, and the two signed
-/// result paths. It deliberately has no `Debug` implementation because it holds key material.
+/// The context owns the HTTP client, the Signal identity, the provider connector, and the two
+/// signed result paths. It deliberately has no `Debug` implementation because it holds key
+/// material.
 pub struct WorkerContext {
     client: reqwest::Client,
     mapper: Arc<ResultMapper>,
@@ -26,12 +28,16 @@ pub struct WorkerContext {
     identity: Arc<WorkerIdentity>,
     responder: SessionResponder,
     encryptor: ResultEncryptor,
-    connector: Arc<AdyenConnector>,
+    connector: Arc<dyn Connector>,
 }
 
 impl WorkerContext {
-    /// Builds the HTTP client, Signal identity, Adyen connector, and result mapper.
-    pub fn build(config: ConnectorConfig) -> Result<Self, AppError> {
+    /// Builds the HTTP client, Signal identity, connector, and result mapper for `P`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a configuration error when the result secret or the connector cannot be built.
+    pub fn build<P: Provider>(config: ConnectorConfig) -> Result<Self, AppError> {
         let settings = config.worker();
         let secret = if settings.worker.webhook_secret.is_empty() {
             DEV_SECRET.to_vec()
@@ -46,14 +52,12 @@ impl WorkerContext {
             .build()
             .map_err(AppError::internal)?;
         let identity = Arc::new(WorkerIdentity::generate(settings.worker.id.clone())?);
-        let adyen = config.adyen();
-        let connector = AdyenConnector::builder(adyen.api_key.clone())
-            .base_url(adyen.base_url.clone())
-            .sandbox(adyen.sandbox)
-            .build()
-            .map_err(|error| {
-                AppError::Configuration(format!("adyen connector: {}", error.code()))
-            })?;
+        let transport = Arc::new(ReqwestTransport::new().map_err(|error| {
+            AppError::Configuration(format!("{} connector: {}", P::ID, error.code()))
+        })?);
+        let connector = P::build(config.credentials(), transport).map_err(|error| {
+            AppError::Configuration(format!("{} connector: {}", P::ID, error.code()))
+        })?;
         let responder = SessionResponder::new();
         let encryptor = ResultEncryptor::new(
             Arc::clone(&identity),
@@ -67,11 +71,15 @@ impl WorkerContext {
             identity,
             responder,
             encryptor,
-            connector: Arc::new(connector),
+            connector,
         })
     }
 
     /// Publishes the public prekey bundle with the configured key id.
+    ///
+    /// # Errors
+    ///
+    /// Returns an unavailable error when the control plane rejects every attempt.
     pub async fn publish(&self) -> Result<(), AppError> {
         let settings = self.config.worker();
         self.identity
@@ -119,9 +127,9 @@ impl WorkerContext {
         &self.encryptor
     }
 
-    /// Adyen connector.
+    /// Provider connector.
     #[must_use]
-    pub fn connector(&self) -> &AdyenConnector {
+    pub fn connector(&self) -> &Arc<dyn Connector> {
         &self.connector
     }
 }

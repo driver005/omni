@@ -26,6 +26,7 @@ members = [
     "app/crates/payments",
     "app/crates/models",
     "app/crates/routing-engine",
+    "app/connector",
     "app/connector/sdk",
     "app/routing-worker",
     "plugins/connector/stripe",
@@ -62,8 +63,6 @@ members = [
     "app/connector/paypal",
     "plugins/connector/checkout",
     "app/connector/checkout",
-    "plugins/connector/adyen",
-    "app/connector/adyen",
 
     "app/crates/api",
     "app/client",
@@ -106,6 +105,7 @@ rules = { path = "crates/rules" }
 generators = { path = "crates/generators" }
 routing-engine = { path = "app/crates/routing-engine" }
 connector = { path = "app/connector/sdk" }
+connectors = { path = "app/connector" }
 connector-sepa = { path = "app/connector/sepa" }
 connector-ach = { path = "app/connector/ach" }
 connector-googlepay = { path = "app/connector/googlepay" }
@@ -119,7 +119,6 @@ connector-mollie = { path = "app/connector/mollie" }
 connector-nuvei = { path = "app/connector/nuvei" }
 connector-authorize-net = { path = "app/connector/authorize-net" }
 client = { path = "app/client" }
-connector-adyen = { path = "app/connector/adyen" }
 connector-checkout = { path = "app/connector/checkout" }
 connector-paypal = { path = "app/connector/paypal" }
 connector-braintree = { path = "app/connector/braintree" }

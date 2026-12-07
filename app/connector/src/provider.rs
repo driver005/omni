@@ -42,6 +42,14 @@ pub trait Provider: Send + Sync + 'static {
         transport: Arc<dyn HttpTransport>,
     ) -> Result<Arc<dyn Connector>, ConnectorError>;
 
+    /// Whether the manifest advertises a sandbox endpoint.
+    ///
+    /// Providers without an explicit sandbox credential decide from their endpoint instead.
+    #[must_use]
+    fn sandbox(credentials: &Credentials) -> bool {
+        credentials.flag_or("sandbox", true)
+    }
+
     /// Assembles the manifest from the provider constants.
     ///
     /// # Errors
@@ -51,7 +59,7 @@ pub trait Provider: Send + Sync + 'static {
         let mut builder = ConnectorManifest::builder()
             .id(Self::ID)
             .display_name(Self::DISPLAY_NAME)
-            .sandbox(credentials.flag_or("sandbox", true));
+            .sandbox(Self::sandbox(credentials));
         for currency in Self::CURRENCIES {
             builder = builder.currency(*currency);
         }

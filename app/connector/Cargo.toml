@@ -52,5 +52,21 @@ name = "connector-checkout"
 path = "src/bin/connector-checkout.rs"
 
 [[bin]]
+name = "connector-klarna"
+path = "src/bin/connector-klarna.rs"
+
+[[bin]]
+name = "connector-mollie"
+path = "src/bin/connector-mollie.rs"
+
+[[bin]]
+name = "connector-nuvei"
+path = "src/bin/connector-nuvei.rs"
+
+[[bin]]
+name = "connector-paypal"
+path = "src/bin/connector-paypal.rs"
+
+[[bin]]
 name = "connector-adyen"
 path = "src/bin/connector-adyen.rs"

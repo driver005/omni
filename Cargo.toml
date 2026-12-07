@@ -45,16 +45,8 @@ members = [
     "plugins/connector/rapyd",
     "app/connector/worldpay",
     "plugins/connector/worldpay",
-    "app/connector/klarna",
-    "plugins/connector/klarna",
-    "app/connector/mollie",
-    "plugins/connector/mollie",
-    "app/connector/nuvei",
-    "plugins/connector/nuvei",
     "plugins/connector/square",
     "app/connector/square",
-    "plugins/connector/paypal",
-    "app/connector/paypal",
 
     "app/crates/api",
     "app/client",
@@ -105,11 +97,7 @@ connector-applepay = { path = "app/connector/applepay" }
 connector-shift4 = { path = "app/connector/shift4" }
 connector-rapyd = { path = "app/connector/rapyd" }
 connector-worldpay = { path = "app/connector/worldpay" }
-connector-klarna = { path = "app/connector/klarna" }
-connector-mollie = { path = "app/connector/mollie" }
-connector-nuvei = { path = "app/connector/nuvei" }
 client = { path = "app/client" }
-connector-paypal = { path = "app/connector/paypal" }
 connector-square = { path = "app/connector/square" }
 payments = { path = "app/crates/payments" }
 models = { path = "app/crates/models" }

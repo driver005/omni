@@ -7,8 +7,17 @@ pub struct Registry;
 
 impl Registry {
     /// Every provider id in the crate, in alphabetical order.
-    pub const IDS: &'static [&'static str] =
-        &["adyen", "affirm", "authorize-net", "braintree", "checkout"];
+    pub const IDS: &'static [&'static str] = &[
+        "adyen",
+        "affirm",
+        "authorize-net",
+        "braintree",
+        "checkout",
+        "klarna",
+        "mollie",
+        "nuvei",
+        "paypal",
+    ];
 
     /// Provider ids.
     #[must_use]

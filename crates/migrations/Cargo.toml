@@ -12,3 +12,7 @@ sha2.workspace = true
 [lib]
 name = "migrations"
 path = "src/lib.rs"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+uuid.workspace = true

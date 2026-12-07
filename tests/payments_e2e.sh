@@ -56,7 +56,7 @@ APP_ENGINE_URL="${BASE}" APP_WORKER_ID="routing-1" APP_WORKER_TASK_TYPES="route.
     "${BIN}/routing-worker" >"${WORK}/routing.log" 2>&1 &
 PIDS+=("$!")
 
-APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize" \
+APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize,stripe.capture,stripe.refund" \
     APP_WEBHOOK_SECRET="${SECRET}" STRIPE_SECRET_KEY="sk_test_mock" \
     STRIPE_BASE_URL="http://127.0.0.1:${STRIPE_PORT}" \
     "${BIN}/connector-stripe" >"${WORK}/stripe-worker.log" 2>&1 &
@@ -97,6 +97,10 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
         "select status from payment_intents where workflow_execution_id = '${EXEC_ID}'" | head -n1)"
     [[ "${PAYMENT_STATUS}" == "succeeded" ]] || fail "payment status '${PAYMENT_STATUS}', expected succeeded"
     echo "ok: payment intent advanced to succeeded"
+    REFUND_STATUS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select status from refunds order by created_at desc limit 1" | head -n1)"
+    [[ "${REFUND_STATUS}" == "succeeded" ]] || fail "refund status '${REFUND_STATUS}', expected succeeded"
+    echo "ok: refund advanced to succeeded"
 fi
 
 

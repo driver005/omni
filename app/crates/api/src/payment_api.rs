@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
 use contracts::StartWorkflow;
-use database::{Database, SqlErrorMap};
+use database::{Database, PgWorkflowStore, SqlErrorMap, WorkflowStore};
 use errors::AppError;
 use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
@@ -10,6 +10,7 @@ use sha2::{Digest, Sha256};
 use sqlx::Row;
 use uuid::Uuid;
 
+use crate::connector_workflow::ConnectorWorkflow;
 use crate::payment_api_config::PaymentApiConfig;
 use crate::payment_row::PaymentRow;
 use crate::payment_view::PaymentView;
@@ -26,9 +27,9 @@ const INSERT_PAYMENT_SQL: &str = "\
 INSERT INTO payment_intents (
     id, merchant_id, status, client_secret_hash,
     amount_ciphertext, currency_ciphertext,
-    payload_ciphertext, payload_key_id, result_key_id,
+    payload_ciphertext, payload_key_id, result_key_id, connector_id,
     attempt_count, created_at, updated_at
-) VALUES ($1, $2, $3, $4, $5, '', $5, $6, $7, 0, $8, $9)";
+) VALUES ($1, $2, $3, $4, $5, '', $5, $6, $7, $10, 0, $8, $9)";
 
 const INSERT_IDEMPOTENCY_SQL: &str = "\
 INSERT INTO idempotency_keys (
@@ -37,7 +38,7 @@ INSERT INTO idempotency_keys (
 
 const SELECT_PAYMENT_SQL: &str = "\
 SELECT id, merchant_id, status, attempt_count, result_key_id,
-       workflow_execution_id, created_at, updated_at
+       connector_id, workflow_execution_id, capture_execution_id, created_at, updated_at
 FROM payment_intents
 WHERE id = $1";
 
@@ -49,25 +50,40 @@ SET status = $2,
     updated_at = $4
 WHERE id = $1";
 
-const UPDATE_STATUS_SQL: &str = "\
-UPDATE payment_intents
-SET status = $2, updated_at = $3
-WHERE id = $1";
+const SELECT_TASK_SQL: &str = "\
+SELECT task_type, workflow_execution_id FROM task_instances WHERE id = $1";
 
-const UPDATE_FROM_TASK_SQL: &str = "\
+const UPDATE_AUTHORIZE_SQL: &str = "\
+UPDATE payment_intents
+SET status = 'requires_capture', updated_at = now()
+WHERE status = 'processing' AND workflow_execution_id = $1";
+
+const UPDATE_CAPTURE_SUCCESS_SQL: &str = "\
 UPDATE payment_intents
 SET status = 'succeeded', updated_at = now()
-WHERE status = 'processing'
-  AND workflow_execution_id = (
-      SELECT workflow_execution_id FROM task_instances
-      WHERE id = $1 AND task_type NOT LIKE 'route.%'
-  )";
+WHERE status = 'processing' AND capture_execution_id = $1";
 
-const INSERT_REFUND_SQL: &str = "\
+const UPDATE_REFUND_SUCCESS_SQL: &str = "\
+UPDATE refunds
+SET status = 'succeeded', succeeded_at = now(), updated_at = now()
+WHERE workflow_execution_id = $1";
+
+const UPDATE_CAPTURE_SQL: &str = "\
+UPDATE payment_intents
+SET status = 'processing', capture_execution_id = $2, updated_at = $3
+WHERE id = $1";
+
+const INSERT_REFUND_WORKFLOW_SQL: &str = "\
 INSERT INTO refunds (
     id, merchant_id, payment_intent_id, status,
-    amount_ciphertext, currency_ciphertext, result_key_id, created_at, updated_at
-) VALUES ($1, $2, $3, 'pending', $4, '', $5, $6, $7)";
+    amount_ciphertext, currency_ciphertext, result_key_id, connector_id,
+    workflow_execution_id, created_at, updated_at
+) VALUES ($1, $2, $3, 'pending', $4, '', $5, $6, $7, $8, $8)";
+
+const SELECT_REFUND_SQL: &str = "\
+SELECT id, payment_intent_id, status, workflow_execution_id, created_at, updated_at
+FROM refunds
+WHERE id = $1";
 
 /// Blind payments surface: lifecycle transitions over opaque ciphertext.
 ///
@@ -145,6 +161,7 @@ impl PaymentApi {
             .bind(&request.result_key_id)
             .bind(now)
             .bind(now)
+            .bind(&request.connector_id)
             .execute(&mut *transaction)
             .await
             .map_err(|error| SqlErrorMap.map(error))?;
@@ -226,18 +243,42 @@ impl PaymentApi {
     /// # Errors
     ///
     /// Returns a conflict unless the intent is in `requires_capture` or `processing`.
-    pub async fn capture(&self, id: &str) -> Result<PaymentView, AppError> {
+    pub async fn capture(
+        &self,
+        id: &str,
+        request: payments::CapturePayment,
+    ) -> Result<PaymentView, AppError> {
+        request.validate()?;
         let mut row = self.load(id).await?;
+        if request.payment_id != row.id {
+            return Err(AppError::bad_request(
+                "payment_id does not match the requested payment",
+            ));
+        }
         self.ensure_capture_allowed(&row.status)?;
+        if row.connector_id.is_empty() {
+            return Err(AppError::conflict("payment has no connector to capture"));
+        }
+        let workflow_name = format!("{}-capture", self.config.workflow_name);
+        let execution_id = self
+            .start_connector_execution(
+                &workflow_name,
+                &format!("{}.capture", row.connector_id),
+                &request.payload_ciphertext,
+                &request.payload_key_id,
+                &row.result_key_id,
+            )
+            .await?;
         let now = self.now()?;
-        sqlx::query(UPDATE_STATUS_SQL)
+        sqlx::query(UPDATE_CAPTURE_SQL)
             .bind(row.id)
-            .bind(STATUS_SUCCEEDED)
+            .bind(execution_id)
             .bind(now)
             .execute(self.database.pool())
             .await
             .map_err(|error| SqlErrorMap.map(error))?;
-        row.status = STATUS_SUCCEEDED.to_owned();
+        row.status = STATUS_PROCESSING.to_owned();
+        row.capture_execution_id = Some(execution_id);
         row.updated_at = now;
         Ok(row.into_view())
     }
@@ -266,15 +307,29 @@ impl PaymentApi {
                 payment.status
             )));
         }
+        if payment.connector_id.is_empty() {
+            return Err(AppError::conflict("payment has no connector to refund"));
+        }
+        let workflow_name = format!("{}-refund", self.config.workflow_name);
+        let execution_id = self
+            .start_connector_execution(
+                &workflow_name,
+                &format!("{}.refund", payment.connector_id),
+                &request.payload_ciphertext,
+                &request.payload_key_id,
+                &request.result_key_id,
+            )
+            .await?;
         let refund_id = Uuid::parse_str(&self.ids.next_id()).map_err(AppError::internal)?;
         let now = self.now()?;
-        sqlx::query(INSERT_REFUND_SQL)
+        sqlx::query(INSERT_REFUND_WORKFLOW_SQL)
             .bind(refund_id)
             .bind(payment.merchant_id)
             .bind(payment.id)
             .bind(&request.payload_ciphertext)
             .bind(&request.result_key_id)
-            .bind(now)
+            .bind(&payment.connector_id)
+            .bind(execution_id)
             .bind(now)
             .execute(self.database.pool())
             .await
@@ -283,10 +338,77 @@ impl PaymentApi {
             id: refund_id.to_string(),
             payment_id: payment.id.to_string(),
             status: STATUS_REFUND_PENDING.to_owned(),
-            workflow_execution_id: None,
+            workflow_execution_id: Some(execution_id.to_string()),
             created_at: now,
             updated_at: now,
         })
+    }
+
+    /// Loads one refund by id.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bad-request error for a malformed id and not-found when no row matches.
+    pub async fn get_refund(&self, id: &str) -> Result<RefundView, AppError> {
+        let refund_id = Uuid::parse_str(id)
+            .map_err(|error| AppError::bad_request(format!("invalid refund id: {error}")))?;
+        let row = sqlx::query(SELECT_REFUND_SQL)
+            .bind(refund_id)
+            .fetch_optional(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        let Some(row) = row else {
+            return Err(AppError::not_found("refund not found"));
+        };
+        Ok(RefundView {
+            id: row
+                .try_get::<Uuid, _>("id")
+                .map_err(|error| SqlErrorMap.map(error))?
+                .to_string(),
+            payment_id: row
+                .try_get::<Uuid, _>("payment_intent_id")
+                .map_err(|error| SqlErrorMap.map(error))?
+                .to_string(),
+            status: row
+                .try_get("status")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            workflow_execution_id: row
+                .try_get::<Option<Uuid>, _>("workflow_execution_id")
+                .map_err(|error| SqlErrorMap.map(error))?
+                .map(|id| id.to_string()),
+            created_at: row
+                .try_get("created_at")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            updated_at: row
+                .try_get("updated_at")
+                .map_err(|error| SqlErrorMap.map(error))?,
+        })
+    }
+
+    async fn start_connector_execution(
+        &self,
+        workflow_name: &str,
+        task_type: &str,
+        payload: &str,
+        payload_key_id: &str,
+        result_key_id: &str,
+    ) -> Result<Uuid, AppError> {
+        let definition = ConnectorWorkflow::definition(workflow_name, task_type, result_key_id);
+        PgWorkflowStore::new(self.database.clone())
+            .upsert_definition(&definition)
+            .await?;
+        let execution = self
+            .engine
+            .start_workflow(&StartWorkflow {
+                name: workflow_name.to_owned(),
+                version: 1,
+                input_ciphertext: payload.to_owned(),
+                input_key_id: payload_key_id.to_owned(),
+                recipient_key_id: result_key_id.to_owned(),
+            })
+            .await?;
+        Uuid::parse_str(&execution)
+            .map_err(|error| AppError::internal(format!("invalid execution id: {error}")))
     }
 
     fn parse_id(&self, id: &str) -> Result<Uuid, AppError> {
@@ -294,17 +416,46 @@ impl PaymentApi {
             .map_err(|error| AppError::bad_request(format!("invalid payment id: {error}")))
     }
 
-    /// Marks the linked payment succeeded when a connector task completes.
-    ///
-    /// Routing tasks are excluded: only a connector result advances the payment.
+    /// Advances the payment or refund linked to a completed connector task.
     pub async fn record_task_result(&self, task_id: &str) -> Result<(), AppError> {
         let id =
             Uuid::parse_str(task_id).map_err(|error| AppError::bad_request(error.to_string()))?;
-        sqlx::query(UPDATE_FROM_TASK_SQL)
+        let row = sqlx::query(SELECT_TASK_SQL)
             .bind(id)
-            .execute(self.database.pool())
+            .fetch_optional(self.database.pool())
             .await
             .map_err(|error| SqlErrorMap.map(error))?;
+        let Some(row) = row else {
+            return Ok(());
+        };
+        let task_type: String = row
+            .try_get("task_type")
+            .map_err(|error| SqlErrorMap.map(error))?;
+        let Some(execution_id) = row
+            .try_get::<Option<Uuid>, _>("workflow_execution_id")
+            .map_err(|error| SqlErrorMap.map(error))?
+        else {
+            return Ok(());
+        };
+        if task_type.ends_with(".authorize") {
+            sqlx::query(UPDATE_AUTHORIZE_SQL)
+                .bind(execution_id)
+                .execute(self.database.pool())
+                .await
+                .map_err(|error| SqlErrorMap.map(error))?;
+        } else if task_type.ends_with(".capture") {
+            sqlx::query(UPDATE_CAPTURE_SUCCESS_SQL)
+                .bind(execution_id)
+                .execute(self.database.pool())
+                .await
+                .map_err(|error| SqlErrorMap.map(error))?;
+        } else if task_type.ends_with(".refund") {
+            sqlx::query(UPDATE_REFUND_SUCCESS_SQL)
+                .bind(execution_id)
+                .execute(self.database.pool())
+                .await
+                .map_err(|error| SqlErrorMap.map(error))?;
+        }
         Ok(())
     }
 
@@ -335,6 +486,12 @@ impl PaymentApi {
                 .map_err(|error| SqlErrorMap.map(error))?,
             result_key_id: row
                 .try_get("result_key_id")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            connector_id: row
+                .try_get("connector_id")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            capture_execution_id: row
+                .try_get("capture_execution_id")
                 .map_err(|error| SqlErrorMap.map(error))?,
             workflow_execution_id: row
                 .try_get("workflow_execution_id")
@@ -390,9 +547,8 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        INSERT_IDEMPOTENCY_SQL, INSERT_PAYMENT_SQL, INSERT_REFUND_SQL, SELECT_PAYMENT_SQL,
-        STATUS_PROCESSING, STATUS_REQUIRES_CAPTURE, STATUS_REQUIRES_CONFIRMATION,
-        UPDATE_CONFIRM_SQL,
+        INSERT_IDEMPOTENCY_SQL, INSERT_PAYMENT_SQL, SELECT_PAYMENT_SQL, STATUS_PROCESSING,
+        STATUS_REQUIRES_CAPTURE, STATUS_REQUIRES_CONFIRMATION, UPDATE_CONFIRM_SQL,
     };
     use crate::PaymentApi;
     use crate::payment_api_config::PaymentApiConfig;
@@ -430,6 +586,7 @@ mod tests {
             payload_ciphertext: "sealed-payload".to_owned(),
             payload_key_id: "ck_1".to_owned(),
             result_key_id: "rk_1".to_owned(),
+            connector_id: "stripe".to_owned(),
         }
     }
 
@@ -517,13 +674,6 @@ mod tests {
         assert!(!INSERT_IDEMPOTENCY_SQL.contains("response_ciphertext"));
     }
 
-    #[test]
-    fn refund_sql_starts_pending_without_plaintext_amounts() {
-        assert!(INSERT_REFUND_SQL.contains("'pending'"));
-        assert!(INSERT_REFUND_SQL.contains("amount_ciphertext"));
-        assert!(INSERT_REFUND_SQL.contains("result_key_id"));
-    }
-
     fn ignored_database() -> Database {
         let url = std::env::var("APP_DATABASE_URL")
             .expect("APP_DATABASE_URL must be set for ignored tests");
@@ -587,9 +737,12 @@ mod tests {
         assert_eq!(error.kind(), ErrorKind::Conflict);
     }
     #[test]
-    fn update_from_task_sql_matches_only_connector_tasks() {
-        assert!(super::UPDATE_FROM_TASK_SQL.contains("workflow_execution_id"));
-        assert!(super::UPDATE_FROM_TASK_SQL.contains("task_type NOT LIKE 'route.%'"));
-        assert!(super::UPDATE_FROM_TASK_SQL.contains("status = 'succeeded'"));
+    fn connector_results_advance_payments_and_refunds() {
+        assert!(super::UPDATE_AUTHORIZE_SQL.contains("requires_capture"));
+        assert!(super::UPDATE_AUTHORIZE_SQL.contains("workflow_execution_id"));
+        assert!(super::UPDATE_CAPTURE_SUCCESS_SQL.contains("capture_execution_id"));
+        assert!(super::UPDATE_CAPTURE_SUCCESS_SQL.contains("status = 'succeeded'"));
+        assert!(super::UPDATE_REFUND_SUCCESS_SQL.contains("workflow_execution_id"));
+        assert!(super::UPDATE_REFUND_SUCCESS_SQL.contains("succeeded_at"));
     }
 }

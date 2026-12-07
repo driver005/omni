@@ -10,6 +10,8 @@ pub(crate) struct PaymentRow {
     pub(crate) status: String,
     pub(crate) attempt_count: i32,
     pub(crate) result_key_id: String,
+    pub(crate) connector_id: String,
+    pub(crate) capture_execution_id: Option<uuid::Uuid>,
     pub(crate) workflow_execution_id: Option<uuid::Uuid>,
     pub(crate) created_at: DateTime<Utc>,
     pub(crate) updated_at: DateTime<Utc>,

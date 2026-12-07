@@ -14,6 +14,7 @@ pub struct CreatePayment {
     pub payload_ciphertext: String,
     pub payload_key_id: String,
     pub result_key_id: String,
+    pub connector_id: String,
 }
 
 impl CreatePayment {
@@ -28,6 +29,7 @@ impl CreatePayment {
         payload_ciphertext: impl Into<String>,
         payload_key_id: impl Into<String>,
         result_key_id: impl Into<String>,
+        connector_id: impl Into<String>,
     ) -> Result<Self, AppError> {
         let request = Self {
             merchant_id,
@@ -35,6 +37,7 @@ impl CreatePayment {
             payload_ciphertext: payload_ciphertext.into(),
             payload_key_id: payload_key_id.into(),
             result_key_id: result_key_id.into(),
+            connector_id: connector_id.into(),
         };
         request.validate()?;
         Ok(request)
@@ -50,6 +53,7 @@ impl CreatePayment {
         Checks::ciphertext(&self.payload_ciphertext, "payload_ciphertext")?;
         Checks::text(&self.payload_key_id, "payload_key_id")?;
         Checks::text(&self.result_key_id, "result_key_id")?;
+        Checks::text(&self.connector_id, "connector_id")?;
         Checks::idempotency_key(&self.idempotency_key)
     }
 }
@@ -67,6 +71,7 @@ mod tests {
             "sealed-payload",
             "ck_1",
             "rk_1",
+            "stripe",
         )
         .expect("valid request")
     }
@@ -79,24 +84,43 @@ mod tests {
 
     #[test]
     fn rejects_empty_ciphertext() {
-        assert!(CreatePayment::new(Uuid::now_v7(), "order_123", "", "ck_1", "rk_1").is_err());
+        assert!(
+            CreatePayment::new(Uuid::now_v7(), "order_123", "", "ck_1", "rk_1", "stripe").is_err()
+        );
     }
 
     #[test]
     fn rejects_empty_key_ids() {
-        assert!(CreatePayment::new(Uuid::now_v7(), "order_123", "sealed", " ", "rk_1").is_err());
-        assert!(CreatePayment::new(Uuid::now_v7(), "order_123", "sealed", "ck_1", "").is_err());
+        assert!(
+            CreatePayment::new(Uuid::now_v7(), "order_123", "sealed", " ", "rk_1", "stripe")
+                .is_err()
+        );
+        assert!(
+            CreatePayment::new(Uuid::now_v7(), "order_123", "sealed", "ck_1", "", "stripe")
+                .is_err()
+        );
     }
 
     #[test]
     fn rejects_short_idempotency_key() {
-        assert!(CreatePayment::new(Uuid::now_v7(), "short", "sealed", "ck_1", "rk_1").is_err());
+        assert!(
+            CreatePayment::new(Uuid::now_v7(), "short", "sealed", "ck_1", "rk_1", "stripe")
+                .is_err()
+        );
     }
 
     #[test]
     fn rejects_illegal_idempotency_characters() {
         assert!(
-            CreatePayment::new(Uuid::now_v7(), "order 123!", "sealed", "ck_1", "rk_1").is_err()
+            CreatePayment::new(
+                Uuid::now_v7(),
+                "order 123!",
+                "sealed",
+                "ck_1",
+                "rk_1",
+                "stripe"
+            )
+            .is_err()
         );
     }
 

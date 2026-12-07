@@ -100,9 +100,12 @@ impl PaymentClient {
             .post_json("/v1/workflows", &definition)
             .await?;
 
-        let execution_id = match self.config.merchant_id() {
-            Some(merchant_id) => self.start_through_api(merchant_id, &input).await?,
-            None => self.start_execution(&input).await?,
+        let (execution_id, payment_id) = match self.config.merchant_id() {
+            Some(merchant_id) => {
+                let (execution, payment) = self.start_through_api(merchant_id, &input).await?;
+                (execution, Some(payment))
+            }
+            None => (self.start_execution(&input).await?, None),
         };
         println!(
             "{}",
@@ -110,7 +113,12 @@ impl PaymentClient {
         );
 
         self.wait_for_completion(&execution_id).await?;
-        self.decrypt_result(&identity, &execution_id).await
+        let provider_reference = self.decrypt_result(&identity, &execution_id).await?;
+        if let Some(payment_id) = payment_id.as_deref() {
+            self.capture_and_refund(&identity, payment_id, &provider_reference)
+                .await?;
+        }
+        Ok(())
     }
 
     async fn start_execution(&self, input: &str) -> Result<String, AppError> {
@@ -133,7 +141,11 @@ impl PaymentClient {
             .ok_or_else(|| AppError::internal("start response missing execution_id"))
     }
 
-    async fn start_through_api(&self, merchant_id: &str, input: &str) -> Result<String, AppError> {
+    async fn start_through_api(
+        &self,
+        merchant_id: &str,
+        input: &str,
+    ) -> Result<(String, String), AppError> {
         let merchant_id = uuid::Uuid::parse_str(merchant_id)
             .map_err(|error| AppError::bad_request(error.to_string()))?;
         let idempotency_key = format!("demo-{}", uuid::Uuid::now_v7());
@@ -147,6 +159,7 @@ impl PaymentClient {
                     input,
                     self.config.router_key_id(),
                     self.config.client_key_id(),
+                    self.config.connector_id(),
                 )?,
             )
             .await?;
@@ -163,7 +176,7 @@ impl PaymentClient {
             )
             .await?;
         if let Some(execution) = confirmed["workflow_execution_id"].as_str() {
-            return Ok(execution.to_owned());
+            return Ok((execution.to_owned(), payment_id));
         }
         let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
         loop {
@@ -172,10 +185,121 @@ impl PaymentClient {
                 .get_json(&format!("/v1/payments/{payment_id}"))
                 .await?;
             if let Some(execution) = payment["workflow_execution_id"].as_str() {
-                return Ok(execution.to_owned());
+                return Ok((execution.to_owned(), payment_id));
             }
             if tokio::time::Instant::now() >= deadline {
                 return Err(AppError::internal("payment did not start a workflow"));
+            }
+            tokio::time::sleep(POLL_INTERVAL).await;
+        }
+    }
+
+    async fn capture_and_refund(
+        &self,
+        identity: &ClientIdentity,
+        payment_id: &str,
+        provider_reference: &str,
+    ) -> Result<(), AppError> {
+        let payment_uuid = uuid::Uuid::parse_str(payment_id).map_err(AppError::internal)?;
+        let encryptor = TaskEncryptor;
+        let capture_payload = json!({
+            "idempotency_key": format!("capture-{}", uuid::Uuid::now_v7()),
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "payment_method_token": provider_reference,
+            "metadata": {},
+        })
+        .to_string();
+        let capture_sealed = encryptor
+            .seal(
+                &self.transport,
+                identity,
+                self.config.connector_key_id(),
+                &capture_payload,
+            )
+            .await?;
+        let _: serde_json::Value = self
+            .transport
+            .post_json(
+                &format!("/v1/payments/{payment_id}/capture"),
+                &payments::CapturePayment::new(
+                    payment_uuid,
+                    capture_sealed,
+                    self.config.connector_key_id(),
+                )?,
+            )
+            .await?;
+        self.wait_for_payment(payment_id).await?;
+        println!("{}", json!({"state": "CAPTURED", "payment_id": payment_id}));
+
+        let refund_payload = json!({
+            "idempotency_key": format!("refund-{}", uuid::Uuid::now_v7()),
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "payment_method_token": provider_reference,
+            "metadata": {},
+        })
+        .to_string();
+        let refund_sealed = encryptor
+            .seal(
+                &self.transport,
+                identity,
+                self.config.connector_key_id(),
+                &refund_payload,
+            )
+            .await?;
+        let refund: serde_json::Value = self
+            .transport
+            .post_json(
+                &format!("/v1/payments/{payment_id}/refund"),
+                &payments::RefundPayment::new(
+                    payment_uuid,
+                    format!("refund-{}", uuid::Uuid::now_v7()),
+                    refund_sealed,
+                    self.config.connector_key_id(),
+                    self.config.client_key_id(),
+                )?,
+            )
+            .await?;
+        let refund_id = refund["id"]
+            .as_str()
+            .ok_or_else(|| AppError::internal("refund response missing id"))?;
+        self.wait_for_refund(refund_id).await?;
+        println!("{}", json!({"state": "REFUNDED", "refund_id": refund_id}));
+        Ok(())
+    }
+
+    async fn wait_for_payment(&self, payment_id: &str) -> Result<(), AppError> {
+        let deadline =
+            tokio::time::Instant::now() + Duration::from_secs(self.config.timeout_secs());
+        loop {
+            let payment: serde_json::Value = self
+                .transport
+                .get_json(&format!("/v1/payments/{payment_id}"))
+                .await?;
+            if payment["status"].as_str() == Some("succeeded") {
+                return Ok(());
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(AppError::internal("capture did not complete"));
+            }
+            tokio::time::sleep(POLL_INTERVAL).await;
+        }
+    }
+
+    async fn wait_for_refund(&self, refund_id: &str) -> Result<(), AppError> {
+        let deadline =
+            tokio::time::Instant::now() + Duration::from_secs(self.config.timeout_secs());
+        loop {
+            let refund: serde_json::Value = self
+                .transport
+                .get_json(&format!("/v1/refunds/{refund_id}"))
+                .await?;
+            if refund["status"].as_str() == Some("succeeded") {
+                return Ok(());
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(AppError::internal("refund did not complete"));
             }
             tokio::time::sleep(POLL_INTERVAL).await;
         }
@@ -210,7 +334,7 @@ impl PaymentClient {
         &self,
         identity: &ClientIdentity,
         execution_id: &str,
-    ) -> Result<(), AppError> {
+    ) -> Result<String, AppError> {
         let tasks: Vec<TaskView> = self
             .transport
             .get_json(&format!("/v1/tasks?workflow_id={execution_id}"))
@@ -238,7 +362,9 @@ impl PaymentClient {
                         "provider_reference": value.get("provider_reference"),
                     })
                 );
-                return Ok(());
+                if let Some(reference) = value["provider_reference"].as_str() {
+                    return Ok(reference.to_owned());
+                }
             }
         }
         Err(AppError::not_found("no decryptable connector result"))

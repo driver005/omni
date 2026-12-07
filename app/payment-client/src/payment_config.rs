@@ -71,8 +71,6 @@ impl PaymentConfig {
         &self.router_key_id
     }
 
-
-
     /// Connector id used in the envelope and task type.
     #[must_use]
     pub fn connector_id(&self) -> &str {

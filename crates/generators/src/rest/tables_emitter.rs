@@ -1,9 +1,9 @@
-use std::fmt::Write;
-
 use errors::AppError;
+use quote::quote;
 
 use crate::column_type::ColumnType;
 use crate::rest::header::GeneratedHeader;
+use crate::rest::rust_source::RustSource;
 use crate::schema_column::SchemaColumn;
 use crate::schema_graph::SchemaGraph;
 use crate::schema_table::SchemaTable;
@@ -27,66 +27,83 @@ impl TablesEmitter {
     ///
     /// # Errors
     ///
-    /// Returns an internal error if writing into the source buffer fails.
+    /// Returns an internal error if the generated tokens cannot be parsed back into Rust.
     pub fn emit(&self, graph: &SchemaGraph, header: &GeneratedHeader) -> Result<String, AppError> {
         let mut tables: Vec<&SchemaTable> = graph.tables().iter().collect();
         tables.sort_by(|left, right| left.name().cmp(right.name()));
 
-        let mut source = String::new();
-        writeln!(source, "{}", header.comment_line())
-            .map_err(|error| AppError::Internal(error.to_string()))?;
-        source.push_str("//! Generated table metadata for generic CRUD handlers.\n\n");
-        source.push_str(
-            "/// One generated column description.\n\
-             pub struct GeneratedColumn {\n\
-             \x20   /// Column name.\n\
-             \x20   pub name: &'static str,\n\
-             \x20   /// Type tag: uuid, text, integer, bigint, boolean, timestamptz, json, bytea.\n\
-             \x20   pub type_tag: &'static str,\n\
-             \x20   /// Ciphertext columns are output-only for filters/sorts.\n\
-             \x20   pub encrypted: bool,\n\
-             \x20   /// Primary key marker.\n\
-             \x20   pub primary_key: bool,\n\
-             \x20   /// Nullable marker.\n\
-             \x20   pub nullable: bool,\n\
-             }\n\n\
-             /// One generated table description.\n\
-             pub struct GeneratedTable {\n\
-             \x20   /// SQL table name.\n\
-             \x20   pub name: &'static str,\n\
-             \x20   /// Primary key column name.\n\
-             \x20   pub primary_key: &'static str,\n\
-             \x20   /// Columns in declaration order.\n\
-             \x20   pub columns: &'static [GeneratedColumn],\n\
-             }\n\n",
-        );
+        let entries = tables
+            .iter()
+            .map(|table| {
+                let name = table.name();
+                let primary_key = table.primary_key().map_or("id", SchemaColumn::name);
+                let columns = table
+                    .columns()
+                    .iter()
+                    .map(|column| {
+                        let name = column.name();
+                        let type_tag = self.type_tag(column.column_type());
+                        let encrypted = column.is_encrypted();
+                        let primary_key = column.is_primary_key();
+                        let nullable = column.is_nullable();
+                        quote! {
+                            GeneratedColumn {
+                                name: #name,
+                                type_tag: #type_tag,
+                                encrypted: #encrypted,
+                                primary_key: #primary_key,
+                                nullable: #nullable,
+                            }
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                quote! {
+                    GeneratedTable {
+                        name: #name,
+                        primary_key: #primary_key,
+                        columns: &[#(#columns),*],
+                    }
+                }
+            })
+            .collect::<Vec<_>>();
 
-        source.push_str("/// Every generated table, in schema order.\n#[must_use]\n");
-        source.push_str("pub fn tables() -> &'static [GeneratedTable] {\n    &[\n");
-        for table in tables {
-            let pk = table.primary_key().map_or("id", SchemaColumn::name);
-            writeln!(
-                source,
-                "        GeneratedTable {{\n            name: \"{}\",\n            primary_key: \"{pk}\",\n            columns: &[",
-                table.name()
-            )
-            .map_err(|error| AppError::Internal(error.to_string()))?;
-            for column in table.columns() {
-                writeln!(
-                    source,
-                    "                GeneratedColumn {{ name: \"{}\", type_tag: \"{}\", encrypted: {}, primary_key: {}, nullable: {} }},",
-                    column.name(),
-                    self.type_tag(column.column_type()),
-                    column.is_encrypted(),
-                    column.is_primary_key(),
-                    column.is_nullable()
-                )
-                .map_err(|error| AppError::Internal(error.to_string()))?;
-            }
-            source.push_str("            ],\n        },\n");
-        }
-        source.push_str("    ]\n}\n");
-        Ok(source)
+        RustSource::new().artifact(
+            header,
+            false,
+            quote! {
+                //! Generated table metadata for generic CRUD handlers.
+
+                /// One generated column description.
+                pub struct GeneratedColumn {
+                    /// Column name.
+                    pub name: &'static str,
+                    /// Type tag: uuid, text, integer, bigint, boolean, timestamptz, json, bytea.
+                    pub type_tag: &'static str,
+                    /// Ciphertext columns are output-only for filters/sorts.
+                    pub encrypted: bool,
+                    /// Primary key marker.
+                    pub primary_key: bool,
+                    /// Nullable marker.
+                    pub nullable: bool,
+                }
+
+                /// One generated table description.
+                pub struct GeneratedTable {
+                    /// SQL table name.
+                    pub name: &'static str,
+                    /// Primary key column name.
+                    pub primary_key: &'static str,
+                    /// Columns in declaration order.
+                    pub columns: &'static [GeneratedColumn],
+                }
+
+                /// Every generated table, in schema order.
+                #[must_use]
+                pub fn tables() -> &'static [GeneratedTable] {
+                    &[#(#entries),*]
+                }
+            },
+        )
     }
 
     fn type_tag(&self, column_type: ColumnType) -> &'static str {

@@ -1,6 +1,65 @@
 {
   "components": {
     "schemas": {
+      "AnalyticsDailyRollup": {
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "event_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "merchant_id": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "merchant_id",
+          "metric",
+          "event_count",
+          "updated_at"
+        ],
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          }
+        ]
+      },
+      "AnalyticsDailyRollupCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "event_count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_count"
+        ],
+        "type": "object"
+      },
+      "AnalyticsDailyRollupPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "event_count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ApiKey": {
         "properties": {
           "client_id": {
@@ -304,6 +363,12 @@
           "connector_registry_id": {
             "type": "string"
           },
+          "constraints_ciphertext": {
+            "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
+            "readOnly": true,
+            "type": "string",
+            "x-encrypted": true
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -355,6 +420,12 @@
           "connector_registry_id": {
             "type": "string"
           },
+          "constraints_ciphertext": {
+            "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
+            "readOnly": true,
+            "type": "string",
+            "x-encrypted": true
+          },
           "operation": {
             "type": "string"
           },
@@ -384,6 +455,12 @@
         "properties": {
           "connector_registry_id": {
             "type": "string"
+          },
+          "constraints_ciphertext": {
+            "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
+            "readOnly": true,
+            "type": "string",
+            "x-encrypted": true
           },
           "operation": {
             "type": "string"
@@ -542,6 +619,10 @@
       },
       "ConnectorHealth": {
         "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "type": "string"
+          },
           "connector_account_id": {
             "type": "string"
           },
@@ -588,7 +669,8 @@
           "id",
           "connector_account_id",
           "status",
-          "consecutive_failures"
+          "consecutive_failures",
+          "checked_at"
         ],
         "type": "object",
         "x-relations": [
@@ -602,6 +684,10 @@
       "ConnectorHealthCreate": {
         "additionalProperties": false,
         "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "type": "string"
+          },
           "connector_account_id": {
             "type": "string"
           },
@@ -644,13 +730,18 @@
         "required": [
           "connector_account_id",
           "status",
-          "consecutive_failures"
+          "consecutive_failures",
+          "checked_at"
         ],
         "type": "object"
       },
       "ConnectorHealthPatch": {
         "additionalProperties": false,
         "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "type": "string"
+          },
           "connector_account_id": {
             "type": "string"
           },
@@ -1289,6 +1380,11 @@
             "column": "payment_attempt_id",
             "ref_column": "id",
             "table": "payment_attempts"
+          },
+          {
+            "column": "connector_account_id",
+            "ref_column": "id",
+            "table": "connector_accounts"
           }
         ]
       },
@@ -2279,6 +2375,11 @@
             "column": "payment_method_id",
             "ref_column": "id",
             "table": "payment_methods"
+          },
+          {
+            "column": "connector_account_id",
+            "ref_column": "id",
+            "table": "connector_accounts"
           }
         ]
       },
@@ -3689,6 +3790,11 @@
             "column": "merchant_id",
             "ref_column": "id",
             "table": "merchants"
+          },
+          {
+            "column": "connector_account_id",
+            "ref_column": "id",
+            "table": "connector_accounts"
           }
         ]
       },
@@ -4154,9 +4260,21 @@
               "null"
             ]
           },
+          "sync_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "updated_at": {
             "format": "date-time",
             "type": "string"
+          },
+          "void_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "workflow_execution_id": {
             "type": [
@@ -4330,6 +4448,18 @@
               "null"
             ]
           },
+          "sync_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "void_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "workflow_execution_id": {
             "type": [
               "string",
@@ -4472,6 +4602,18 @@
             "type": "string"
           },
           "status_reason_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sync_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "void_execution_id": {
             "type": [
               "string",
               "null"
@@ -4844,12 +4986,21 @@
               "null"
             ]
           },
+          "cancel_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "canceled_at": {
             "format": "date-time",
             "type": [
               "string",
               "null"
             ]
+          },
+          "connector_id": {
+            "type": "string"
           },
           "created_at": {
             "format": "date-time",
@@ -4900,12 +5051,21 @@
           "payout_type": {
             "type": "string"
           },
+          "result_key_id": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
           },
           "updated_at": {
             "format": "date-time",
             "type": "string"
+          },
+          "workflow_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -4916,7 +5076,9 @@
           "amount_ciphertext",
           "currency_ciphertext",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "connector_id",
+          "result_key_id"
         ],
         "type": "object",
         "x-relations": [
@@ -5029,6 +5191,11 @@
             "column": "payout_id",
             "ref_column": "id",
             "table": "payouts"
+          },
+          {
+            "column": "connector_account_id",
+            "ref_column": "id",
+            "table": "connector_accounts"
           }
         ]
       },
@@ -5190,12 +5357,21 @@
               "null"
             ]
           },
+          "cancel_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "canceled_at": {
             "format": "date-time",
             "type": [
               "string",
               "null"
             ]
+          },
+          "connector_id": {
+            "type": "string"
           },
           "currency_ciphertext": {
             "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
@@ -5239,8 +5415,17 @@
           "payout_type": {
             "type": "string"
           },
+          "result_key_id": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
+          },
+          "workflow_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -5248,7 +5433,9 @@
           "status",
           "payout_type",
           "amount_ciphertext",
-          "currency_ciphertext"
+          "currency_ciphertext",
+          "connector_id",
+          "result_key_id"
         ],
         "type": "object"
       },
@@ -5268,12 +5455,21 @@
               "null"
             ]
           },
+          "cancel_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "canceled_at": {
             "format": "date-time",
             "type": [
               "string",
               "null"
             ]
+          },
+          "connector_id": {
+            "type": "string"
           },
           "currency_ciphertext": {
             "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
@@ -5317,8 +5513,17 @@
           "payout_type": {
             "type": "string"
           },
+          "result_key_id": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
+          },
+          "workflow_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -5484,6 +5689,12 @@
               "null"
             ]
           },
+          "sync_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "updated_at": {
             "format": "date-time",
             "type": "string"
@@ -5618,6 +5829,11 @@
             "column": "refund_id",
             "ref_column": "id",
             "table": "refunds"
+          },
+          {
+            "column": "connector_account_id",
+            "ref_column": "id",
+            "table": "connector_accounts"
           }
         ]
       },
@@ -5825,6 +6041,12 @@
               "null"
             ]
           },
+          "sync_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "workflow_execution_id": {
             "type": [
               "string",
@@ -5900,6 +6122,12 @@
           },
           "succeeded_at": {
             "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sync_execution_id": {
             "type": [
               "string",
               "null"
@@ -6192,6 +6420,11 @@
             "column": "routing_rule_id",
             "ref_column": "id",
             "table": "routing_rules"
+          },
+          {
+            "column": "connector_account_id",
+            "ref_column": "id",
+            "table": "connector_accounts"
           }
         ]
       },
@@ -7237,10 +7470,526 @@
   "info": {
     "description": "Generated REST surface. Encrypted columns are output-only.",
     "title": "api API",
-    "version": "bb7d023e9d00"
+    "version": "32f52896e307"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/analytics_daily_rollups": {
+      "get": {
+        "operationId": "list_analytics_daily_rollups",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "event_count",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "updated_at",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Column to order by; prefix with '-' for descending.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "merchant_id",
+                "metric",
+                "event_count",
+                "updated_at"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnalyticsDailyRollup"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows matching the filters."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid filter or pagination."
+          }
+        },
+        "summary": "List analytics_daily_rollups",
+        "tags": [
+          "analytics_daily_rollups"
+        ]
+      },
+      "post": {
+        "operationId": "create_analytics_daily_rollups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsDailyRollupCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDailyRollup"
+                }
+              }
+            },
+            "description": "Created row, including output-only columns."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid payload."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Payload failed validation."
+          }
+        },
+        "summary": "Create a row in analytics_daily_rollups",
+        "tags": [
+          "analytics_daily_rollups"
+        ]
+      }
+    },
+    "/v1/analytics_daily_rollups/{id}": {
+      "delete": {
+        "operationId": "delete_analytics_daily_rollup",
+        "parameters": [
+          {
+            "description": "Primary key (day) of the row.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Row not found."
+          }
+        },
+        "summary": "Delete one row of analytics_daily_rollups",
+        "tags": [
+          "analytics_daily_rollups"
+        ]
+      },
+      "get": {
+        "operationId": "get_analytics_daily_rollup",
+        "parameters": [
+          {
+            "description": "Primary key (day) of the row.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDailyRollup"
+                }
+              }
+            },
+            "description": "Row, including output-only columns."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Row not found."
+          }
+        },
+        "summary": "get one row of analytics_daily_rollups",
+        "tags": [
+          "analytics_daily_rollups"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_analytics_daily_rollup",
+        "parameters": [
+          {
+            "description": "Primary key (day) of the row.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsDailyRollupPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDailyRollup"
+                }
+              }
+            },
+            "description": "Row, including output-only columns."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid payload."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Row not found."
+          }
+        },
+        "summary": "patch one row of analytics_daily_rollups",
+        "tags": [
+          "analytics_daily_rollups"
+        ]
+      }
+    },
+    "/v1/analytics_daily_rollups/{id}/claim": {
+      "post": {
+        "operationId": "claim_analytics_daily_rollup",
+        "parameters": [
+          {
+            "description": "Primary key (day) of the row.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDailyRollup"
+                }
+              }
+            },
+            "description": "Action result."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Row not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Action conflicts with the current state."
+          }
+        },
+        "summary": "claim action for one row of analytics_daily_rollups",
+        "tags": [
+          "analytics_daily_rollups"
+        ]
+      }
+    },
+    "/v1/analytics_daily_rollups/{id}/result": {
+      "post": {
+        "operationId": "result_analytics_daily_rollup",
+        "parameters": [
+          {
+            "description": "Primary key (day) of the row.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDailyRollup"
+                }
+              }
+            },
+            "description": "Action result."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Row not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Action conflicts with the current state."
+          }
+        },
+        "summary": "result action for one row of analytics_daily_rollups",
+        "tags": [
+          "analytics_daily_rollups"
+        ]
+      }
+    },
     "/v1/api_keys": {
       "get": {
         "operationId": "list_api_keys",
@@ -10053,6 +10802,16 @@
             }
           },
           {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "checked_at",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
             "description": "Column to order by; prefix with '-' for descending.",
             "in": "query",
             "name": "sort",
@@ -10066,7 +10825,8 @@
                 "success_rate_bps",
                 "latency_p95_ms",
                 "last_success_at",
-                "last_failure_at"
+                "last_failure_at",
+                "checked_at"
               ],
               "type": "string"
             }
@@ -22597,6 +23357,30 @@
             }
           },
           {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "void_execution_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "sync_execution_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
             "description": "Column to order by; prefix with '-' for descending.",
             "in": "query",
             "name": "sort",
@@ -22624,7 +23408,9 @@
                 "workflow_execution_id",
                 "connector_id",
                 "capture_execution_id",
-                "refund_execution_id"
+                "refund_execution_id",
+                "void_execution_id",
+                "sync_execution_id"
               ],
               "type": "string"
             }
@@ -25438,6 +26224,48 @@
             }
           },
           {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "connector_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "result_key_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "workflow_execution_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "cancel_execution_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
             "description": "Column to order by; prefix with '-' for descending.",
             "in": "query",
             "name": "sort",
@@ -25453,7 +26281,11 @@
                 "created_at",
                 "updated_at",
                 "arrived_at",
-                "canceled_at"
+                "canceled_at",
+                "connector_id",
+                "result_key_id",
+                "workflow_execution_id",
+                "cancel_execution_id"
               ],
               "type": "string"
             }
@@ -26612,6 +27444,18 @@
             }
           },
           {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "sync_execution_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
             "description": "Column to order by; prefix with '-' for descending.",
             "in": "query",
             "name": "sort",
@@ -26629,7 +27473,8 @@
                 "canceled_at",
                 "result_key_id",
                 "workflow_execution_id",
-                "connector_id"
+                "connector_id",
+                "sync_execution_id"
               ],
               "type": "string"
             }
@@ -31627,5 +32472,5 @@
       "url": "/v1"
     }
   ],
-  "x-generated-by": "generator-rest bb7d023e9d007ad8a94af97b7721175629b260d27c9de701972fc6ca8da525ba @generated"
+  "x-generated-by": "generator-rest 32f52896e3072381a67ccc8636c6f8fe16ac14b18a11b63875a302b0de0523c8 @generated"
 }

@@ -1,10 +1,11 @@
-use std::fmt::Write;
-
 use errors::AppError;
+use proc_macro2::TokenStream;
+use quote::quote;
 
 use crate::generate_options::GenerateOptions;
 use crate::rest::header::GeneratedHeader;
 use crate::rest::naming::Naming;
+use crate::rest::rust_source::RustSource;
 use crate::schema_column::SchemaColumn;
 use crate::schema_graph::SchemaGraph;
 use crate::schema_table::SchemaTable;
@@ -26,7 +27,7 @@ impl ModelsEmitter {
     ///
     /// # Errors
     ///
-    /// Returns an internal error if writing into the source buffer fails.
+    /// Returns an internal error if the generated tokens cannot be parsed back into Rust.
     pub fn emit(
         &self,
         graph: &SchemaGraph,
@@ -34,103 +35,107 @@ impl ModelsEmitter {
         header: &GeneratedHeader,
     ) -> Result<String, AppError> {
         let naming = Naming::new();
-        let mut source = String::new();
-        writeln!(source, "{}", header.comment_line())
-            .map_err(|error| AppError::Internal(error.to_string()))?;
-        source.push_str(
-            "\n//! Generated DTOs. Encrypted columns are opaque strings and output-only;\n\
-             //! they never appear on create or patch payloads.\n\n\
-             use serde::{Deserialize, Serialize};\n",
-        );
-
+        let mut items = Vec::new();
         for table in graph.tables() {
-            self.write_row_struct(&mut source, table, &naming)?;
-            self.write_payload_struct(
-                &mut source,
+            items.push(self.row_struct(table, &naming)?);
+            items.push(self.payload_struct(
                 table,
                 &naming.create_type_name(table.name()),
                 "create",
                 true,
-            )?;
-            self.write_payload_struct(
-                &mut source,
+            )?);
+            items.push(self.payload_struct(
                 table,
                 &naming.patch_type_name(table.name()),
                 "patch",
                 false,
-            )?;
+            )?);
         }
 
+        let mut source = RustSource::new().artifact(
+            header,
+            true,
+            quote! {
+                //! Generated DTOs. Encrypted columns are opaque strings and output-only;
+                //! they never appear on create or patch payloads.
+
+                use serde::{Deserialize, Serialize};
+
+                #(#items)*
+            },
+        )?;
+
+        let empty_payloads = graph
+            .tables()
+            .iter()
+            .filter(|table| table.writable_columns().is_empty())
+            .flat_map(|table| {
+                [
+                    naming.create_type_name(table.name()),
+                    naming.patch_type_name(table.name()),
+                ]
+            })
+            .collect::<Vec<_>>();
+        self.mark_empty_payloads(&mut source, &empty_payloads);
         Ok(source)
     }
 
-    /// Writes the row struct, including output-only encrypted columns.
-    fn write_row_struct(
-        &self,
-        source: &mut String,
-        table: &SchemaTable,
-        naming: &Naming,
-    ) -> Result<(), AppError> {
-        let type_name = naming.type_name(table.name());
-        writeln!(source, "\n/// Row of the `{}` table.", table.name())
-            .map_err(|error| AppError::Internal(error.to_string()))?;
-        writeln!(
-            source,
-            "#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]\npub struct {type_name} {{"
-        )
-        .map_err(|error| AppError::Internal(error.to_string()))?;
-        for column in table.columns() {
-            self.write_field(source, column, false)?;
-        }
-        source.push_str("}\n");
-        Ok(())
+    /// Renders the row struct, including output-only encrypted columns.
+    fn row_struct(&self, table: &SchemaTable, naming: &Naming) -> Result<TokenStream, AppError> {
+        let ident = RustSource::new().ident(&naming.type_name(table.name()))?;
+        let doc = format!(" Row of the `{}` table.", table.name());
+        let fields = table
+            .columns()
+            .iter()
+            .map(|column| self.field(column, false))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(quote! {
+            #[doc = #doc]
+            #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+            pub struct #ident {
+                #(#fields),*
+            }
+        })
     }
 
-    /// Writes a create or patch payload struct, excluding encrypted columns.
-    fn write_payload_struct(
+    /// Renders a create or patch payload struct, excluding encrypted columns.
+    fn payload_struct(
         &self,
-        source: &mut String,
         table: &SchemaTable,
         type_name: &str,
         verb: &str,
         require_non_nullable: bool,
-    ) -> Result<(), AppError> {
-        writeln!(
-            source,
-            "\n/// {verb} payload for `{}`. Encrypted and server-generated columns are omitted.",
+    ) -> Result<TokenStream, AppError> {
+        let ident = RustSource::new().ident(type_name)?;
+        let doc = format!(
+            " {verb} payload for `{}`. Encrypted and server-generated columns are omitted.",
             table.name()
-        )
-        .map_err(|error| AppError::Internal(error.to_string()))?;
-        writeln!(
-            source,
-            "#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]\npub struct {type_name} {{"
-        )
-        .map_err(|error| AppError::Internal(error.to_string()))?;
-        let columns = table.writable_columns();
-        if columns.is_empty() {
-            source.push_str("    // no writable columns\n");
-        }
-        for column in columns {
-            let optional = !require_non_nullable || column.is_nullable();
-            self.write_field(source, column, optional)?;
-        }
-        source.push_str("}\n");
-        Ok(())
+        );
+        let fields = table
+            .writable_columns()
+            .into_iter()
+            .map(|column| {
+                let optional = !require_non_nullable || column.is_nullable();
+                self.field(column, optional)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(quote! {
+            #[doc = #doc]
+            #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+            pub struct #ident {
+                #(#fields),*
+            }
+        })
     }
 
-    /// Writes one struct field with a doc comment.
-    fn write_field(
-        &self,
-        source: &mut String,
-        column: &SchemaColumn,
-        force_optional: bool,
-    ) -> Result<(), AppError> {
+    /// Renders one struct field with a doc comment.
+    fn field(&self, column: &SchemaColumn, force_optional: bool) -> Result<TokenStream, AppError> {
         let doc = if column.is_encrypted() {
-            "Ciphertext. Output-only in filters and sort keys; accepted as ciphertext on writes."
+            " Ciphertext. Output-only in filters and sort keys; accepted as ciphertext on writes."
         } else if column.is_primary_key() {
-            "Primary key."
+            " Primary key."
         } else {
-            "Column value."
+            " Column value."
         };
         let rust_type = if column.is_encrypted() {
             "String".to_owned()
@@ -139,11 +144,21 @@ impl ModelsEmitter {
         } else {
             column.column_type().rust_type().to_owned()
         };
-        writeln!(
-            source,
-            "    /// {doc}\n    pub {}: {rust_type},",
-            column.name()
-        )
-        .map_err(|error| AppError::Internal(error.to_string()))
+        let rust_type: syn::Type =
+            syn::parse_str(&rust_type).map_err(|error| AppError::Internal(error.to_string()))?;
+        let ident = RustSource::new().ident(column.name())?;
+        Ok(quote! {
+            #[doc = #doc]
+            pub #ident: #rust_type
+        })
+    }
+
+    /// Restores the `// no writable columns` marker that a syntax tree cannot carry.
+    fn mark_empty_payloads(&self, source: &mut String, empty_payloads: &[String]) {
+        for type_name in empty_payloads {
+            let empty = format!("pub struct {type_name} {{}}");
+            let marked = format!("pub struct {type_name} {{\n    // no writable columns\n}}");
+            *source = source.replace(&empty, &marked);
+        }
     }
 }

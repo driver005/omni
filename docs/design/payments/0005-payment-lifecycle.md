@@ -250,7 +250,7 @@ The implemented routes are in `app/crates/api/src/api_operation.rs` and dispatch
 | `GET /v1/payments/{id}/attempts` | list attempts | n/a | implemented |
 | `POST /v1/payments/{id}/refund` | convenience refund | required | implemented, metadata only |
 | `POST /v1/refunds` | create refund | required | planned |
-| `POST /v1/refunds/{id}/sync` | pull refund state | optional | planned |
+| `POST /v1/refunds/{id}/sync` | pull refund state | optional | implemented |
 | `POST /v1/mandates/{id}/revoke` | revoke mandate | required | planned |
 | `POST /v1/payouts/{id}/cancel` | cancel payout | required | planned |
 | `POST /v1/disputes/{id}/evidence` | submit evidence | required | planned |

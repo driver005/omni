@@ -198,6 +198,20 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
         "select sync_execution_id from payment_intents order by created_at desc limit 1" | head -n1)"
     [[ -n "${SYNC_EXEC_ID}" ]] || fail "sync execution id was not recorded"
     echo "ok: provider sync returned the sealed provider state"
+    APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-4" \
+        APP_ROUTER_KEY_ID="routing-1" APP_CONNECTOR_KEY_ID="stripe-1" \
+        APP_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \
+        APP_OPERATION="refund-sync" APP_MERCHANT_ID="${APP_MERCHANT_ID}" \
+        timeout 90 "${BIN}/payment-client" >"${WORK}/refund-sync.log" 2>&1 \
+        || { cat "${WORK}/refund-sync.log"; fail "refund sync client"; }
+    grep -q '"state":"REFUND_SYNCED"' "${WORK}/refund-sync.log" \
+        || { cat "${WORK}/refund-sync.log"; fail "refund sync did not complete"; }
+    grep -q 'succeeded' "${WORK}/refund-sync.log" \
+        || { cat "${WORK}/refund-sync.log"; fail "refund sync missing provider state"; }
+    REFUND_SYNC_ID="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select sync_execution_id from refunds order by created_at desc limit 1" | head -n1)"
+    [[ -n "${REFUND_SYNC_ID}" ]] || fail "refund sync execution id was not recorded"
+    echo "ok: refund sync returned the sealed provider state"
 fi
 
 

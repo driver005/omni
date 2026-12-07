@@ -28,6 +28,10 @@ class Handler(BaseHTTPRequestHandler):
                 {"id": reference, "status": "succeeded", "object": "payment_intent"}
             )
             return
+        if path.startswith("/v1/refunds/"):
+            reference = path.rsplit("/", 1)[-1]
+            self._reply({"id": reference, "status": "succeeded", "object": "refund"})
+            return
         self.send_response(404)
         self.end_headers()
 

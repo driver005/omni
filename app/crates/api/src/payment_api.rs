@@ -121,6 +121,16 @@ WHERE id = (
     LIMIT 1
 )";
 
+const SELECT_REFUND_SYNC_SQL: &str = "\
+SELECT id, status, connector_id, result_key_id
+FROM refunds
+WHERE id = $1";
+
+const UPDATE_REFUND_SYNC_SQL: &str = "\
+UPDATE refunds
+SET sync_execution_id = $2, updated_at = $3
+WHERE id = $1";
+
 const UPDATE_SYNC_SQL: &str = "\
 UPDATE payment_intents
 SET sync_execution_id = $2, updated_at = $3
@@ -134,7 +144,8 @@ INSERT INTO refunds (
 ) VALUES ($1, $2, $3, 'pending', $4, '', $5, $6, $7, $8, $8)";
 
 const SELECT_REFUND_SQL: &str = "\
-SELECT id, payment_intent_id, status, workflow_execution_id, created_at, updated_at
+SELECT id, payment_intent_id, status, workflow_execution_id, sync_execution_id,
+       created_at, updated_at
 FROM refunds
 WHERE id = $1";
 
@@ -558,9 +569,67 @@ impl PaymentApi {
             payment_id: payment.id.to_string(),
             status: STATUS_REFUND_PENDING.to_owned(),
             workflow_execution_id: Some(execution_id.to_string()),
+            sync_execution_id: None,
             created_at: now,
             updated_at: now,
         })
+    }
+
+    /// Starts a provider sync for one refund and returns the execution carrying the sealed result.
+    ///
+    /// # Errors
+    ///
+    /// Returns not-found for an unknown refund, a bad request on a mismatched id, and a conflict
+    /// when the refund has no connector.
+    pub async fn sync_refund(
+        &self,
+        id: &str,
+        request: payments::SyncRefund,
+    ) -> Result<RefundView, AppError> {
+        request.validate()?;
+        let refund_id = Uuid::parse_str(id)
+            .map_err(|error| AppError::bad_request(format!("invalid refund id: {error}")))?;
+        if request.refund_id != refund_id {
+            return Err(AppError::bad_request(
+                "refund_id does not match the requested refund",
+            ));
+        }
+        let row = sqlx::query(SELECT_REFUND_SYNC_SQL)
+            .bind(refund_id)
+            .fetch_optional(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        let Some(row) = row else {
+            return Err(AppError::not_found("refund not found"));
+        };
+        let connector_id: String = row
+            .try_get("connector_id")
+            .map_err(|error| SqlErrorMap.map(error))?;
+        if connector_id.is_empty() {
+            return Err(AppError::conflict("refund has no connector to sync"));
+        }
+        let result_key_id: String = row
+            .try_get("result_key_id")
+            .map_err(|error| SqlErrorMap.map(error))?;
+        let workflow_name = format!("{}-refund-sync", self.config.workflow_name);
+        let execution_id = self
+            .start_connector_execution(
+                &workflow_name,
+                &format!("{connector_id}.sync"),
+                &request.payload_ciphertext,
+                &request.payload_key_id,
+                &result_key_id,
+            )
+            .await?;
+        let now = self.now()?;
+        sqlx::query(UPDATE_REFUND_SYNC_SQL)
+            .bind(refund_id)
+            .bind(execution_id)
+            .bind(now)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        self.get_refund(id).await
     }
 
     /// Loads one refund by id.
@@ -593,6 +662,10 @@ impl PaymentApi {
                 .map_err(|error| SqlErrorMap.map(error))?,
             workflow_execution_id: row
                 .try_get::<Option<Uuid>, _>("workflow_execution_id")
+                .map_err(|error| SqlErrorMap.map(error))?
+                .map(|id| id.to_string()),
+            sync_execution_id: row
+                .try_get::<Option<Uuid>, _>("sync_execution_id")
                 .map_err(|error| SqlErrorMap.map(error))?
                 .map(|id| id.to_string()),
             created_at: row

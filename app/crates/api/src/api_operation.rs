@@ -28,6 +28,7 @@ pub enum ApiOperation {
     PaymentVoid,
     PaymentSync,
     RefundGet,
+    RefundSync,
     GenericCrud,
 }
 
@@ -78,6 +79,7 @@ impl ApiOperation {
             Self::PaymentVoid => format!("{base}/payments/{{id}}/void"),
             Self::PaymentSync => format!("{base}/payments/{{id}}/sync"),
             Self::RefundGet => format!("{base}/refunds/{{id}}"),
+            Self::RefundSync => format!("{base}/refunds/{{id}}/sync"),
             Self::GenericCrud => String::new(),
         }
     }
@@ -123,6 +125,7 @@ impl ApiOperation {
             Self::PaymentVoid,
             Self::PaymentSync,
             Self::RefundGet,
+            Self::RefundSync,
         ]
     }
 }

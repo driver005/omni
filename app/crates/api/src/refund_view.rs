@@ -15,6 +15,8 @@ pub struct RefundView {
     pub status: String,
     /// Orchestrator execution advancing the refund, when one was started.
     pub workflow_execution_id: Option<String>,
+    /// Latest provider-sync execution, when one was started.
+    pub sync_execution_id: Option<String>,
     /// Creation time.
     pub created_at: DateTime<Utc>,
     /// Last state change time.

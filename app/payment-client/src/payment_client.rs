@@ -277,8 +277,60 @@ impl PaymentClient {
         let refund_id = refund["id"]
             .as_str()
             .ok_or_else(|| AppError::internal("refund response missing id"))?;
+        let refund_execution_id = refund["workflow_execution_id"].as_str().map(str::to_owned);
         self.wait_for_refund(refund_id).await?;
         println!("{}", json!({"state": "REFUNDED", "refund_id": refund_id}));
+        if self.config.operation() == "refund-sync" {
+            let execution_id = refund_execution_id
+                .ok_or_else(|| AppError::internal("refund has no execution id"))?;
+            let provider_reference = self.decrypt_result(identity, &execution_id).await?;
+            return self
+                .sync_refund(identity, refund_id, &provider_reference)
+                .await;
+        }
+        Ok(())
+    }
+
+    async fn sync_refund(
+        &self,
+        identity: &ClientIdentity,
+        refund_id: &str,
+        provider_reference: &str,
+    ) -> Result<(), AppError> {
+        let refund_uuid = uuid::Uuid::parse_str(refund_id).map_err(AppError::internal)?;
+        let payload = json!({
+            "idempotency_key": format!("refund-sync-{}", uuid::Uuid::now_v7()),
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "payment_method_token": provider_reference,
+            "metadata": {},
+        })
+        .to_string();
+        let sealed = TaskEncryptor
+            .seal(
+                &self.transport,
+                identity,
+                self.config.connector_key_id(),
+                &payload,
+            )
+            .await?;
+        let view: serde_json::Value = self
+            .transport
+            .post_json(
+                &format!("/v1/refunds/{refund_id}/sync"),
+                &payments::SyncRefund::new(refund_uuid, sealed, self.config.connector_key_id())?,
+            )
+            .await?;
+        let execution_id = view["sync_execution_id"]
+            .as_str()
+            .ok_or_else(|| AppError::internal("refund sync response has no execution id"))?
+            .to_owned();
+        self.wait_for_completion(&execution_id).await?;
+        let result = self.decrypt_result(identity, &execution_id).await?;
+        println!(
+            "{}",
+            json!({"state": "REFUND_SYNCED", "refund_id": refund_id, "result": result})
+        );
         Ok(())
     }
 

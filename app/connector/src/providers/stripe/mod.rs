@@ -245,10 +245,15 @@ impl Connector for StripeConnector {
                 "payment reference is required",
             ));
         }
+        let path = if reference.starts_with("re_") {
+            format!("/v1/refunds/{reference}")
+        } else {
+            format!("/v1/payment_intents/{reference}")
+        };
         let (status, body) = self
             .transport
             .get_json(
-                &self.endpoint(&format!("/v1/payment_intents/{reference}")),
+                &self.endpoint(&path),
                 &self.headers(&request.idempotency_key),
             )
             .await?;
@@ -560,6 +565,22 @@ mod tests {
                 .iter()
                 .any(|(name, value)| name == "Authorization" && value == "Bearer sk_test_secret")
         );
+    }
+
+    #[tokio::test]
+    async fn sync_reads_refunds_by_reference_prefix() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"id": "re_sync_1", "status": "succeeded"}),
+        ));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-sync", 0, "USD", "re_sync_1");
+
+        let response = connector.sync(&request).await.expect("sync");
+        assert_eq!(response.provider_reference, "re_sync_1");
+        let call = transport.last();
+        assert_eq!(call.method, "GET");
+        assert_eq!(call.url, "https://api.stripe.test/v1/refunds/re_sync_1");
     }
 
     #[tokio::test]

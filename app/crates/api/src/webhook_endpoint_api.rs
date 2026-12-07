@@ -67,19 +67,18 @@ impl WebhookEndpointApi {
             .map_err(|error| AppError::Crypto(error.to_string()))?
             .to_base64();
         let now = self.now()?;
-        sqlx::query(INSERT_ENDPOINT_SQL)
+        let stored_id = sqlx::query_scalar::<_, Uuid>(INSERT_ENDPOINT_SQL)
             .bind(endpoint_id)
             .bind(merchant_id)
             .bind(fingerprint)
             .bind(url_ciphertext)
             .bind(secret_ciphertext)
             .bind(&request.event_types)
-            .bind(now)
-            .execute(self.database.pool())
+            .fetch_one(self.database.pool())
             .await
             .map_err(|error| SqlErrorMap.map(error))?;
         Ok(WebhookEndpointView {
-            id: endpoint_id.to_string(),
+            id: stored_id.to_string(),
             merchant_id: merchant_id.to_string(),
             url: url.to_owned(),
             event_types: request.event_types,
@@ -182,7 +181,15 @@ const INSERT_ENDPOINT_SQL: &str = "\
 INSERT INTO webhook_endpoints (
     id, merchant_id, endpoint_fingerprint, url_ciphertext, secret_ciphertext,
     api_version, event_types, status, description_ciphertext
-) VALUES ($1, $2, $3, $4, $5, NULL, $6, 'active', NULL)";
+) VALUES ($1, $2, $3, $4, $5, NULL, $6, 'active', NULL)
+ON CONFLICT (merchant_id, endpoint_fingerprint) DO UPDATE
+SET url_ciphertext = EXCLUDED.url_ciphertext,
+    secret_ciphertext = EXCLUDED.secret_ciphertext,
+    event_types = EXCLUDED.event_types,
+    status = 'active',
+    disabled_at = NULL,
+    updated_at = now()
+RETURNING id";
 
 const SELECT_ENDPOINTS_SQL: &str = "\
 SELECT id, merchant_id, url_ciphertext, event_types, status, created_at
@@ -205,7 +212,7 @@ mod tests {
         assert!(INSERT_ENDPOINT_SQL.contains("secret_ciphertext"));
         assert!(!INSERT_ENDPOINT_SQL.contains(" url,"));
         assert!(!INSERT_ENDPOINT_SQL.contains(" secret,"));
-        assert_eq!(INSERT_ENDPOINT_SQL.matches("'active'").count(), 1);
+        assert!(INSERT_ENDPOINT_SQL.contains("ON CONFLICT (merchant_id, endpoint_fingerprint)"));
     }
 
     #[test]

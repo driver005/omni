@@ -194,6 +194,20 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
     [[ "${ATTEMPT_COUNT}" -ge 1 ]] || fail "no delivery attempt rows"
     echo "ok: webhook delivery recorded with ${ATTEMPT_COUNT} attempt(s)"
 
+    CUSTOMER_ID="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "insert into customers (id, merchant_id, customer_ref, profile_ciphertext) values (gen_random_uuid(), '${APP_MERCHANT_ID}', 'e2e-' || gen_random_uuid(), 'sealed') returning id" | head -n1)"
+    MANDATE_ID="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "insert into mandates (id, merchant_id, customer_id, connector, status, currency_ciphertext) values (gen_random_uuid(), '${APP_MERCHANT_ID}', '${CUSTOMER_ID}', 'stripe', 'active', 'sealed') returning id" | head -n1)"
+    MANDATE_VIEW="$(curl -sf -X POST "${BASE}/v1/mandates/${MANDATE_ID}/revoke")" \
+        || fail "POST /v1/mandates/{id}/revoke"
+    printf '%s' "${MANDATE_VIEW}" | grep -q '"status":"revoked"' \
+        || fail "mandate status is not revoked"
+    MANDATE_REVOKED_AT="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select revoked_at is not null from mandates where id = '${MANDATE_ID}'" | head -n1)"
+    [[ "${MANDATE_REVOKED_AT}" == "t" ]] || fail "mandate revoked_at was not recorded"
+    curl -sf -X POST "${BASE}/v1/mandates/${MANDATE_ID}/revoke" >/dev/null \
+        || fail "retried revoke is not idempotent"
+    echo "ok: mandate revoked with a timestamp"
     APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-2" \
         APP_ROUTER_KEY_ID="routing-1" APP_CONNECTOR_KEY_ID="stripe-1" \
         APP_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \

@@ -5,8 +5,8 @@ use orchestrator::Engine;
 
 use crate::authorizer::Authorizer;
 use crate::{
-    ApiConfig, CrudService, KeyApi, MessageApi, PaymentApi, TaskApi, WebhookEndpointApi,
-    WorkflowApi,
+    ApiConfig, CrudService, KeyApi, MandateApi, MessageApi, PaymentApi, TaskApi,
+    WebhookEndpointApi, WorkflowApi,
 };
 
 /// Everything a generated handler needs at request time.
@@ -16,6 +16,7 @@ pub struct ApiState {
     keys: Arc<KeyApi>,
     workflows: Arc<WorkflowApi>,
     payments: Arc<PaymentApi>,
+    mandates: Arc<MandateApi>,
     webhook_endpoints: Arc<WebhookEndpointApi>,
     crud: Arc<CrudService>,
     engine: Arc<Engine>,
@@ -35,6 +36,7 @@ impl ApiState {
         keys: Arc<KeyApi>,
         workflows: Arc<WorkflowApi>,
         payments: Arc<PaymentApi>,
+        mandates: Arc<MandateApi>,
         webhook_endpoints: Arc<WebhookEndpointApi>,
         crud: Arc<CrudService>,
         engine: Arc<Engine>,
@@ -49,6 +51,7 @@ impl ApiState {
             keys,
             workflows,
             payments,
+            mandates,
             webhook_endpoints,
             crud,
             engine,
@@ -87,6 +90,12 @@ impl ApiState {
     #[must_use]
     pub fn payments(&self) -> &Arc<PaymentApi> {
         &self.payments
+    }
+
+    /// Mandate service.
+    #[must_use]
+    pub fn mandates(&self) -> &Arc<MandateApi> {
+        &self.mandates
     }
 
     /// Merchant webhook endpoint service.

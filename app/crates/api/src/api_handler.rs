@@ -214,6 +214,16 @@ impl ApiHandler {
                 let view = self.state.payments().get(&id).await?;
                 response.ok(&view)
             }
+            ApiOperation::MandateGet => {
+                let id = self.path_param(&request, "id")?;
+                let view = self.state.mandates().get(&id).await?;
+                response.ok(&view)
+            }
+            ApiOperation::MandateRevoke => {
+                let id = self.path_param(&request, "id")?;
+                let view = self.state.mandates().revoke(&id).await?;
+                response.ok(&view)
+            }
             ApiOperation::WebhookEndpointCreate => {
                 let input: crate::CreateWebhookEndpoint = body.parse(&request)?;
                 let view = self.state.webhook_endpoints().create(input).await?;

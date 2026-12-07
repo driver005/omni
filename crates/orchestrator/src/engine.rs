@@ -2,8 +2,10 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 use contracts::{NodeDefinition, NodeKind, StartWorkflow};
-use errors::AppError;
+use durable::{EventKind, HistoryStore, Replay};
+use errors::{AppError, ErrorKind};
 use outbox::{OutboxEvent, OutboxStore};
+use uuid::Uuid;
 
 use crate::{
     ControlTokenVerifier, DagIndex, ExecutionRecord, ExecutionStatus, JoinVerdict, NewExecution,
@@ -22,6 +24,7 @@ pub struct Engine {
     pub(crate) workflows: Arc<dyn WorkflowStore>,
     pub(crate) verifier: ControlTokenVerifier,
     pub(crate) outbox: Option<Arc<dyn OutboxStore>>,
+    pub(crate) history: Arc<dyn HistoryStore>,
 }
 
 impl Engine {
@@ -53,6 +56,12 @@ impl Engine {
             .recipient_key_id(&request.recipient_key_id)
             .build()?;
         let execution_id = self.workflows.create_execution(&execution).await?;
+        self.append(
+            &execution_id,
+            EventKind::ExecutionStarted,
+            serde_json::json!({ "status": ExecutionStatus::Running.as_str() }),
+        )
+        .await?;
 
         let dag = DagIndex::new(definition);
         let starts: Vec<SpawnRequest> = dag
@@ -116,13 +125,21 @@ impl Engine {
                     result.control_token(),
                 )
                 .await?;
+            self.append_task_event(&task, EventKind::TaskCompleted, task.attempt())
+                .await?;
             tracing::info!(task_id, node_id = task.node_id(), "task completed");
+            let was_terminal = self.execution_is_terminal(task.workflow_id()).await?;
             self.advance(&task, result).await?;
+            self.append_execution_terminal(task.workflow_id(), was_terminal)
+                .await?;
             return Ok(true);
         }
 
         if task.attempt() + 1 < task.max_attempts() {
+            let attempt = task.attempt();
             self.tasks.requeue(task_id).await?;
+            self.append_task_event(&task, EventKind::TaskFailed, attempt)
+                .await?;
             tracing::info!(
                 task_id,
                 node_id = task.node_id(),
@@ -148,19 +165,126 @@ impl Engine {
             // `finish` clears error_code, so the connector code is stamped afterwards.
             self.tasks.fail(task_id, code).await?;
         }
+        self.append_task_event(&task, EventKind::TaskFailed, task.attempt())
+            .await?;
         tracing::warn!(
             task_id,
             node_id = task.node_id(),
             attempts = task.max_attempts(),
             "task failed permanently"
         );
+        let was_terminal = self.execution_is_terminal(task.workflow_id()).await?;
         self.advance_failure(&task).await?;
+        self.append_execution_terminal(task.workflow_id(), was_terminal)
+            .await?;
         Ok(true)
     }
 
     /// Loads one execution.
     pub async fn execution(&self, execution_id: &str) -> Result<Option<ExecutionRecord>, AppError> {
         self.workflows.execution(execution_id).await
+    }
+
+    /// Rebuilds execution state by folding its durable history.
+    ///
+    /// This is the crash-recovery entry point: a restarted engine calls it instead of trusting
+    /// in-memory maps. An empty history reports the execution as not found.
+    pub async fn resume(&self, execution_id: &str) -> Result<durable::ExecutionState, AppError> {
+        let id = Uuid::parse_str(execution_id)
+            .map_err(|_| AppError::not_found(format!("execution not found: {execution_id}")))?;
+        let events = self.history.read(id).await?;
+        if events.is_empty() {
+            return Err(AppError::not_found(format!(
+                "execution history not found: {execution_id}"
+            )));
+        }
+        Replay::fold(&events)
+    }
+
+    /// Appends one event at the next sequence, retrying once on a sequence conflict.
+    ///
+    /// `latest_sequence` followed by an append is not atomic. A concurrent writer that takes
+    /// the same sequence is rejected by the store and the read is retried exactly once.
+    async fn append(
+        &self,
+        execution_id: &str,
+        kind: EventKind,
+        payload: serde_json::Value,
+    ) -> Result<i64, AppError> {
+        let id = Uuid::parse_str(execution_id)
+            .map_err(|_| AppError::not_found(format!("execution not found: {execution_id}")))?;
+        let mut retried = false;
+        loop {
+            let sequence = self.history.latest_sequence(id).await?.saturating_add(1);
+            let event = durable::ExecutionEvent::builder()
+                .execution_id(id)
+                .sequence(sequence)
+                .kind(kind)
+                .payload(payload.clone())
+                .build()?;
+            match self.history.append(&event).await {
+                Ok(()) => return Ok(sequence),
+                Err(error) if !retried && error.kind() == ErrorKind::Conflict => retried = true,
+                Err(error) => return Err(error),
+            }
+        }
+    }
+
+    /// Records a task lifecycle transition. Payloads stay identifier-only.
+    async fn append_task_event(
+        &self,
+        task: &TaskRecord,
+        kind: EventKind,
+        attempt: u32,
+    ) -> Result<(), AppError> {
+        self.append(
+            task.workflow_id(),
+            kind,
+            serde_json::json!({
+                "node_id": task.node_id(),
+                "task_id": task.id(),
+                "attempt": attempt,
+            }),
+        )
+        .await?;
+        Ok(())
+    }
+
+    /// Records the execution's terminal event when this call is the one that reached it.
+    ///
+    /// The guard is the execution status read before the advancing step, so a duplicate webhook
+    /// or a concurrent finisher cannot append a second terminal event through this path.
+    async fn append_execution_terminal(
+        &self,
+        execution_id: &str,
+        was_terminal: bool,
+    ) -> Result<(), AppError> {
+        if was_terminal {
+            return Ok(());
+        }
+        let Some(execution) = self.workflows.execution(execution_id).await? else {
+            return Ok(());
+        };
+        let kind = match execution.status() {
+            ExecutionStatus::Completed => EventKind::ExecutionCompleted,
+            ExecutionStatus::Failed | ExecutionStatus::Cancelled => EventKind::ExecutionFailed,
+            ExecutionStatus::Pending | ExecutionStatus::Running | ExecutionStatus::Paused => {
+                return Ok(());
+            }
+        };
+        self.append(
+            execution_id,
+            kind,
+            serde_json::json!({ "status": execution.status().as_str() }),
+        )
+        .await?;
+        Ok(())
+    }
+
+    /// Reports whether the execution is already terminal before a transition is attempted.
+    async fn execution_is_terminal(&self, execution_id: &str) -> Result<bool, AppError> {
+        let execution = self.workflows.execution(execution_id).await?;
+        Ok(execution.is_some_and(|record| record.status().is_terminal()))
     }
 
     /// Drains the spawn worklist, creating tasks and walking structural nodes.
@@ -183,16 +307,19 @@ impl Engine {
 
             match node.kind {
                 NodeKind::Task | NodeKind::Switch | NodeKind::DoWhile | NodeKind::DynamicFork => {
-                    self.create_task(
-                        execution_id,
-                        &node,
-                        input_ciphertext,
-                        input_key_id,
-                        iteration,
-                        branch_index,
-                        dag.first_join_ahead(&node.id),
-                    )
-                    .await?;
+                    let task = self
+                        .create_task(
+                            execution_id,
+                            &node,
+                            input_ciphertext,
+                            input_key_id,
+                            iteration,
+                            branch_index,
+                            dag.first_join_ahead(&node.id),
+                        )
+                        .await?;
+                    self.append_task_event(&task, EventKind::TaskScheduled, task.attempt())
+                        .await?;
                 }
                 NodeKind::Fork => {
                     for (index, edge) in dag.successors(&node.id, None).into_iter().enumerate() {
@@ -400,6 +527,12 @@ impl Engine {
             .recipient_key_id(&node.recipient_key_id)
             .build()?;
         let child_id = self.workflows.create_execution(&child).await?;
+        self.append(
+            &child_id,
+            EventKind::ExecutionStarted,
+            serde_json::json!({ "status": ExecutionStatus::Running.as_str() }),
+        )
+        .await?;
         self.workflows
             .set_child_execution(execution_id, &child_id)
             .await?;
@@ -613,6 +746,10 @@ mod tests {
         ControlToken, JoinPolicy, NodeDefinition, NodeKind, StartWorkflow, TaskStatus,
         WorkflowDefinition, WorkflowEdge,
     };
+    use durable::{
+        EventKind, ExecutionStatus as DurableExecutionStatus, HistoryStore, InMemoryHistoryStore,
+    };
+    use errors::ErrorKind;
     use outbox::{InMemoryOutboxStore, OutboxStore};
 
     use super::Engine;
@@ -657,6 +794,7 @@ mod tests {
         tasks: Arc<InMemoryTaskStore>,
         workflows: Arc<InMemoryWorkflowStore>,
         outbox: Arc<InMemoryOutboxStore>,
+        history: Arc<InMemoryHistoryStore>,
         verifier: ControlTokenVerifier,
     }
 
@@ -666,9 +804,11 @@ mod tests {
             let workflows = Arc::new(InMemoryWorkflowStore::new());
             workflows.insert_definition(definition);
             let outbox = Arc::new(InMemoryOutboxStore::new());
+            let history = Arc::new(InMemoryHistoryStore::new());
             let verifier = ControlTokenVerifier::new(SECRET).expect("verifier");
             let engine = Engine::builder(tasks.clone(), workflows.clone(), verifier.clone())
                 .outbox(outbox.clone() as Arc<dyn OutboxStore>)
+                .history(history.clone() as Arc<dyn HistoryStore>)
                 .build()
                 .expect("engine builds");
             Self {
@@ -676,6 +816,7 @@ mod tests {
                 tasks,
                 workflows,
                 outbox,
+                history,
                 verifier,
             }
         }
@@ -696,6 +837,11 @@ mod tests {
                 .list_by_workflow(execution_id)
                 .await
                 .expect("list")
+        }
+
+        async fn events(&self, execution_id: &str) -> Vec<durable::ExecutionEvent> {
+            let id = uuid::Uuid::parse_str(execution_id).expect("execution id is a UUID");
+            self.history.read(id).await.expect("history")
         }
 
         async fn one_task(&self, execution_id: &str, node_id: &str) -> TaskRecord {
@@ -1107,5 +1253,167 @@ mod tests {
 
         let task_list = harness.tasks_of(&execution).await;
         assert!(task_list.is_empty(), "event node must not create a task");
+    }
+
+    fn single_task_definition() -> WorkflowDefinition {
+        WorkflowDefinition {
+            name: "single".to_owned(),
+            version: 1,
+            nodes: vec![
+                node("only", NodeKind::Task),
+                node("done", NodeKind::Terminate),
+            ],
+            edges: vec![edge("only", "done", None)],
+        }
+    }
+
+    #[tokio::test]
+    async fn start_records_started_then_one_scheduled_per_task() {
+        let harness = Harness::new(fork_join_definition());
+        let execution = harness.start("fork-join").await;
+
+        let events = harness.events(&execution).await;
+        let kinds: Vec<EventKind> = events.iter().map(durable::ExecutionEvent::kind).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                EventKind::ExecutionStarted,
+                EventKind::TaskScheduled,
+                EventKind::TaskScheduled,
+                EventKind::TaskScheduled,
+            ]
+        );
+        assert_eq!(events[0].sequence(), 1);
+        for event in &events[1..] {
+            assert!(event.payload().get("node_id").is_some());
+            assert!(event.payload().get("task_id").is_some());
+        }
+    }
+
+    #[tokio::test]
+    async fn completing_only_task_records_completion_and_resume_rebuilds() {
+        let harness = Harness::new(single_task_definition());
+        let execution = harness.start("single").await;
+        let task = harness.one_task(&execution, "only").await;
+
+        assert!(harness.complete(&task).await);
+
+        let events = harness.events(&execution).await;
+        let kinds: Vec<EventKind> = events.iter().map(durable::ExecutionEvent::kind).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                EventKind::ExecutionStarted,
+                EventKind::TaskScheduled,
+                EventKind::TaskCompleted,
+                EventKind::ExecutionCompleted,
+            ]
+        );
+
+        let state = harness.engine.resume(&execution).await.expect("resume");
+        assert_eq!(state.status(), DurableExecutionStatus::Completed);
+        let expected = i64::try_from(events.len()).expect("length fits") + 1;
+        assert_eq!(state.next_sequence(), expected);
+    }
+
+    fn failing_definition() -> WorkflowDefinition {
+        let mut only = node("only", NodeKind::Task);
+        only.max_attempts = 1;
+        WorkflowDefinition {
+            name: "always-fails".to_owned(),
+            version: 1,
+            nodes: vec![only, node("done", NodeKind::Terminate)],
+            edges: vec![edge("only", "done", None)],
+        }
+    }
+
+    #[tokio::test]
+    async fn permanently_failed_task_records_failure_and_execution_failed() {
+        let harness = Harness::new(failing_definition());
+        let execution = harness.start("always-fails").await;
+        let task = harness.one_task(&execution, "only").await;
+
+        assert!(harness.fail(&task).await);
+
+        let events = harness.events(&execution).await;
+        let kinds: Vec<EventKind> = events.iter().map(durable::ExecutionEvent::kind).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                EventKind::ExecutionStarted,
+                EventKind::TaskScheduled,
+                EventKind::TaskFailed,
+                EventKind::ExecutionFailed,
+            ]
+        );
+        let failure = &events[2];
+        assert_eq!(failure.payload()["node_id"], "only");
+        assert_eq!(failure.payload()["task_id"], task.id());
+        assert_eq!(failure.payload()["attempt"], 0);
+
+        let state = harness.engine.resume(&execution).await.expect("resume");
+        assert_eq!(state.status(), DurableExecutionStatus::Failed);
+    }
+
+    #[tokio::test]
+    async fn retries_record_one_failure_per_attempt_without_terminal_execution() {
+        let harness = Harness::new(retry_definition());
+        let execution = harness.start("retry").await;
+
+        let first = harness.one_task(&execution, "flaky").await;
+        assert!(harness.fail(&first).await);
+
+        let events = harness.events(&execution).await;
+        assert_eq!(
+            events
+                .iter()
+                .filter(|event| event.kind() == EventKind::TaskFailed)
+                .count(),
+            1
+        );
+        assert!(
+            !events.iter().any(|event| matches!(
+                event.kind(),
+                EventKind::ExecutionCompleted | EventKind::ExecutionFailed
+            )),
+            "retry budget remains, so no terminal execution event"
+        );
+
+        let second = harness.one_task(&execution, "flaky").await;
+        assert!(harness.fail(&second).await);
+
+        let events = harness.events(&execution).await;
+        let failures: Vec<&durable::ExecutionEvent> = events
+            .iter()
+            .filter(|event| event.kind() == EventKind::TaskFailed)
+            .collect();
+        assert_eq!(failures.len(), 2);
+        let attempts: Vec<i64> = failures
+            .iter()
+            .map(|event| event.payload()["attempt"].as_i64().expect("attempt"))
+            .collect();
+        assert_eq!(attempts, vec![0, 1]);
+        assert_eq!(
+            events.last().map(durable::ExecutionEvent::kind),
+            Some(EventKind::ExecutionFailed)
+        );
+
+        let state = harness.engine.resume(&execution).await.expect("resume");
+        assert_eq!(state.status(), DurableExecutionStatus::Failed);
+        assert_eq!(state.failed(), 2);
+    }
+
+    #[tokio::test]
+    async fn resume_unknown_execution_is_not_found() {
+        let harness = Harness::new(linear_definition());
+        let unknown = uuid::Uuid::now_v7().to_string();
+
+        let error = harness
+            .engine
+            .resume(&unknown)
+            .await
+            .expect_err("unknown execution must not resume");
+
+        assert_eq!(error.kind(), ErrorKind::NotFound);
     }
 }

@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+durable.workspace = true
 errors.workspace = true
 interfaces.workspace = true
 contracts.workspace = true

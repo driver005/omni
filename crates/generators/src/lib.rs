@@ -11,6 +11,7 @@ mod artifact;
 mod artifact_kind;
 mod artifact_set;
 mod column_type;
+pub mod entities;
 mod generate_options;
 mod generate_options_builder;
 mod generation_outcome;

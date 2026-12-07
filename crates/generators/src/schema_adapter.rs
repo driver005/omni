@@ -36,10 +36,13 @@ impl SchemaAdapter {
     fn map_type(&self, column_type: SqlColumnType) -> ColumnType {
         match column_type {
             SqlColumnType::Boolean => ColumnType::Boolean,
-            SqlColumnType::Integer | SqlColumnType::BigInteger => ColumnType::Integer,
+            SqlColumnType::Integer => ColumnType::Integer,
+            SqlColumnType::BigInteger => ColumnType::BigInteger,
             SqlColumnType::TimestampTz => ColumnType::Timestamp,
             SqlColumnType::Json => ColumnType::Json,
-            SqlColumnType::Uuid | SqlColumnType::Text | SqlColumnType::Bytea => ColumnType::Text,
+            SqlColumnType::Uuid => ColumnType::Uuid,
+            SqlColumnType::Text => ColumnType::Text,
+            SqlColumnType::Bytea => ColumnType::Bytea,
         }
     }
 }

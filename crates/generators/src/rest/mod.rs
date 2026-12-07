@@ -2,7 +2,7 @@
 
 mod client_emitter;
 mod generator;
-mod header;
+pub(crate) mod header;
 mod models_emitter;
 mod naming;
 mod openapi_emitter;

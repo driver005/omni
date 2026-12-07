@@ -121,9 +121,11 @@ impl OpenApiEmitter {
             });
         }
         match column.column_type() {
-            ColumnType::Text => json!({ "type": "string" }),
+            ColumnType::Uuid | ColumnType::Text | ColumnType::Bytea => json!({ "type": "string" }),
             ColumnType::Timestamp => json!({ "type": "string", "format": "date-time" }),
-            ColumnType::Integer => json!({ "type": "integer", "format": "int64" }),
+            ColumnType::Integer | ColumnType::BigInteger => {
+                json!({ "type": "integer", "format": "int64" })
+            }
             ColumnType::Float => json!({ "type": "number", "format": "double" }),
             ColumnType::Boolean => json!({ "type": "boolean" }),
             ColumnType::Json => json!({

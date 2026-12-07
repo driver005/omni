@@ -1,6 +1,6 @@
 # 0003 — Blind routing
 
-Status: in progress. `crates/routing-engine` and `apps/routing-worker` are implemented.
+Status: in progress. `app/crates/routing-engine` and `app/routing-worker` are implemented.
 `ConnectorEnvelope` and signed `ControlToken` activation exist. Fallback is computed by the
 engine but is not wired into the DAG yet.
 
@@ -49,9 +49,9 @@ Two constraints shape the design:
 | Actor | Holds | Sees |
 |---|---|---|
 | Merchant client SDK | PAN, amount, currency, customer data, routing metadata | everything it sends |
-| Server (`apps/server`) | control DB, task result signing key | ciphertext, ids, task types, branch, sizes, timings |
-| Routing worker (`apps/routing-worker`) | rule set, routing private keys | routing metadata in plaintext |
-| Connector worker (`apps/connector-<name>`) | provider credentials, its private keys | payment payload for its branch |
+| Server (`app/server`) | control DB, task result signing key | ciphertext, ids, task types, branch, sizes, timings |
+| Routing worker (`app/routing-worker`) | rule set, routing private keys | routing metadata in plaintext |
+| Connector worker (`plugins/connector/<name>`) | provider credentials, its private keys | payment payload for its branch |
 
 ### Envelope
 
@@ -79,7 +79,7 @@ connector has one.
 
 ### Routing context
 
-`crates/routing-engine/src/routing_context.rs`:
+`app/crates/routing-engine/src/routing_context.rs`:
 
 | Field | Type | Use |
 |---|---|---|
@@ -142,7 +142,7 @@ Merchant SDK          Server                Routing worker        Connector work
 
 ### Rule model
 
-`RoutingCondition` variants in `crates/routing-engine/src/routing_condition.rs`:
+`RoutingCondition` variants in `app/crates/routing-engine/src/routing_condition.rs`:
 
 | Condition | Matches | Required capability tags |
 |---|---|---|
@@ -162,12 +162,12 @@ idempotency key) so a retried task selects the same connector without server sta
 wildcard `*` resolves to the first eligible slot.
 
 `ConnectorSlot` is derived from the rule file by
-`apps/routing-worker/src/slot_registry.rs`: every named connector in a split or fallback
+`app/routing-worker/src/slot_registry.rs`: every named connector in a split or fallback
 becomes a slot, in first-reference order, with the capability tags its rules require. The
 slot's `task_type` is currently `connector.<id>` as metadata; the actual worker task is
 `<id>.<operation>`. This mismatch is an open question.
 
-Example rule file (`apps/routing-worker/routing-rules.json`):
+Example rule file (`app/routing-worker/routing-rules.json`):
 
 ```json
 [

@@ -1,9 +1,10 @@
 # Payments design docs
 
 Status: in progress. The control-plane primitives, payment schema, generated entities, routing
-engine, routing worker, Stripe connector, and outbox store exist in the working tree. Payment
-HTTP handlers, merchant webhook dispatcher, and non-Stripe connectors do not. Each document
-marks its own status.
+engine, routing worker, Stripe and Square connectors, and outbox store exist. A partial
+payment HTTP surface (create, get, confirm, capture, refund) is wired. Cancel, sync, result
+projection, and the merchant webhook dispatcher are missing. Each document marks its own
+status.
 
 This directory specifies a Hyperswitch-shaped payment switch on the existing blind
 orchestration platform. The target is feature parity at the resource and lifecycle level, not
@@ -68,11 +69,13 @@ calls a provider.
 
 Enforcement:
 
-- `apps/connector-<name>` is the only place provider SDK code may live.
+- `plugins/connector/<name>`, `plugins/connector/<name>`, or `plugins/connector/<name>` is
+  the only place provider SDK code may live. The workspace layout is being consolidated; one
+  binary per connector is the invariant.
 - Task types are namespaced `<connector>.<operation>`, for example `stripe.authorize`.
 - A connector manifest declares its task namespace, capabilities, currencies, countries,
   methods, and modes. Routing filters on the manifest.
-- No connector crate is a dependency of `apps/server` or `crates/api`.
+- No connector crate is a dependency of `app/server` or `app/crates/api`.
 
 Details: [0004](0004-connector-workers.md).
 
@@ -85,7 +88,7 @@ only along a branch the routing worker planned.
 
 Enforcement:
 
-- No rule evaluation code in `apps/server` or `crates/api`.
+- No rule evaluation code in `app/server` or `app/crates/api`.
 - `ControlToken` is verified before any branch is activated. An unsigned or tampered token
   fails the task.
 - Routing fallback end-to-end test: first branch fails retryable, second succeeds, token
@@ -119,26 +122,34 @@ database. "Worker" means a worker-owned database or process.
 | Analytics | worker-owned replica and aggregates | worker | planned |
 
 Naming caution: `crates/routing` is the HTTP router for the server. Payment routing lives in
-`crates/routing-engine` and `apps/routing-worker`. Do not conflate them.
+`app/crates/routing-engine` and `app/routing-worker`. Do not conflate them.
 
 ## System map
 
 | Path | Role | Current state |
 |---|---|---|
-| `crates/migrations/sql/0001-0200` | schema source of truth | control and payment tables in working tree |
+| `crates/migrations/sql/0001-0200` | schema source of truth | committed |
 | `crates/schema` | `MigrationIntrospector`, `SchemaGraph` | implemented |
 | `crates/generators` | REST and entities generators | implemented |
-| `crates/entities/src/generated` | one file per generated table | implemented, 0200 `ALTER TABLE` gap |
-| `crates/api` | generated REST, OpenAPI, worker client | implemented for current tables |
-| `crates/payments` | lifecycle types and blind DTOs | in progress, not wired to HTTP |
-| `apps/server` | blind orchestrator API | generic task API |
-| `crates/routing-engine` | routing rules and decisions | implemented |
-| `apps/routing-worker` | `route.decide` worker | implemented |
-| `crates/connector` | connector trait, Stripe client | implemented |
-| `apps/connector-stripe` | Stripe worker | implemented |
+| `crates/entities/src/generated` | one file per generated table | implemented |
+| `app/crates/api` | generated REST, OpenAPI, worker client, payment API | implemented for current routes |
+| `app/crates/api/src/payment_api.rs` | create, get, confirm, capture, refund | in progress |
+| `app/crates/payments` | lifecycle types and blind DTOs | in progress, DTOs used by payment API |
+| `app/server` | blind orchestrator API | generic task API |
+| `app/crates/routing-engine` | routing rules and decisions | implemented |
+| `app/routing-worker` | `route.decide` worker | implemented |
+| `app/connector/sdk` | connector trait, manifest, Stripe client | implemented |
+| `app/connector/adyen` | Adyen client | in progress, no worker |
+| `app/connector/paypal` | PayPal client | in progress, no worker |
+| `app/connector/square` | Square client | implemented |
+| `plugins/connector/stripe` | Stripe worker | implemented |
+| `plugins/connector/square` | Square worker | implemented |
+| `plugins/connector/adyen`, `plugins/connector/paypal` | worker stubs | planned |
+| `plugins/connector/checkout`, `plugins/connector/braintree` | client and worker stubs | planned |
+| `tests/payments_e2e.sh` | routing + Stripe + mock provider e2e | implemented, requires PostgreSQL |
 | `crates/outbox` | outbox store, dispatcher | PostgreSQL store + dispatcher in working tree |
 | `crates/webhooks` | worker result and merchant signers | implemented |
-| `apps/webhook-dispatcher` | merchant delivery relay | planned |
+| `app/webhook-dispatcher` | merchant delivery relay | planned |
 
 ## Status vocabulary
 

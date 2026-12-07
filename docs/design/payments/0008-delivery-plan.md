@@ -1,7 +1,9 @@
 # 0008 — Delivery plan
 
-Status: planned. This plan starts from a repository with a working blind orchestration
-platform and no payment domain. Dates are estimates in engineering weeks, not commitments.
+Status: in progress. The schema, generated entities, routing engine, routing worker, Stripe
+and Square connectors, and outbox store exist. Core payment handlers exist; cancel, sync,
+result projection, and the merchant dispatcher do not. Dates are estimates in engineering
+weeks, not commitments.
 
 ## Objective
 
@@ -38,15 +40,15 @@ routing slip in while the surface grows. The gates are ordered to catch that ear
 
 ### Workstreams
 
-| ID | Workstream | Scope | Estimate | Depends on |
-|---|---|---|---|---|
-| A | Docs | This directory, glossary, decisions | 1 week | - |
-| B | Schema and generator | Payment migrations, `generator-entities`, drift gate | 2-3 weeks | A |
-| C | Routing worker | `RoutePlan`, rules, health, plan API | 3-4 weeks | B |
-| D | Connector SDK and workers | Skeleton, Stripe, Adyen, Checkout.com | 6-8 weeks | B |
-| E | Lifecycle and API | State machines, custom actions, idempotency | 4-5 weeks | B |
-| F | Outbox and webhooks | SQL store, dispatcher, signatures, replay | 2-3 weeks | B, E |
-| G | Verification and hardening | Blindness, fallback, load, failure injection | 2 weeks, ongoing | C, D, E, F |
+| ID | Workstream | Scope | Estimate | Status | Depends on |
+|---|---|---|---|---|---|
+| A | Docs | This directory, glossary, decisions | 1 week | in progress | - |
+| B | Schema and generator | Payment migrations, `generator-entities`, drift gate | 2-3 weeks | schema + generator done, gate planned | A |
+| C | Routing worker | Rules, envelope, signed branch, fallback | 3-4 weeks | engine + worker done, fallback partial | B |
+| D | Connector SDK and workers | Stripe and Square done, Adyen/PayPal SDK, Checkout/Braintree stubs | 6-8 weeks | in progress | B |
+| E | Lifecycle and API | State machines, custom actions, idempotency | 4-5 weeks | core handlers implemented; cancel/sync/projection planned | B |
+| F | Outbox and webhooks | SQL store, dispatcher, signatures, replay | 2-3 weeks | store + dispatcher + signer done, relay planned | B, E |
+| G | Verification and hardening | Blindness, fallback, load, failure injection | 2 weeks, ongoing | planned | C, D, E, F |
 
 ### A. Docs
 
@@ -62,14 +64,16 @@ Gate A: docs merged, links valid, no claim of unimplemented code.
 
 Deliverables:
 
-- Payment migrations in `crates/migrations/sql/`: merchant accounts, payment intents,
-  payment attempts, payment methods, customers, mandates, refunds, disputes, payouts,
-  routing rule sets, webhook endpoints, idempotency keys, payment events.
-- `crates/generators/src/entities/` and `EntitiesGenerator`.
-- Generated `crates/entities/src/generated/{mod.rs,models.rs}`.
-- `Ciphertext` support type in `crates/entities/src/ciphertext.rs`.
-- Resource alias for `payment_intents` -> `/v1/payments`.
-- Drift gate in `scripts/rust-ci.sh` and CI.
+- Payment migrations in `crates/migrations/sql/0100_merchants.sql` through
+  `0200_payment_api.sql`: merchant accounts, payment intents, payment attempts, payment
+  methods, customers, mandates, refunds, disputes, payouts, routing, connectors, webhooks,
+  idempotency keys.
+- `crates/generators/src/entities/` and `EntityGenerator` (done).
+- Generated `crates/entities/src/generated/{mod.rs,entities/*.rs}` (done, including
+  `ALTER TABLE` columns).
+- `Ciphertext` support type in `crates/entities/src/ciphertext.rs` (planned).
+- Resource alias for `payment_intents` -> `/v1/payments` (planned).
+- Drift gate in `scripts/rust-ci.sh` and CI (planned).
 
 Gate B:
 
@@ -86,11 +90,11 @@ appears as a query parameter, and the schema scan finds no plaintext payload col
 
 Deliverables:
 
-- `crates/contracts/src/route_plan.rs` with `RoutePlan`, `RouteBranch`, signature.
-- `crates/routing-engine` with rule evaluation, health input, and plan construction.
-- `apps/routing-worker` with prekey publish, plan endpoint, next endpoint, and decision log.
-- `POST /v1/routing/plan` and `POST /v1/routing/next` on the server as opaque relays.
-- DAG fallback template in `crates/orchestrator` or a payment workflow builder.
+- `app/crates/routing-engine` with rule evaluation and weighted splits (done).
+- `app/routing-worker` with `route.decide`, prekey publish, and decision log (done).
+- `crates/contracts` `ConnectorEnvelope` and signed `ControlToken` branch (done).
+- DAG fallback chain and token binding (planned).
+- Health input from `connector_health` (planned).
 
 Gate C:
 
@@ -98,19 +102,25 @@ Gate C:
 bash tests/payments/routing_fallback.sh
 ```
 
-The test creates a three-branch plan, fails branch 0 with a retryable code, succeeds on
+The test creates a three-branch DAG, fails branch 0 with a retryable code, succeeds on
 branch 1, asserts exactly two attempts, asserts a tampered token is rejected, and asserts an
-expired plan cannot start an attempt. Routing worker down must fail closed.
+expired token cannot start an attempt. Routing worker down must fail closed. The test does not
+exist yet.
 
 ### D. Connector SDK and workers
 
 Deliverables:
 
-- A thin shared crate, `crates/connector`, with HTTP, idempotency, error mapping, manifest
-  types, and test helpers. No provider logic.
-- `apps/connector-stripe`, `apps/connector-adyen`, `apps/connector-checkout`.
-- Manifest publish, heartbeat, replay cache, timeout lookup.
-- Sandbox suites under `tests/payments/connectors/`.
+- A thin shared crate, `app/connector/sdk`, with HTTP, error mapping, manifest types, and the
+  Stripe client (done).
+- `app/connector/adyen`, `app/connector/paypal`, `app/connector/square` provider
+  clients (done or in progress).
+- `plugins/connector/stripe` and `plugins/connector/square` workers (done).
+- `plugins/connector/adyen`, `plugins/connector/paypal`, `plugins/connector/checkout`,
+  `plugins/connector/braintree` workers (stubs).
+- Manifest publish, heartbeat, replay cache, timeout lookup (planned).
+- Sandbox suites under `tests/payments/connectors/` (planned).
+- `tests/payments_e2e.sh` covers routing + Stripe + a mock provider (exists).
 
 Gate D, per connector:
 
@@ -129,12 +139,14 @@ A connector with no sandbox credentials may merge with fixtures, but its matrix 
 
 Deliverables:
 
-- State machines from [0005](0005-payment-lifecycle.md).
-- Custom actions in `crates/api/src/actions/`.
-- `idempotency_keys` and request hashing.
-- Payment event audit table.
-- Scheduled expiry and reconciliation jobs.
-- Coarse outcome extension to the control token or result contract.
+- State machines in `app/crates/payments` (done, status vocabulary divergence).
+- Core handlers in `app/crates/api/src/payment_api.rs`: create, get, confirm, capture, refund
+  (done, capture/refund do not dispatch connector tasks).
+- Cancel, sync, list attempts, refund retrieval, mandate, payout, dispute handlers (planned).
+- `idempotency_keys` table and create-key recording (table done, full wiring planned).
+- Payment event audit table (planned).
+- Scheduled expiry and reconciliation jobs (planned).
+- Coarse outcome extension and worker result projection (planned).
 
 Gate E:
 
@@ -151,11 +163,12 @@ the key with a different body and expects `409`.
 
 Deliverables:
 
-- SQL `OutboxStore` in `crates/database`.
-- Outbox migration columns and `webhook_endpoints`, `webhook_deliveries`.
-- `apps/webhook-dispatcher`.
-- Merchant signature scheme and replay endpoint.
-- Event catalogue tests.
+- PostgreSQL `OutboxStore` (done in `crates/outbox/src/postgres_outbox_store.rs`).
+- Outbox dispatcher (done in `crates/outbox/src/outbox_dispatcher.rs`).
+- `merchant_webhook_deliveries`, `webhook_delivery_attempts` (schema done).
+- Merchant signer and client (done in `crates/webhooks`).
+- `app/webhook-dispatcher` (planned).
+- Replay endpoint and event catalogue tests (planned).
 
 Gate F:
 
@@ -164,36 +177,45 @@ bash tests/payments/outbox.sh
 ```
 
 Covers commit-to-outbox atomicity, at-least-once delivery, retry schedule, dead letter,
-signature verification with a test receiver, replay, and ciphertext body.
+signature verification with a test receiver, replay, and ciphertext body. The test does not
+exist yet; only unit tests for the store, dispatcher, and signers exist.
 
 ### G. Verification and hardening
 
 Deliverables:
 
-- `tests/payments/blindness.sh`.
-- `tests/payments/routing_fallback.sh`.
-- `tests/payments/idempotency.sh`.
-- `tests/payments/load.sh`.
-- Failure injection: routing worker down, connector timeout, outbox crash, database failover.
+- `tests/payments_e2e.sh` exists and checks routing + Stripe + a mock provider, plus a token
+  leak in the server log and task input.
+- `tests/payments/blindness.sh` with the full canary matrix (planned).
+- `tests/payments/routing_fallback.sh` (planned).
+- `tests/payments/idempotency.sh` (planned).
+- `tests/payments/load.sh` (planned).
+- Failure injection: routing worker down, connector timeout, outbox crash, database failover
+  (planned).
 
-Gate G is the release gate. It runs every other gate plus the blindness scan.
+Gate G is the release gate. It runs every other gate plus the blindness scan. No file under
+`tests/payments/` exists yet.
 
 ### Gates
 
-| Gate | Command | Pass condition | Blocking |
-|---|---|---|---|
-| G0 Docs | `markdown-link-check docs/design/payments/*.md` | No broken relative links | yes |
-| G1 Schema | `cargo test -p schema && cargo xtask generate && git diff --exit-code` | No drift, migrations parse | yes |
-| G2 Models | `cargo test -p entities -p api` | `FromRow` compile, OpenAPI valid | yes |
-| G3 Routing | `bash tests/payments/routing_fallback.sh` | Fallback works, tamper rejected, fail closed | yes |
-| G4 Connector | `bash tests/payments/connectors/<name>.sh` | Sandbox operations pass | per row |
-| G5 Lifecycle | `bash tests/payments/lifecycle.sh` | Legal transitions only, idempotent | yes |
-| G6 Outbox | `bash tests/payments/outbox.sh` | At-least-once, signed, retried | yes |
-| G7 Blindness | `bash tests/payments/blindness.sh` | Zero plaintext findings | yes, release blocker |
-| G8 Load | `bash tests/payments/load.sh` | p95 within budget, no leak under load | yes |
-| G9 Canary | manual with one merchant | One live payment, reconciliation clean | yes |
+| Gate | Command | Pass condition | Blocking | Current |
+|---|---|---|---|---|
+| G0 Docs | `markdown-link-check docs/design/payments/*.md` | No broken relative links | yes | passes locally, tool not in CI |
+| G1 Schema | `cargo test -p schema && cargo xtask generate && git diff --exit-code` | No drift, migrations parse, all columns generated | yes | drift gate not wired |
+| G2 Models | `cargo test -p entities -p api` | `FromRow` compile, OpenAPI valid | yes | generated code compiles |
+| G3 Routing | `bash tests/payments/routing_fallback.sh` | Fallback works, tamper rejected, fail closed | yes | test missing, fallback partial |
+| G4 Connector | `bash tests/payments/connectors/<name>.sh` | Sandbox operations pass | per row | suite missing |
+| G5 Lifecycle | `bash tests/payments/lifecycle.sh` | Legal transitions only, idempotent | yes | test missing |
+| G6 Outbox | `bash tests/payments/outbox.sh` | At-least-once, signed, retried | yes | unit tests only |
+| G7 Blindness | `bash tests/payments/blindness.sh` | Zero plaintext findings | yes, release blocker | partial check in `tests/payments_e2e.sh`; full suite missing |
+| G8 Load | `bash tests/payments/load.sh` | p95 within budget, no leak under load | yes | test missing |
+| G9 Canary | manual with one merchant | One live payment, reconciliation clean | yes | not started |
 
 ### Blindness gate
+
+Status: partial. `tests/payments_e2e.sh` checks that a payment token does not appear in the
+server log or `task_instances.input_ciphertext`. The full canary scan below is not
+implemented.
 
 The test must prove four things.
 
@@ -244,16 +266,17 @@ allowlist is ids, task types, status, attempts, durations, and sizes.
 
 ### 4. Routing is not on the server
 
-- Static check: no rule evaluation symbols in `apps/server` or `crates/api`.
-- Runtime check: with the routing worker stopped, `POST /v1/payments` fails with
-  `routing_unavailable`; it does not choose a default connector.
+- Static check: no rule evaluation symbols in `app/server` or `app/crates/api`.
+- Runtime check: with the routing worker stopped, the payment create endpoint fails with
+  `routing_unavailable`; it does not choose a default connector. The endpoint is not built
+  yet, so this check is pending.
 - Token check: a token signed by another deployment is rejected.
 
 ### Generated-model drift gate
 
 ```
 cargo xtask generate
-git diff --exit-code -- crates/entities/src/generated crates/api/src/generated
+git diff --exit-code -- crates/entities/src/generated app/crates/api/src/generated
 ```
 
 Additional assertions:
@@ -262,6 +285,7 @@ Additional assertions:
 - Regeneration twice produces identical bytes.
 - A migration change without regeneration fails.
 - A hand edit under `generated/` is overwritten and fails the diff.
+- `ALTER TABLE ADD COLUMN` columns appear in entities.
 
 ### Routing fallback gate
 
@@ -431,7 +455,7 @@ Rollback:
 ## Open questions
 
 1. Which workstream owns the payment workflow templates: C or E?
-2. Do we need a `crates/payments` domain crate, or do actions stay in `crates/api`?
+2. Do we need a `app/crates/payments` domain crate, or do actions stay in `app/crates/api`?
 3. Which CI provider runs the PostgreSQL-backed gates, and what is the runtime budget?
 4. Do connector sandbox credentials live in CI secrets or a staging runner?
 5. Who signs off on the blindness exception for plaintext webhooks, if one is ever allowed?

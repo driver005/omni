@@ -1,7 +1,9 @@
 # 0001 — Parity and scope
 
-Status: planned. No payment domain code exists. This document fixes the surface and the
-provider list before schema or worker work starts.
+Status: in progress. The payment schema, generated entities, routing engine, routing worker,
+Stripe and Square connectors, outbox store, and a partial payment API exist. Cancel, sync,
+result projection, and the merchant webhook dispatcher do not. This document fixes the
+surface and the provider list.
 
 ## Objective
 
@@ -29,8 +31,9 @@ The existing platform already provides the pieces a blind switch needs:
 - `crates/outbox` provides transactional event rows.
 - `crates/webhooks` signs worker result posts.
 
-What is missing is the payment domain: tables, routing worker, connector workers, lifecycle
-API, and merchant webhook dispatcher.
+What is missing is the rest of the payment HTTP surface, result projection from workers, the
+merchant webhook dispatcher, and most connectors. The payment tables and generated entities
+are committed; a partial API is wired.
 
 ## Goals
 
@@ -59,17 +62,17 @@ API, and merchant webhook dispatcher.
 
 | Domain | Operations | Control tables | Status |
 |---|---|---|---|
-| Payments | create, confirm, capture, cancel, sync, list attempts | `payment_intents`, `payment_attempts` | planned |
-| Payment methods | tokenize, list, retrieve, delete, set default | `payment_methods` | planned |
-| Customers | create, retrieve, update, delete, list methods | `customers` | planned |
-| Mandates | create, retrieve, revoke, list | `mandates` | planned |
-| Refunds | create full or partial, retrieve, sync, list | `refunds` | planned |
-| Disputes | list, retrieve, submit evidence, accept | `disputes` | planned |
-| Payouts | create, retrieve, cancel, sync, list | `payouts` | planned |
-| Routing | rule set CRUD, plan, next, decision audit | `routing_rule_sets`, `decisions` | planned |
-| Webhooks | endpoint CRUD, event catalogue, delivery log, replay | `webhook_endpoints`, `outbox` | outbox partly implemented |
-| API keys | create, list, revoke | `api_keys` | implemented |
-| Merchant accounts | create, retrieve, update, profile and connector bindings | `merchant_accounts`, `merchant_profiles` | planned |
+| Payments | create, confirm, capture, cancel, sync, list attempts | `payment_intents`, `payment_attempts` | create/get/confirm/capture/refund API; cancel/sync/attempts planned |
+| Payment methods | tokenize, list, retrieve, delete, set default | `payment_methods`, `payment_method_tokens` | schema, no handlers |
+| Customers | create, retrieve, update, delete, list methods | `customers`, `customer_metadata` | schema, no handlers |
+| Mandates | create, retrieve, revoke, list | `mandates`, `mandate_payments` | schema + DTO, no handlers |
+| Refunds | create full or partial, retrieve, sync, list | `refunds`, `refund_attempts` | create endpoint; retrieve/sync/list planned |
+| Disputes | list, retrieve, submit evidence, accept | `disputes`, `dispute_evidence`, `dispute_events` | schema + DTO, no handlers |
+| Payouts | create, retrieve, cancel, sync, list | `payouts`, `payout_attempts` | schema + DTO, no handlers |
+| Routing | rule set CRUD, decision audit, fallback | `routing_rules`, `routing_rule_conditions`, `decisions` | engine + worker, fallback partial |
+| Webhooks | endpoint CRUD, event catalogue, delivery log, replay | `webhook_endpoints`, `outbox`, `merchant_webhook_deliveries` | store + signer, no dispatcher |
+| API keys | create, list, revoke | `merchant_api_keys` | schema + generated CRUD, scoping planned |
+| Merchant accounts | create, retrieve, update, profile and connector bindings | `merchants`, `merchant_accounts` | schema, no handlers |
 | Analytics | payment, attempt, refund, dispute, connector metrics | worker replica | planned |
 
 #### Payments
@@ -110,7 +113,7 @@ provider-reported, not computed by the server.
 
 #### Routing
 
-Rule sets are versioned, signed, and evaluated only by `apps/routing-worker`. The control
+Rule sets are versioned, signed, and evaluated only by `app/routing-worker`. The control
 plane stores rule-set metadata and signed decisions, not rule bodies in plaintext.
 
 #### Webhooks
@@ -126,8 +129,9 @@ breaking blindness.
 
 ### Provider families
 
-All rows are targeted. Wave assignment is delivery order, not a scope cut. No connector is
-implemented today; `apps/connector-stripe/src/main.rs` is a stub.
+All rows are targeted. Wave assignment is delivery order, not a scope cut. Stripe has a
+worker and SDK; Square has a worker and SDK; Adyen and PayPal have SDKs but no worker yet;
+Checkout.com and Braintree have crate and worker stubs; the rest are planned.
 
 | Family | Connectors | Wave | Notes |
 |---|---|---|---|
@@ -145,8 +149,9 @@ transfer. Crypto stays deferred until a licensed partner and a compliance review
 
 1. Resource ids are ULIDs/UUIDv7 with prefixes in the API (`pi_`, `pa_`, `re_`, `dp_`,
    `po_`, `ma_`, `pm_`, `cus_`). Storage uses `UUID`.
-2. Status strings match Hyperswitch where the meaning is identical. The lifecycle table in
-   [0005](0005-payment-lifecycle.md) is authoritative.
+2. SQL status strings are authoritative. `app/crates/payments` currently uses a different,
+   uppercase enum vocabulary; the two must be reconciled before handlers ship. The lifecycle
+   table in [0005](0005-payment-lifecycle.md) is the target.
 3. Errors use a stable machine code plus a human message. Connector errors are normalized
    into a shared enum; raw provider payloads stay inside the connector worker.
 4. Metadata is merchant-defined JSON, encrypted. It is never used for routing on the server.
@@ -200,15 +205,15 @@ workers, and lifecycle semantics.
 
 ## Rollout
 
-| Phase | Scope | Exit condition |
-|---|---|---|
-| 0 | Docs, schema, generator | Generated entities compile; drift gate green |
-| 1 | Stripe sandbox: authorize, capture, refund | One payment end to end; blindness test green |
-| 2 | Routing worker and fallback | First branch fails, second succeeds, token tamper rejected |
-| 3 | Adyen and Checkout.com | Same lifecycle across three connectors |
-| 4 | Wallets, BNPL, bank transfer | Manifest-driven routing across method types |
-| 5 | Payouts, disputes, mandates | Full surface behind flags |
-| 6 | Long-tail connectors | Matrix rows reach implemented |
+| Phase | Scope | Status | Exit condition |
+|---|---|---|---|
+| 0 | Docs, schema, generator | in progress | Generated entities compile; drift gate green |
+| 1 | Stripe sandbox: authorize, capture, refund | in progress | One payment end to end; blindness test green |
+| 2 | Routing worker and fallback | routing worker done, fallback partial | First branch fails, second succeeds, token tamper rejected |
+| 3 | Adyen and Checkout.com | planned | Same lifecycle across three connectors |
+| 4 | Wallets, BNPL, bank transfer | planned | Manifest-driven routing across method types |
+| 5 | Payouts, disputes, mandates | domain types only | Full surface behind flags |
+| 6 | Long-tail connectors | planned | Matrix rows reach live |
 
 ## Metrics
 
@@ -233,3 +238,6 @@ workers, and lifecycle semantics.
 6. Do we expose a Hyperswitch-compatible API shim, or only a migration guide?
 7. Which analytics aggregates may the server proxy without holding plaintext amounts?
 8. Is crypto on/off-ramp ever in scope, or does it stay permanently deferred?
+9. Which status vocabulary wins: SQL lowercase strings or the `app/crates/payments` uppercase
+   enums? The schema and domain types disagree today.
+10. Do payment handlers live in `app/crates/payments` or `app/crates/api`?

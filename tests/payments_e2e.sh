@@ -72,6 +72,15 @@ for id in routing-1 stripe-1; do
 done
 echo "ok: server, routing worker, stripe worker up"
 
+PSQL_BIN="${PSQL_BIN:-psql}"
+if command -v "${PSQL_BIN}" >/dev/null 2>&1; then
+    MERCHANT_ID="$("${PSQL_BIN}" "${APP_DATABASE_URL}" -At -c \
+        "insert into merchants (id, merchant_code, display_name) values (gen_random_uuid(), 'demo-merchant', 'Demo') on conflict (merchant_code) do update set display_name = excluded.display_name returning id" | head -n1)"
+    export APP_MERCHANT_ID="${MERCHANT_ID}"
+    echo "ok: demo merchant ${MERCHANT_ID}"
+fi
+
+
 APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-1" \
     APP_ROUTER_KEY_ID="routing-1" APP_STRIPE_KEY_ID="stripe-1" \
     APP_STRIPE_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \

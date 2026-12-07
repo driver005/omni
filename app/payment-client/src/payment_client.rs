@@ -4,6 +4,7 @@ use std::time::Duration;
 use client::{ClientIdentity, HttpTransport, ResultDecryptor, TaskEncryptor};
 use contracts::{ConnectorEnvelope, StartWorkflow, TaskView};
 use errors::{AppError, ErrorKind};
+use payments::{ConfirmPayment, CreatePayment};
 use serde_json::json;
 
 use crate::payment_config::PaymentConfig;
@@ -98,23 +99,10 @@ impl PaymentClient {
             .post_json("/v1/workflows", &definition)
             .await?;
 
-        let started: serde_json::Value = self
-            .transport
-            .post_json(
-                "/v1/workflows/start",
-                &StartWorkflow {
-                    name: self.config.workflow_name().to_owned(),
-                    version: 1,
-                    input_ciphertext: input,
-                    input_key_id: self.config.router_key_id().to_owned(),
-                    recipient_key_id: self.config.router_key_id().to_owned(),
-                },
-            )
-            .await?;
-        let execution_id = started["execution_id"]
-            .as_str()
-            .ok_or_else(|| AppError::internal("start response missing execution_id"))?
-            .to_owned();
+        let execution_id = match self.config.merchant_id() {
+            Some(merchant_id) => self.start_through_api(merchant_id, &input).await?,
+            None => self.start_execution(&input).await?,
+        };
         println!(
             "{}",
             json!({"state": "STARTED", "execution_id": execution_id})
@@ -122,6 +110,75 @@ impl PaymentClient {
 
         self.wait_for_completion(&execution_id).await?;
         self.decrypt_result(&identity, &execution_id).await
+    }
+
+    async fn start_execution(&self, input: &str) -> Result<String, AppError> {
+        let started: serde_json::Value = self
+            .transport
+            .post_json(
+                "/v1/workflows/start",
+                &StartWorkflow {
+                    name: self.config.workflow_name().to_owned(),
+                    version: 1,
+                    input_ciphertext: input.to_owned(),
+                    input_key_id: self.config.router_key_id().to_owned(),
+                    recipient_key_id: self.config.router_key_id().to_owned(),
+                },
+            )
+            .await?;
+        started["execution_id"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| AppError::internal("start response missing execution_id"))
+    }
+
+    async fn start_through_api(&self, merchant_id: &str, input: &str) -> Result<String, AppError> {
+        let merchant_id = uuid::Uuid::parse_str(merchant_id)
+            .map_err(|error| AppError::bad_request(error.to_string()))?;
+        let idempotency_key = format!("demo-{}", uuid::Uuid::now_v7());
+        let created: serde_json::Value = self
+            .transport
+            .post_json(
+                "/v1/payments",
+                &CreatePayment::new(
+                    merchant_id,
+                    idempotency_key,
+                    input,
+                    self.config.router_key_id(),
+                    self.config.client_key_id(),
+                )?,
+            )
+            .await?;
+        let payment_id = created["id"]
+            .as_str()
+            .ok_or_else(|| AppError::internal("payment response missing id"))?
+            .to_owned();
+        let payment_uuid =
+            uuid::Uuid::parse_str(&payment_id).map_err(AppError::internal)?;
+        let confirmed: serde_json::Value = self
+            .transport
+            .post_json(
+                &format!("/v1/payments/{payment_id}/confirm"),
+                &ConfirmPayment::new(payment_uuid, input, self.config.router_key_id())?,
+            )
+            .await?;
+        if let Some(execution) = confirmed["workflow_execution_id"].as_str() {
+            return Ok(execution.to_owned());
+        }
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+        loop {
+            let payment: serde_json::Value = self
+                .transport
+                .get_json(&format!("/v1/payments/{payment_id}"))
+                .await?;
+            if let Some(execution) = payment["workflow_execution_id"].as_str() {
+                return Ok(execution.to_owned());
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(AppError::internal("payment did not start a workflow"));
+            }
+            tokio::time::sleep(POLL_INTERVAL).await;
+        }
     }
 
     async fn wait_for_completion(&self, execution_id: &str) -> Result<(), AppError> {

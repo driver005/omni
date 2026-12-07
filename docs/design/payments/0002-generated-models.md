@@ -1,8 +1,8 @@
 # 0002 — Generated models
 
 Status: in progress. `MigrationIntrospector`, `SchemaGraph`, `generator-rest`, and
-`generator-entities` exist. `cargo xtask generate` writes both REST and entity artifacts. The
-CI drift gate and `ALTER TABLE` support do not exist yet.
+`generator-entities` exist. `cargo xtask generate` writes both REST and entity artifacts,
+including `ALTER TABLE ADD COLUMN` columns. The CI drift gate does not exist yet.
 
 ## Objective
 
@@ -20,21 +20,17 @@ crates/migrations/sql/*.sql
   -> schema::SchemaGraph                (normalized, encrypted columns marked)
   -> generators::SchemaAdapter
   -> GeneratorPipeline
-       RestGenerator      -> crates/api/src/generated
+       RestGenerator      -> app/crates/api/src/generated
        EntityGenerator    -> crates/entities/src/generated
 ```
 
 `MigrationIntrospector` parses `CREATE TABLE` statements, maps a supported type subset, and
 marks `*_ciphertext` columns encrypted. `SchemaGraph::normalize` forces the encrypted flag
 from the naming convention. `cargo xtask generate` reads `crates/migrations/sql`, writes
-`crates/api/src` and `crates/entities/src/generated`, and runs both generators.
+`app/crates/api/src` and `crates/entities/src/generated`, and runs both generators.
 
 Known gaps:
 
-- `ALTER TABLE ... ADD COLUMN` is not applied to the schema graph. `0200_payment_api.sql`
-  adds `payload_ciphertext`, `payload_key_id`, `result_key_id`, and
-  `workflow_execution_id` to `payment_intents`, but the generated
-  `crates/entities/src/generated/entities/payment_intents.rs` does not contain them.
 - No CI step runs `cargo xtask generate` and checks the diff.
 - The introspector maps unknown SQL types to `Text` instead of failing.
 - Generated entities use `String` for ciphertext plus a doc comment. The stricter `Ciphertext`
@@ -46,7 +42,7 @@ Known gaps:
 2. Emit one `sqlx::FromRow` entity file per table, with serde and ciphertext markers.
 3. Add a deterministic drift gate to CI.
 4. Make unsupported schema constructs fail generation instead of silently degrading.
-5. Support the `ALTER TABLE ADD COLUMN` pattern already used by `0200_payment_api.sql`.
+5. Keep `ALTER TABLE ADD COLUMN` support, which `0200_payment_api.sql` relies on.
 
 ## Non-goals
 
@@ -66,10 +62,10 @@ Known gaps:
 | Entity crate root | `crates/entities/src/generated/mod.rs` | `generator-entities` | implemented |
 | Entity module root | `crates/entities/src/generated/entities/mod.rs` | `generator-entities` | implemented |
 | One entity per table | `crates/entities/src/generated/entities/<table>.rs` | `generator-entities` | implemented |
-| REST route table | `crates/api/src/generated/rest_routes.rs` | `generator-rest` | implemented |
-| OpenAPI 3.1 | `crates/api/src/generated/openapi.json` | `generator-rest` | implemented |
-| Worker client | `crates/api/src/generated/worker_client.rs` | `generator-rest` | implemented |
-| API DTOs | `crates/api/src/generated/models.rs` | `generator-rest` | implemented |
+| REST route table | `app/crates/api/src/generated/rest_routes.rs` | `generator-rest` | implemented |
+| OpenAPI 3.1 | `app/crates/api/src/generated/openapi.json` | `generator-rest` | implemented |
+| Worker client | `app/crates/api/src/generated/worker_client.rs` | `generator-rest` | implemented |
+| API DTOs | `app/crates/api/src/generated/models.rs` | `generator-rest` | implemented |
 
 Generator source:
 
@@ -85,7 +81,7 @@ Generator source:
 | `xtask/src/generate.rs` | both pipelines and output dirs | implemented |
 
 `xtask generate` flags: `--schema-dir`, `--out` for REST, `--entities-out` for entities.
-Defaults are `crates/migrations/sql`, `crates/api/src`, and
+Defaults are `crates/migrations/sql`, `app/crates/api/src`, and
 `crates/entities/src/generated`.
 
 ### Entity shape
@@ -131,7 +127,7 @@ Rules:
   `crates/entities/src/ciphertext.rs`, outside the generated tree.
 - Primary keys are non-optional. Nullable columns are `Option<T>`.
 - `sqlx::FromRow` and serde are derived on every row.
-- Create and patch structs in `crates/api/src/generated/models.rs` omit primary keys and
+- Create and patch structs in `app/crates/api/src/generated/models.rs` omit primary keys and
   server-generated timestamps. Encrypted columns are writable as opaque ciphertext and are
   never filter or sort parameters.
 
@@ -164,8 +160,7 @@ The introspector is deliberately small. To keep generation deterministic:
 - One logical change per migration. The payment domain already uses blocks `0100`-`0200`.
 - `CHECK`, `UNIQUE`, partial indexes, and `TEXT[]` are parsed around but not represented in
   the entity types. That is acceptable for storage but must be understood.
-- `ALTER TABLE ADD COLUMN` must update the graph. Until the introspector does, put new columns
-  in the original `CREATE TABLE` or add an explicit schema overlay.
+- `ALTER TABLE ADD COLUMN` updates the graph; `0200_payment_api.sql` exercises this.
 
 ### CI drift gate
 
@@ -180,7 +175,7 @@ Narrow form while the workspace is still settling:
 
 ```
 cargo xtask generate
-git diff --exit-code -- crates/entities/src/generated crates/api/src/generated
+git diff --exit-code -- crates/entities/src/generated app/crates/api/src/generated
 ```
 
 Additional checks:
@@ -188,8 +183,8 @@ Additional checks:
 1. Every file under a `generated/` directory contains `@generated`.
 2. Regeneration twice produces identical bytes.
 3. A migration change without regeneration fails the pull request.
-4. The generated entity set covers every table and every column. The `0200` column gap is a
-   current failure of this check.
+4. The generated entity set covers every table and every column, including `ALTER TABLE`
+   additions.
 5. `scripts/rust-ci.sh` runs the gate after `cargo test`.
 
 ### Ownership rule
@@ -198,7 +193,7 @@ No hand edits in `generated/`. If generated output needs behavior:
 
 - Put inherent impls in a sibling file outside `generated/`, for example
   `crates/entities/src/refund_ext.rs`.
-- Put wire conversions in `crates/api` or `crates/payments`.
+- Put wire conversions in `app/crates/api` or `app/crates/payments`.
 - Put query helpers in `crates/database`.
 - Never patch a generated file and never add `#[cfg]` branches inside it.
 
@@ -240,12 +235,11 @@ whatever schema the database happened to have.
 
 ## Rollout
 
-1. Fix the introspector to apply `ALTER TABLE ADD COLUMN` and fail on unknown types.
-2. Regenerate `crates/entities` so `0200` columns appear.
-3. Add the drift gate in warning mode for one week, then make it blocking.
-4. Add the `Ciphertext` newtype table by table, starting with `payment_intents` and
+1. Fail on unknown SQL types instead of mapping them to `Text`.
+2. Add the drift gate in warning mode, then blocking.
+3. Add the `Ciphertext` newtype table by table, starting with `payment_intents` and
    `payment_attempts`.
-5. Remove the hand-written duplicate entities in `crates/entities/src/*.rs` once generated
+4. Remove the hand-written duplicate entities in `crates/entities/src/*.rs` once generated
    types are used everywhere.
 
 ## Metrics
@@ -263,7 +257,7 @@ whatever schema the database happened to have.
    file per table.
 3. Does `Ciphertext` own base64 decoding, or stay an opaque string at the entity layer?
 4. Which SQL constructs must the introspector support next: `NUMERIC`, partial indexes,
-   composite primary keys, `ALTER TABLE`? `ALTER TABLE` is the immediate blocker.
+   composite primary keys?
 5. Should the contract hash include migration file names and order, or only the normalized
    graph? Graph-only is stable across renames; file order catches reordering mistakes.
-6. How do we gate a migration that adds `ALTER TABLE` columns before the parser supports it?
+6. How do we gate a migration that adds columns through `ALTER TABLE` now that it works?

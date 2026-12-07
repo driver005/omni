@@ -473,6 +473,186 @@ dependencies = [
 ]
 
 [[package]]
+name = "connector-adyen"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-adyen-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-adyen",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-braintree"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "chrono",
+ "connector",
+ "errors",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-braintree-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-braintree",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-checkout"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-checkout-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-checkout",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-paypal"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "connector",
+ "errors",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-paypal-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-paypal",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-square"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "connector",
+ "errors",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-square-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-square",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
 name = "connector-stripe"
 version = "0.1.0"
 dependencies = [
@@ -1801,6 +1981,7 @@ dependencies = [
  "contracts",
  "errors",
  "logging",
+ "payments",
  "serde",
  "serde_json",
  "tokio",

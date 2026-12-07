@@ -20,7 +20,7 @@ impl Default for GenerateCommand {
     fn default() -> Self {
         Self {
             schema_dir: PathBuf::from("crates/migrations/sql"),
-            output_dir: PathBuf::from("crates/api/src"),
+            output_dir: PathBuf::from("app/crates/api/src"),
             entities_output_dir: PathBuf::from("crates/entities/src/generated"),
         }
     }

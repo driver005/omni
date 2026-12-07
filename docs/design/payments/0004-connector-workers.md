@@ -1,8 +1,10 @@
 # 0004 — Connector workers
 
-Status: in progress. `crates/connector` implements the connector trait, manifest, error
-taxonomy, HTTP transport, and Stripe client. `apps/connector-stripe` implements the worker
-loop. Manifest publication, heartbeat, replay cache, and rotation are not implemented.
+Status: in progress. `app/connector/sdk` implements the connector trait, manifest, error
+taxonomy, HTTP transport, and Stripe client. `app/connector/adyen`,
+`app/connector/paypal`, and `app/connector/square` implement those providers.
+`plugins/connector/stripe` and `plugins/connector/square` implement the worker loop. Manifest
+publication, heartbeat, replay cache, and rotation are not implemented.
 
 ## Objective
 
@@ -12,7 +14,7 @@ webhook. Credentials never leave the process.
 
 ## Background
 
-`apps/worker` implements the generic loop: publish a Signal prekey bundle, claim tasks by
+`app/worker` implements the generic loop: publish a Signal prekey bundle, claim tasks by
 `task_types`, decrypt with X3DH plus the double ratchet, execute, encrypt to `result_key_id`,
 sign a `ResultRequest`, and post it. `crates/signal`, `crates/crypto`, `crates/webhooks`, and
 `crates/contracts` provide the primitives.
@@ -23,8 +25,8 @@ A connector worker is that loop plus three things:
 2. A manifest that tells routing what the connector can do.
 3. A strict error taxonomy and idempotency discipline per provider operation.
 
-Stripe is the reference implementation. It proves the process split, not the full manifest or
-rotation design.
+Stripe and Square are the reference implementations. They prove the process split, not the
+full manifest or rotation design.
 
 ## Goals
 
@@ -91,8 +93,11 @@ Every connector owns a prefix. The current closed verb set is:
 | `stripe.void` | void or cancel | PaymentIntent cancel |
 | `stripe.refund` | full or partial refund | Refund create |
 | `stripe.payout` | payout | Stripe payout |
-| `adyen.authorize` | authorize | planned |
-| `adyen.capture` | capture | planned |
+| `square.authorize` | authorize | Square payment |
+| `square.capture` | capture | Square payment |
+| `square.void` | cancel | Square payment |
+| `square.refund` | refund | Square refund |
+| `adyen.authorize` | authorize | planned worker |
 | ... | ... | planned |
 
 Rules:
@@ -104,12 +109,12 @@ Rules:
 - The server dispatches by task type. It never inspects provider-specific fields.
 - `*.webhook` is planned for provider events. It is not implemented.
 
-`apps/connector-stripe/src/task_operation.rs` is the source of truth for Stripe task types.
+`plugins/connector/stripe/src/task_operation.rs` is the source of truth for Stripe task types.
 Unknown task types are rejected before any provider call.
 
 ### Manifest
 
-Current `ConnectorManifest` in `crates/connector/src/connector_manifest.rs`:
+Current `ConnectorManifest` in `app/connector/sdk/src/connector_manifest.rs`:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -259,13 +264,15 @@ None of these are automated today. Only initial prekey publication exists.
 
 ### Isolation
 
-- One binary per connector: `apps/connector-<name>`.
+- One binary per connector: `plugins/connector/<name>`, `plugins/connector/<name>`, or
+  `plugins/connector/<name>` (Stripe). The workspace layout is being consolidated; the
+  process boundary is what matters.
 - Separate service account and network policy. Egress allowlist contains only the provider
   API and the control server.
 - Read-only root filesystem, no shell, no package manager, no dynamic plugin loading.
 - CPU and memory limits per process. A runaway connector must not starve others.
 - Provider SDK version pinned in `Cargo.toml`; upgrades are a reviewed change.
-- No connector crate is a dependency of `apps/server` or `crates/api`.
+- No connector crate is a dependency of `app/server` or `app/crates/api`.
 
 ## Alternatives
 

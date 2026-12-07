@@ -23,17 +23,27 @@ members = [
     "crates/outbox",
     "crates/rules",
     "crates/generators",
-    "crates/payments",
-    "crates/routing-engine",
-    "crates/connector",
-    "apps/routing-worker",
-    "apps/connector-stripe",
-    "apps/payment-client",
+    "app/crates/payments",
+    "app/crates/routing-engine",
+    "app/connector/sdk",
+    "app/routing-worker",
+    "plugins/connector/stripe",
+    "app/payment-client",
+    "plugins/connector/square",
+    "app/connector/square",
+    "plugins/connector/braintree",
+    "app/connector/braintree",
+    "plugins/connector/paypal",
+    "app/connector/paypal",
+    "plugins/connector/checkout",
+    "app/connector/checkout",
+    "plugins/connector/adyen",
+    "app/connector/adyen",
 
-    "crates/api",
-    "apps/client",
-    "apps/server",
-    "apps/worker",
+    "app/crates/api",
+    "app/client",
+    "app/server",
+    "app/worker",
     "plugins/generator-rest",
     "plugins/db-postgres",
     "plugins/cache-redis",
@@ -69,11 +79,16 @@ webhooks = { path = "crates/webhooks" }
 outbox = { path = "crates/outbox" }
 rules = { path = "crates/rules" }
 generators = { path = "crates/generators" }
-routing-engine = { path = "crates/routing-engine" }
-connector = { path = "crates/connector" }
-client = { path = "apps/client" }
-payments = { path = "crates/payments" }
-api = { path = "crates/api" }
+routing-engine = { path = "app/crates/routing-engine" }
+connector = { path = "app/connector/sdk" }
+client = { path = "app/client" }
+connector-adyen = { path = "app/connector/adyen" }
+connector-checkout = { path = "app/connector/checkout" }
+connector-paypal = { path = "app/connector/paypal" }
+connector-braintree = { path = "app/connector/braintree" }
+connector-square = { path = "app/connector/square" }
+payments = { path = "app/crates/payments" }
+api = { path = "app/crates/api" }
 
 async-trait = "0.1"
 abi_stable = "0.11"

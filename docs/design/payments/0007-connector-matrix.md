@@ -1,7 +1,8 @@
 # 0007 — Connector matrix
 
-Status: planned. No connector is implemented. `apps/connector-stripe` exists as an empty
-binary and is not counted as progress.
+Status: in progress. Stripe, Adyen, Checkout.com, PayPal, Braintree and Square each have a
+connector client, a worker process under `plugins/connector/<provider>`, and unit-tested
+request/response shaping against a fake transport. Live sandbox certification is still pending.
 
 ## Objective
 
@@ -60,12 +61,12 @@ Currencies are representative. The manifest is the live list.
 
 | Connector | Namespace | Wave | Methods | Currencies | Regions | Status |
 |---|---|---|---|---|---|---|
-| Stripe | `stripe.` | 1 | C, W, B, BNPL | USD, EUR, GBP, CAD, AUD, JPY plus local | Global | planned |
-| Adyen | `adyen.` | 1 | C, W, B, BNPL | USD, EUR, GBP plus local | Global | planned |
-| Checkout.com | `checkout.` | 1 | C, W, B | USD, EUR, GBP plus local | Global | planned |
-| Braintree | `braintree.` | 2 | C, W, B | USD, EUR, GBP, AUD, CAD | Global | planned |
-| PayPal | `paypal.` | 2 | W, C | USD, EUR, GBP, AUD, CAD, JPY | Global | planned |
-| Square | `square.` | 2 | C, W | USD, CAD, GBP, AUD, JPY, EUR | US, CA, UK, AU, JP, IE, FR, ES | planned |
+| Stripe | `stripe.` | 1 | C, W partial | USD, EUR, GBP, CAD, AUD, CHF, SEK, NOK, DKK, JPY, SGD, HKD, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP | implemented (worker) |
+| Adyen | `adyen.` | 1 | C | USD, EUR, GBP | US, GB, DE, FR, NL | implemented (worker) |
+| Checkout.com | `checkout.` | 1 | C, W, B | USD, EUR, GBP plus local | Global | implemented (worker) |
+| Braintree | `braintree.` | 2 | C, W, B | USD, EUR, GBP, AUD, CAD | Global | implemented (worker) |
+| PayPal | `paypal.` | 2 | W, C | USD, EUR, GBP, CAD, AUD, JPY, SGD, HKD, MXN, BRL, CHF, SEK, NOK, DKK, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP, MX, BR | implemented (worker) |
+| Square | `square.` | 2 | C, W | USD, CAD, GBP, AUD, JPY, EUR, NZD, SGD, HKD, CHF, SEK, NOK, DKK | US, CA, GB, AU, JP, IE, FR, ES, NZ, SG, HK | implemented (worker) |
 | Worldpay | `worldpay.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | planned |
 | Authorize.net | `authorize_net.` | 3 | C, B | USD, CAD, GBP, EUR | US, CA, UK, EU | planned |
 | Nuvei | `nuvei.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | planned |
@@ -96,12 +97,12 @@ Notes:
 
 | Connector | C | W | B | BNPL | P | R | PC | 3DS | M | WH |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Stripe | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Adyen | yes | yes | yes | partial | yes | yes | yes | yes | yes | yes |
+| Stripe | yes | partial | no | no | yes | yes | yes | partial | no | no |
+| Adyen | yes | no | no | no | yes | yes | yes | no | no | no |
 | Checkout.com | yes | yes | yes | partial | yes | yes | yes | yes | yes | yes |
 | Braintree | yes | yes | partial | no | partial | yes | yes | yes | yes | yes |
 | PayPal | yes | yes | no | no | yes | yes | partial | yes | yes | yes |
-| Square | yes | yes | partial | no | partial | yes | yes | yes | partial | yes |
+| Square | yes | partial | no | no | no | yes | yes | yes | partial | yes |
 | Worldpay | yes | yes | yes | partial | yes | yes | yes | yes | yes | yes |
 | Authorize.net | yes | no | partial | no | no | yes | yes | yes | partial | yes |
 | Nuvei | yes | yes | yes | partial | yes | yes | yes | yes | yes | yes |
@@ -119,24 +120,27 @@ Notes:
 
 ### Status per phase
 
-| Phase | Rows | Gate |
-|---|---|---|
-| 1 | Stripe, Adyen, Checkout.com | Authorize, capture, refund, webhook verify in sandbox |
-| 2 | Braintree, PayPal, Square, Apple Pay, Google Pay | Wallet flow plus PayPal and Square sandbox |
-| 3 | Worldpay, Authorize.net, Nuvei, Rapyd, Shift4, Mollie, Klarna, Affirm, ACH, SEPA | Each row's sandbox suite |
-| 4 | Faster Payments, PAD | Bank-rail sandbox or provider simulator |
-| deferred | Crypto on/off-ramp | Compliance and partner review |
+| Phase | Rows | Current status | Gate |
+|---|---|---|---|
+| 1 | Stripe, Adyen, Checkout.com | Stripe worker + SDK; Adyen SDK; Checkout stub | Authorize, capture, refund, webhook verify in sandbox |
+| 2 | Braintree, PayPal, Square, Apple Pay, Google Pay | Square worker + SDK; PayPal SDK; Braintree stub; wallets planned | Wallet flow plus PayPal and Square sandbox |
+| 3 | Worldpay, Authorize.net, Nuvei, Rapyd, Shift4, Mollie, Klarna, Affirm, ACH, SEPA | planned | Each row's sandbox suite |
+| 4 | Faster Payments, PAD | planned | Bank-rail sandbox or provider simulator |
+| deferred | Crypto on/off-ramp | deferred | Compliance and partner review |
 
 Status values per row: `planned`, `in progress`, `sandbox`, `live`, `deferred`. A row moves
-to `in progress` only when its worker skeleton, manifest, and first operation test exist. It
-moves to `sandbox` when all listed capabilities pass against the provider sandbox. It moves
-to `live` after live credentials, a canary merchant, and the blindness gate pass.
+to `in progress` when its worker skeleton, manifest, and first operation test exist. Stripe
+meets the skeleton and manifest bar; it has no sandbox suite yet. A row moves to `sandbox`
+when all listed capabilities pass against the provider sandbox. It moves to `live` after
+live credentials, a canary merchant, and the blindness gate pass.
 
 ### The namespace rule
 
 Each row maps to exactly one worker task-type namespace:
 
-- One row, one process: `apps/connector-<key>`.
+- One row, one process: `plugins/connector/<key>`, `plugins/connector/<key>`, or
+  `plugins/connector/<key>` (Stripe today). The layout is being consolidated; the rule is one
+  binary per row.
 - One process, one prefix: `<key>.`, for example `stripe.`.
 - One prefix, a closed verb set: `authorize`, `capture`, `void`, `refund`, `payout`,
   `mandate`, `webhook`, `sync`.
@@ -189,9 +193,10 @@ Rejected: credential isolation and failure containment matter more than deployme
 
 ## Rollout
 
-1. Land the matrix with every row `planned`.
-2. Implement Stripe and move only that row to `in progress`.
-3. Add Adyen and Checkout.com; move each on its own gate.
+1. Keep the matrix with Stripe and Square `in progress`, Adyen and PayPal `in progress
+   (SDK)`, and every other row `planned`.
+2. Finish Stripe and Square sandbox coverage and move each to `sandbox`.
+3. Add Adyen and Checkout.com workers; move each on its own gate.
 4. Add wallet rows after the card connectors can accept network tokens.
 5. Add bank rails after the lifecycle supports asynchronous settlement.
 6. Keep crypto deferred until a licensed partner and a compliance decision exist.

@@ -1,12 +1,12 @@
 # 0006 — Webhooks and outbox
 
-Status: partly implemented. `crates/outbox` provides an in-memory store, traits, and an
-ordered drainer. `crates/webhooks` signs worker result posts. The SQL outbox store, merchant
-dispatcher, delivery table, and merchant signature scheme are planned.
+Status: in progress. `crates/outbox` has a PostgreSQL store and a polling dispatcher.
+`crates/webhooks` has worker-result signing and merchant-facing signing plus an HTTP client.
+The merchant delivery tables exist. No dispatcher binary wires them together yet.
 
 ## Objective
 
-Deliver two distinct event paths without breaking blindness:
+Deliver two event paths without breaking blindness:
 
 1. Worker to server: a signed result post that closes a task.
 2. Server to merchant: an at-least-once, signed, replayable webhook drained from a
@@ -22,11 +22,13 @@ canonical fields with HMAC-SHA256 and `WebhookClient` delivers with one retry. T
 internal and stays.
 
 The outbox table exists in `crates/migrations/sql/0002_outbox.sql` with `id`, `topic`,
-`payload_ciphertext`, `created_at`, `dispatched_at`. `crates/outbox` can append, list, and
-mark dispatched, but there is no PostgreSQL store and no dispatcher binary.
+`payload_ciphertext`, `created_at`, `dispatched_at`. `PostgresOutboxStore` appends, reads
+pending rows in creation order, and marks a batch dispatched. `OutboxDispatcher` polls and
+retries.
 
-Merchant webhooks need more than the current table: attempts, next attempt time, endpoint,
-and dead-letter state.
+Merchant delivery tables exist in `crates/migrations/sql/0190_webhooks.sql`:
+`merchant_webhook_deliveries` and `webhook_delivery_attempts`. The dispatcher does not write
+them yet.
 
 ## Goals
 
@@ -51,7 +53,7 @@ and dead-letter state.
 
 ### Path 1: worker to server result
 
-Existing and implemented:
+Implemented:
 
 ```
 POST /v1/tasks/{id}/result
@@ -82,78 +84,68 @@ Rules:
 
 ### Path 2: server to merchant
 
+Target flow:
+
 ```
 BEGIN;
-  UPDATE payment_intents SET status = ..., version = version + 1 WHERE id = ...;
-  INSERT INTO outbox (id, topic, payload_ciphertext, aggregate_id, created_at)
+  UPDATE payment_intents SET status = ..., updated_at = now() WHERE id = ...;
+  INSERT INTO outbox (id, topic, payload_ciphertext, created_at)
     VALUES (...);
 COMMIT;
 ```
 
-A dispatcher drains the outbox and fans out to merchant endpoints:
+A dispatcher drains the outbox, resolves endpoints, and writes per-endpoint delivery rows.
+Today the store and dispatcher exist, but the fan-out and delivery-row writer do not.
 
-```
-outbox row
-  -> resolve endpoints for merchant and event type
-  -> insert webhook_deliveries rows (one per endpoint)
-  -> POST ciphertext body to endpoint
-  -> mark delivery succeeded, or schedule retry
-```
+### Schema
 
-Fan-out and delivery rows are created in one transaction. A merchant with three endpoints
-gets three independent retry schedules.
-
-### Schema changes
-
-Planned migration `0005_webhooks.sql` (or the next free number):
+Current `outbox`:
 
 ```sql
-ALTER TABLE outbox
-    ADD COLUMN aggregate_id UUID,
-    ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0,
-    ADD COLUMN next_attempt_at TIMESTAMPTZ,
-    ADD COLUMN last_error_code TEXT,
-    ADD COLUMN dead_lettered_at TIMESTAMPTZ;
-
-CREATE INDEX outbox_next_attempt_idx
-    ON outbox (next_attempt_at)
-    WHERE dispatched_at IS NULL AND dead_lettered_at IS NULL;
-
-CREATE TABLE webhook_endpoints (
-    id                UUID PRIMARY KEY,
-    merchant_account_id UUID NOT NULL,
-    url               TEXT NOT NULL,
-    description       TEXT,
-    event_types       TEXT[] NOT NULL,
-    key_id            TEXT NOT NULL,
-    status            TEXT NOT NULL,
-    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-    disabled_at       TIMESTAMPTZ
+CREATE TABLE outbox (
+    id                 UUID        PRIMARY KEY,
+    topic              TEXT        NOT NULL,
+    payload_ciphertext TEXT        NOT NULL,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    dispatched_at      TIMESTAMPTZ
 );
-
-CREATE TABLE webhook_deliveries (
-    id                UUID PRIMARY KEY,
-    event_id          UUID NOT NULL,
-    endpoint_id       UUID NOT NULL REFERENCES webhook_endpoints (id),
-    status            TEXT NOT NULL,
-    attempts          INTEGER NOT NULL DEFAULT 0,
-    next_attempt_at   TIMESTAMPTZ,
-    response_status   INTEGER,
-    last_error_code   TEXT,
-    delivered_at      TIMESTAMPTZ,
-    created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX webhook_deliveries_pending_idx
-    ON webhook_deliveries (next_attempt_at)
-    WHERE status = 'pending';
 ```
 
-`outbox.topic` carries the event type. `outbox.id` is the event id used in signatures. The
-existing `payload_ciphertext` stays the only payload column.
+Current `merchant_webhook_deliveries`:
+
+```sql
+CREATE TABLE merchant_webhook_deliveries (
+    id                  UUID PRIMARY KEY,
+    merchant_id         UUID NOT NULL,
+    webhook_endpoint_id UUID,
+    event_id            TEXT NOT NULL,
+    event_type          TEXT NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'pending',
+    payload_ciphertext  TEXT NOT NULL,
+    signature_ciphertext TEXT,
+    attempt_count       INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at     TIMESTAMPTZ,
+    last_error_code     TEXT,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    delivered_at        TIMESTAMPTZ
+);
+```
+
+Current `webhook_delivery_attempts` records `attempt_number`, status, response status,
+encrypted response body, error code, duration, and attempt time.
+
+Gaps:
+
+- `outbox` has no `aggregate_id`, `attempts`, `next_attempt_at`, or dead-letter column.
+- `OutboxDispatcher` keeps attempts in an in-memory `HashMap`, so a restart resets the retry
+  budget.
+- No code inserts `merchant_webhook_deliveries` rows from an outbox event.
+- No binary runs `OutboxDispatcher` against `PostgresOutboxStore` and a merchant client.
 
 ### Payload envelope
+
+Target body:
 
 ```json
 {
@@ -170,72 +162,83 @@ existing `payload_ciphertext` stays the only payload column.
 - `type`, `id`, and timestamps are not payment data and stay plaintext.
 - `data_ciphertext` is sealed to the endpoint's public key. The merchant SDK decrypts it.
 - The dispatcher treats `data_ciphertext` as opaque bytes. It does not have the private key.
-- A merchant that wants plaintext runs its own decryptor after verifying the signature. The
-  server and dispatcher still never decrypt.
+- A merchant that wants plaintext runs its own decryptor after verifying the signature.
 - Payloads are padded to 1 KiB buckets before sealing to reduce size leakage.
 
+The current `webhook_endpoints` table stores `url_ciphertext` and `secret_ciphertext`, plus an
+`endpoint_fingerprint` for dedupe. It does not yet store an endpoint public key. Adding
+`public_key` and `key_id` is required before ciphertext delivery works.
+
 ### Merchant signature
+
+Implemented in `crates/webhooks/src/merchant_webhook_signer.rs` and
+`merchant_webhook_client.rs`:
 
 Headers:
 
 ```
-X-Omni-Event-Id: evt_01J...
-X-Omni-Event-Type: payment_intent.succeeded
-X-Omni-Timestamp: 1796654400
-X-Omni-Key-Id: whkey_...
-X-Omni-Signature: t=1796654400,v1=<hex hmac>
-Content-Type: application/json
+x-event-id: evt_01J...
+x-timestamp: 1796654400
+x-signature: <lowercase hex hmac-sha256>
+content-type: application/json
 ```
 
 Canonical string:
 
 ```
-<event_id>.<timestamp>.<raw_body>
+<timestamp>.<raw_body>
 ```
 
-Signature: HMAC-SHA256 with the endpoint secret, hex encoded.
+Signature: HMAC-SHA256 with the endpoint secret, lowercase hex. The verifier rejects a
+timestamp older than 300 seconds and compares the MAC in constant time.
 
 Verification rules for merchants:
 
 1. Reject if `abs(now - t) > 300` seconds.
 2. Recompute HMAC over the exact raw body bytes. Do not parse and re-serialize.
 3. Compare in constant time.
-4. Deduplicate on `X-Omni-Event-Id`.
+4. Deduplicate on `x-event-id`.
 5. Return `2xx` only after durable enqueue.
 
-Rotation: two active secrets per endpoint, each with a key id. The dispatcher sends one
-`v1=` value for the current key. During rotation it sends two comma-separated values:
-`v1=<new>,v1=<old>`. The old key is removed after 24 hours.
+Rotation: two active secrets per endpoint, each with a key id. The client sends one
+`x-signature` for the current secret. A dual-signature header is a target extension.
 
-Endpoint secrets live in the dispatcher's secret store keyed by `key_id`. The control DB
-stores the key id, not the secret.
+Endpoint secrets currently live in `webhook_endpoints.secret_ciphertext`; the dispatcher must
+decrypt them to sign. That makes the dispatcher a secret holder, not a payment-data
+processor. A target split keeps signing keys in the dispatcher's secret store and only a key
+id in the control DB.
 
 ### Dispatcher
 
-Planned binary: `apps/webhook-dispatcher`.
+Planned binary: `app/webhook-dispatcher`.
 
 Loop:
 
 1. Claim a batch of due outbox rows with `FOR UPDATE SKIP LOCKED`, ordered by `created_at`.
 2. For each event, resolve matching enabled endpoints.
-3. Insert missing `webhook_deliveries` rows.
-4. Claim due deliveries for this dispatcher.
+3. Insert `merchant_webhook_deliveries` rows (one per endpoint).
+4. Claim due deliveries.
 5. POST with a 10-second timeout, no redirects, HTTPS only.
-6. On `2xx`: mark delivered.
+6. On `2xx`: mark delivered and write a `webhook_delivery_attempts` row.
 7. On `408`, `429`, `5xx`, or transport error: schedule retry.
-8. On other `4xx`: mark failed permanently and record the code. `410` disables the endpoint
-   after three consecutive responses.
-9. On exhaustion: move to dead letter.
+8. On other `4xx`: mark failed permanently and record the code. A repeated `410` disables
+   the endpoint.
+9. On exhaustion: mark `exhausted`; it stays visible for replay.
 
-Isolation:
-
-- One dispatcher per region or shard. `SKIP LOCKED` allows horizontal scale.
-- Per-endpoint concurrency is one by default, to preserve order. A merchant can opt into
-  higher concurrency if it accepts reordering.
-- The dispatcher has no provider credentials and no payment private keys.
-- It may hold endpoint signing secrets and the endpoint public keys.
+Current pieces: `PostgresOutboxStore` can append and mark dispatched; `OutboxDispatcher` can
+poll, cap attempts, and stop at the first failure; `MerchantWebhookClient` can sign, retry
+429/5xx/transport, and refuse other 4xx. These are not connected.
 
 ### Retry and backoff
+
+Current `MerchantWebhookClient`:
+
+- Retries 429, 5xx, and transport failures.
+- Fails immediately on other 4xx.
+- Exponential backoff with a configurable base and cap.
+- Reuses one signature across attempts, so a retry is idempotent for the receiver.
+
+Target schedule for durable deliveries:
 
 | Attempt | Delay |
 |---|---|
@@ -249,14 +252,15 @@ Isolation:
 | 8 | 6 hours |
 
 - Jitter plus or minus 20 percent.
-- Maximum age 24 hours, then dead letter.
+- Maximum age 24 hours, then exhausted.
+- Backoff state must be persisted in `merchant_webhook_deliveries.next_attempt_at`; the
+  current in-memory map is not sufficient.
 - Retry budget per endpoint: if the last 20 deliveries all fail, pause the endpoint and emit
-  an internal alert. Resume after a successful test delivery or manual enable.
-- Backoff state is persisted in `webhook_deliveries.next_attempt_at`.
+  an internal alert.
 
 ### Ordering
 
-- Order is preserved per `(merchant_account_id, aggregate_id)`.
+- Order is preserved per `(merchant_id, aggregate_id)`.
 - A failed event blocks later events for the same aggregate at the same endpoint. Other
   aggregates continue.
 - Cross-aggregate order is not guaranteed.
@@ -264,11 +268,11 @@ Isolation:
 
 ### Replay
 
-`POST /v1/webhook_endpoints/{id}/replay` with `{ "event_id": "..." }`:
+Planned `POST /v1/webhook_endpoints/{id}/replay` with `{ "event_id": "..." }`:
 
 - Requires an API key with webhook admin scope.
 - Reuses the stored ciphertext. It does not recompute the event.
-- Creates a delivery row with `attempts = 0`.
+- Creates a delivery row with `attempt_count = 0`.
 - Returns the delivery id.
 
 `GET /v1/webhook_endpoints/{id}/deliveries` lists delivery status, attempts, response status,
@@ -283,7 +287,6 @@ and last error code. It never returns the payload.
 | `payment_intent.authorized` | authorization approved | auth code, provider reference |
 | `payment_intent.capture_requested` | capture task created | capture amount |
 | `payment_intent.succeeded` | capture or auto-capture complete | captured amount, provider reference |
-| `payment_intent.partially_captured` | partial capture complete | captured and remaining amount |
 | `payment_intent.cancelled` | cancel complete | reason code |
 | `payment_intent.failed` | terminal failure | normalized error code |
 | `payment_attempt.started` | attempt created | connector, method type |
@@ -295,7 +298,6 @@ and last error code. It never returns the payload.
 | `dispute.under_review` | evidence started | deadline |
 | `dispute.won` | provider verdict | amount |
 | `dispute.lost` | provider verdict | amount |
-| `dispute.closed` | provider closes | reason code |
 | `payout.created` | payout row created | amount, destination |
 | `payout.submitted` | provider accepted | provider reference |
 | `payout.succeeded` | provider paid | provider reference |
@@ -350,19 +352,19 @@ plus event ids is the standard contract.
 
 ### Server-side signing with a merchant secret in the control DB
 
-Allowed only if the secret is encrypted and the server never decrypts it, which means the
-server cannot sign. So signing moves to the dispatcher. This is the chosen split.
+The server cannot sign without decrypting the secret, which violates the never-decrypt rule.
+Signing belongs in the dispatcher. This is the chosen split.
 
 ## Cross-cutting concerns
 
 - **Blindness**: `payload_ciphertext` is the only payload field. The dispatcher signs bytes it
-  cannot read.
+  cannot read if the payload is sealed to the merchant endpoint.
 - **At-least-once**: merchants must deduplicate by event id.
 - **Security**: HTTPS only, no redirects, SSRF allowlist at endpoint registration, 10-second
-  timeout, response body capped at 4 KiB and never logged.
+  timeout, response body capped and never logged.
 - **Observability**: metrics by event type, endpoint, status, attempt, and latency. No
   payload labels.
-- **Retention**: delivered rows 30 days, dead letters 90 days, then archive.
+- **Retention**: delivered rows 30 days, exhausted rows 90 days, then archive.
 - **Replay safety**: replay reuses the stored ciphertext and event id. It cannot create a new
   payment.
 - **Compliance**: event payloads may contain personal data; retention and deletion follow the
@@ -370,11 +372,12 @@ server cannot sign. So signing moves to the dispatcher. This is the chosen split
 
 ## Rollout
 
-1. Add the outbox columns and delivery tables.
-2. Implement a PostgreSQL `OutboxStore` in `crates/database`.
-3. Implement `apps/webhook-dispatcher` with one endpoint and one event type.
-4. Add signing, retry, and delivery log.
-5. Add replay and endpoint management.
+1. Add durable attempt and next-attempt columns to `outbox`, or rely on
+   `merchant_webhook_deliveries` for retry state.
+2. Add endpoint public keys and key ids for sealed payloads.
+3. Implement `app/webhook-dispatcher` with one endpoint and one event type.
+4. Connect `OutboxDispatcher`, `PostgresOutboxStore`, and `MerchantWebhookClient`.
+5. Add replay and delivery-log endpoints.
 6. Add the full event catalogue as lifecycle actions land.
 
 ## Metrics
@@ -382,7 +385,7 @@ server cannot sign. So signing moves to the dispatcher. This is the chosen split
 - Events emitted per type.
 - Delivery success rate by endpoint and event type.
 - p95 delivery delay from commit to first attempt.
-- Retry count distribution and dead-letter rate.
+- Retry count distribution and exhausted rate.
 - Signature verification failures reported by merchants.
 - Endpoint pause events.
 - Outbox lag: oldest undelivered row age.
@@ -393,7 +396,8 @@ server cannot sign. So signing moves to the dispatcher. This is the chosen split
    forward secrecy for webhooks?
 2. Do we support plaintext webhooks for merchants that cannot run the SDK? If yes, who
    accepts the blindness exception?
-3. Should delivery rows be partitioned by month from day one?
+3. Should retry state live on `outbox` or only on `merchant_webhook_deliveries`?
 4. What is the maximum event payload size after padding?
 5. Do we need per-event-type endpoint filters, or only a subscription list?
-6. How long do dead letters stay replayable?
+6. How long do exhausted deliveries stay replayable?
+7. Does the dispatcher hold endpoint secrets, or does a separate signer service?

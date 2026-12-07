@@ -1,7 +1,10 @@
 # 0005 — Payment lifecycle
 
-Status: planned. `crates/orchestrator` supports the node kinds referenced here. No payment
-state machine or payment table exists.
+Status: in progress. `app/crates/payments` implements state machines and blind request DTOs
+for intents, attempts, refunds, disputes, payouts, and mandates. `app/crates/api/src/payment_api.rs`
+wires create, get, confirm, capture, and refund. Capture and refund update metadata without
+dispatching a connector task, and there is no result projection yet. The domain enums and SQL
+status strings do not match.
 
 ## Objective
 
@@ -46,20 +49,38 @@ arithmetic or derive a status from a provider payload. Two consequences shape th
 
 ### Status vocabulary
 
-| Resource | States |
-|---|---|
-| PaymentIntent | `requires_payment_method`, `requires_confirmation`, `requires_customer_action`, `processing`, `requires_capture`, `partially_captured`, `succeeded`, `failed`, `cancelled` |
-| PaymentAttempt | `started`, `authorizing`, `requires_action`, `authorized`, `succeeded`, `failed`, `voided` |
-| Refund | `pending`, `succeeded`, `failed`, `cancelled` |
-| Dispute | `opened`, `under_review`, `won`, `lost`, `closed`, `warning` |
-| Payout | `initiated`, `pending`, `submitted`, `succeeded`, `failed`, `cancelled`, `reversed` |
-| Mandate | `pending`, `active`, `paused`, `revoked`, `expired` |
+SQL status strings are authoritative because they are stored and checked by the database.
 
-Terminal states: `succeeded`, `failed`, `cancelled` for intents; `succeeded`, `failed`,
-`voided` for attempts; `succeeded`, `failed`, `cancelled` for refunds; `won`, `lost`,
-`closed` for disputes; `succeeded`, `failed`, `cancelled`, `reversed` for payouts; `revoked`,
-`expired` for mandates. A terminal state never transitions except through an explicit reopen
-path documented below.
+| Resource | Target states (SQL) |
+|---|---|
+| PaymentIntent | `requires_payment_method`, `requires_confirmation`, `requires_customer_action`, `processing`, `requires_capture`, `succeeded`, `canceled`, `failed` |
+| PaymentAttempt | `started`, `authentication_pending`, `authorized`, `pending_capture`, `captured`, `voided`, `failed`, `refunded`, `partially_refunded` |
+| Refund | `pending`, `requires_action`, `succeeded`, `failed`, `canceled` |
+| Dispute | `opened`, `under_review`, `challenged`, `won`, `lost`, `accepted`, `expired` |
+| Payout | `requires_confirmation`, `requires_payout_method`, `processing`, `pending`, `succeeded`, `failed`, `canceled`, `reversed` |
+| Mandate | `pending`, `active`, `paused`, `revoked`, `expired`, `failed` |
+
+Terminal states: `succeeded`, `failed`, `canceled` for intents; `captured`, `voided`,
+`failed`, `refunded` for attempts; `succeeded`, `failed`, `canceled` for refunds; `won`,
+`lost`, `accepted`, `expired` for disputes; `succeeded`, `failed`, `canceled`, `reversed` for
+payouts; `revoked`, `expired` for mandates. A terminal state never transitions except through
+an explicit reopen path documented below.
+
+#### Current implementation divergence
+
+`app/crates/payments` uses uppercase enum strings that do not match the SQL checks:
+
+| Resource | `app/crates/payments` | SQL |
+|---|---|---|
+| PaymentIntent | `REQUIRES_PAYMENT_METHOD`, `REQUIRES_CONFIRMATION`, `PROCESSING`, `REQUIRES_ACTION`, `AUTHORIZED`, `CAPTURED`, `CANCELLED`, `FAILED` | lowercase, no `AUTHORIZED`/`CAPTURED`, uses `requires_capture` and `succeeded` |
+| PaymentAttempt | `STARTED`, `REQUIRES_ACTION`, `AUTHORIZED`, `CAPTURED`, `FAILED`, `CANCELLED` | lowercase, adds `authentication_pending`, `pending_capture`, `voided`, `refunded`, `partially_refunded` |
+| Refund | `PENDING`, `SUCCEEDED`, `FAILED` | lowercase, adds `requires_action`, `canceled` |
+| Dispute | `OPENED`, `UNDER_REVIEW`, `WON`, `LOST`, `CLOSED` | lowercase, adds `challenged`, `accepted`, `expired` |
+| Payout | `PENDING`, `IN_TRANSIT`, `PAID`, `FAILED`, `CANCELLED` | lowercase, adds `requires_confirmation`, `requires_payout_method`, `processing`, `reversed` |
+| Mandate | `PENDING`, `ACTIVE`, `REVOKED`, `EXPIRED` | lowercase, adds `paused`, `failed` |
+
+The tables below are the target. Aligning the domain enums to SQL is a prerequisite for
+handlers. Until then, any handler that persists a domain status would violate the SQL check.
 
 ### PaymentIntent
 
@@ -76,22 +97,23 @@ path documented below.
 | `requires_customer_action` | challenge fails | - | `failed` | attempt `failed` |
 | `processing` | worker outcome `DECLINED` | retryable and branch remains | `processing` | attempt `failed`, next branch |
 | `processing` | worker outcome `DECLINED` | no branch remains | `failed` | attempt `failed` |
-| `processing` | worker outcome `CAPTURED` | - | `succeeded` | attempt `succeeded` |
+| `processing` | worker outcome `CAPTURED` | - | `succeeded` | attempt `captured` |
 | `requires_capture` | capture full | - | `processing` | create capture task |
-| `requires_capture` | cancel | - | `cancelled` | create void task |
-| `requires_capture` | expire | authorization window elapsed | `cancelled` | create void task |
-| `processing` | capture outcome `CAPTURED` | full amount | `succeeded` | attempt `succeeded` |
-| `processing` | capture outcome `CAPTURED` | partial amount | `partially_captured` | attempt `succeeded` |
-| `partially_captured` | capture remainder | - | `processing` | create capture task |
-| `partially_captured` | cancel remainder | - | `succeeded` | none |
-| any non-terminal | cancel | no capture yet | `cancelled` | create void or cancel task |
+| `requires_capture` | catch partial capture | - | `requires_capture` | attempt `captured`, intent stays open |
+| `requires_capture` | cancel | - | `canceled` | create void task |
+| `requires_capture` | expire | authorization window elapsed | `canceled` | create void task |
+| `processing` | capture outcome `CAPTURED` | full amount | `succeeded` | attempt `captured` |
+| `processing` | capture outcome `CAPTURED` | partial amount | `requires_capture` | attempt `captured`, no partial intent state |
+| `requires_capture` | capture remainder | - | `processing` | create capture task |
+| `requires_capture` | cancel remainder | - | `succeeded` | none |
+| any non-terminal | cancel | no capture yet | `canceled` | create void or cancel task |
 | `failed` | retry | new method or new plan | `requires_payment_method` | new attempt on confirm |
 
 Notes:
 
 - An intent may have many attempts. Fallback attempts share the intent.
 - A manual retry after `failed` keeps the same intent id and creates a new attempt.
-- A partial capture leaves the intent open until the remainder is captured or cancelled.
+- A partial capture leaves the intent open until the remainder is captured or canceled.
 - Expiry is a scheduled task per authorization window. The window comes from the connector
   manifest.
 
@@ -99,17 +121,18 @@ Notes:
 
 | From | Event | To |
 |---|---|---|
-| `started` | task claimed | `authorizing` |
-| `authorizing` | provider outcome authorized | `authorized` |
-| `authorizing` | provider outcome requires action | `requires_action` |
-| `authorizing` | provider outcome captured | `succeeded` |
-| `authorizing` | provider outcome declined | `failed` |
-| `authorizing` | timeout, unknown outcome | `authorizing` until lookup resolves |
-| `requires_action` | challenge completed | `authorizing` |
-| `requires_action` | challenge failed | `failed` |
-| `authorized` | capture task succeeds | `succeeded` |
+| `started` | task claimed | `authentication_pending` |
+| `authentication_pending` | provider outcome authorized | `authorized` |
+| `authentication_pending` | provider outcome requires action | `authentication_pending` |
+| `authentication_pending` | provider outcome captured | `captured` |
+| `authentication_pending` | provider outcome declined | `failed` |
+| `authentication_pending` | timeout, unknown outcome | `authentication_pending` until lookup resolves |
+| `authorized` | capture requested | `pending_capture` |
+| `pending_capture` | capture succeeds | `captured` |
 | `authorized` | void succeeds | `voided` |
 | `authorized` | authorization expires | `voided` |
+| `captured` | partial refund succeeds | `partially_refunded` |
+| `captured` | full refund succeeds | `refunded` |
 
 An attempt is immutable after a terminal state. Corrections create a new attempt or a
 provider sync, not a mutation of history.
@@ -121,7 +144,8 @@ provider sync, not a mutation of history.
 | - | create | `pending` | outbox `refund.created`, task `refund` |
 | `pending` | worker outcome success | `succeeded` | outbox `refund.succeeded` |
 | `pending` | worker outcome decline | `failed` | outbox `refund.failed` |
-| `pending` | cancel before dispatch | `cancelled` | outbox `refund.cancelled` |
+| `pending` | cancel before dispatch | `canceled` | outbox `refund.canceled` |
+| `pending` | provider action required | `requires_action` | outbox `refund.requires_action` |
 | `pending` | timeout | `pending` | retry or sync |
 
 Refund amount and reason are ciphertext. The server does not sum refunds. The connector worker
@@ -134,13 +158,13 @@ flag anomalies after the fact.
 |---|---|---|
 | - | provider dispute webhook | `opened` |
 | `opened` | evidence started | `under_review` |
-| `opened` | auto-accept | `closed` |
+| `opened` | auto-accept | `accepted` |
 | `under_review` | provider verdict won | `won` |
 | `under_review` | provider verdict lost | `lost` |
-| `under_review` | provider closes | `closed` |
-| `opened` | early warning | `warning` |
-| `warning` | evidence submitted | `under_review` |
-| `warning` | deadline passes | `lost` |
+| `under_review` | merchant challenges | `challenged` |
+| `challenged` | provider verdict won | `won` |
+| `challenged` | provider verdict lost | `lost` |
+| `opened` | deadline passes | `expired` |
 
 Evidence files are encrypted client-side and stored in object storage. The control DB stores
 the object key ciphertext and the deadline.
@@ -149,12 +173,13 @@ the object key ciphertext and the deadline.
 
 | From | Event | To |
 |---|---|---|
-| - | create | `initiated` |
-| `initiated` | task claimed | `pending` |
-| `pending` | provider accepted | `submitted` |
-| `submitted` | provider paid | `succeeded` |
-| `submitted` | provider failure | `failed` |
-| `initiated` | cancel before dispatch | `cancelled` |
+| - | create | `requires_confirmation` |
+| `requires_confirmation` | confirm with method | `processing` |
+| `requires_confirmation` | no payout method | `requires_payout_method` |
+| `processing` | provider accepted | `pending` |
+| `pending` | provider paid | `succeeded` |
+| `pending` | provider failure | `failed` |
+| `requires_confirmation` | cancel before dispatch | `canceled` |
 | `succeeded` | provider reversal | `reversed` |
 
 Payouts use a separate connector task namespace suffix and a separate manifest capability.
@@ -171,6 +196,7 @@ A payout failure never mutates a payment intent.
 | `active` | revoke | `revoked` |
 | `paused` | revoke | `revoked` |
 | `active` | provider expiry | `expired` |
+| any non-terminal | provider failure | `failed` |
 
 Recurring charges reference an active mandate. A charge against a non-active mandate fails
 before a connector task is created.
@@ -179,13 +205,14 @@ before a connector task is created.
 
 | Operation | Workflow shape | Node kinds |
 |---|---|---|
-| Authorize, auto capture | `TASK connector.authorize` -> `SWITCH` -> `TASK connector.capture` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
-| Authorize, manual capture | `TASK connector.authorize` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
-| Authorize with fallback | `TASK branch0` -> `SWITCH` -> `TASK branch1` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
-| 3DS | `TASK authorize` -> `SWITCH` -> `EVENT customer_action` -> `TASK authenticate` -> `JOIN` -> `TERMINATE` | TASK, SWITCH, EVENT, JOIN, TERMINATE |
-| Capture | `TASK connector.capture` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
-| Refund | `TASK connector.refund` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
-| Payout | `TASK connector.payout` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
+| Routing | `TASK route.decide` -> `SWITCH branch_id` -> connector task | TASK, SWITCH |
+| Authorize, auto capture | `TASK stripe.authorize` -> `SWITCH` -> `TASK stripe.capture` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
+| Authorize, manual capture | `TASK stripe.authorize` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
+| Authorize with fallback | `TASK branch0` -> `SWITCH` -> `TASK branch1` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE, not wired |
+| 3DS | `TASK stripe.authorize` -> `SWITCH` -> `EVENT customer_action` -> `TASK authenticate` -> `JOIN` -> `TERMINATE` | TASK, SWITCH, EVENT, JOIN, TERMINATE |
+| Capture | `TASK stripe.capture` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
+| Refund | `TASK stripe.refund` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
+| Payout | `TASK stripe.payout` -> `SWITCH` -> `TERMINATE` | TASK, SWITCH, TERMINATE |
 | Mandate create | `TASK connector.mandate` -> `TERMINATE` | TASK, TERMINATE |
 | Dispute evidence | `EVENT dispute_opened` -> `TASK connector.evidence` -> `TERMINATE` | EVENT, TASK, TERMINATE |
 | Sync | `DO_WHILE connector.sync` until terminal or 10 iterations | DO_WHILE, TERMINATE |
@@ -203,28 +230,32 @@ Rules:
 
 ### Custom REST actions
 
-Generated CRUD covers table reads and simple writes. Lifecycle actions are hand-written in
-`crates/api/src/actions/` against generated models. They are not generated because they are
-not table CRUD.
+Status: partial. `app/crates/api/src/payment_api.rs` implements create, get, confirm, capture,
+and refund at `/v1/payments` and `/v1/payments/{id}`. Cancel, sync, list attempts, refund
+retrieval, mandates, payouts, and disputes are planned. Capture and refund currently update
+metadata directly; they do not create connector tasks.
 
-| Method and path | Purpose | Idempotency |
-|---|---|---|
-| `POST /v1/payments` | create intent | required |
-| `POST /v1/payments/{id}/confirm` | confirm and start authorization | required |
-| `POST /v1/payments/{id}/capture` | capture authorized amount | required |
-| `POST /v1/payments/{id}/cancel` | cancel before capture | required |
-| `POST /v1/payments/{id}/sync` | pull provider state | optional |
-| `GET /v1/payments/{id}/attempts` | list attempts | n/a |
-| `POST /v1/payments/{id}/refund` | convenience refund | required |
-| `POST /v1/refunds` | create refund | required |
-| `POST /v1/refunds/{id}/sync` | pull refund state | optional |
-| `POST /v1/mandates/{id}/revoke` | revoke mandate | required |
-| `POST /v1/payouts/{id}/cancel` | cancel payout | required |
-| `POST /v1/disputes/{id}/evidence` | submit evidence | required |
+The implemented routes are in `app/crates/api/src/api_operation.rs` and dispatch in
+`api_handler.rs`. Lifecycle actions remain hand-written because they are not table CRUD.
 
-Public paths use `/v1/payments`; the storage table is `payment_intents`. The generator needs
-a resource alias map (`payment_intents` -> `payments`) so generated list and get routes match
-the public name. Until the alias exists, only the custom actions and reads are exposed.
+| Method and path | Purpose | Idempotency | Status |
+|---|---|---|---|
+| `POST /v1/payments` | create intent | required | implemented |
+| `GET /v1/payments/{id}` | retrieve intent | n/a | implemented |
+| `POST /v1/payments/{id}/confirm` | confirm and start authorization | required | implemented |
+| `POST /v1/payments/{id}/capture` | capture authorized amount | required | implemented, metadata only |
+| `POST /v1/payments/{id}/cancel` | cancel before capture | required | planned |
+| `POST /v1/payments/{id}/sync` | pull provider state | optional | planned |
+| `GET /v1/payments/{id}/attempts` | list attempts | n/a | planned |
+| `POST /v1/payments/{id}/refund` | convenience refund | required | implemented, metadata only |
+| `POST /v1/refunds` | create refund | required | planned |
+| `POST /v1/refunds/{id}/sync` | pull refund state | optional | planned |
+| `POST /v1/mandates/{id}/revoke` | revoke mandate | required | planned |
+| `POST /v1/payouts/{id}/cancel` | cancel payout | required | planned |
+| `POST /v1/disputes/{id}/evidence` | submit evidence | required | planned |
+
+Public paths use `/v1/payments`; the storage table is `payment_intents`. The payment API
+hand-writes these routes in `api_operation.rs`; a generic generator alias is still planned.
 
 Each action:
 
@@ -240,8 +271,12 @@ does not partially write.
 
 ### Status projection
 
-The worker returns a signed `ResultRequest` plus a control token. The token's plaintext
-fields are control metadata. The planned extension adds a coarse `outcome` value:
+Status: not implemented. The worker currently returns `success` plus an encrypted payload.
+A connector failure carries `CONNECTOR_ERROR`; a routing failure carries its own machine
+code. There is no coarse outcome field yet, so the server cannot project `authorized`,
+`captured`, or `requires_action` without decrypting.
+
+The target extension adds a signed outcome value to the control token or result:
 
 ```
 AUTHORIZED | CAPTURED | REQUIRES_ACTION | DECLINED | PENDING | VOIDED | REFUNDED | FAILED
@@ -253,31 +288,34 @@ merchant and for dispute evidence.
 
 ### Idempotency
 
-Table `idempotency_keys` (planned, control DB):
+Table `idempotency_keys` (exists in `0120_payments.sql`):
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | UUID | primary key |
-| `merchant_account_id` | UUID | tenant scope |
-| `endpoint` | TEXT | method plus route template |
-| `key_hash` | TEXT | SHA-256 of the client key |
-| `request_hash` | TEXT | canonical body plus path parameters |
+| `merchant_id` | UUID | tenant scope |
+| `merchant_account_id` | UUID | optional account scope |
+| `operation` | TEXT | route or operation name |
+| `idempotency_key` | TEXT | client key, stored raw today |
+| `request_fingerprint` | TEXT | keyed hash of the request |
 | `status` | TEXT | `in_progress`, `completed`, `failed` |
 | `response_status` | INTEGER | HTTP status to replay |
-| `resource_id` | UUID | created or mutated resource |
-| `expires_at` | TIMESTAMPTZ | retention boundary |
+| `response_ciphertext` | TEXT | encrypted response body |
 | `created_at` | TIMESTAMPTZ | - |
+| `completed_at` | TIMESTAMPTZ | - |
+| `expires_at` | TIMESTAMPTZ | retention boundary |
 
 Rules:
 
-- Unique `(merchant_account_id, endpoint, key_hash)`.
-- Same key, same `request_hash`, completed: replay `response_status` and the current
-  representation of `resource_id`.
-- Same key, different `request_hash`: `409 idempotency_key_reuse`.
+- Unique `(merchant_id, operation, idempotency_key)`.
+- Same key, same `request_fingerprint`, completed: replay `response_status` and
+  `response_ciphertext`.
+- Same key, different fingerprint: `409 idempotency_key_reuse`.
 - Same key while `in_progress`: `409 idempotency_in_progress` with `Retry-After: 1`.
 - Missing key on a mutating payment endpoint: `400 idempotency_key_required`.
 - Retention is 24 hours. Payouts and disputes may use 7 days.
-- The raw key is never stored or logged, only its hash.
+- The raw key is stored today. The target is to store only its hash; the key is not a secret
+  but hashing removes it from logs and dumps.
 - Provider idempotency keys are derived from intent, attempt, and operation; see
   [0004](0004-connector-workers.md).
 
@@ -341,12 +379,13 @@ Rejected: impossible without plaintext. The connector worker and provider are au
 
 ## Rollout
 
-1. Add payment tables and generated models.
-2. Implement create, confirm, capture, cancel for one connector.
-3. Add the custom action framework and idempotency table.
-4. Add 3DS `EVENT` handling.
-5. Add refunds, then payouts, disputes, and mandates.
-6. Add reconciliation and expiry jobs.
+1. Payment tables and generated models: done.
+2. Reconcile the `app/crates/payments` enums with the SQL status checks: next.
+3. Implement create, confirm, capture, and cancel handlers for Stripe.
+4. Add the custom action layer and wire the existing idempotency table.
+5. Add 3DS `EVENT` handling.
+6. Add refunds, then payouts, disputes, and mandates.
+7. Add reconciliation and expiry jobs.
 
 ## Metrics
 
@@ -364,8 +403,15 @@ Rejected: impossible without plaintext. The connector worker and provider are au
    `ResultRequest`?
 2. Is `failed -> requires_payment_method` a real transition or a new intent? Keeping the
    intent is friendlier for retries but complicates analytics.
-3. How many capture attempts may a partially captured intent have?
+3. How many capture attempts may a partially captured intent have, given that there is no
+   `partially_captured` intent state in SQL?
 4. Who owns authorization expiry: a server scheduler or the connector worker?
 5. Do we expose `/v1/payment_intents` as an alias, or only `/v1/payments`?
-6. How long do we keep `payment_events` and idempotency rows for audit?
-7. Can a dispute be reopened after `closed`, or does a new dispute id get created?
+6. How long do we keep transition history and idempotency rows for audit?
+7. Can a dispute be reopened after `accepted` or `expired`, or does a new dispute id get
+   created?
+8. Which status vocabulary wins: SQL lowercase strings or `app/crates/payments` uppercase enums?
+   The current code disagrees and would fail the SQL checks if persisted.
+9. Does `PaymentIntentStatus::Authorized` exist as a separate state, or map to
+   `requires_capture`?
+10. Does `PaymentAttemptStatus::Cancelled` map to SQL `voided` or `failed`?

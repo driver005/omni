@@ -10,6 +10,7 @@ pub struct PaymentConfig {
     timeout_secs: u64,
     amount_minor: i64,
     currency: String,
+    merchant_id: Option<String>,
 }
 
 impl Default for PaymentConfig {
@@ -24,6 +25,7 @@ impl Default for PaymentConfig {
             timeout_secs: 30,
             amount_minor: 1999,
             currency: "USD".to_owned(),
+            merchant_id: None,
         }
     }
 }
@@ -46,6 +48,7 @@ impl PaymentConfig {
                 .and_then(|value| value.parse().ok())
                 .unwrap_or(defaults.amount_minor),
             currency: std::env::var("APP_CURRENCY").unwrap_or(defaults.currency),
+            merchant_id: std::env::var("APP_MERCHANT_ID").ok(),
             ..defaults
         }
     }
@@ -96,6 +99,12 @@ impl PaymentConfig {
     #[must_use]
     pub fn amount_minor(&self) -> i64 {
         self.amount_minor
+    }
+
+    /// Merchant id; when set the client uses the payments REST API.
+    #[must_use]
+    pub fn merchant_id(&self) -> Option<&str> {
+        self.merchant_id.as_deref()
     }
 
     /// Demo currency.

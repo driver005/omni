@@ -1,20 +1,21 @@
 [package]
-name = "payment-client"
+name = "connector-paypal"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-client.workspace = true
-contracts.workspace = true
+connector.workspace = true
 errors.workspace = true
-logging.workspace = true
-tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-uuid.workspace = true
+async-trait.workspace = true
+chrono.workspace = true
 
-[[bin]]
-name = "payment-client"
-path = "src/main.rs"
+[lib]
+name = "connector_paypal"
+path = "src/lib.rs"
+
+[dev-dependencies]
+tokio.workspace = true

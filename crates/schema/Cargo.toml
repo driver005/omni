@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+sqlparser.workspace = true
 errors.workspace = true
 contracts.workspace = true
 async-trait.workspace = true

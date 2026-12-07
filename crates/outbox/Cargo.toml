@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+sea-orm.workspace = true
 errors.workspace = true
 entities.workspace = true
 serde.workspace = true

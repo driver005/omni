@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+tower-http.workspace = true
+axum-server.workspace = true
 errors.workspace = true
 routing.workspace = true
 hyper.workspace = true

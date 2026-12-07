@@ -9,8 +9,6 @@ license.workspace = true
 errors.workspace = true
 interfaces.workspace = true
 http.workspace = true
-hyper.workspace = true
-hyper-util = { workspace = true, features = ["service"] }
 axum.workspace = true
 serde_json.workspace = true
 async-trait.workspace = true

@@ -1,0 +1,551 @@
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use serde_json::{Map, Value, json};
+
+use crate::connector::Connector;
+use crate::connector_error::ConnectorError;
+use crate::connector_manifest::ConnectorManifest;
+use crate::connector_request::ConnectorRequest;
+use crate::connector_response::ConnectorResponse;
+use crate::http_transport::HttpTransport;
+use crate::stripe_connector_builder::StripeConnectorBuilder;
+
+/// Stripe API root used when `STRIPE_BASE_URL` is unset.
+pub const DEFAULT_STRIPE_BASE_URL: &str = "https://api.stripe.com";
+
+/// Currencies Stripe settles without special activation.
+pub(crate) const CURRENCIES: &[&str] = &[
+    "USD", "EUR", "GBP", "CAD", "AUD", "CHF", "SEK", "NOK", "DKK", "JPY", "SGD", "HKD", "NZD",
+];
+
+/// Countries with standard Stripe availability.
+pub(crate) const COUNTRIES: &[&str] = &[
+    "US", "GB", "DE", "FR", "NL", "IE", "ES", "IT", "CA", "AU", "NZ", "SG", "HK", "JP",
+];
+
+/// Stripe connector over the provider-neutral [`Connector`] surface.
+///
+/// The secret key is never serialized or logged; [`std::fmt::Debug`] redacts it. Request
+/// bodies are encoded as form fields and every call carries the caller's `Idempotency-Key`.
+pub struct StripeConnector {
+    manifest: ConnectorManifest,
+    base_url: String,
+    secret_key: String,
+    transport: Arc<dyn HttpTransport>,
+}
+
+impl StripeConnector {
+    /// Starts a builder with the required secret key.
+    #[must_use]
+    pub fn builder(secret_key: impl Into<String>) -> StripeConnectorBuilder {
+        StripeConnectorBuilder::new(secret_key)
+    }
+
+    /// Builds a connector from `STRIPE_SECRET_KEY`, `STRIPE_BASE_URL`, and `STRIPE_SANDBOX`.
+    ///
+    /// `STRIPE_SANDBOX=false` disables the sandbox flag in the manifest; every other value
+    /// keeps it enabled. A missing or empty secret is rejected.
+    pub fn from_env() -> Result<Self, ConnectorError> {
+        let secret_key = std::env::var("STRIPE_SECRET_KEY").map_err(|_| {
+            ConnectorError::new("missing_secret_key", "STRIPE_SECRET_KEY is required", false)
+        })?;
+        let base_url = std::env::var("STRIPE_BASE_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_STRIPE_BASE_URL.to_owned());
+        let sandbox = std::env::var("STRIPE_SANDBOX")
+            .map(|value| !value.eq_ignore_ascii_case("false") && value != "0")
+            .unwrap_or(true);
+        Self::builder(secret_key)
+            .base_url(base_url)
+            .sandbox(sandbox)
+            .build()
+    }
+
+    /// Provider base URL without a trailing slash.
+    #[must_use]
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
+    /// Assembles a validated connector from its builder inputs.
+    pub(crate) fn assemble(
+        manifest: ConnectorManifest,
+        base_url: String,
+        secret_key: String,
+        transport: Arc<dyn HttpTransport>,
+    ) -> Self {
+        Self {
+            manifest,
+            base_url,
+            secret_key,
+            transport,
+        }
+    }
+
+    fn endpoint(&self, path: &str) -> String {
+        format!("{}{}", self.base_url, path)
+    }
+
+    fn headers(&self, idempotency_key: &str) -> Vec<(String, String)> {
+        vec![
+            (
+                "Authorization".to_owned(),
+                format!("Bearer {}", self.secret_key),
+            ),
+            ("Idempotency-Key".to_owned(), idempotency_key.to_owned()),
+            (
+                "Content-Type".to_owned(),
+                "application/x-www-form-urlencoded".to_owned(),
+            ),
+        ]
+    }
+
+    async fn post(
+        &self,
+        path: &str,
+        request: &ConnectorRequest,
+        body: Value,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        let (status, response) = self
+            .transport
+            .post_json(
+                &self.endpoint(path),
+                &self.headers(&request.idempotency_key),
+                body,
+            )
+            .await?;
+        self.response(status, response)
+    }
+
+    fn response(&self, status: u16, body: Value) -> Result<ConnectorResponse, ConnectorError> {
+        if !(200..300).contains(&status) {
+            return Err(ConnectorError::from_provider_response(status, &body));
+        }
+        let reference = body
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| {
+                ConnectorError::new(
+                    "invalid_provider_response",
+                    "provider response is missing an id",
+                    false,
+                )
+            })?;
+        let provider_status = body
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown");
+        Ok(ConnectorResponse::new(
+            reference.to_owned(),
+            provider_status.to_owned(),
+            body,
+        ))
+    }
+
+    fn add_metadata(&self, body: &mut Map<String, Value>, metadata: &Value) {
+        let Some(object) = metadata.as_object() else {
+            return;
+        };
+        for (key, value) in object {
+            let text = match value {
+                Value::String(text) => text.clone(),
+                Value::Number(number) => number.to_string(),
+                Value::Bool(flag) => flag.to_string(),
+                Value::Null | Value::Array(_) | Value::Object(_) => continue,
+            };
+            body.insert(format!("metadata[{key}]"), Value::String(text));
+        }
+    }
+
+    fn object(&self, request: &ConnectorRequest) -> Map<String, Value> {
+        let mut body = Map::new();
+        self.add_metadata(&mut body, &request.metadata);
+        body
+    }
+
+    fn require_amount(&self, request: &ConnectorRequest) -> Result<(), ConnectorError> {
+        if request.amount_minor <= 0 {
+            return Err(ConnectorError::invalid_request(
+                "amount must be greater than zero",
+            ));
+        }
+        Ok(())
+    }
+
+    fn stripe_path(resource: &str, reference: &str, action: &str) -> String {
+        format!("/v1/{resource}/{reference}/{action}")
+    }
+}
+
+#[async_trait]
+impl Connector for StripeConnector {
+    fn manifest(&self) -> &ConnectorManifest {
+        &self.manifest
+    }
+
+    async fn authorize(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        request.validate()?;
+        self.require_amount(request)?;
+        let mut body = self.object(request);
+        body.insert("amount".to_owned(), json!(request.amount_minor));
+        body.insert(
+            "currency".to_owned(),
+            json!(request.currency.to_ascii_lowercase()),
+        );
+        body.insert(
+            "payment_method".to_owned(),
+            json!(request.payment_method_token),
+        );
+        body.insert("confirm".to_owned(), json!(true));
+        self.post("/v1/payment_intents", request, Value::Object(body))
+            .await
+    }
+
+    async fn capture(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        request.validate()?;
+        if request.amount_minor < 0 {
+            return Err(ConnectorError::invalid_request(
+                "capture amount must not be negative",
+            ));
+        }
+        let mut body = self.object(request);
+        if request.amount_minor > 0 {
+            body.insert("amount_to_capture".to_owned(), json!(request.amount_minor));
+        }
+        self.post(
+            &Self::stripe_path("payment_intents", &request.payment_method_token, "capture"),
+            request,
+            Value::Object(body),
+        )
+        .await
+    }
+
+    async fn void(&self, request: &ConnectorRequest) -> Result<ConnectorResponse, ConnectorError> {
+        request.validate()?;
+        let body = self.object(request);
+        self.post(
+            &Self::stripe_path("payment_intents", &request.payment_method_token, "cancel"),
+            request,
+            Value::Object(body),
+        )
+        .await
+    }
+
+    async fn refund(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        request.validate()?;
+        if request.amount_minor < 0 {
+            return Err(ConnectorError::invalid_request(
+                "refund amount must not be negative",
+            ));
+        }
+        let mut body = self.object(request);
+        body.insert(
+            "payment_intent".to_owned(),
+            json!(request.payment_method_token),
+        );
+        if request.amount_minor > 0 {
+            body.insert("amount".to_owned(), json!(request.amount_minor));
+        }
+        self.post("/v1/refunds", request, Value::Object(body)).await
+    }
+
+    async fn payout(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        request.validate()?;
+        self.require_amount(request)?;
+        let mut body = self.object(request);
+        body.insert("amount".to_owned(), json!(request.amount_minor));
+        body.insert(
+            "currency".to_owned(),
+            json!(request.currency.to_ascii_lowercase()),
+        );
+        body.insert(
+            "destination".to_owned(),
+            json!(request.payment_method_token),
+        );
+        self.post("/v1/payouts", request, Value::Object(body)).await
+    }
+}
+
+impl std::fmt::Debug for StripeConnector {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("StripeConnector")
+            .field("manifest", &self.manifest)
+            .field("base_url", &self.base_url)
+            .field("secret_key", &"<redacted>")
+            .finish_non_exhaustive()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use async_trait::async_trait;
+    use serde_json::{Value, json};
+
+    use super::StripeConnector;
+    use crate::capability::Capability;
+    use crate::connector::Connector;
+    use crate::connector_error::ConnectorError;
+    use crate::connector_request::ConnectorRequest;
+    use crate::http_transport::HttpTransport;
+
+    #[derive(Debug, Clone)]
+    struct Call {
+        url: String,
+        headers: Vec<(String, String)>,
+        body: Value,
+    }
+
+    #[derive(Debug)]
+    struct FakeTransport {
+        calls: Mutex<Vec<Call>>,
+        response: Mutex<(u16, Value)>,
+    }
+
+    impl FakeTransport {
+        fn new(status: u16, body: Value) -> Self {
+            Self {
+                calls: Mutex::new(Vec::new()),
+                response: Mutex::new((status, body)),
+            }
+        }
+
+        fn last(&self) -> Call {
+            self.calls
+                .lock()
+                .expect("calls")
+                .last()
+                .cloned()
+                .expect("one call")
+        }
+
+        fn count(&self) -> usize {
+            self.calls.lock().expect("calls").len()
+        }
+    }
+
+    #[async_trait]
+    impl HttpTransport for FakeTransport {
+        async fn post_json(
+            &self,
+            url: &str,
+            headers: &[(String, String)],
+            body: Value,
+        ) -> Result<(u16, Value), ConnectorError> {
+            self.calls.lock().expect("calls").push(Call {
+                url: url.to_owned(),
+                headers: headers.to_vec(),
+                body,
+            });
+            let response = self.response.lock().expect("response").clone();
+            Ok(response)
+        }
+    }
+
+    fn connector(transport: Arc<FakeTransport>) -> StripeConnector {
+        StripeConnector::builder("sk_test_secret")
+            .base_url("https://api.stripe.test/")
+            .sandbox(true)
+            .transport(transport)
+            .build()
+            .expect("connector")
+    }
+
+    fn request() -> ConnectorRequest {
+        ConnectorRequest::new("idem-1", 1_000, "USD", "pm_card")
+            .with_metadata(json!({"order": "42", "attempt": 2}))
+    }
+
+    fn success() -> (u16, Value) {
+        (200, json!({"id": "pi_123", "status": "requires_capture"}))
+    }
+
+    #[test]
+    fn manifest_advertises_payment_operations() {
+        let transport = Arc::new(FakeTransport::new(200, json!({})));
+        let connector = connector(transport);
+        let manifest = connector.manifest();
+
+        assert_eq!(manifest.id(), "stripe");
+        assert!(manifest.sandbox());
+        for capability in [
+            Capability::Authorize,
+            Capability::Capture,
+            Capability::Void,
+            Capability::Refund,
+            Capability::Payout,
+        ] {
+            assert!(manifest.supports(capability), "missing {capability}");
+        }
+    }
+
+    #[tokio::test]
+    async fn authorize_sends_form_body_and_idempotency_header() {
+        let transport = Arc::new(FakeTransport::new(200, success().1));
+        let connector = connector(Arc::clone(&transport));
+
+        let response = connector.authorize(&request()).await.expect("authorize");
+        assert_eq!(response.provider_reference, "pi_123");
+        assert_eq!(response.status, "requires_capture");
+
+        let call = transport.last();
+        assert_eq!(call.url, "https://api.stripe.test/v1/payment_intents");
+        assert_eq!(call.body["amount"], 1_000);
+        assert_eq!(call.body["currency"], "usd");
+        assert_eq!(call.body["payment_method"], "pm_card");
+        assert_eq!(call.body["confirm"], true);
+        assert_eq!(call.body["metadata[order]"], "42");
+        assert_eq!(call.body["metadata[attempt]"], "2");
+        assert!(
+            call.headers
+                .contains(&("Idempotency-Key".to_owned(), "idem-1".to_owned()))
+        );
+        assert!(call.headers.contains(&(
+            "Authorization".to_owned(),
+            "Bearer sk_test_secret".to_owned()
+        )));
+        assert!(call.headers.contains(&(
+            "Content-Type".to_owned(),
+            "application/x-www-form-urlencoded".to_owned()
+        )));
+    }
+
+    #[tokio::test]
+    async fn capture_uses_payment_intent_capture_path() {
+        let transport = Arc::new(FakeTransport::new(200, success().1));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-2", 500, "USD", "pi_123");
+
+        connector.capture(&request).await.expect("capture");
+        let call = transport.last();
+        assert_eq!(
+            call.url,
+            "https://api.stripe.test/v1/payment_intents/pi_123/capture"
+        );
+        assert_eq!(call.body["amount_to_capture"], 500);
+    }
+
+    #[tokio::test]
+    async fn void_uses_cancel_path() {
+        let transport = Arc::new(FakeTransport::new(200, success().1));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-3", 0, "USD", "pi_123");
+
+        connector.void(&request).await.expect("void");
+        let call = transport.last();
+        assert_eq!(
+            call.url,
+            "https://api.stripe.test/v1/payment_intents/pi_123/cancel"
+        );
+    }
+
+    #[tokio::test]
+    async fn refund_posts_to_refunds() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"id": "re_123", "status": "succeeded"}),
+        ));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-4", 250, "USD", "pi_123");
+
+        let response = connector.refund(&request).await.expect("refund");
+        assert_eq!(response.provider_reference, "re_123");
+        let call = transport.last();
+        assert_eq!(call.url, "https://api.stripe.test/v1/refunds");
+        assert_eq!(call.body["payment_intent"], "pi_123");
+        assert_eq!(call.body["amount"], 250);
+    }
+
+    #[tokio::test]
+    async fn payout_posts_to_payouts() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"id": "po_123", "status": "pending"}),
+        ));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-5", 900, "EUR", "ba_123");
+
+        let response = connector.payout(&request).await.expect("payout");
+        assert_eq!(response.status, "pending");
+        let call = transport.last();
+        assert_eq!(call.url, "https://api.stripe.test/v1/payouts");
+        assert_eq!(call.body["currency"], "eur");
+        assert_eq!(call.body["destination"], "ba_123");
+    }
+
+    #[tokio::test]
+    async fn maps_stripe_error_json() {
+        let transport = Arc::new(FakeTransport::new(
+            402,
+            json!({"error": {"code": "card_declined", "message": "Card was declined.", "type": "card_error"}}),
+        ));
+        let connector = connector(transport);
+
+        let error = connector.authorize(&request()).await.expect_err("declined");
+        assert_eq!(error.code(), "card_declined");
+        assert_eq!(error.message(), "Card was declined.");
+        assert!(!error.retryable());
+    }
+
+    #[tokio::test]
+    async fn classifies_retryable_provider_statuses() {
+        for status in [429, 500, 503] {
+            let transport = Arc::new(FakeTransport::new(status, json!({})));
+            let connector = connector(transport);
+            let error = connector.authorize(&request()).await.expect_err("status");
+            assert!(error.retryable(), "status {status} should be retryable");
+        }
+        let transport = Arc::new(FakeTransport::new(400, json!({})));
+        let connector = connector(transport);
+        let error = connector.authorize(&request()).await.expect_err("status");
+        assert!(!error.retryable());
+    }
+
+    #[tokio::test]
+    async fn rejects_invalid_request_before_calling_provider() {
+        let transport = Arc::new(FakeTransport::new(200, success().1));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("", 1_000, "USD", "pm_card");
+
+        let error = connector.authorize(&request).await.expect_err("invalid");
+        assert_eq!(error.code(), "invalid_request");
+        assert_eq!(transport.count(), 0);
+    }
+
+    #[tokio::test]
+    async fn rejects_success_body_without_reference() {
+        let transport = Arc::new(FakeTransport::new(200, json!({"status": "succeeded"})));
+        let connector = connector(transport);
+        let error = connector
+            .authorize(&request())
+            .await
+            .expect_err("missing id");
+        assert_eq!(error.code(), "invalid_provider_response");
+    }
+
+    #[test]
+    fn debug_redacts_the_secret_key() {
+        let transport = Arc::new(FakeTransport::new(200, json!({})));
+        let connector = connector(transport);
+        let rendered = format!("{connector:?}");
+        assert!(!rendered.contains("sk_test_secret"));
+        assert!(rendered.contains("<redacted>"));
+    }
+}

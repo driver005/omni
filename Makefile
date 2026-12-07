@@ -45,6 +45,10 @@ generate:
 smoke e2e:
 	bash tests/smoke.sh
 
+## payments-e2e: routing + Stripe worker + payment client
+payments-e2e:
+	bash tests/payments_e2e.sh
+
 ## ci: full gate including smoke when APP_DATABASE_URL is set
 ci:
 	./scripts/rust-ci.sh

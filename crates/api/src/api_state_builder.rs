@@ -5,7 +5,7 @@ use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
 
 use crate::authorizer::Authorizer;
-use crate::{ApiConfig, ApiState, KeyApi, MessageApi, TaskApi, WorkflowApi};
+use crate::{ApiConfig, ApiState, KeyApi, MessageApi, PaymentApi, TaskApi, WorkflowApi};
 
 /// Builds [`ApiState`], failing when a required collaborator is missing.
 #[derive(Default)]
@@ -14,6 +14,7 @@ pub struct ApiStateBuilder {
     messages: Option<Arc<MessageApi>>,
     keys: Option<Arc<KeyApi>>,
     workflows: Option<Arc<WorkflowApi>>,
+    payments: Option<Arc<PaymentApi>>,
     engine: Option<Arc<Engine>>,
     authorizer: Option<Arc<dyn Authorizer>>,
     ids: Option<Arc<dyn IdGenerator>>,
@@ -53,6 +54,13 @@ impl ApiStateBuilder {
     #[must_use]
     pub fn workflows(mut self, workflows: Arc<WorkflowApi>) -> Self {
         self.workflows = Some(workflows);
+        self
+    }
+
+    /// Sets the payments surface.
+    #[must_use]
+    pub fn payments(mut self, payments: Arc<PaymentApi>) -> Self {
+        self.payments = Some(payments);
         self
     }
 
@@ -99,6 +107,7 @@ impl ApiStateBuilder {
             self.messages.ok_or_else(|| missing("messages"))?,
             self.keys.ok_or_else(|| missing("keys"))?,
             self.workflows.ok_or_else(|| missing("workflows"))?,
+            self.payments.ok_or_else(|| missing("payments"))?,
             self.engine.ok_or_else(|| missing("engine"))?,
             self.authorizer.ok_or_else(|| missing("authorizer"))?,
             self.ids.ok_or_else(|| missing("ids"))?,

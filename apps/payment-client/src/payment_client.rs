@@ -1,0 +1,189 @@
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use client::{ClientIdentity, HttpTransport, ResultDecryptor, TaskEncryptor};
+use contracts::{ConnectorEnvelope, StartWorkflow, TaskView};
+use errors::{AppError, ErrorKind};
+use serde_json::json;
+
+use crate::payment_config::PaymentConfig;
+use crate::workflow_definition::PaymentWorkflow;
+
+const POLL_INTERVAL: Duration = Duration::from_millis(200);
+
+/// Demo client: seals routing metadata and payment payload, builds a ConnectorEnvelope,
+/// starts the routed DAG, and decrypts the connector result.
+#[derive(Debug, Clone)]
+pub struct PaymentClient {
+    config: PaymentConfig,
+    transport: HttpTransport,
+}
+
+impl PaymentClient {
+    /// Builds the client and its HTTP transport.
+    #[must_use]
+    pub fn new(config: PaymentConfig) -> Self {
+        let transport = HttpTransport::new(
+            &client::ClientConfig::default().with_engine_url(config.engine_url()),
+        );
+        Self { config, transport }
+    }
+
+    /// Runs the full demo.
+    pub async fn run(&self) -> i32 {
+        logging::Logging.init("info");
+        match self.execute().await {
+            Ok(()) => 0,
+            Err(error) => {
+                eprintln!("payment-client failed: {error}");
+                1
+            }
+        }
+    }
+
+    async fn execute(&self) -> Result<(), AppError> {
+        let identity = ClientIdentity::generate(self.config.client_key_id())?;
+        identity.publish(&self.transport).await?;
+
+        let routing = json!({
+            "merchant_id": "merchant-demo",
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "method": "card",
+            "country": "US",
+        })
+        .to_string();
+        let payment = json!({
+            "idempotency_key": format!("demo-{}", uuid::Uuid::now_v7()),
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "payment_method_token": "tok_mock",
+            "metadata": {},
+        })
+        .to_string();
+
+        let encryptor = TaskEncryptor;
+        let routing_sealed = encryptor
+            .seal(
+                &self.transport,
+                &identity,
+                self.config.router_key_id(),
+                &routing,
+            )
+            .await?;
+        let stripe_sealed = encryptor
+            .seal(
+                &self.transport,
+                &identity,
+                self.config.stripe_key_id(),
+                &payment,
+            )
+            .await?;
+
+        let mut connectors = BTreeMap::new();
+        connectors.insert(self.config.stripe_connector_id().to_owned(), stripe_sealed);
+        let envelope =
+            ConnectorEnvelope::new(routing_sealed, self.config.router_key_id(), connectors);
+        envelope.validate()?;
+        let input = envelope.encode()?;
+
+        let definition = PaymentWorkflow::definition(
+            self.config.workflow_name(),
+            self.config.router_key_id(),
+            self.config.stripe_key_id(),
+            self.config.client_key_id(),
+        );
+        let _: serde_json::Value = self
+            .transport
+            .post_json("/v1/workflows", &definition)
+            .await?;
+
+        let started: serde_json::Value = self
+            .transport
+            .post_json(
+                "/v1/workflows/start",
+                &StartWorkflow {
+                    name: self.config.workflow_name().to_owned(),
+                    version: 1,
+                    input_ciphertext: input,
+                    input_key_id: self.config.router_key_id().to_owned(),
+                    recipient_key_id: self.config.router_key_id().to_owned(),
+                },
+            )
+            .await?;
+        let execution_id = started["execution_id"]
+            .as_str()
+            .ok_or_else(|| AppError::internal("start response missing execution_id"))?
+            .to_owned();
+        println!(
+            "{}",
+            json!({"state": "STARTED", "execution_id": execution_id})
+        );
+
+        self.wait_for_completion(&execution_id).await?;
+        self.decrypt_result(&identity, &execution_id).await
+    }
+
+    async fn wait_for_completion(&self, execution_id: &str) -> Result<(), AppError> {
+        let deadline =
+            tokio::time::Instant::now() + Duration::from_secs(self.config.timeout_secs());
+        loop {
+            let view: serde_json::Value = self
+                .transport
+                .get_json(&format!("/v1/executions/{execution_id}"))
+                .await?;
+            let status = view["status"].as_str().unwrap_or("UNKNOWN");
+            if status == "COMPLETED" {
+                return Ok(());
+            }
+            if matches!(status, "FAILED" | "CANCELLED") {
+                return Err(AppError::internal(format!("execution ended {status}")));
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(AppError::request(
+                    ErrorKind::Unavailable,
+                    "payment workflow timed out",
+                ));
+            }
+            tokio::time::sleep(POLL_INTERVAL).await;
+        }
+    }
+
+    async fn decrypt_result(
+        &self,
+        identity: &ClientIdentity,
+        execution_id: &str,
+    ) -> Result<(), AppError> {
+        let tasks: Vec<TaskView> = self
+            .transport
+            .get_json(&format!("/v1/tasks?workflow_id={execution_id}"))
+            .await?;
+        for task in tasks.iter().rev() {
+            let Some(ciphertext) = task.output_ciphertext.as_deref() else {
+                continue;
+            };
+            if task.output_key_id.as_deref() != Some(self.config.client_key_id()) {
+                continue;
+            }
+            let Ok(plaintext) = ResultDecryptor.open(identity, ciphertext) else {
+                continue;
+            };
+            let Ok(value) = serde_json::from_str::<serde_json::Value>(&plaintext) else {
+                continue;
+            };
+            if value.get("provider_reference").is_some() {
+                println!(
+                    "{}",
+                    json!({
+                        "state": "RESULT",
+                        "connector": task.task_type,
+                        "status": value.get("status"),
+                        "provider_reference": value.get("provider_reference"),
+                    })
+                );
+                return Ok(());
+            }
+        }
+        Err(AppError::not_found("no decryptable connector result"))
+    }
+}

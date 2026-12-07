@@ -9,6 +9,9 @@ mod event_builder;
 mod memory_store;
 mod outbox;
 mod outbox_builder;
+mod outbox_dispatcher;
+mod outbox_dispatcher_builder;
+mod postgres_outbox_store;
 mod store;
 
 pub use adapter::Adapter;
@@ -17,4 +20,7 @@ pub use event_builder::OutboxEventBuilder;
 pub use memory_store::InMemoryOutboxStore;
 pub use outbox::Outbox;
 pub use outbox_builder::OutboxBuilder;
+pub use outbox_dispatcher::OutboxDispatcher;
+pub use outbox_dispatcher_builder::OutboxDispatcherBuilder;
+pub use postgres_outbox_store::PostgresOutboxStore;
 pub use store::OutboxStore;

@@ -23,6 +23,13 @@ members = [
     "crates/outbox",
     "crates/rules",
     "crates/generators",
+    "crates/payments",
+    "crates/routing-engine",
+    "crates/connector",
+    "apps/routing-worker",
+    "apps/connector-stripe",
+    "apps/payment-client",
+
     "crates/api",
     "apps/client",
     "apps/server",
@@ -62,6 +69,10 @@ webhooks = { path = "crates/webhooks" }
 outbox = { path = "crates/outbox" }
 rules = { path = "crates/rules" }
 generators = { path = "crates/generators" }
+routing-engine = { path = "crates/routing-engine" }
+connector = { path = "crates/connector" }
+client = { path = "apps/client" }
+payments = { path = "crates/payments" }
 api = { path = "crates/api" }
 
 async-trait = "0.1"

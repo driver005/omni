@@ -5,6 +5,7 @@
 
 mod claim_request;
 mod claim_response;
+mod connector_envelope;
 mod contract_hash;
 mod control_token;
 mod create_task;
@@ -22,6 +23,7 @@ mod workflow_edge;
 
 pub use claim_request::ClaimRequest;
 pub use claim_response::ClaimResponse;
+pub use connector_envelope::ConnectorEnvelope;
 pub use contract_hash::ContractHash;
 pub use control_token::ControlToken;
 pub use create_task::CreateTask;

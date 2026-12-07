@@ -42,6 +42,21 @@ impl Table {
         &self.name
     }
 
+    /// Replaces a column with the same name, preserving its position.
+    #[must_use]
+    pub fn replace_column(mut self, column: Column) -> Self {
+        if let Some(existing) = self
+            .columns
+            .iter_mut()
+            .find(|current| current.name() == column.name())
+        {
+            *existing = column;
+            return self;
+        }
+        self.columns.push(column);
+        self
+    }
+
     /// Columns in declaration order.
     #[must_use]
     pub fn columns(&self) -> &[Column] {

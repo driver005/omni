@@ -27,6 +27,21 @@ impl SchemaGraph {
         self
     }
 
+    /// Replaces a table with the same name, preserving its position.
+    #[must_use]
+    pub fn replace_table(mut self, table: Table) -> Self {
+        if let Some(existing) = self
+            .tables
+            .iter_mut()
+            .find(|current| current.name() == table.name())
+        {
+            *existing = table;
+            return self;
+        }
+        self.tables.push(table);
+        self
+    }
+
     /// Tables in declaration order.
     #[must_use]
     pub fn tables(&self) -> &[Table] {

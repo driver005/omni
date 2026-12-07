@@ -201,6 +201,33 @@ impl ApiHandler {
                     None => Err(AppError::not_found("execution not found")),
                 }
             }
+            ApiOperation::PaymentCreate => {
+                let input: payments::CreatePayment = body.parse(&request)?;
+                let view = self.state.payments().create(input).await?;
+                response.created(&view)
+            }
+            ApiOperation::PaymentGet => {
+                let id = self.path_param(&request, "id")?;
+                let view = self.state.payments().get(&id).await?;
+                response.ok(&view)
+            }
+            ApiOperation::PaymentConfirm => {
+                let id = self.path_param(&request, "id")?;
+                let input: payments::ConfirmPayment = body.parse(&request)?;
+                let view = self.state.payments().confirm(&id, input).await?;
+                response.ok(&view)
+            }
+            ApiOperation::PaymentCapture => {
+                let id = self.path_param(&request, "id")?;
+                let view = self.state.payments().capture(&id).await?;
+                response.ok(&view)
+            }
+            ApiOperation::PaymentRefund => {
+                let id = self.path_param(&request, "id")?;
+                let input: payments::RefundPayment = body.parse(&request)?;
+                let view = self.state.payments().refund(&id, input).await?;
+                response.created(&view)
+            }
         }
     }
 }

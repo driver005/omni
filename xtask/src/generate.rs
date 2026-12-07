@@ -108,7 +108,12 @@ impl GenerateCommand {
             rest_pipeline.run(&view).await?,
             entities_pipeline.run(&view).await?,
         ] {
-            written.extend(outcome.written().iter().map(|path| path.display().to_string()));
+            written.extend(
+                outcome
+                    .written()
+                    .iter()
+                    .map(|path| path.display().to_string()),
+            );
         }
         Ok(written)
     }

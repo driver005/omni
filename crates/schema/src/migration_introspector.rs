@@ -10,10 +10,9 @@ use crate::table::Table;
 
 /// Introspects `CREATE TABLE` statements in a directory of SQL migrations.
 ///
-/// This is the database-free path used by code generation and CI: the migrations are the
-/// source of truth, so generated artifacts cannot drift from the schema that ships. It
-/// understands the subset used by this workspace: one column per line, inline or table-level
-/// primary keys, and constraint clauses on their own lines.
+/// The migrations are the source of truth for code generation, so this parser works on
+/// whole statements rather than lines: a column definition may span several lines, and a
+/// multi-line `CHECK (...)` constraint is skipped instead of being mistaken for a column.
 #[derive(Debug, Clone)]
 pub struct MigrationIntrospector {
     directory: PathBuf,
@@ -32,73 +31,120 @@ impl MigrationIntrospector {
     #[must_use]
     pub fn parse(&self, sql: &str) -> Vec<Table> {
         let mut tables = Vec::new();
-        let mut current: Option<(String, Vec<Column>, Vec<String>)> = None;
+        let mut current: Option<TableDraft> = None;
 
         for raw_line in sql.lines() {
             let line = raw_line.trim();
-            if line.is_empty() || line.starts_with("--") {
+            if current.is_none() {
+                if let Some(rest) = line.strip_prefix("CREATE TABLE ") {
+                    let name = rest
+                        .split(['(', ' '])
+                        .next()
+                        .unwrap_or_default()
+                        .trim()
+                        .to_owned();
+                    let mut draft = TableDraft::new(name);
+                    let after_paren = rest.split_once('(').map_or("", |(_, tail)| tail);
+                    draft.push(after_paren);
+                    current = Some(draft);
+                }
                 continue;
             }
-            if let Some(rest) = line.strip_prefix("CREATE TABLE ") {
-                let name = rest
-                    .split(['(', ' '])
-                    .next()
-                    .unwrap_or_default()
-                    .trim()
-                    .to_owned();
-                current = Some((name, Vec::new(), Vec::new()));
-                continue;
-            }
-            let Some((_, columns, primary_keys)) = current.as_mut() else {
+
+            let Some(draft) = current.as_mut() else {
                 continue;
             };
-            if line.starts_with(')') {
-                let (name, columns, primary_keys) = current.take().expect("present");
-                tables.push(self.finish_table(&name, columns, &primary_keys));
+            if line.starts_with("--") {
                 continue;
             }
-            if line.starts_with("PRIMARY KEY") {
-                let inner = line
-                    .trim_start_matches("PRIMARY KEY")
-                    .trim()
-                    .trim_start_matches('(')
-                    .trim_end_matches([')', ','])
-                    .to_owned();
-                primary_keys.extend(inner.split(',').map(|part| part.trim().to_owned()));
-                continue;
-            }
-            if line.starts_with("UNIQUE")
-                || line.starts_with("CONSTRAINT")
-                || line.starts_with("FOREIGN KEY")
-                || line.starts_with("CHECK")
-            {
-                continue;
-            }
-            if let Some(column) = self.parse_column(line) {
-                columns.push(column);
+            draft.push(line);
+            if draft.is_complete() {
+                let draft = current.take().expect("present");
+                tables.push(self.finish_table(draft));
             }
         }
 
         tables
     }
 
-    fn finish_table(&self, name: &str, columns: Vec<Column>, primary_keys: &[String]) -> Table {
-        let mut table = Table::new(name);
-        for mut column in columns {
-            if column.is_primary_key() || primary_keys.iter().any(|key| key == column.name()) {
-                column = column.primary_key();
+    /// Parses `ALTER TABLE ... ADD COLUMN` statements.
+    #[must_use]
+    pub fn parse_alters(&self, sql: &str) -> Vec<(String, Vec<Column>)> {
+        let mut alters: Vec<(String, Vec<Column>)> = Vec::new();
+        let mut current: Option<(String, Vec<Column>)> = None;
+
+        for raw_line in sql.lines() {
+            let line = raw_line.trim();
+            if line.starts_with("--") {
+                continue;
             }
+            if let Some(rest) = line.strip_prefix("ALTER TABLE ") {
+                let name = rest
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or_default()
+                    .trim_end_matches(';')
+                    .to_owned();
+                current = Some((name, Vec::new()));
+                continue;
+            }
+            let Some((_, columns)) = current.as_mut() else {
+                continue;
+            };
+            if let Some(add) = line.strip_prefix("ADD COLUMN ") {
+                let cleaned = add.trim_end_matches([';', ',']).trim();
+                if let Some(column) = self.parse_column(cleaned) {
+                    columns.push(column);
+                }
+            }
+            if line.ends_with(';') {
+                let (name, columns) = current.take().expect("present");
+                alters.push((name, columns));
+            }
+        }
+        if let Some(alter) = current {
+            alters.push(alter);
+        }
+        alters
+    }
+
+    fn finish_table(&self, mut draft: TableDraft) -> Table {
+        let name = draft.name.clone();
+        let primary_keys = draft.fragments();
+        let mut table = Table::new(name);
+        for fragment in primary_keys {
+            let Some(column) = self.parse_column(&fragment) else {
+                continue;
+            };
             table = table.column(column);
+        }
+        for name in draft.primary_keys.clone() {
+            if let Some(column) = table.column_named(&name) {
+                let column = column.clone().primary_key();
+                table = table.replace_column(column);
+            }
         }
         table
     }
 
-    fn parse_column(&self, line: &str) -> Option<Column> {
-        let cleaned = line.trim_end_matches(',').trim();
-        let mut parts = cleaned.split_whitespace();
+    fn parse_column(&self, fragment: &str) -> Option<Column> {
+        let upper = fragment.to_uppercase();
+        if upper.starts_with("PRIMARY KEY")
+            || upper.starts_with("UNIQUE")
+            || upper.starts_with("CONSTRAINT")
+            || upper.starts_with("FOREIGN KEY")
+            || upper.starts_with("CHECK")
+            || upper.starts_with("EXCLUDE")
+        {
+            return None;
+        }
+        let normalized = fragment.split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut parts = normalized.split_whitespace();
         let name = parts.next()?.trim_matches('"').to_owned();
         let sql_type = parts.next()?.to_owned();
-        let upper = cleaned.to_uppercase();
+        if name.is_empty() || sql_type.is_empty() {
+            return None;
+        }
         let primary_key = upper.contains("PRIMARY KEY");
         let nullable = !upper.contains("NOT NULL") && !primary_key;
         let mut column = Column::new(name.clone(), self.map_type(&sql_type)).nullable(nullable);
@@ -114,7 +160,7 @@ impl MigrationIntrospector {
     fn map_type(&self, sql_type: &str) -> ColumnType {
         match sql_type.to_uppercase().as_str() {
             "UUID" => ColumnType::Uuid,
-            "INTEGER" | "INT" | "INT4" => ColumnType::Integer,
+            "INTEGER" | "INT" | "INT4" | "SMALLINT" | "INT2" => ColumnType::Integer,
             "BIGINT" | "INT8" => ColumnType::BigInteger,
             "BOOLEAN" | "BOOL" => ColumnType::Boolean,
             "TIMESTAMPTZ" | "TIMESTAMP" => ColumnType::TimestampTz,
@@ -122,6 +168,88 @@ impl MigrationIntrospector {
             "BYTEA" => ColumnType::Bytea,
             _ => ColumnType::Text,
         }
+    }
+}
+
+#[derive(Debug)]
+struct TableDraft {
+    name: String,
+    body: String,
+    depth: i32,
+    primary_keys: Vec<String>,
+}
+
+impl TableDraft {
+    fn new(name: String) -> Self {
+        Self {
+            name,
+            body: String::new(),
+            depth: 1,
+            primary_keys: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, text: &str) {
+        if self.body.is_empty() {
+            self.body.push_str(text.trim());
+        } else {
+            self.body.push(' ');
+            self.body.push_str(text.trim());
+        }
+        self.depth += text.matches('(').count() as i32;
+        self.depth -= text.matches(')').count() as i32;
+    }
+
+    fn is_complete(&self) -> bool {
+        self.depth <= 0
+    }
+
+    fn fragments(&mut self) -> Vec<String> {
+        let body = self.body.trim();
+        let body = body.strip_prefix('(').unwrap_or(body);
+        let body = body.rsplit_once(')').map_or(body, |(head, _)| head);
+        let mut fragments = Vec::new();
+        let mut current = String::new();
+        let mut depth = 0_i32;
+        let mut quote = false;
+        for character in body.chars() {
+            match character {
+                '\'' => {
+                    quote = !quote;
+                    current.push(character);
+                }
+                '(' if !quote => {
+                    depth += 1;
+                    current.push(character);
+                }
+                ')' if !quote => {
+                    depth -= 1;
+                    current.push(character);
+                }
+                ',' if !quote && depth == 0 => {
+                    fragments.push(current.trim().to_owned());
+                    current.clear();
+                }
+                _ => current.push(character),
+            }
+        }
+        if !current.trim().is_empty() {
+            fragments.push(current.trim().to_owned());
+        }
+        for fragment in &fragments {
+            let upper = fragment.to_uppercase();
+            if upper.starts_with("PRIMARY KEY") {
+                let inner = fragment
+                    .trim_start_matches("PRIMARY KEY")
+                    .trim()
+                    .trim_start_matches('(')
+                    .trim_end_matches(')')
+                    .to_owned();
+                self.primary_keys
+                    .extend(inner.split(',').map(|part| part.trim().to_owned()));
+            }
+        }
+        fragments
     }
 }
 
@@ -138,11 +266,27 @@ impl SchemaIntrospector for MigrationIntrospector {
             .collect();
         paths.sort();
         let mut graph = SchemaGraph::new();
+        let mut alters = Vec::new();
         for path in paths {
             let sql = std::fs::read_to_string(&path)
                 .map_err(|error| AppError::Configuration(format!("{}: {error}", path.display())))?;
             for table in self.parse(&sql) {
-                graph = graph.table(table);
+                graph = graph.replace_table(table);
+            }
+            alters.extend(self.parse_alters(&sql));
+        }
+        for (name, columns) in alters {
+            if let Some(table) = graph
+                .tables()
+                .iter()
+                .find(|table| table.name() == name)
+                .cloned()
+            {
+                let mut replaced = table;
+                for column in columns {
+                    replaced = replaced.column(column);
+                }
+                graph = graph.replace_table(replaced);
             }
         }
         Ok(graph.normalized())
@@ -157,24 +301,20 @@ mod tests {
 CREATE TABLE notes (
     id          UUID        PRIMARY KEY,
     title       TEXT        NOT NULL,
+    status      TEXT        NOT NULL DEFAULT 'draft'
+                            CHECK (status IN ('draft', 'live')),
     payload_ciphertext TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE edges (
-    id UUID PRIMARY KEY,
-    note_id UUID NOT NULL,
-    branch_index INTEGER
 );
 ";
 
     #[test]
-    fn parses_tables_and_columns() {
+    fn parses_tables_and_columns_across_lines() {
         let introspector = MigrationIntrospector::new("/tmp");
         let tables = introspector.parse(SQL);
-        assert_eq!(tables.len(), 2);
+        assert_eq!(tables.len(), 1);
         assert_eq!(tables[0].name(), "notes");
-        assert_eq!(tables[0].columns().len(), 4);
+        assert_eq!(tables[0].columns().len(), 5);
         assert!(
             tables[0]
                 .column_named("id")
@@ -185,14 +325,51 @@ CREATE TABLE edges (
                 .column_named("payload_ciphertext")
                 .is_some_and(|c| c.is_encrypted())
         );
-        assert_eq!(tables[1].name(), "edges");
+        assert!(tables[0].column_named("status").is_some());
+        assert!(
+            !tables[0]
+                .column_named("status")
+                .expect("status")
+                .is_nullable()
+        );
     }
 
     #[test]
-    fn ciphertext_columns_are_marked() {
+    fn ignores_multiline_check_lists() {
         let introspector = MigrationIntrospector::new("/tmp");
         let tables = introspector.parse(SQL);
-        let title = tables[0].column_named("title").expect("title");
-        assert!(!title.is_encrypted());
+        assert_eq!(tables[0].columns().len(), 5);
+        assert!(!tables[0].columns().iter().any(|c| c.name() == "'live'"));
+    }
+
+    #[test]
+    fn parses_table_level_primary_key() {
+        let sql = "CREATE TABLE edges (\n    a UUID NOT NULL,\n    b UUID NOT NULL,\n    PRIMARY KEY (a, b)\n);\n";
+        let tables = MigrationIntrospector::new("/tmp").parse(sql);
+        assert!(
+            tables[0]
+                .column_named("a")
+                .is_some_and(|c| c.is_primary_key())
+        );
+        assert!(
+            tables[0]
+                .column_named("b")
+                .is_some_and(|c| c.is_primary_key())
+        );
+    }
+    #[test]
+    fn parses_alter_table_add_columns() {
+        let sql = "ALTER TABLE notes\n    ADD COLUMN branch_index INTEGER,\n    ADD COLUMN result_key_id TEXT NOT NULL DEFAULT '';\n";
+        let introspector = MigrationIntrospector::new("/tmp");
+        let alters = introspector.parse_alters(sql);
+        assert_eq!(alters.len(), 1);
+        assert_eq!(alters[0].0, "notes");
+        assert_eq!(alters[0].1.len(), 2);
+        assert!(
+            alters[0]
+                .1
+                .iter()
+                .any(|column| column.name() == "result_key_id")
+        );
     }
 }

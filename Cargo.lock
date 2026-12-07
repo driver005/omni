@@ -127,11 +127,13 @@ dependencies = [
  "http",
  "interfaces",
  "orchestrator",
+ "payments",
  "relay",
  "routing",
  "serde",
  "serde_json",
  "sha2",
+ "sqlx",
  "tokio",
  "tracing",
  "utils",
@@ -450,6 +452,48 @@ dependencies = [
  "pin-project-lite",
  "tokio",
  "tokio-util",
+]
+
+[[package]]
+name = "connector"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "contracts",
+ "errors",
+ "hex",
+ "hmac",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "connector-stripe"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "connector",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
 ]
 
 [[package]]
@@ -1703,10 +1747,12 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "database",
  "entities",
  "errors",
  "serde",
  "serde_json",
+ "sqlx",
  "tokio",
  "tracing",
  "uuid",
@@ -1746,6 +1792,32 @@ name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
+
+[[package]]
+name = "payment-client"
+version = "0.1.0"
+dependencies = [
+ "client",
+ "contracts",
+ "errors",
+ "logging",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "payments"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "contracts",
+ "errors",
+ "serde",
+ "serde_json",
+ "uuid",
+]
 
 [[package]]
 name = "pem-rfc7468"
@@ -2142,6 +2214,37 @@ dependencies = [
  "serde_json",
  "tokio",
  "tower",
+]
+
+[[package]]
+name = "routing-engine"
+version = "0.1.0"
+dependencies = [
+ "errors",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "routing-worker"
+version = "0.1.0"
+dependencies = [
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "routing-engine",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "tracing",
+ "uuid",
+ "webhooks",
 ]
 
 [[package]]
@@ -3371,6 +3474,8 @@ dependencies = [
 name = "webhooks"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
+ "chrono",
  "contracts",
  "crypto",
  "errors",
@@ -3380,6 +3485,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tokio",
  "tracing",
 ]
 

@@ -16,4 +16,18 @@ pub trait OutboxStore: Send + Sync {
 
     /// Marks an event delivered. Returns `false` when the id is unknown.
     async fn mark_dispatched(&self, event_id: &str) -> Result<bool, AppError>;
+
+    /// Marks several events delivered, returning how many ids were recognized.
+    ///
+    /// The default implementation calls [`OutboxStore::mark_dispatched`] once per id. SQL
+    /// stores override it with a single statement.
+    async fn mark_dispatched_many(&self, event_ids: &[String]) -> Result<u64, AppError> {
+        let mut marked = 0u64;
+        for event_id in event_ids {
+            if self.mark_dispatched(event_id).await? {
+                marked = marked.saturating_add(1);
+            }
+        }
+        Ok(marked)
+    }
 }

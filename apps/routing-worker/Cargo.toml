@@ -1,0 +1,27 @@
+[package]
+name = "routing-worker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+routing-engine.workspace = true
+orchestrator.workspace = true
+errors.workspace = true
+contracts.workspace = true
+settings.workspace = true
+logging.workspace = true
+signal.workspace = true
+crypto.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+webhooks.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+
+[[bin]]
+name = "routing-worker"
+path = "src/main.rs"

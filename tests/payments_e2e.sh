@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Blind payment e2e: server + routing worker + Stripe worker + payment client + mock Stripe.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BIN="${CARGO_TARGET_DIR:-${ROOT}/target}/debug"
+PORT="${PAYMENTS_PORT:-18120}"
+STRIPE_PORT="${MOCK_STRIPE_PORT:-12111}"
+BASE="http://127.0.0.1:${PORT}"
+SECRET="0123456789abcdef0123456789abcdef"
+WORK="$(mktemp -d)"
+PIDS=()
+
+cleanup() {
+    for pid in "${PIDS[@]:-}"; do kill "${pid}" 2>/dev/null || true; done
+    wait 2>/dev/null || true
+    rm -rf "${WORK}"
+}
+trap cleanup EXIT
+
+fail() { echo "FAIL: $*" >&2; tail -30 "${WORK}/server.log" 2>/dev/null || true; exit 1; }
+
+if [[ -z "${APP_DATABASE_URL:-}" ]]; then
+    echo "SKIP: set APP_DATABASE_URL to run the payments e2e"
+    exit 0
+fi
+
+cat >"${WORK}/rules.json" <<'JSON'
+[
+  {
+    "id": "stripe-only",
+    "name": "Route all card payments to Stripe",
+    "priority": 10,
+    "enabled": true,
+    "condition": { "kind": "always" },
+    "split": [{ "connector_id": "stripe", "weight": 1 }],
+    "fallback": []
+  }
+]
+JSON
+
+(cd "${ROOT}" && cargo build -p server -p routing-worker -p connector-stripe -p payment-client >/dev/null)
+
+python3 "${ROOT}/tests/mock_stripe.py" "${STRIPE_PORT}" >"${WORK}/stripe.log" 2>&1 &
+PIDS+=("$!")
+
+APP_DATABASE_URL="${APP_DATABASE_URL}" APP_BIND="127.0.0.1:${PORT}" \
+    APP_WEBHOOK_SECRET="${SECRET}" \
+    "${BIN}/server" >"${WORK}/server.log" 2>&1 &
+PIDS+=("$!")
+for _ in $(seq 1 80); do curl -sf "${BASE}/health" >/dev/null 2>&1 && break; sleep 0.2; done
+curl -sf "${BASE}/health" >/dev/null || fail "server health"
+
+APP_ENGINE_URL="${BASE}" APP_WORKER_ID="routing-1" APP_WORKER_TASK_TYPES="route.decide" \
+    APP_ROUTING_RULES="${WORK}/rules.json" APP_WEBHOOK_SECRET="${SECRET}" \
+    "${BIN}/routing-worker" >"${WORK}/routing.log" 2>&1 &
+PIDS+=("$!")
+
+APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize" \
+    APP_WEBHOOK_SECRET="${SECRET}" STRIPE_SECRET_KEY="sk_test_mock" \
+    STRIPE_BASE_URL="http://127.0.0.1:${STRIPE_PORT}" \
+    "${BIN}/connector-stripe" >"${WORK}/stripe-worker.log" 2>&1 &
+PIDS+=("$!")
+
+for id in routing-1 stripe-1; do
+    ready=0
+    for _ in $(seq 1 80); do
+        if curl -sf "${BASE}/v1/keys/${id}" >/dev/null 2>&1; then ready=1; break; fi
+        sleep 0.2
+    done
+    [[ "${ready}" == "1" ]] || { cat "${WORK}/routing.log" "${WORK}/stripe-worker.log"; fail "${id} did not publish prekeys"; }
+done
+echo "ok: server, routing worker, stripe worker up"
+
+APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-1" \
+    APP_ROUTER_KEY_ID="routing-1" APP_STRIPE_KEY_ID="stripe-1" \
+    APP_STRIPE_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \
+    timeout 60 "${BIN}/payment-client" >"${WORK}/client.log" 2>&1 \
+    || { cat "${WORK}/client.log" "${WORK}/routing.log" "${WORK}/stripe-worker.log"; fail "payment client"; }
+
+grep -q '"state":"RESULT"' "${WORK}/client.log" || { cat "${WORK}/client.log"; fail "no connector result"; }
+grep -q 'pi_mock_' "${WORK}/client.log" || { cat "${WORK}/client.log"; fail "missing provider reference"; }
+echo "ok: routed payment authorized and decrypted by the client"
+
+if grep -q 'tok_mock' "${WORK}/server.log"; then fail "server log leaked the payment token"; fi
+if command -v psql >/dev/null 2>&1; then
+    dump="$(psql "${APP_DATABASE_URL}" -At -c "select coalesce(string_agg(input_ciphertext,' '),'') from task_instances")"
+    [[ "${dump}" == *"tok_mock"* ]] && fail "control database stored plaintext payment data"
+    echo "ok: control database and server log contain ciphertext only"
+fi
+
+echo "payments e2e: blind routing + Stripe worker complete"

@@ -4,7 +4,7 @@ use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
 
 use crate::authorizer::Authorizer;
-use crate::{ApiConfig, KeyApi, MessageApi, TaskApi, WorkflowApi};
+use crate::{ApiConfig, KeyApi, MessageApi, PaymentApi, TaskApi, WorkflowApi};
 
 /// Everything a generated handler needs at request time.
 pub struct ApiState {
@@ -12,6 +12,7 @@ pub struct ApiState {
     messages: Arc<MessageApi>,
     keys: Arc<KeyApi>,
     workflows: Arc<WorkflowApi>,
+    payments: Arc<PaymentApi>,
     engine: Arc<Engine>,
     authorizer: Arc<dyn Authorizer>,
     ids: Arc<dyn IdGenerator>,
@@ -28,6 +29,7 @@ impl ApiState {
         messages: Arc<MessageApi>,
         keys: Arc<KeyApi>,
         workflows: Arc<WorkflowApi>,
+        payments: Arc<PaymentApi>,
         engine: Arc<Engine>,
         authorizer: Arc<dyn Authorizer>,
         ids: Arc<dyn IdGenerator>,
@@ -39,6 +41,7 @@ impl ApiState {
             messages,
             keys,
             workflows,
+            payments,
             engine,
             authorizer,
             ids,
@@ -69,6 +72,12 @@ impl ApiState {
     #[must_use]
     pub fn workflows(&self) -> &Arc<WorkflowApi> {
         &self.workflows
+    }
+
+    /// Blind payments surface.
+    #[must_use]
+    pub fn payments(&self) -> &Arc<PaymentApi> {
+        &self.payments
     }
 
     /// Blind DAG engine.

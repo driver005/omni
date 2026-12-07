@@ -19,6 +19,11 @@ pub enum ApiOperation {
     WorkflowGet,
     WorkflowStart,
     ExecutionGet,
+    PaymentCreate,
+    PaymentGet,
+    PaymentConfirm,
+    PaymentCapture,
+    PaymentRefund,
 }
 
 impl ApiOperation {
@@ -30,7 +35,8 @@ impl ApiOperation {
             | Self::TaskList
             | Self::KeyGet
             | Self::WorkflowGet
-            | Self::ExecutionGet => Method::Get,
+            | Self::ExecutionGet
+            | Self::PaymentGet => Method::Get,
             Self::KeyPut => Method::Put,
             _ => Method::Post,
         }
@@ -55,6 +61,11 @@ impl ApiOperation {
             Self::WorkflowGet => format!("{base}/workflows/{{name}}/{{version}}"),
             Self::WorkflowStart => format!("{base}/workflows/start"),
             Self::ExecutionGet => format!("{base}/executions/{{id}}"),
+            Self::PaymentCreate => format!("{base}/payments"),
+            Self::PaymentGet => format!("{base}/payments/{{id}}"),
+            Self::PaymentConfirm => format!("{base}/payments/{{id}}/confirm"),
+            Self::PaymentCapture => format!("{base}/payments/{{id}}/capture"),
+            Self::PaymentRefund => format!("{base}/payments/{{id}}/refund"),
         }
     }
 
@@ -90,6 +101,73 @@ impl ApiOperation {
             Self::WorkflowGet,
             Self::WorkflowStart,
             Self::ExecutionGet,
+            Self::PaymentCreate,
+            Self::PaymentGet,
+            Self::PaymentConfirm,
+            Self::PaymentCapture,
+            Self::PaymentRefund,
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use routing::Method;
+
+    use super::ApiOperation;
+
+    #[test]
+    fn payment_collection_uses_post_on_the_base_path() {
+        let operation = ApiOperation::PaymentCreate;
+        assert_eq!(operation.method(), Method::Post);
+        assert_eq!(operation.path("/v1"), "/v1/payments");
+    }
+
+    #[test]
+    fn payment_lookup_uses_get_with_an_id_segment() {
+        let operation = ApiOperation::PaymentGet;
+        assert_eq!(operation.method(), Method::Get);
+        assert_eq!(operation.path("/v1/"), "/v1/payments/{id}");
+    }
+
+    #[test]
+    fn payment_mutations_are_posts_under_the_payment_id() {
+        let expected = [
+            (ApiOperation::PaymentConfirm, "/v1/payments/{id}/confirm"),
+            (ApiOperation::PaymentCapture, "/v1/payments/{id}/capture"),
+            (ApiOperation::PaymentRefund, "/v1/payments/{id}/refund"),
+        ];
+        for (operation, path) in expected {
+            assert_eq!(operation.method(), Method::Post);
+            assert_eq!(operation.path("/v1"), path);
+        }
+    }
+
+    #[test]
+    fn all_mounts_every_payment_operation() {
+        let all = ApiOperation::all();
+        for operation in [
+            ApiOperation::PaymentCreate,
+            ApiOperation::PaymentGet,
+            ApiOperation::PaymentConfirm,
+            ApiOperation::PaymentCapture,
+            ApiOperation::PaymentRefund,
+        ] {
+            assert!(all.contains(&operation));
+        }
+    }
+
+    #[test]
+    fn payment_operations_require_the_bearer_token() {
+        for operation in [
+            ApiOperation::PaymentCreate,
+            ApiOperation::PaymentGet,
+            ApiOperation::PaymentConfirm,
+            ApiOperation::PaymentCapture,
+            ApiOperation::PaymentRefund,
+        ] {
+            assert!(!operation.is_public());
+            assert!(!operation.is_signature_protected());
+        }
     }
 }

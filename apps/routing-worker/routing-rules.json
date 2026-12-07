@@ -1,0 +1,30 @@
+[
+  {
+    "id": "stripe-preferred",
+    "name": "Prefer Stripe for card payments",
+    "priority": 10,
+    "enabled": true,
+    "condition": {
+      "kind": "method_in",
+      "value": ["card"]
+    },
+    "split": [
+      { "connector_id": "stripe", "weight": 80 },
+      { "connector_id": "adyen", "weight": 20 }
+    ],
+    "fallback": ["adyen"]
+  },
+  {
+    "id": "always",
+    "name": "Route to the first eligible connector slot",
+    "priority": 0,
+    "enabled": true,
+    "condition": {
+      "kind": "always"
+    },
+    "split": [
+      { "connector_id": "*", "weight": 1 }
+    ],
+    "fallback": []
+  }
+]

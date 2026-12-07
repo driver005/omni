@@ -112,9 +112,7 @@ mod tests {
         SchemaGraph::new()
             .with_table(
                 SchemaTable::new("clients")
-                    .with_column(
-                        SchemaColumn::new("id", ColumnType::Uuid).with_primary_key(true),
-                    )
+                    .with_column(SchemaColumn::new("id", ColumnType::Uuid).with_primary_key(true))
                     .with_column(SchemaColumn::new("name", ColumnType::Text))
                     .with_column(SchemaColumn::new("label", ColumnType::Text).with_nullable(true))
                     .with_column(SchemaColumn::new("created_at", ColumnType::Timestamp))
@@ -127,9 +125,7 @@ mod tests {
             )
             .with_table(
                 SchemaTable::new("notes")
-                    .with_column(
-                        SchemaColumn::new("id", ColumnType::Uuid).with_primary_key(true),
-                    )
+                    .with_column(SchemaColumn::new("id", ColumnType::Uuid).with_primary_key(true))
                     .with_column(SchemaColumn::new("payload_ciphertext", ColumnType::Text))
                     .with_column(
                         SchemaColumn::new("lease_until", ColumnType::Timestamp).with_nullable(true),
@@ -149,9 +145,7 @@ mod tests {
     fn table_names_become_pascal_structs() {
         let dir = TempDir::new();
         let set = generate(&dir);
-        let notes = set
-            .get("entities/notes.rs")
-            .expect("notes artifact exists");
+        let notes = set.get("entities/notes.rs").expect("notes artifact exists");
         assert!(notes.contents().contains("pub struct Note {"));
         let clients = set
             .get("entities/clients.rs")

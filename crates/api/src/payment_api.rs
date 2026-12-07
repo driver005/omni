@@ -1,0 +1,566 @@
+use std::sync::Arc;
+
+use chrono::{DateTime, Duration, Utc};
+use contracts::StartWorkflow;
+use database::{Database, SqlErrorMap};
+use errors::AppError;
+use interfaces::{Clock, IdGenerator};
+use orchestrator::Engine;
+use sha2::{Digest, Sha256};
+use sqlx::Row;
+use uuid::Uuid;
+
+use crate::payment_api_config::PaymentApiConfig;
+use crate::payment_row::PaymentRow;
+use crate::payment_view::PaymentView;
+use crate::refund_view::RefundView;
+
+const STATUS_REQUIRES_CONFIRMATION: &str = "requires_confirmation";
+const STATUS_PROCESSING: &str = "processing";
+const STATUS_REQUIRES_CAPTURE: &str = "requires_capture";
+const STATUS_SUCCEEDED: &str = "succeeded";
+const STATUS_REFUND_PENDING: &str = "pending";
+const OPERATION_CREATE: &str = "payment.create";
+
+const INSERT_PAYMENT_SQL: &str = "\
+INSERT INTO payment_intents (
+    id, merchant_id, status, client_secret_hash,
+    amount_ciphertext, currency_ciphertext,
+    payload_ciphertext, payload_key_id, result_key_id,
+    attempt_count, created_at, updated_at
+) VALUES ($1, $2, $3, $4, $5, '', $5, $6, $7, 0, $8, $9)";
+
+const INSERT_IDEMPOTENCY_SQL: &str = "\
+INSERT INTO idempotency_keys (
+    id, merchant_id, operation, idempotency_key, request_fingerprint, status, created_at, expires_at
+) VALUES ($1, $2, $3, $4, $5, 'in_progress', $6, $7)";
+
+const SELECT_PAYMENT_SQL: &str = "\
+SELECT id, merchant_id, status, attempt_count, result_key_id,
+       workflow_execution_id, created_at, updated_at
+FROM payment_intents
+WHERE id = $1";
+
+const UPDATE_CONFIRM_SQL: &str = "\
+UPDATE payment_intents
+SET status = $2,
+    workflow_execution_id = $3,
+    attempt_count = attempt_count + 1,
+    updated_at = $4
+WHERE id = $1";
+
+const UPDATE_STATUS_SQL: &str = "\
+UPDATE payment_intents
+SET status = $2, updated_at = $3
+WHERE id = $1";
+
+const INSERT_REFUND_SQL: &str = "\
+INSERT INTO refunds (
+    id, merchant_id, payment_intent_id, status,
+    amount_ciphertext, currency_ciphertext, result_key_id, created_at, updated_at
+) VALUES ($1, $2, $3, 'pending', $4, '', $5, $6, $7)";
+
+/// Blind payments surface: lifecycle transitions over opaque ciphertext.
+///
+/// The service never reads, logs or returns payload bytes. It stores sealed blobs with
+/// their key ids, starts the configured orchestrator workflow on confirm, and exposes
+/// only routing metadata through [`PaymentView`].
+pub struct PaymentApi {
+    database: Database,
+    engine: Arc<Engine>,
+    ids: Arc<dyn IdGenerator>,
+    clock: Arc<dyn Clock>,
+    config: PaymentApiConfig,
+}
+
+impl PaymentApi {
+    /// Builds the surface over the database, engine, id source, clock and config.
+    #[must_use]
+    pub fn new(
+        database: Database,
+        engine: Arc<Engine>,
+        ids: Arc<dyn IdGenerator>,
+        clock: Arc<dyn Clock>,
+        config: PaymentApiConfig,
+    ) -> Self {
+        Self {
+            database,
+            engine,
+            ids,
+            clock,
+            config,
+        }
+    }
+
+    /// Creates a payment intent in `requires_confirmation` and records the idempotency key.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bad-request error when the request fails validation, and a conflict when
+    /// the merchant already used the idempotency key for a create.
+    pub async fn create(&self, request: payments::CreatePayment) -> Result<PaymentView, AppError> {
+        request.validate()?;
+        let payment_id = Uuid::parse_str(&self.ids.next_id()).map_err(AppError::internal)?;
+        let client_secret_hash = self.hash(&self.ids.next_id());
+        let now = self.now()?;
+        let expires_at = now + Duration::seconds(self.config.idempotency_ttl_seconds);
+        let fingerprint = self.hash(&format!(
+            "{}:{}:{}",
+            request.merchant_id, request.idempotency_key, request.payload_ciphertext
+        ));
+
+        let mut transaction = self
+            .database
+            .pool()
+            .begin()
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        sqlx::query(INSERT_IDEMPOTENCY_SQL)
+            .bind(Uuid::parse_str(&self.ids.next_id()).map_err(AppError::internal)?)
+            .bind(request.merchant_id)
+            .bind(OPERATION_CREATE)
+            .bind(&request.idempotency_key)
+            .bind(&fingerprint)
+            .bind(now)
+            .bind(expires_at)
+            .execute(&mut *transaction)
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        sqlx::query(INSERT_PAYMENT_SQL)
+            .bind(payment_id)
+            .bind(request.merchant_id)
+            .bind(STATUS_REQUIRES_CONFIRMATION)
+            .bind(&client_secret_hash)
+            .bind(&request.payload_ciphertext)
+            .bind(&request.payload_key_id)
+            .bind(&request.result_key_id)
+            .bind(now)
+            .bind(now)
+            .execute(&mut *transaction)
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        transaction
+            .commit()
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+
+        Ok(PaymentView {
+            id: payment_id.to_string(),
+            merchant_id: request.merchant_id.to_string(),
+            status: STATUS_REQUIRES_CONFIRMATION.to_owned(),
+            attempt_count: 0,
+            workflow_execution_id: None,
+            created_at: now,
+            updated_at: now,
+        })
+    }
+
+    /// Loads one payment intent.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bad-request error for a malformed id and not-found when no row matches.
+    pub async fn get(&self, id: &str) -> Result<PaymentView, AppError> {
+        Ok(self.load(id).await?.into_view())
+    }
+
+    /// Moves a `requires_confirmation` intent to `processing` and starts its workflow.
+    ///
+    /// # Errors
+    ///
+    /// Returns a conflict when the intent is not awaiting confirmation, and a storage
+    /// error when the workflow definition is missing.
+    pub async fn confirm(
+        &self,
+        id: &str,
+        request: payments::ConfirmPayment,
+    ) -> Result<PaymentView, AppError> {
+        request.validate()?;
+        let payment_id = self.parse_id(id)?;
+        if request.payment_id != payment_id {
+            return Err(AppError::bad_request(
+                "payment_id does not match the requested payment",
+            ));
+        }
+        let mut row = self.load(id).await?;
+        self.ensure_confirm_allowed(&row.status)?;
+        let execution_id = self
+            .engine
+            .start_workflow(&StartWorkflow {
+                name: self.config.workflow_name.clone(),
+                version: self.config.workflow_version,
+                input_ciphertext: request.payload_ciphertext,
+                input_key_id: request.payload_key_id,
+                recipient_key_id: row.result_key_id.clone(),
+            })
+            .await?;
+        let execution_id = Uuid::parse_str(&execution_id)
+            .map_err(|error| AppError::internal(format!("invalid execution id: {error}")))?;
+        let now = self.now()?;
+        sqlx::query(UPDATE_CONFIRM_SQL)
+            .bind(row.id)
+            .bind(STATUS_PROCESSING)
+            .bind(execution_id)
+            .bind(now)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        row.status = STATUS_PROCESSING.to_owned();
+        row.workflow_execution_id = Some(execution_id);
+        row.attempt_count += 1;
+        row.updated_at = now;
+        Ok(row.into_view())
+    }
+
+    /// Captures an authorized or processing intent, moving it to `succeeded`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a conflict unless the intent is in `requires_capture` or `processing`.
+    pub async fn capture(&self, id: &str) -> Result<PaymentView, AppError> {
+        let mut row = self.load(id).await?;
+        self.ensure_capture_allowed(&row.status)?;
+        let now = self.now()?;
+        sqlx::query(UPDATE_STATUS_SQL)
+            .bind(row.id)
+            .bind(STATUS_SUCCEEDED)
+            .bind(now)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        row.status = STATUS_SUCCEEDED.to_owned();
+        row.updated_at = now;
+        Ok(row.into_view())
+    }
+
+    /// Records a refund against a succeeded payment.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bad-request error when the request fails validation, not-found when the
+    /// payment is missing, and a conflict when the payment has not succeeded.
+    pub async fn refund(
+        &self,
+        id: &str,
+        request: payments::RefundPayment,
+    ) -> Result<RefundView, AppError> {
+        request.validate()?;
+        let payment = self.load(id).await?;
+        if request.payment_id != payment.id {
+            return Err(AppError::bad_request(
+                "payment_id does not match the requested payment",
+            ));
+        }
+        if payment.status != STATUS_SUCCEEDED {
+            return Err(AppError::conflict(format!(
+                "cannot refund a payment in status {}",
+                payment.status
+            )));
+        }
+        let refund_id = Uuid::parse_str(&self.ids.next_id()).map_err(AppError::internal)?;
+        let now = self.now()?;
+        sqlx::query(INSERT_REFUND_SQL)
+            .bind(refund_id)
+            .bind(payment.merchant_id)
+            .bind(payment.id)
+            .bind(&request.payload_ciphertext)
+            .bind(&request.result_key_id)
+            .bind(now)
+            .bind(now)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        Ok(RefundView {
+            id: refund_id.to_string(),
+            payment_id: payment.id.to_string(),
+            status: STATUS_REFUND_PENDING.to_owned(),
+            workflow_execution_id: None,
+            created_at: now,
+            updated_at: now,
+        })
+    }
+
+    fn parse_id(&self, id: &str) -> Result<Uuid, AppError> {
+        Uuid::parse_str(id)
+            .map_err(|error| AppError::bad_request(format!("invalid payment id: {error}")))
+    }
+
+    async fn load(&self, id: &str) -> Result<PaymentRow, AppError> {
+        let payment_id = self.parse_id(id)?;
+        let row = sqlx::query(SELECT_PAYMENT_SQL)
+            .bind(payment_id)
+            .fetch_optional(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        match row {
+            Some(row) => self.payment_row(&row),
+            None => Err(AppError::not_found("payment not found")),
+        }
+    }
+
+    fn payment_row(&self, row: &sqlx::postgres::PgRow) -> Result<PaymentRow, AppError> {
+        Ok(PaymentRow {
+            id: row.try_get("id").map_err(|error| SqlErrorMap.map(error))?,
+            merchant_id: row
+                .try_get("merchant_id")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            status: row
+                .try_get("status")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            attempt_count: row
+                .try_get("attempt_count")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            result_key_id: row
+                .try_get("result_key_id")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            workflow_execution_id: row
+                .try_get("workflow_execution_id")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            created_at: row
+                .try_get("created_at")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            updated_at: row
+                .try_get("updated_at")
+                .map_err(|error| SqlErrorMap.map(error))?,
+        })
+    }
+
+    fn ensure_status(&self, current: &str, allowed: &[&str], action: &str) -> Result<(), AppError> {
+        if allowed.contains(&current) {
+            return Ok(());
+        }
+        Err(AppError::conflict(format!(
+            "cannot {action} a payment in status {current}"
+        )))
+    }
+
+    fn ensure_confirm_allowed(&self, current: &str) -> Result<(), AppError> {
+        self.ensure_status(current, &[STATUS_REQUIRES_CONFIRMATION], "confirm")
+    }
+
+    fn ensure_capture_allowed(&self, current: &str) -> Result<(), AppError> {
+        self.ensure_status(
+            current,
+            &[STATUS_REQUIRES_CAPTURE, STATUS_PROCESSING],
+            "capture",
+        )
+    }
+
+    fn now(&self) -> Result<DateTime<Utc>, AppError> {
+        DateTime::from_timestamp_millis(self.clock.now_millis())
+            .ok_or_else(|| AppError::internal("clock out of range"))
+    }
+
+    fn hash(&self, value: &str) -> String {
+        hex::encode(Sha256::digest(value.as_bytes()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use database::{Database, DatabaseBuilder};
+    use errors::ErrorKind;
+    use orchestrator::{ControlTokenVerifier, Engine, InMemoryTaskStore, InMemoryWorkflowStore};
+    use utils::{SystemClock, UuidV7};
+    use uuid::Uuid;
+
+    use super::{
+        INSERT_IDEMPOTENCY_SQL, INSERT_PAYMENT_SQL, INSERT_REFUND_SQL, SELECT_PAYMENT_SQL,
+        STATUS_PROCESSING, STATUS_REQUIRES_CAPTURE, STATUS_REQUIRES_CONFIRMATION,
+        UPDATE_CONFIRM_SQL,
+    };
+    use crate::PaymentApi;
+    use crate::payment_api_config::PaymentApiConfig;
+
+    fn engine() -> Arc<Engine> {
+        let verifier = ControlTokenVerifier::new("payment-test-secret").expect("verifier");
+        Arc::new(
+            Engine::builder(
+                Arc::new(InMemoryTaskStore::new()),
+                Arc::new(InMemoryWorkflowStore::new()),
+                verifier,
+            )
+            .build()
+            .expect("engine"),
+        )
+    }
+
+    fn api() -> PaymentApi {
+        let database = DatabaseBuilder::new("postgres://user@localhost/omni")
+            .build()
+            .expect("lazy database");
+        PaymentApi::new(
+            database,
+            engine(),
+            Arc::new(UuidV7),
+            Arc::new(SystemClock),
+            PaymentApiConfig::default(),
+        )
+    }
+
+    fn create_request(idempotency_key: &str) -> payments::CreatePayment {
+        payments::CreatePayment {
+            merchant_id: Uuid::now_v7(),
+            idempotency_key: idempotency_key.to_owned(),
+            payload_ciphertext: "sealed-payload".to_owned(),
+            payload_key_id: "ck_1".to_owned(),
+            result_key_id: "rk_1".to_owned(),
+        }
+    }
+
+    #[tokio::test]
+    async fn create_rejects_blank_ciphertext_before_touching_the_database() {
+        let mut request = create_request("order_123");
+        request.payload_ciphertext = String::new();
+        let error = api().create(request).await.expect_err("invalid request");
+        assert_eq!(error.kind(), ErrorKind::BadRequest);
+    }
+
+    #[tokio::test]
+    async fn create_rejects_short_idempotency_key() {
+        let error = api()
+            .create(create_request("short"))
+            .await
+            .expect_err("invalid key");
+        assert_eq!(error.kind(), ErrorKind::BadRequest);
+    }
+
+    #[tokio::test]
+    async fn capture_guard_accepts_requires_capture_and_processing() {
+        let api = api();
+        assert!(api.ensure_capture_allowed(STATUS_REQUIRES_CAPTURE).is_ok());
+        assert!(api.ensure_capture_allowed(STATUS_PROCESSING).is_ok());
+    }
+
+    #[tokio::test]
+    async fn capture_guard_rejects_other_states() {
+        let api = api();
+        for status in [
+            STATUS_REQUIRES_CONFIRMATION,
+            "requires_payment_method",
+            "succeeded",
+            "canceled",
+            "failed",
+        ] {
+            let error = api
+                .ensure_capture_allowed(status)
+                .expect_err("illegal capture");
+            assert_eq!(error.kind(), ErrorKind::Conflict);
+        }
+    }
+
+    #[tokio::test]
+    async fn confirm_guard_only_accepts_requires_confirmation() {
+        let api = api();
+        assert!(
+            api.ensure_confirm_allowed(STATUS_REQUIRES_CONFIRMATION)
+                .is_ok()
+        );
+        assert!(api.ensure_confirm_allowed(STATUS_PROCESSING).is_err());
+        assert!(api.ensure_confirm_allowed("succeeded").is_err());
+    }
+
+    #[test]
+    fn insert_payment_sql_stores_sealed_payload_and_secret_hash() {
+        assert!(INSERT_PAYMENT_SQL.contains("payload_ciphertext"));
+        assert!(INSERT_PAYMENT_SQL.contains("payload_key_id"));
+        assert!(INSERT_PAYMENT_SQL.contains("result_key_id"));
+        assert!(INSERT_PAYMENT_SQL.contains("client_secret_hash"));
+        assert!(!INSERT_PAYMENT_SQL.contains("requires_confirmation"));
+        assert!(!INSERT_PAYMENT_SQL.contains("workflow_execution_id"));
+    }
+
+    #[test]
+    fn select_payment_sql_never_returns_ciphertext() {
+        assert!(SELECT_PAYMENT_SQL.contains("workflow_execution_id"));
+        assert!(!SELECT_PAYMENT_SQL.contains("payload_ciphertext"));
+        assert!(!SELECT_PAYMENT_SQL.contains("payload_key_id"));
+        assert!(!SELECT_PAYMENT_SQL.contains("client_secret_hash"));
+    }
+
+    #[test]
+    fn confirm_sql_advances_status_and_links_the_execution() {
+        assert!(UPDATE_CONFIRM_SQL.contains("workflow_execution_id"));
+        assert!(UPDATE_CONFIRM_SQL.contains("attempt_count = attempt_count + 1"));
+        assert!(UPDATE_CONFIRM_SQL.contains("status = $2"));
+    }
+
+    #[test]
+    fn idempotency_sql_opens_an_in_progress_record() {
+        assert!(INSERT_IDEMPOTENCY_SQL.contains("'in_progress'"));
+        assert!(INSERT_IDEMPOTENCY_SQL.contains("expires_at"));
+        assert!(!INSERT_IDEMPOTENCY_SQL.contains("response_ciphertext"));
+    }
+
+    #[test]
+    fn refund_sql_starts_pending_without_plaintext_amounts() {
+        assert!(INSERT_REFUND_SQL.contains("'pending'"));
+        assert!(INSERT_REFUND_SQL.contains("amount_ciphertext"));
+        assert!(INSERT_REFUND_SQL.contains("result_key_id"));
+    }
+
+    fn ignored_database() -> Database {
+        let url = std::env::var("APP_DATABASE_URL")
+            .expect("APP_DATABASE_URL must be set for ignored tests");
+        DatabaseBuilder::new(url).build().expect("database")
+    }
+
+    fn ignored_api(database: Database) -> PaymentApi {
+        PaymentApi::new(
+            database,
+            engine(),
+            Arc::new(UuidV7),
+            Arc::new(SystemClock),
+            PaymentApiConfig::default(),
+        )
+    }
+
+    async fn seed_merchant(database: &Database) -> Uuid {
+        let merchant_id = Uuid::now_v7();
+        sqlx::query("INSERT INTO merchants (id, merchant_code, display_name) VALUES ($1, $2, $3)")
+            .bind(merchant_id)
+            .bind(format!("merchant_{merchant_id}"))
+            .bind("Payment API test merchant")
+            .execute(database.pool())
+            .await
+            .expect("insert merchant");
+        merchant_id
+    }
+
+    #[tokio::test]
+    #[ignore = "requires APP_DATABASE_URL and a live PostgreSQL database"]
+    async fn creates_and_reads_a_payment_against_postgres() {
+        let database = ignored_database();
+        database.connect().await.expect("connect");
+        database.migrate().await.expect("migrate");
+        let merchant_id = seed_merchant(&database).await;
+        let api = ignored_api(database);
+        let mut request = create_request("order_123");
+        request.merchant_id = merchant_id;
+
+        let created = api.create(request).await.expect("create");
+        assert_eq!(created.status, STATUS_REQUIRES_CONFIRMATION);
+        assert_eq!(created.merchant_id, merchant_id.to_string());
+
+        let loaded = api.get(&created.id).await.expect("get");
+        assert_eq!(loaded, created);
+    }
+
+    #[tokio::test]
+    #[ignore = "requires APP_DATABASE_URL and a live PostgreSQL database"]
+    async fn duplicate_idempotency_key_conflicts_against_postgres() {
+        let database = ignored_database();
+        database.connect().await.expect("connect");
+        database.migrate().await.expect("migrate");
+        let merchant_id = seed_merchant(&database).await;
+        let api = ignored_api(database);
+        let mut request = create_request("order_456");
+        request.merchant_id = merchant_id;
+        api.create(request.clone()).await.expect("first create");
+
+        let error = api.create(request).await.expect_err("replay");
+        assert_eq!(error.kind(), ErrorKind::Conflict);
+    }
+}

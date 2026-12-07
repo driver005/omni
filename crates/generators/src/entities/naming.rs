@@ -99,7 +99,10 @@ mod tests {
         assert_eq!(naming.type_name("workflow_executions"), "WorkflowExecution");
         assert_eq!(naming.type_name("api_keys"), "ApiKey");
         assert_eq!(naming.type_name("clients"), "Client");
-        assert_eq!(naming.file_stem("workflow_executions"), "workflow_executions");
+        assert_eq!(
+            naming.file_stem("workflow_executions"),
+            "workflow_executions"
+        );
     }
 
     #[test]

@@ -11,6 +11,9 @@ pub struct ExecutionStateBuilder {
     scheduled: usize,
     completed: usize,
     failed: usize,
+    signals: usize,
+    timers_pending: usize,
+    children_pending: usize,
 }
 
 impl Default for ExecutionStateBuilder {
@@ -21,6 +24,9 @@ impl Default for ExecutionStateBuilder {
             scheduled: 0,
             completed: 0,
             failed: 0,
+            signals: 0,
+            timers_pending: 0,
+            children_pending: 0,
         }
     }
 }
@@ -67,15 +73,39 @@ impl ExecutionStateBuilder {
         self
     }
 
+    /// Sets the signal counter.
+    #[must_use]
+    pub fn signals(mut self, value: usize) -> Self {
+        self.signals = value;
+        self
+    }
+
+    /// Sets the pending timer counter.
+    #[must_use]
+    pub fn timers_pending(mut self, value: usize) -> Self {
+        self.timers_pending = value;
+        self
+    }
+
+    /// Sets the pending child-execution counter.
+    #[must_use]
+    pub fn children_pending(mut self, value: usize) -> Self {
+        self.children_pending = value;
+        self
+    }
+
     /// Builds the state.
     #[must_use]
     pub fn build(self) -> ExecutionState {
-        ExecutionState::new(
+        ExecutionState::from_parts(
             self.status,
             self.next_sequence,
             self.scheduled,
             self.completed,
             self.failed,
+            self.signals,
+            self.timers_pending,
+            self.children_pending,
         )
     }
 }

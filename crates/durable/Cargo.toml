@@ -9,7 +9,7 @@ license.workspace = true
 errors.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sqlx.workspace = true
+sea-orm.workspace = true
 uuid.workspace = true
 chrono.workspace = true
 async-trait.workspace = true
@@ -18,3 +18,4 @@ tracing.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+migrations.workspace = true

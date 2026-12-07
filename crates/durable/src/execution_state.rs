@@ -8,6 +8,9 @@ pub struct ExecutionState {
     scheduled: usize,
     completed: usize,
     failed: usize,
+    signals: usize,
+    timers_pending: usize,
+    children_pending: usize,
 }
 
 impl ExecutionState {
@@ -32,6 +35,34 @@ impl ExecutionState {
             scheduled,
             completed,
             failed,
+            signals: 0,
+            timers_pending: 0,
+            children_pending: 0,
+        }
+    }
+
+    /// Rebuilds a state from every counter.
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn from_parts(
+        status: ExecutionStatus,
+        next_sequence: i64,
+        scheduled: usize,
+        completed: usize,
+        failed: usize,
+        signals: usize,
+        timers_pending: usize,
+        children_pending: usize,
+    ) -> Self {
+        Self {
+            status,
+            next_sequence,
+            scheduled,
+            completed,
+            failed,
+            signals,
+            timers_pending,
+            children_pending,
         }
     }
 
@@ -63,6 +94,24 @@ impl ExecutionState {
     #[must_use]
     pub fn failed(&self) -> usize {
         self.failed
+    }
+
+    /// Number of signals delivered to the execution.
+    #[must_use]
+    pub fn signals(&self) -> usize {
+        self.signals
+    }
+
+    /// Timers armed but not yet fired.
+    #[must_use]
+    pub fn timers_pending(&self) -> usize {
+        self.timers_pending
+    }
+
+    /// Child executions started but not yet completed.
+    #[must_use]
+    pub fn children_pending(&self) -> usize {
+        self.children_pending
     }
 
     /// Whether the state is terminal and accepts no more events.

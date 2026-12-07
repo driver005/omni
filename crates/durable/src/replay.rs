@@ -18,6 +18,9 @@ impl Replay {
         let mut scheduled = 0usize;
         let mut completed = 0usize;
         let mut failed = 0usize;
+        let mut signals = 0usize;
+        let mut timers_pending = 0usize;
+        let mut children_pending = 0usize;
 
         for (index, event) in events.iter().enumerate() {
             let expected = i64::try_from(index + 1)
@@ -59,7 +62,29 @@ impl Replay {
                     completed += 1;
                 }
                 EventKind::TaskFailed => failed += 1,
-                EventKind::BranchChosen | EventKind::TimerFired => {}
+                EventKind::BranchChosen => {}
+                EventKind::TimerStarted => timers_pending += 1,
+                EventKind::TimerFired => {
+                    if timers_pending == 0 {
+                        return Err(AppError::conflict(format!(
+                            "TIMER_FIRED at sequence {} without an armed timer",
+                            event.sequence()
+                        )));
+                    }
+                    timers_pending -= 1;
+                }
+                EventKind::SignalReceived => signals += 1,
+                EventKind::ChildWorkflowStarted => children_pending += 1,
+                EventKind::ChildWorkflowCompleted => {
+                    if children_pending == 0 {
+                        return Err(AppError::conflict(format!(
+                            "CHILD_WORKFLOW_COMPLETED at sequence {} without a started child",
+                            event.sequence()
+                        )));
+                    }
+                    children_pending -= 1;
+                }
+                EventKind::ContinueAsNew => status = ExecutionStatus::Completed,
                 EventKind::ExecutionCompleted => status = ExecutionStatus::Completed,
                 EventKind::ExecutionFailed => status = ExecutionStatus::Failed,
             }
@@ -75,6 +100,9 @@ impl Replay {
             .scheduled(scheduled)
             .completed(completed)
             .failed(failed)
+            .signals(signals)
+            .timers_pending(timers_pending)
+            .children_pending(children_pending)
             .build())
     }
 }
@@ -112,21 +140,60 @@ mod tests {
             EventKind::ExecutionStarted,
             EventKind::TaskScheduled,
             EventKind::BranchChosen,
+            EventKind::TimerStarted,
             EventKind::TimerFired,
+            EventKind::SignalReceived,
+            EventKind::ChildWorkflowStarted,
+            EventKind::ChildWorkflowCompleted,
             EventKind::TaskCompleted,
             EventKind::TaskScheduled,
             EventKind::TaskFailed,
-            EventKind::ExecutionCompleted,
+            EventKind::ContinueAsNew,
         ]);
 
         let state = Replay::fold(&events).expect("history folds");
 
         assert_eq!(state.status(), ExecutionStatus::Completed);
-        assert_eq!(state.next_sequence(), 9);
+        assert_eq!(state.next_sequence(), 13);
         assert_eq!(state.scheduled(), 2);
         assert_eq!(state.completed(), 1);
         assert_eq!(state.failed(), 1);
+        assert_eq!(state.signals(), 1);
+        assert_eq!(state.timers_pending(), 0);
+        assert_eq!(state.children_pending(), 0);
         assert!(state.is_terminal());
+    }
+
+    #[test]
+    fn timer_fire_without_an_armed_timer_is_rejected() {
+        let events = history(&[EventKind::ExecutionStarted, EventKind::TimerFired]);
+        let error = Replay::fold(&events).expect_err("unanchored timer");
+        assert!(error.to_string().contains("without an armed timer"));
+    }
+
+    #[test]
+    fn child_completion_without_a_started_child_is_rejected() {
+        let events = history(&[
+            EventKind::ExecutionStarted,
+            EventKind::ChildWorkflowCompleted,
+        ]);
+        let error = Replay::fold(&events).expect_err("orphan child completion");
+        assert!(error.to_string().contains("without a started child"));
+    }
+
+    #[test]
+    fn pending_timers_and_children_survive_an_unfinished_history() {
+        let events = history(&[
+            EventKind::ExecutionStarted,
+            EventKind::TimerStarted,
+            EventKind::SignalReceived,
+            EventKind::ChildWorkflowStarted,
+        ]);
+        let state = Replay::fold(&events).expect("running history");
+        assert_eq!(state.status(), ExecutionStatus::Running);
+        assert_eq!(state.timers_pending(), 1);
+        assert_eq!(state.children_pending(), 1);
+        assert_eq!(state.signals(), 1);
     }
 
     #[test]

@@ -1,8 +1,7 @@
 use chrono::{DateTime, Utc};
 use errors::AppError;
-use serde_json::Value;
-use sqlx::postgres::PgRow;
-use sqlx::{PgPool, Row};
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, DbErr, QueryResult, Statement, Value};
+use serde_json::Value as Json;
 use uuid::Uuid;
 
 use crate::{EventKind, ExecutionEvent, HistoryStore};
@@ -32,20 +31,20 @@ WHERE execution_id = $1";
 /// logged, and storage errors are mapped without echoing row values.
 #[derive(Debug, Clone)]
 pub struct PostgresHistoryStore {
-    pool: PgPool,
+    connection: DatabaseConnection,
 }
 
 impl PostgresHistoryStore {
-    /// Wraps a pool borrowed from the application database.
+    /// Wraps a SeaORM connection provided by the wiring layer.
     #[must_use]
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(connection: DatabaseConnection) -> Self {
+        Self { connection }
     }
 
-    /// The wrapped pool.
+    /// The wrapped connection.
     #[must_use]
-    pub fn pool(&self) -> &PgPool {
-        &self.pool
+    pub fn connection(&self) -> &DatabaseConnection {
+        &self.connection
     }
 
     /// The SQL used to append an event, exposed for tests.
@@ -66,30 +65,34 @@ impl PostgresHistoryStore {
         LATEST_SQL
     }
 
-    fn row_to_event(row: &PgRow) -> Result<ExecutionEvent, AppError> {
+    fn error(error: DbErr) -> AppError {
+        AppError::Storage(error.to_string())
+    }
+
+    fn row_to_event(row: &QueryResult) -> Result<ExecutionEvent, AppError> {
         let id: Uuid = row
-            .try_get("id")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .try_get_by_index(0)
+            .map_err(Self::error)?;
         let execution_id: Uuid = row
-            .try_get("execution_id")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .try_get_by_index(1)
+            .map_err(Self::error)?;
         let sequence: i64 = row
-            .try_get("sequence")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .try_get_by_index(2)
+            .map_err(Self::error)?;
         let kind_text: String = row
-            .try_get("kind")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .try_get_by_index(3)
+            .map_err(Self::error)?;
         let kind = EventKind::parse(&kind_text).ok_or_else(|| {
             AppError::Storage(format!(
                 "unknown execution event kind in storage: {kind_text}"
             ))
         })?;
-        let payload: Value = row
-            .try_get("payload")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+        let payload: Json = row
+            .try_get_by_index(4)
+            .map_err(Self::error)?;
         let created_at: DateTime<Utc> = row
-            .try_get("created_at")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .try_get_by_index(5)
+            .map_err(Self::error)?;
 
         ExecutionEvent::builder()
             .id(id)
@@ -105,16 +108,20 @@ impl PostgresHistoryStore {
 #[async_trait::async_trait]
 impl HistoryStore for PostgresHistoryStore {
     async fn append(&self, event: &ExecutionEvent) -> Result<(), AppError> {
-        let result = sqlx::query(APPEND_SQL)
-            .bind(event.id())
-            .bind(event.execution_id())
-            .bind(event.sequence())
-            .bind(event.kind().as_str())
-            .bind(event.payload())
-            .bind(event.created_at())
-            .execute(&self.pool)
+        let values: Vec<Value> = vec![
+            event.id().into(),
+            event.execution_id().into(),
+            event.sequence().into(),
+            event.kind().as_str().to_owned().into(),
+            event.payload().clone().into(),
+            event.created_at().into(),
+        ];
+        let statement = Statement::from_sql_and_values(DbBackend::Postgres, APPEND_SQL, values);
+        let result = self
+            .connection
+            .execute(statement)
             .await
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .map_err(Self::error)?;
 
         if result.rows_affected() == 0 {
             return Err(AppError::conflict(format!(
@@ -126,21 +133,34 @@ impl HistoryStore for PostgresHistoryStore {
     }
 
     async fn read(&self, execution_id: Uuid) -> Result<Vec<ExecutionEvent>, AppError> {
-        let rows = sqlx::query(READ_SQL)
-            .bind(execution_id)
-            .fetch_all(&self.pool)
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            READ_SQL,
+            vec![execution_id.into()],
+        );
+        let rows = self
+            .connection
+            .query_all(statement)
             .await
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .map_err(Self::error)?;
 
         rows.iter().map(Self::row_to_event).collect()
     }
 
     async fn latest_sequence(&self, execution_id: Uuid) -> Result<i64, AppError> {
-        sqlx::query_scalar(LATEST_SQL)
-            .bind(execution_id)
-            .fetch_one(&self.pool)
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            LATEST_SQL,
+            vec![execution_id.into()],
+        );
+        let row = self
+            .connection
+            .query_one(statement)
             .await
-            .map_err(|error| AppError::Storage(error.to_string()))
+            .map_err(Self::error)?
+            .ok_or_else(|| AppError::Storage("latest sequence returned no row".to_owned()))?;
+        row.try_get_by_index::<i64>(0)
+            .map_err(Self::error)
     }
 }
 
@@ -168,39 +188,30 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "requires APP_DATABASE_URL"]
+    #[ignore = "requires APP_DATABASE_URL and a live PostgreSQL database"]
     async fn appends_and_reads_back_two_events() {
+        use sea_orm::ConnectionTrait;
+
         let Ok(url) = std::env::var("APP_DATABASE_URL") else {
             eprintln!("skipping: APP_DATABASE_URL is not set");
             return;
         };
-        let pool = match sqlx::PgPool::connect(&url).await {
-            Ok(pool) => pool,
-            Err(error) => {
-                eprintln!("skipping: cannot connect to APP_DATABASE_URL: {error}");
-                return;
-            }
-        };
+        let admin = sea_orm::Database::connect(url.as_str()).await.expect("admin connect");
+        let schema = format!("durable_scratch_{}", uuid::Uuid::now_v7().simple());
+        admin
+            .execute_unprepared(&format!("CREATE SCHEMA \"{schema}\""))
+            .await
+            .expect("scratch schema created");
+        let separator = if url.contains('?') { '&' } else { '?' };
+        let scoped = format!("{url}{separator}options[search_path]={schema}");
+        let connection = sea_orm::Database::connect(scoped.as_str())
+            .await
+            .expect("scratch connect");
+        migrations::Migrator::apply(&connection)
+            .await
+            .expect("migrations apply");
 
-        let table: Option<String> =
-            match sqlx::query_scalar("SELECT to_regclass('execution_events')::text")
-                .fetch_one(&pool)
-                .await
-            {
-                Ok(table) => table,
-                Err(error) => {
-                    eprintln!("skipping: cannot check for execution_events: {error}");
-                    return;
-                }
-            };
-        if table.is_none() {
-            eprintln!(
-                "skipping: execution_events is absent; apply the migrations before running this test"
-            );
-            return;
-        }
-
-        let store = PostgresHistoryStore::new(pool);
+        let store = PostgresHistoryStore::new(connection);
         let execution_id = uuid::Uuid::now_v7();
         let first = ExecutionEvent::builder()
             .execution_id(execution_id)
@@ -228,5 +239,10 @@ mod tests {
             store.latest_sequence(execution_id).await.expect("latest"),
             2
         );
+
+        admin
+            .execute_unprepared(&format!("DROP SCHEMA \"{schema}\" CASCADE"))
+            .await
+            .expect("scratch schema dropped");
     }
 }

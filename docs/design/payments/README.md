@@ -119,7 +119,7 @@ database. "Worker" means a worker-owned database or process.
 | Connector | `ConnectorWorker` | separate process | six workers, sandbox pending |
 | Connector account | `connector_accounts`, `connector_credentials_ciphertext` | control: ciphertext; worker secret | schema |
 | Webhook event | `outbox` plus `merchant_webhook_deliveries` | control: ciphertext | store + signer |
-| Analytics | worker-owned replica and aggregates | worker | planned |
+| Analytics | `app/analytics-worker`: daily status counters per merchant | worker | implemented |
 
 Naming caution: `crates/routing` is the HTTP router for the server. Payment routing lives in
 `app/crates/routing-engine` and `app/routing-worker`. Do not conflate them.

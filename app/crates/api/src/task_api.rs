@@ -48,7 +48,11 @@ impl TaskApi {
     ///
     /// The orchestrator records the terminal result so the DAG advances exactly once.
     pub fn verify_result(&self, request: &ResultRequest) -> Result<(), AppError> {
-        self.validate_ciphertext(&request.output_ciphertext)?;
+        if request.success {
+            self.validate_ciphertext(&request.output_ciphertext)?;
+        } else if request.output_ciphertext.len() > self.config.max_ciphertext_bytes {
+            return Err(AppError::bad_request("output_ciphertext exceeds limit"));
+        }
         if let Some(token) = request.control_token.as_ref() {
             token.validate_shape()?;
         }
@@ -185,6 +189,36 @@ mod tests {
 
     fn api() -> TaskApi {
         TaskApi::new(Arc::new(EmptyTasks), signer(), ApiConfig::default())
+    }
+
+    #[test]
+    fn failure_result_may_carry_an_empty_output() {
+        let result = ResultRequest {
+            task_id: "task-1".to_owned(),
+            success: false,
+            output_ciphertext: String::new(),
+            output_key_id: "key-1".to_owned(),
+            control_token: None,
+            signature: String::new(),
+        };
+        let mut signed = result;
+        signer().sign(&mut signed).expect("sign");
+        assert!(api().verify_result(&signed).is_ok());
+    }
+
+    #[test]
+    fn success_result_still_requires_an_output() {
+        let mut result = ResultRequest {
+            task_id: "task-1".to_owned(),
+            success: true,
+            output_ciphertext: String::new(),
+            output_key_id: "key-1".to_owned(),
+            control_token: None,
+            signature: String::new(),
+        };
+        signer().sign(&mut result).expect("sign");
+        let error = api().verify_result(&result).expect_err("missing output");
+        assert!(error.to_string().contains("output_ciphertext is required"));
     }
 
     #[tokio::test]

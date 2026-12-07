@@ -40,7 +40,7 @@ cat >"${WORK}/rules.json" <<'JSON'
 ]
 JSON
 
-(cd "${ROOT}" && cargo build -p server -p routing-worker -p payment-client -p webhook-dispatcher >/dev/null \
+(cd "${ROOT}" && cargo build -p server -p routing-worker -p payment-client -p webhook-dispatcher -p analytics-worker >/dev/null \
     && cargo build -p connectors --bin connector-stripe >/dev/null)
 
 WEBHOOK_LOG="${WORK}/webhooks.jsonl"
@@ -70,6 +70,10 @@ APP_DATABASE_URL="${APP_DATABASE_URL}" \
     APP_WEBHOOK_ENCRYPTION_KEY="${WEBHOOK_KEY}" APP_WEBHOOK_POLL_MS=100 \
     APP_WEBHOOK_BACKOFF_MS=20 \
     "${BIN}/webhook-dispatcher" >"${WORK}/webhook-dispatcher.log" 2>&1 &
+PIDS+=("$!")
+
+APP_DATABASE_URL="${APP_DATABASE_URL}" APP_ANALYTICS_INTERVAL_MS=200 \
+    "${BIN}/analytics-worker" >"${WORK}/analytics.log" 2>&1 &
 PIDS+=("$!")
 
 for id in routing-1 stripe-1; do
@@ -263,6 +267,13 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
         || fail "GET /v1/payouts/{id}"
     printf '%s' "${PAYOUT_VIEW}" | grep -q '"status":"canceled"' || fail "payout view is not canceled"
     echo "ok: payout created then canceled through the connector"
+    ROLLUP_DOMAINS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select count(distinct split_part(metric, '.', 1)) from analytics_daily_rollups where event_count >= 1" | head -n1)"
+    [[ "${ROLLUP_DOMAINS}" -ge 3 ]] || fail "analytics covers ${ROLLUP_DOMAINS} domains, expected 3"
+    ROLLUP_PAYMENTS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select coalesce(sum(event_count), 0) from analytics_daily_rollups where metric like 'payment.%'" | head -n1)"
+    [[ "${ROLLUP_PAYMENTS}" -ge 1 ]] || fail "analytics has no payment counts"
+    echo "ok: analytics rollups cover payment, refund and payout"
 fi
 
 

@@ -32,6 +32,7 @@ members = [
 
     "app/crates/api",
     "app/client",
+    "app/analytics-worker",
     "app/server",
     "app/webhook-dispatcher",
     "app/worker",

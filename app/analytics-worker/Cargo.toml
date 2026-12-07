@@ -1,0 +1,18 @@
+[package]
+name = "analytics-worker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+errors.workspace = true
+database.workspace = true
+logging.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[[bin]]
+name = "analytics-worker"
+path = "src/main.rs"

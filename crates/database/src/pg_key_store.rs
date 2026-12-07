@@ -62,21 +62,13 @@ impl PgKeyStore {
     }
 
     fn to_contract(&self, row: &QueryResult) -> Result<PreKeyBundle, AppError> {
-        let key_id: String = row
-            .try_get_by_index(0)
-            .map_err(|error| self.error(error))?;
-        let identity_key: String = row
-            .try_get_by_index(1)
-            .map_err(|error| self.error(error))?;
-        let signed_prekey: String = row
-            .try_get_by_index(2)
-            .map_err(|error| self.error(error))?;
-        let prekey_signature: String = row
-            .try_get_by_index(3)
-            .map_err(|error| self.error(error))?;
-        let one_time_prekey: Option<String> = row
-            .try_get_by_index(4)
-            .map_err(|error| self.error(error))?;
+        let key_id: String = row.try_get_by_index(0).map_err(|error| self.error(error))?;
+        let identity_key: String = row.try_get_by_index(1).map_err(|error| self.error(error))?;
+        let signed_prekey: String = row.try_get_by_index(2).map_err(|error| self.error(error))?;
+        let prekey_signature: String =
+            row.try_get_by_index(3).map_err(|error| self.error(error))?;
+        let one_time_prekey: Option<String> =
+            row.try_get_by_index(4).map_err(|error| self.error(error))?;
         Ok(PreKeyBundle {
             key_id,
             identity_key,

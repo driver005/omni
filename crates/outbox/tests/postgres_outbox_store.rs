@@ -30,13 +30,14 @@ async fn append_pending_and_mark_roundtrip() {
         .expect("scratch schema created");
 
     let separator = if base.contains('?') { '&' } else { '?' };
-    let database = DatabaseBuilder::new(format!(
-        "{base}{separator}options[search_path]={schema}"
-    ))
-    .with_max_connections(2)
-    .build()
-    .expect("valid database url");
-    database.migrate().await.expect("migrations apply from scratch");
+    let database = DatabaseBuilder::new(format!("{base}{separator}options[search_path]={schema}"))
+        .with_max_connections(2)
+        .build()
+        .expect("valid database url");
+    database
+        .migrate()
+        .await
+        .expect("migrations apply from scratch");
 
     let store = PostgresOutboxStore::new(database.connection().clone());
     let event = OutboxEvent::new(

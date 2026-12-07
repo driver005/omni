@@ -1,6 +1,8 @@
 use chrono::{DateTime, Utc};
 use errors::AppError;
-use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, DbErr, QueryResult, Statement, Value};
+use sea_orm::{
+    ConnectionTrait, DatabaseConnection, DbBackend, DbErr, QueryResult, Statement, Value,
+};
 use serde_json::Value as Json;
 use uuid::Uuid;
 
@@ -70,29 +72,17 @@ impl PostgresHistoryStore {
     }
 
     fn row_to_event(row: &QueryResult) -> Result<ExecutionEvent, AppError> {
-        let id: Uuid = row
-            .try_get_by_index(0)
-            .map_err(Self::error)?;
-        let execution_id: Uuid = row
-            .try_get_by_index(1)
-            .map_err(Self::error)?;
-        let sequence: i64 = row
-            .try_get_by_index(2)
-            .map_err(Self::error)?;
-        let kind_text: String = row
-            .try_get_by_index(3)
-            .map_err(Self::error)?;
+        let id: Uuid = row.try_get_by_index(0).map_err(Self::error)?;
+        let execution_id: Uuid = row.try_get_by_index(1).map_err(Self::error)?;
+        let sequence: i64 = row.try_get_by_index(2).map_err(Self::error)?;
+        let kind_text: String = row.try_get_by_index(3).map_err(Self::error)?;
         let kind = EventKind::parse(&kind_text).ok_or_else(|| {
             AppError::Storage(format!(
                 "unknown execution event kind in storage: {kind_text}"
             ))
         })?;
-        let payload: Json = row
-            .try_get_by_index(4)
-            .map_err(Self::error)?;
-        let created_at: DateTime<Utc> = row
-            .try_get_by_index(5)
-            .map_err(Self::error)?;
+        let payload: Json = row.try_get_by_index(4).map_err(Self::error)?;
+        let created_at: DateTime<Utc> = row.try_get_by_index(5).map_err(Self::error)?;
 
         ExecutionEvent::builder()
             .id(id)
@@ -159,8 +149,7 @@ impl HistoryStore for PostgresHistoryStore {
             .await
             .map_err(Self::error)?
             .ok_or_else(|| AppError::Storage("latest sequence returned no row".to_owned()))?;
-        row.try_get_by_index::<i64>(0)
-            .map_err(Self::error)
+        row.try_get_by_index::<i64>(0).map_err(Self::error)
     }
 }
 
@@ -196,7 +185,9 @@ mod tests {
             eprintln!("skipping: APP_DATABASE_URL is not set");
             return;
         };
-        let admin = sea_orm::Database::connect(url.as_str()).await.expect("admin connect");
+        let admin = sea_orm::Database::connect(url.as_str())
+            .await
+            .expect("admin connect");
         let schema = format!("durable_scratch_{}", uuid::Uuid::now_v7().simple());
         admin
             .execute_unprepared(&format!("CREATE SCHEMA \"{schema}\""))

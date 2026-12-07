@@ -63,10 +63,7 @@ async fn drop_schema(admin: &DatabaseConnection, schema: &str) {
         .expect("scratch schema dropped");
 }
 
-async fn recorded_migrations(
-    admin: &DatabaseConnection,
-    schema: &str,
-) -> Vec<String> {
+async fn recorded_migrations(admin: &DatabaseConnection, schema: &str) -> Vec<String> {
     let statement = Statement::from_string(
         DbBackend::Postgres,
         format!("SELECT version FROM \"{schema}\"._omni_migrations ORDER BY version"),
@@ -91,7 +88,10 @@ async fn migrations_apply_from_scratch_and_reapply_idempotently() {
         .with_max_connections(2)
         .build()
         .expect("valid database url");
-    database.migrate().await.expect("migrations apply from scratch");
+    database
+        .migrate()
+        .await
+        .expect("migrations apply from scratch");
     database.connect().await.expect("database reachable");
 
     let recorded = recorded_migrations(&admin, &schema).await;
@@ -105,7 +105,10 @@ async fn migrations_apply_from_scratch_and_reapply_idempotently() {
         "later migrations must be recorded too"
     );
 
-    database.migrate().await.expect("reapplying skips applied files");
+    database
+        .migrate()
+        .await
+        .expect("reapplying skips applied files");
     assert_eq!(
         recorded_migrations(&admin, &schema).await,
         recorded,
@@ -266,17 +269,15 @@ async fn seaorm_message_and_task_roundtrip() {
         .expect("engine task lookup")
         .expect("task record");
     assert_eq!(record.id(), task_id.to_string());
-    let listed = orchestrator::TaskStore::list_by_workflow(&engine_tasks, &execution.id.to_string())
-        .await
-        .expect("engine list runs");
+    let listed =
+        orchestrator::TaskStore::list_by_workflow(&engine_tasks, &execution.id.to_string())
+            .await
+            .expect("engine list runs");
     assert_eq!(listed.len(), 1);
-    let counts = orchestrator::TaskStore::count_children(
-        &engine_tasks,
-        &execution.id.to_string(),
-        "join",
-    )
-    .await
-    .expect("child counts run");
+    let counts =
+        orchestrator::TaskStore::count_children(&engine_tasks, &execution.id.to_string(), "join")
+            .await
+            .expect("child counts run");
     assert_eq!(counts.total(), 0);
 
     let engine_workflows = EngineWorkflowStore::new(database.clone());

@@ -69,18 +69,10 @@ impl PostgresOutboxStore {
         }
         let ids = Value::Array(
             ArrayType::Uuid,
-            Some(Box::new(
-                event_ids
-                    .iter()
-                    .map(|id| (*id).into())
-                    .collect(),
-            )),
+            Some(Box::new(event_ids.iter().map(|id| (*id).into()).collect())),
         );
-        let statement = Statement::from_sql_and_values(
-            DbBackend::Postgres,
-            MARK_DISPATCHED_SQL,
-            vec![ids],
-        );
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, MARK_DISPATCHED_SQL, vec![ids]);
         let result = self
             .connection
             .execute(statement)
@@ -117,18 +109,10 @@ impl PostgresOutboxStore {
     }
 
     fn to_event(&self, row: &QueryResult) -> Result<OutboxEvent, AppError> {
-        let id: Uuid = row
-            .try_get_by_index(0)
-            .map_err(Self::error)?;
-        let topic: String = row
-            .try_get_by_index(1)
-            .map_err(Self::error)?;
-        let payload: String = row
-            .try_get_by_index(2)
-            .map_err(Self::error)?;
-        let created_at = row
-            .try_get_by_index(3)
-            .map_err(Self::error)?;
+        let id: Uuid = row.try_get_by_index(0).map_err(Self::error)?;
+        let topic: String = row.try_get_by_index(1).map_err(Self::error)?;
+        let payload: String = row.try_get_by_index(2).map_err(Self::error)?;
+        let created_at = row.try_get_by_index(3).map_err(Self::error)?;
         Ok(OutboxEvent::new(
             id.to_string(),
             topic,
@@ -162,11 +146,8 @@ impl OutboxStore for PostgresOutboxStore {
             return Ok(Vec::new());
         }
         let limit = i64::try_from(limit).unwrap_or(i64::MAX);
-        let statement = Statement::from_sql_and_values(
-            DbBackend::Postgres,
-            PENDING_SQL,
-            vec![limit.into()],
-        );
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, PENDING_SQL, vec![limit.into()]);
         let rows = self
             .connection
             .query_all(statement)

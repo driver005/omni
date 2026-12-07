@@ -75,21 +75,12 @@ impl PgMessageStore {
     }
 
     fn to_envelope(&self, row: &QueryResult) -> Result<MessageEnvelope, AppError> {
-        let id: Uuid = row
-            .try_get_by_index(0)
-            .map_err(|error| self.error(error))?;
-        let model: String = row
-            .try_get_by_index(2)
-            .map_err(|error| self.error(error))?;
-        let recipient_key_id: String = row
-            .try_get_by_index(1)
-            .map_err(|error| self.error(error))?;
-        let ciphertext: String = row
-            .try_get_by_index(3)
-            .map_err(|error| self.error(error))?;
-        let created_at = row
-            .try_get_by_index(6)
-            .map_err(|error| self.error(error))?;
+        let id: Uuid = row.try_get_by_index(0).map_err(|error| self.error(error))?;
+        let model: String = row.try_get_by_index(2).map_err(|error| self.error(error))?;
+        let recipient_key_id: String =
+            row.try_get_by_index(1).map_err(|error| self.error(error))?;
+        let ciphertext: String = row.try_get_by_index(3).map_err(|error| self.error(error))?;
+        let created_at = row.try_get_by_index(6).map_err(|error| self.error(error))?;
         Ok(MessageEnvelope {
             message_id: id.to_string(),
             model,
@@ -148,11 +139,8 @@ impl MessageStore for PgMessageStore {
 
     async fn ack(&self, message_id: &str) -> Result<(), AppError> {
         let id = IdParser.uuid(message_id)?;
-        let statement = Statement::from_sql_and_values(
-            DbBackend::Postgres,
-            ACK_MESSAGE_SQL,
-            vec![id.into()],
-        );
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, ACK_MESSAGE_SQL, vec![id.into()]);
         let result = self
             .connection()
             .execute(statement)
@@ -166,11 +154,8 @@ impl MessageStore for PgMessageStore {
 
     async fn nack(&self, message_id: &str) -> Result<(), AppError> {
         let id = IdParser.uuid(message_id)?;
-        let statement = Statement::from_sql_and_values(
-            DbBackend::Postgres,
-            NACK_MESSAGE_SQL,
-            vec![id.into()],
-        );
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, NACK_MESSAGE_SQL, vec![id.into()]);
         let result = self
             .connection()
             .execute(statement)

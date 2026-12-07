@@ -163,7 +163,10 @@ impl MollieConnector {
     fn amount_body(request: &ConnectorRequest) -> Result<Value, ConnectorError> {
         let mut body = Map::new();
         if request.amount_minor > 0 {
-            body.insert("amount".to_owned(), Self::amount(request)?.as_value_currency());
+            body.insert(
+                "amount".to_owned(),
+                Self::amount(request)?.as_value_currency(),
+            );
         }
         Ok(Value::Object(body))
     }

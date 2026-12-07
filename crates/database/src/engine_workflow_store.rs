@@ -72,24 +72,16 @@ impl EngineWorkflowStore {
     }
 
     fn record_from_row(&self, id: Uuid, row: &QueryResult) -> Result<ExecutionRecord, AppError> {
-        let status_text: String = row
-            .try_get_by_index(3)
-            .map_err(|error| self.error(error))?;
+        let status_text: String = row.try_get_by_index(3).map_err(|error| self.error(error))?;
         let status = ExecutionStatus::parse(&status_text).ok_or_else(|| {
             AppError::internal(format!("unknown execution status: {status_text}"))
         })?;
-        let version: i32 = row
-            .try_get_by_index(2)
-            .map_err(|error| self.error(error))?;
-        let input_ciphertext: Option<String> = row
-            .try_get_by_index(4)
-            .map_err(|error| self.error(error))?;
-        let input_key_id: Option<String> = row
-            .try_get_by_index(5)
-            .map_err(|error| self.error(error))?;
-        let name: String = row
-            .try_get_by_index(1)
-            .map_err(|error| self.error(error))?;
+        let version: i32 = row.try_get_by_index(2).map_err(|error| self.error(error))?;
+        let input_ciphertext: Option<String> =
+            row.try_get_by_index(4).map_err(|error| self.error(error))?;
+        let input_key_id: Option<String> =
+            row.try_get_by_index(5).map_err(|error| self.error(error))?;
+        let name: String = row.try_get_by_index(1).map_err(|error| self.error(error))?;
         let mut record = ExecutionRecord::new(
             id.to_string(),
             name,
@@ -128,9 +120,7 @@ impl WorkflowStore for EngineWorkflowStore {
             .map_err(|error| self.error(error))?;
         match row {
             Some(row) => {
-                let payload: String = row
-                    .try_get_by_index(0)
-                    .map_err(|error| self.error(error))?;
+                let payload: String = row.try_get_by_index(0).map_err(|error| self.error(error))?;
                 let definition = serde_json::from_str(&payload).map_err(AppError::internal)?;
                 Ok(Some(definition))
             }
@@ -150,9 +140,7 @@ impl WorkflowStore for EngineWorkflowStore {
             .await
             .map_err(|error| self.error(error))?
         {
-            Some(row) => row
-                .try_get_by_index(0)
-                .map_err(|error| self.error(error))?,
+            Some(row) => row.try_get_by_index(0).map_err(|error| self.error(error))?,
             None => return Err(AppError::not_found("workflow not found")),
         };
         let id = Uuid::now_v7();
@@ -221,8 +209,11 @@ impl WorkflowStore for EngineWorkflowStore {
     ) -> Result<(), AppError> {
         let id = IdParser.uuid(execution_id)?;
         let child = IdParser.uuid(child_execution_id)?;
-        let statement =
-            Statement::from_sql_and_values(DbBackend::Postgres, SET_CHILD_SQL, vec![id.into(), child.into()]);
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            SET_CHILD_SQL,
+            vec![id.into(), child.into()],
+        );
         self.connection()
             .execute(statement)
             .await

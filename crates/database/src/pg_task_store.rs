@@ -126,20 +126,12 @@ impl PgTaskStore {
     }
 
     fn to_task_view(&self, row: &QueryResult) -> Result<TaskView, AppError> {
-        let id: Uuid = row
-            .try_get_by_index(0)
-            .map_err(|error| self.error(error))?;
-        let workflow_id: Uuid = row
-            .try_get_by_index(1)
-            .map_err(|error| self.error(error))?;
-        let status_text: String = row
-            .try_get_by_index(4)
-            .map_err(|error| self.error(error))?;
+        let id: Uuid = row.try_get_by_index(0).map_err(|error| self.error(error))?;
+        let workflow_id: Uuid = row.try_get_by_index(1).map_err(|error| self.error(error))?;
+        let status_text: String = row.try_get_by_index(4).map_err(|error| self.error(error))?;
         let status = TaskStatus::parse(&status_text)
             .ok_or_else(|| AppError::internal(format!("unknown task status: {status_text}")))?;
-        let attempt: i32 = row
-            .try_get_by_index(5)
-            .map_err(|error| self.error(error))?;
+        let attempt: i32 = row.try_get_by_index(5).map_err(|error| self.error(error))?;
         let attempt =
             u32::try_from(attempt).map_err(|_| AppError::internal("task attempt is negative"))?;
         let control_token: Option<serde_json::Value> = row
@@ -151,32 +143,21 @@ impl PgTaskStore {
             }
             None => None,
         };
-        let max_attempts: i32 = row
-            .try_get_by_index(6)
-            .map_err(|error| self.error(error))?;
-        let iteration: i32 = row
-            .try_get_by_index(7)
-            .map_err(|error| self.error(error))?;
-        let branch_index: Option<i32> = row
-            .try_get_by_index(8)
-            .map_err(|error| self.error(error))?;
+        let max_attempts: i32 = row.try_get_by_index(6).map_err(|error| self.error(error))?;
+        let iteration: i32 = row.try_get_by_index(7).map_err(|error| self.error(error))?;
+        let branch_index: Option<i32> =
+            row.try_get_by_index(8).map_err(|error| self.error(error))?;
         Ok(TaskView {
             id: id.to_string(),
             workflow_id: workflow_id.to_string(),
-            node_id: row
-                .try_get_by_index(2)
-                .map_err(|error| self.error(error))?,
-            task_type: row
-                .try_get_by_index(3)
-                .map_err(|error| self.error(error))?,
+            node_id: row.try_get_by_index(2).map_err(|error| self.error(error))?,
+            task_type: row.try_get_by_index(3).map_err(|error| self.error(error))?,
             status,
             attempt,
             max_attempts: u32::try_from(max_attempts).unwrap_or(0),
             iteration: u32::try_from(iteration).unwrap_or(0),
             branch_index: branch_index.and_then(|value| u32::try_from(value).ok()),
-            join_node_id: row
-                .try_get_by_index(9)
-                .map_err(|error| self.error(error))?,
+            join_node_id: row.try_get_by_index(9).map_err(|error| self.error(error))?,
             result_key_id: row
                 .try_get_by_index(10)
                 .map_err(|error| self.error(error))?,

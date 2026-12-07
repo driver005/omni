@@ -115,9 +115,18 @@ mod tests {
 
     #[test]
     fn keeps_small_amounts_exact() {
-        assert_eq!(MoneyAmount::from_minor("USD", 1).expect("amount").value(), "0.01");
-        assert_eq!(MoneyAmount::from_minor("USD", 0).expect("amount").value(), "0.00");
-        assert_eq!(MoneyAmount::from_minor("KWD", 7).expect("amount").value(), "0.007");
+        assert_eq!(
+            MoneyAmount::from_minor("USD", 1).expect("amount").value(),
+            "0.01"
+        );
+        assert_eq!(
+            MoneyAmount::from_minor("USD", 0).expect("amount").value(),
+            "0.00"
+        );
+        assert_eq!(
+            MoneyAmount::from_minor("KWD", 7).expect("amount").value(),
+            "0.007"
+        );
     }
 
     #[test]

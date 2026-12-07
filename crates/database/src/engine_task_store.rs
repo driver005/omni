@@ -94,42 +94,28 @@ impl EngineTaskStore {
     }
 
     fn record_from_row(&self, row: &QueryResult) -> Result<TaskRecord, AppError> {
-        let id: Uuid = row
-            .try_get_by_index(0)
-            .map_err(|error| self.error(error))?;
-        let execution: Uuid = row
-            .try_get_by_index(1)
-            .map_err(|error| self.error(error))?;
-        let status_text: String = row
-            .try_get_by_index(4)
-            .map_err(|error| self.error(error))?;
+        let id: Uuid = row.try_get_by_index(0).map_err(|error| self.error(error))?;
+        let execution: Uuid = row.try_get_by_index(1).map_err(|error| self.error(error))?;
+        let status_text: String = row.try_get_by_index(4).map_err(|error| self.error(error))?;
         let status = TaskStatus::parse(&status_text)
             .ok_or_else(|| AppError::internal(format!("unknown task status: {status_text}")))?;
         let attempt = self.to_u32(
-            row.try_get_by_index(5)
-                .map_err(|error| self.error(error))?,
+            row.try_get_by_index(5).map_err(|error| self.error(error))?,
             "attempt",
         )?;
         let max_attempts = self.to_u32(
-            row.try_get_by_index(6)
-                .map_err(|error| self.error(error))?,
+            row.try_get_by_index(6).map_err(|error| self.error(error))?,
             "max_attempts",
         )?;
         let iteration = self.to_u32(
-            row.try_get_by_index(7)
-                .map_err(|error| self.error(error))?,
+            row.try_get_by_index(7).map_err(|error| self.error(error))?,
             "iteration",
         )?;
-        let branch_index: Option<i32> = row
-            .try_get_by_index(8)
-            .map_err(|error| self.error(error))?;
+        let branch_index: Option<i32> =
+            row.try_get_by_index(8).map_err(|error| self.error(error))?;
 
-        let node_id: String = row
-            .try_get_by_index(2)
-            .map_err(|error| self.error(error))?;
-        let task_type: String = row
-            .try_get_by_index(3)
-            .map_err(|error| self.error(error))?;
+        let node_id: String = row.try_get_by_index(2).map_err(|error| self.error(error))?;
+        let task_type: String = row.try_get_by_index(3).map_err(|error| self.error(error))?;
         let input_ciphertext: String = row
             .try_get_by_index(11)
             .map_err(|error| self.error(error))?;
@@ -232,9 +218,7 @@ impl EngineTaskStoreTrait for EngineTaskStore {
             .await
             .map_err(|error| self.error(error))?
         {
-            Some(row) => row
-                .try_get_by_index(0)
-                .map_err(|error| self.error(error))?,
+            Some(row) => row.try_get_by_index(0).map_err(|error| self.error(error))?,
             None => return Err(AppError::not_found("workflow execution not found")),
         };
         let id = Uuid::now_v7();
@@ -364,11 +348,8 @@ impl EngineTaskStoreTrait for EngineTaskStore {
 
     async fn requeue(&self, task_id: &str) -> Result<(), AppError> {
         let id = IdParser.uuid(task_id)?;
-        let statement = Statement::from_sql_and_values(
-            DbBackend::Postgres,
-            REQUEUE_SQL,
-            vec![id.into()],
-        );
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, REQUEUE_SQL, vec![id.into()]);
         self.connection()
             .execute(statement)
             .await
@@ -417,15 +398,9 @@ impl EngineTaskStoreTrait for EngineTaskStore {
             .await
             .map_err(|error| self.error(error))?;
         let row = row.ok_or_else(|| AppError::internal("child count returned no row"))?;
-        let total: i64 = row
-            .try_get_by_index(0)
-            .map_err(|error| self.error(error))?;
-        let succeeded: i64 = row
-            .try_get_by_index(1)
-            .map_err(|error| self.error(error))?;
-        let finished: i64 = row
-            .try_get_by_index(2)
-            .map_err(|error| self.error(error))?;
+        let total: i64 = row.try_get_by_index(0).map_err(|error| self.error(error))?;
+        let succeeded: i64 = row.try_get_by_index(1).map_err(|error| self.error(error))?;
+        let finished: i64 = row.try_get_by_index(2).map_err(|error| self.error(error))?;
         Ok(ChildCounts::new(
             u32::try_from(total).unwrap_or(0),
             u32::try_from(succeeded).unwrap_or(0),

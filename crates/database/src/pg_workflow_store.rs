@@ -80,33 +80,15 @@ impl PgWorkflowStore {
 
     fn to_execution(&self, row: &QueryResult) -> Result<WorkflowExecution, AppError> {
         Ok(WorkflowExecution {
-            id: row
-                .try_get_by_index(0)
-                .map_err(|error| self.error(error))?,
-            workflow_id: row
-                .try_get_by_index(1)
-                .map_err(|error| self.error(error))?,
-            status: row
-                .try_get_by_index(2)
-                .map_err(|error| self.error(error))?,
-            input_ciphertext: row
-                .try_get_by_index(3)
-                .map_err(|error| self.error(error))?,
-            input_key_id: row
-                .try_get_by_index(4)
-                .map_err(|error| self.error(error))?,
-            created_at: row
-                .try_get_by_index(5)
-                .map_err(|error| self.error(error))?,
-            updated_at: row
-                .try_get_by_index(6)
-                .map_err(|error| self.error(error))?,
-            finished_at: row
-                .try_get_by_index(7)
-                .map_err(|error| self.error(error))?,
-            child_execution_id: row
-                .try_get_by_index(8)
-                .map_err(|error| self.error(error))?,
+            id: row.try_get_by_index(0).map_err(|error| self.error(error))?,
+            workflow_id: row.try_get_by_index(1).map_err(|error| self.error(error))?,
+            status: row.try_get_by_index(2).map_err(|error| self.error(error))?,
+            input_ciphertext: row.try_get_by_index(3).map_err(|error| self.error(error))?,
+            input_key_id: row.try_get_by_index(4).map_err(|error| self.error(error))?,
+            created_at: row.try_get_by_index(5).map_err(|error| self.error(error))?,
+            updated_at: row.try_get_by_index(6).map_err(|error| self.error(error))?,
+            finished_at: row.try_get_by_index(7).map_err(|error| self.error(error))?,
+            child_execution_id: row.try_get_by_index(8).map_err(|error| self.error(error))?,
         })
     }
 }
@@ -132,9 +114,7 @@ impl WorkflowStore for PgWorkflowStore {
             .map_err(|error| self.error(error))?;
         match row {
             Some(row) => {
-                let id: Uuid = row
-                    .try_get_by_index(0)
-                    .map_err(|error| self.error(error))?;
+                let id: Uuid = row.try_get_by_index(0).map_err(|error| self.error(error))?;
                 Ok(id.to_string())
             }
             None => Err(AppError::not_found("workflow definition not found")),
@@ -158,9 +138,7 @@ impl WorkflowStore for PgWorkflowStore {
             .map_err(|error| self.error(error))?;
         match row {
             Some(row) => {
-                let payload: String = row
-                    .try_get_by_index(0)
-                    .map_err(|error| self.error(error))?;
+                let payload: String = row.try_get_by_index(0).map_err(|error| self.error(error))?;
                 serde_json::from_str(&payload).map_err(AppError::internal)
             }
             None => Err(AppError::not_found("workflow definition not found")),

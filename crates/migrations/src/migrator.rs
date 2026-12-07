@@ -64,7 +64,10 @@ impl Migrator {
     /// records the current file checksums so later edits are still detected.
     async fn adopt_legacy(connection: &DatabaseConnection) -> Result<(), MigrationError> {
         let legacy = connection
-            .query_one(Statement::from_string(DbBackend::Postgres, LEGACY_TABLE_SQL.to_owned()))
+            .query_one(Statement::from_string(
+                DbBackend::Postgres,
+                LEGACY_TABLE_SQL.to_owned(),
+            ))
             .await?;
         let Some(legacy) = legacy else {
             return Ok(());
@@ -73,7 +76,10 @@ impl Migrator {
             return Ok(());
         }
         let applied = connection
-            .query_one(Statement::from_string(DbBackend::Postgres, COUNT_SQL.to_owned()))
+            .query_one(Statement::from_string(
+                DbBackend::Postgres,
+                COUNT_SQL.to_owned(),
+            ))
             .await?
             .map(|row| row.try_get_by_index::<i64>(0))
             .transpose()?
@@ -96,7 +102,13 @@ impl Migrator {
         }
         let transaction = connection.begin().await?;
         for source in crate::SOURCES {
-            let Ok(number) = source.version.split('_').next().unwrap_or_default().parse::<i64>() else {
+            let Ok(number) = source
+                .version
+                .split('_')
+                .next()
+                .unwrap_or_default()
+                .parse::<i64>()
+            else {
                 continue;
             };
             if !versions.contains(&number) {

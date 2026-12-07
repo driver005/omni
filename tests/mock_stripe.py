@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Minimal Stripe API stand-in for the payments e2e test."""
 import json
+import os
 import sys
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -17,7 +18,26 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("content-length", "0"))
-        self.rfile.read(length)
+        raw = self.rfile.read(length)
+        path = self.path.split("?")[0]
+        if path == "/merchant-webhook":
+            log = os.environ.get("WEBHOOK_LOG", "")
+            if log:
+                with open(log, "a", encoding="utf-8") as handle:
+                    handle.write(
+                        json.dumps(
+                            {
+                                "signature": self.headers.get("x-signature"),
+                                "timestamp": self.headers.get("x-timestamp"),
+                                "event_id": self.headers.get("x-event-id"),
+                                "body": raw.decode(),
+                            }
+                        )
+                        + "\n"
+                    )
+            self.send_response(200)
+            self.end_headers()
+            return
         if not self.headers.get("Authorization", "").startswith("Bearer "):
             self.send_response(401)
             self.end_headers()
@@ -26,7 +46,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(400)
             self.end_headers()
             return
-        path = self.path.split("?")[0]
         reference = "pi_mock_" + uuid.uuid4().hex[:12]
         if path == "/v1/payment_intents":
             self._reply({"id": reference, "status": "succeeded", "object": "payment_intent"})

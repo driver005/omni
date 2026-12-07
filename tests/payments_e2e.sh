@@ -39,8 +39,10 @@ cat >"${WORK}/rules.json" <<'JSON'
 ]
 JSON
 
-(cd "${ROOT}" && cargo build -p server -p routing-worker -p connectors --bin connector-stripe -p payment-client >/dev/null)
+(cd "${ROOT}" && cargo build -p server -p routing-worker -p connectors --bin connector-stripe -p payment-client -p webhook-dispatcher >/dev/null)
 
+WEBHOOK_LOG="${WORK}/webhooks.jsonl"
+export WEBHOOK_LOG
 python3 "${ROOT}/tests/mock_stripe.py" "${STRIPE_PORT}" >"${WORK}/stripe.log" 2>&1 &
 PIDS+=("$!")
 
@@ -60,6 +62,13 @@ APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.
     APP_WEBHOOK_SECRET="${SECRET}" STRIPE_SECRET_KEY="sk_test_mock" \
     STRIPE_BASE_URL="http://127.0.0.1:${STRIPE_PORT}" \
     "${BIN}/connector-stripe" >"${WORK}/stripe-worker.log" 2>&1 &
+PIDS+=("$!")
+
+APP_DATABASE_URL="${APP_DATABASE_URL}" \
+    APP_MERCHANT_WEBHOOK_URL="http://127.0.0.1:${STRIPE_PORT}/merchant-webhook" \
+    APP_MERCHANT_WEBHOOK_SECRET="${SECRET}" APP_WEBHOOK_POLL_MS=100 \
+    APP_WEBHOOK_BACKOFF_MS=20 \
+    "${BIN}/webhook-dispatcher" >"${WORK}/webhook-dispatcher.log" 2>&1 &
 PIDS+=("$!")
 
 for id in routing-1 stripe-1; do
@@ -108,6 +117,34 @@ grep -q '"state":"RESULT"' "${WORK}/client.log" || { cat "${WORK}/client.log"; f
 grep -q 'pi_mock_' "${WORK}/client.log" || { cat "${WORK}/client.log"; fail "missing provider reference"; }
 echo "ok: routed payment authorized and decrypted by the client"
 
+WEBHOOK_READY=0
+for _ in $(seq 1 120); do
+    [[ -s "${WORK}/webhooks.jsonl" ]] && { WEBHOOK_READY=1; break; }
+    sleep 0.1
+done
+[[ "${WEBHOOK_READY}" == "1" ]] || {
+    cat "${WORK}/webhook-dispatcher.log" "${WORK}/stripe.log"
+    fail "no merchant webhook delivered"
+}
+python3 - "${WORK}/webhooks.jsonl" "${SECRET}" <<'VERIFY'
+import hashlib
+import hmac
+import json
+import sys
+
+path, secret = sys.argv[1], sys.argv[2].encode()
+entries = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+types = {json.loads(entry["body"])["type"] for entry in entries}
+assert "payment_intent.succeeded" in types, types
+for entry in entries:
+    signed = f"{entry['timestamp']}.{entry['body']}".encode()
+    expected = hmac.new(secret, signed, hashlib.sha256).hexdigest()
+    assert hmac.compare_digest(entry["signature"], expected), entry
+print(f"verified {len(entries)} signed merchant webhooks: {sorted(types)}")
+VERIFY
+echo "ok: merchant webhook delivered with a valid signature"
+
+
 if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
     EXEC_ID="$(grep -o '"execution_id":"[^"]*"' "${WORK}/client.log" | tail -n1 | cut -d'"' -f4)"
     PAYMENT_STATUS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
@@ -118,6 +155,14 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
         "select status from refunds order by created_at desc limit 1" | head -n1)"
     [[ "${REFUND_STATUS}" == "succeeded" ]] || fail "refund status '${REFUND_STATUS}', expected succeeded"
     echo "ok: refund advanced to succeeded"
+    DELIVERY_STATUS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select status from merchant_webhook_deliveries order by created_at desc limit 1" | head -n1)"
+    [[ "${DELIVERY_STATUS}" == "succeeded" ]] || fail "delivery status '${DELIVERY_STATUS}', expected succeeded"
+    ATTEMPT_COUNT="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select count(*) from webhook_delivery_attempts" | head -n1)"
+    [[ "${ATTEMPT_COUNT}" -ge 1 ]] || fail "no delivery attempt rows"
+    echo "ok: webhook delivery recorded with ${ATTEMPT_COUNT} attempt(s)"
+
     APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-2" \
         APP_ROUTER_KEY_ID="routing-1" APP_CONNECTOR_KEY_ID="stripe-1" \
         APP_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \

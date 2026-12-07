@@ -10,6 +10,7 @@ errors.workspace = true
 routing.workspace = true
 contracts.workspace = true
 orchestrator.workspace = true
+outbox.workspace = true
 relay.workspace = true
 generators.workspace = true
 entities.workspace = true

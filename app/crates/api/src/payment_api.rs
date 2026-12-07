@@ -6,6 +6,7 @@ use database::{Database, PgWorkflowStore, SqlErrorMap, WorkflowStore};
 use errors::AppError;
 use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
+use outbox::{OutboxEvent, OutboxStore};
 use sha2::{Digest, Sha256};
 use sqlx::Row;
 use uuid::Uuid;
@@ -57,22 +58,26 @@ SELECT task_type, workflow_execution_id FROM task_instances WHERE id = $1";
 const UPDATE_AUTHORIZE_SQL: &str = "\
 UPDATE payment_intents
 SET status = 'requires_capture', updated_at = now()
-WHERE status = 'processing' AND workflow_execution_id = $1";
+WHERE status = 'processing' AND workflow_execution_id = $1
+RETURNING id";
 
 const UPDATE_CAPTURE_SUCCESS_SQL: &str = "\
 UPDATE payment_intents
 SET status = 'succeeded', updated_at = now()
-WHERE status = 'processing' AND capture_execution_id = $1";
+WHERE status = 'processing' AND capture_execution_id = $1
+RETURNING id";
 
 const UPDATE_VOID_SUCCESS_SQL: &str = "\
 UPDATE payment_intents
 SET status = 'canceled', updated_at = now()
-WHERE status = 'processing' AND void_execution_id = $1";
+WHERE status = 'processing' AND void_execution_id = $1
+RETURNING id";
 
 const UPDATE_REFUND_SUCCESS_SQL: &str = "\
 UPDATE refunds
 SET status = 'succeeded', succeeded_at = now(), updated_at = now()
-WHERE workflow_execution_id = $1";
+WHERE workflow_execution_id = $1
+RETURNING id";
 
 const UPDATE_CAPTURE_SQL: &str = "\
 UPDATE payment_intents
@@ -107,6 +112,7 @@ pub struct PaymentApi {
     ids: Arc<dyn IdGenerator>,
     clock: Arc<dyn Clock>,
     config: PaymentApiConfig,
+    outbox: Option<Arc<dyn OutboxStore>>,
 }
 
 impl PaymentApi {
@@ -125,7 +131,15 @@ impl PaymentApi {
             ids,
             clock,
             config,
+            outbox: None,
         }
+    }
+
+    /// Attaches the transactional outbox used to announce lifecycle transitions.
+    #[must_use]
+    pub fn with_outbox(mut self, outbox: Arc<dyn OutboxStore>) -> Self {
+        self.outbox = Some(outbox);
+        self
     }
 
     /// Creates a payment intent in `requires_confirmation` and records the idempotency key.
@@ -493,32 +507,73 @@ impl PaymentApi {
         else {
             return Ok(());
         };
-        if task_type.ends_with(".authorize") {
-            sqlx::query(UPDATE_AUTHORIZE_SQL)
-                .bind(execution_id)
-                .execute(self.database.pool())
-                .await
-                .map_err(|error| SqlErrorMap.map(error))?;
+        let transition = if task_type.ends_with(".authorize") {
+            Self::advance(
+                sqlx::query_scalar::<_, Uuid>(UPDATE_AUTHORIZE_SQL).bind(execution_id),
+                self,
+            )
+            .await?
+            .map(|id| ("payment_intent.requires_capture", "payment_id", id))
         } else if task_type.ends_with(".capture") {
-            sqlx::query(UPDATE_CAPTURE_SUCCESS_SQL)
-                .bind(execution_id)
-                .execute(self.database.pool())
-                .await
-                .map_err(|error| SqlErrorMap.map(error))?;
+            Self::advance(
+                sqlx::query_scalar::<_, Uuid>(UPDATE_CAPTURE_SUCCESS_SQL).bind(execution_id),
+                self,
+            )
+            .await?
+            .map(|id| ("payment_intent.succeeded", "payment_id", id))
         } else if task_type.ends_with(".void") {
-            sqlx::query(UPDATE_VOID_SUCCESS_SQL)
-                .bind(execution_id)
-                .execute(self.database.pool())
-                .await
-                .map_err(|error| SqlErrorMap.map(error))?;
+            Self::advance(
+                sqlx::query_scalar::<_, Uuid>(UPDATE_VOID_SUCCESS_SQL).bind(execution_id),
+                self,
+            )
+            .await?
+            .map(|id| ("payment_intent.canceled", "payment_id", id))
         } else if task_type.ends_with(".refund") {
-            sqlx::query(UPDATE_REFUND_SUCCESS_SQL)
-                .bind(execution_id)
-                .execute(self.database.pool())
-                .await
-                .map_err(|error| SqlErrorMap.map(error))?;
+            Self::advance(
+                sqlx::query_scalar::<_, Uuid>(UPDATE_REFUND_SUCCESS_SQL).bind(execution_id),
+                self,
+            )
+            .await?
+            .map(|id| ("refund.succeeded", "refund_id", id))
+        } else {
+            None
+        };
+        if let Some((topic, key, aggregate)) = transition {
+            let status = topic.rsplit('.').next().unwrap_or_default();
+            let payload = serde_json::json!({ key: aggregate.to_string(), "status": status });
+            self.announce(topic, &aggregate.to_string(), payload)
+                .await?;
         }
         Ok(())
+    }
+
+    async fn advance<'q>(
+        query: sqlx::query::QueryScalar<'q, sqlx::Postgres, Uuid, sqlx::postgres::PgArguments>,
+        api: &Self,
+    ) -> Result<Option<Uuid>, AppError> {
+        query
+            .fetch_optional(api.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))
+    }
+
+    async fn announce(
+        &self,
+        topic: &str,
+        aggregate_id: &str,
+        payload: serde_json::Value,
+    ) -> Result<(), AppError> {
+        let Some(outbox) = self.outbox.as_ref() else {
+            return Ok(());
+        };
+        let event = OutboxEvent::new(
+            self.ids.next_id(),
+            topic,
+            payload.to_string(),
+            aggregate_id,
+            self.now()?,
+        );
+        outbox.append(&event).await
     }
 
     async fn load(&self, id: &str) -> Result<PaymentRow, AppError> {

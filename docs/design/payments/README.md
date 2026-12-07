@@ -1,9 +1,10 @@
 # Payments design docs
 
 Status: in progress. The control-plane primitives, payment schema, generated entities, routing
-engine, routing worker, six connector workers, and outbox store exist. A partial payment HTTP
-surface (create, get, confirm, capture, refund) is wired. Cancel, sync, result projection, and
-the merchant webhook dispatcher are missing. Each document marks its own status.
+engine, routing worker, eighteen connector workers, outbox store and merchant webhook relay
+exist. The payment HTTP surface covers create, get, confirm, capture, refund, void and refund
+lookup. Sync, attempts listing and merchant-facing endpoint management are missing. Each
+document marks its own status.
 
 This directory specifies a Hyperswitch-shaped payment switch on the existing blind
 orchestration platform. The target is feature parity at the resource and lifecycle level, not
@@ -142,7 +143,7 @@ Naming caution: `crates/routing` is the HTTP router for the server. Payment rout
 | `tests/payments_e2e.sh` | routing + Stripe + mock provider e2e | implemented, requires PostgreSQL |
 | `crates/outbox` | outbox store, dispatcher | PostgreSQL store + dispatcher implemented |
 | `crates/webhooks` | worker result and merchant signers | implemented |
-| `app/webhook-dispatcher` | merchant delivery relay | planned |
+| `app/webhook-dispatcher` | merchant delivery relay: outbox drain, signing, retries, delivery log | implemented |
 
 Layout note: the workspace was consolidated while these docs were written. `apps/worker` is
 now `app/worker`, `apps/routing-worker` is `app/routing-worker`, and every connector is one

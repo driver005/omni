@@ -127,13 +127,16 @@ impl Server {
         let workflows = Arc::new(WorkflowApi::new(Arc::new(PgWorkflowStore::new(
             database.clone(),
         ))));
-        let payments = Arc::new(PaymentApi::new(
-            database.clone(),
-            Arc::clone(&engine),
-            Arc::clone(&ids),
-            Arc::clone(&clock),
-            PaymentApiConfig::from_env(),
-        ));
+        let payments = Arc::new(
+            PaymentApi::new(
+                database.clone(),
+                Arc::clone(&engine),
+                Arc::clone(&ids),
+                Arc::clone(&clock),
+                PaymentApiConfig::from_env(),
+            )
+            .with_outbox(Arc::new(PostgresOutboxStore::new(database.pool().clone()))),
+        );
 
         let crud = Arc::new(CrudService::new(database.clone()));
         let state = Arc::new(

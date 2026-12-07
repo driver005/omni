@@ -210,7 +210,7 @@ id in the control DB.
 
 ### Dispatcher
 
-Planned binary: `app/webhook-dispatcher`.
+Binary: `app/webhook-dispatcher`.
 
 Loop:
 
@@ -375,7 +375,10 @@ Signing belongs in the dispatcher. This is the chosen split.
 1. Add durable attempt and next-attempt columns to `outbox`, or rely on
    `merchant_webhook_deliveries` for retry state.
 2. Add endpoint public keys and key ids for sealed payloads.
-3. Implement `app/webhook-dispatcher` with one endpoint and one event type.
+3. ~~Implement `app/webhook-dispatcher` with one endpoint and one event type.~~ Done: the relay
+   drains the outbox, resolves the merchant endpoint (stored ciphertext or environment fallback),
+   signs with `crates/webhooks`, retries with backoff, and writes
+   `merchant_webhook_deliveries` plus one `webhook_delivery_attempts` row per try.
 4. Connect `OutboxDispatcher`, `PostgresOutboxStore`, and `MerchantWebhookClient`.
 5. Add replay and delivery-log endpoints.
 6. Add the full event catalogue as lifecycle actions land.

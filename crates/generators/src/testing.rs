@@ -16,6 +16,7 @@ use crate::column_type::ColumnType;
 use crate::generate_options::GenerateOptions;
 use crate::generator::Generator;
 use crate::schema_column::SchemaColumn;
+use crate::schema_foreign_key::SchemaForeignKey;
 use crate::schema_graph::SchemaGraph;
 use crate::schema_table::SchemaTable;
 
@@ -41,7 +42,8 @@ impl Fixtures {
                     SchemaColumn::new("lease_until", ColumnType::Timestamp).with_nullable(true),
                 )
                 .with_column(SchemaColumn::new("created_at", ColumnType::Timestamp))
-                .with_column(SchemaColumn::new("updated_at", ColumnType::Timestamp)),
+                .with_column(SchemaColumn::new("updated_at", ColumnType::Timestamp))
+                .with_foreign_key(SchemaForeignKey::new("title", "titles", "id")),
         )
     }
 

@@ -4,6 +4,7 @@ use errors::AppError;
 
 use crate::column::Column;
 use crate::column_type::ColumnType;
+use crate::foreign_key::ForeignKey;
 use crate::schema_graph::SchemaGraph;
 use crate::schema_introspector::SchemaIntrospector;
 use crate::table::Table;
@@ -116,7 +117,12 @@ impl MigrationIntrospector {
             let Some(column) = self.parse_column(&fragment) else {
                 continue;
             };
+            let local = column.name().to_owned();
             table = table.column(column);
+            if let Some((referenced_table, referenced_column)) = self.references(&fragment) {
+                table =
+                    table.foreign_key(ForeignKey::new(local, referenced_table, referenced_column));
+            }
         }
         for name in draft.primary_keys.clone() {
             if let Some(column) = table.column_named(&name) {
@@ -155,6 +161,26 @@ impl MigrationIntrospector {
             column = column.encrypted();
         }
         Some(column)
+    }
+
+    fn references(&self, fragment: &str) -> Option<(String, String)> {
+        let upper = fragment.to_uppercase();
+        let position = upper.find("REFERENCES ")?;
+        let rest = &fragment[position + "REFERENCES ".len()..];
+        let mut parts = rest.split_whitespace();
+        let table = parts.next()?.trim_matches('(').trim_end_matches(',');
+        if table.is_empty() {
+            return None;
+        }
+        let referenced = rest
+            .find('(')
+            .and_then(|start| {
+                rest[start + 1..]
+                    .find(')')
+                    .map(|end| &rest[start + 1..start + 1 + end])
+            })
+            .unwrap_or("id");
+        Some((table.to_owned(), referenced.trim().to_owned()))
     }
 
     fn map_type(&self, sql_type: &str) -> ColumnType {
@@ -371,5 +397,15 @@ CREATE TABLE notes (
                 .iter()
                 .any(|column| column.name() == "result_key_id")
         );
+    }
+    #[test]
+    fn parses_foreign_keys() {
+        let sql = "CREATE TABLE refunds (\n    id UUID PRIMARY KEY,\n    payment_id UUID NOT NULL REFERENCES payment_intents (id) ON DELETE CASCADE\n);\n";
+        let tables = MigrationIntrospector::new("/tmp").parse(sql);
+        let keys = tables[0].foreign_keys();
+        assert_eq!(keys.len(), 1);
+        assert_eq!(keys[0].column(), "payment_id");
+        assert_eq!(keys[0].table(), "payment_intents");
+        assert_eq!(keys[0].ref_column(), "id");
     }
 }

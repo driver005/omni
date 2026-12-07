@@ -3,6 +3,7 @@ use errors::AppError;
 use serde_json::Value;
 use uuid::Uuid;
 
+use crate::crud_query::{CrudSql, ListQuery};
 use crate::generated_tables::{GeneratedColumn, GeneratedTable};
 
 /// SQL-backed CRUD over one generated table.
@@ -24,16 +25,16 @@ impl CrudService {
     pub async fn list(
         &self,
         table: &GeneratedTable,
-        limit: i64,
-        offset: i64,
+        query: &ListQuery,
     ) -> Result<Vec<Value>, AppError> {
-        let sql = format!(
-            "SELECT to_jsonb(t) FROM \"{}\" AS t ORDER BY \"{}\" LIMIT $1 OFFSET $2",
-            table.name, table.primary_key
-        );
-        let rows: Vec<Value> = sqlx::query_scalar(&sql)
-            .bind(limit)
-            .bind(offset)
+        let (sql, values) = CrudSql.list(table, query)?;
+        let mut rows = sqlx::query_scalar::<_, Value>(&sql);
+        for value in values {
+            rows = rows.bind(value);
+        }
+        let rows: Vec<Value> = rows
+            .bind(query.limit())
+            .bind(query.offset())
             .fetch_all(self.database.pool())
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
@@ -240,7 +241,13 @@ mod tests {
             .await
             .expect("patch");
         assert_eq!(patched["name"], "crud-patched");
-        let listed = service.list(table, 10, 0).await.expect("list");
+        let listed = service
+            .list(
+                table,
+                &crate::crud_query::ListQuery::new(table, Vec::new(), None, 10, 0).expect("query"),
+            )
+            .await
+            .expect("list");
         assert!(listed.iter().any(|row| row["id"] == id));
         service.delete(table, &id).await.expect("delete");
         assert!(service.get(table, &id).await.is_err());

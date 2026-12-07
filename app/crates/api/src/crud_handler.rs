@@ -6,6 +6,7 @@ use routing::{Handler, RequestContext};
 use serde_json::Value;
 
 use crate::crud_op::CrudOp;
+use crate::crud_query::ListQuery;
 use crate::crud_service::CrudService;
 use crate::generated_tables::GeneratedTable;
 use crate::{ApiOperation, Authorizer, JsonBody, JsonResponse, QueryParams};
@@ -61,7 +62,18 @@ impl CrudHandler {
                     .and_then(|value| value.parse::<i64>().ok())
                     .unwrap_or(0)
                     .max(0);
-                let rows = self.service.list(self.table, limit, offset).await?;
+                let mut params = QueryParams.all(&request);
+                params.remove("limit");
+                params.remove("offset");
+                let sort = params.remove("sort");
+                let query = ListQuery::new(
+                    self.table,
+                    params.into_iter().collect(),
+                    sort,
+                    limit,
+                    offset,
+                )?;
+                let rows = self.service.list(self.table, &query).await?;
                 response.ok(&rows)
             }
             CrudOp::Get => {

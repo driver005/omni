@@ -79,6 +79,9 @@ CRUD_ID="$(printf '%s' "${CRUD_ROW}" | python3 -c 'import json,sys; print(json.l
 curl -sf "${BASE}/v1/clients/${CRUD_ID}" | grep -q 'crud-e2e' || fail "GET /v1/clients/{id}"
 curl -sf -X PATCH "${BASE}/v1/clients/${CRUD_ID}" -H 'content-type: application/json' \
     -d '{"name":"crud-patched"}' | grep -q 'crud-patched' || fail "PATCH /v1/clients/{id}"
+curl -sf "${BASE}/v1/clients?name=crud-patched&limit=5&sort=-created_at" \
+    | grep -q 'crud-patched' || fail "filtered list /v1/clients?name="
+echo "ok: generated CRUD filters and sort"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "${BASE}/v1/clients/${CRUD_ID}")" == "204" ]] \
     || fail "DELETE /v1/clients/{id}"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' "${BASE}/v1/clients/${CRUD_ID}")" == "404" ]] \

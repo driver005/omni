@@ -3,6 +3,7 @@ use schema::SchemaGraph as UpstreamSchemaGraph;
 
 use crate::column_type::ColumnType;
 use crate::schema_column::SchemaColumn;
+use crate::schema_foreign_key::SchemaForeignKey;
 use crate::schema_graph::SchemaGraph;
 use crate::schema_table::SchemaTable;
 
@@ -27,6 +28,13 @@ impl SchemaAdapter {
                         .with_nullable(column.is_nullable())
                         .with_primary_key(column.is_primary_key()),
                 );
+            }
+            for key in table.foreign_keys() {
+                converted = converted.with_foreign_key(SchemaForeignKey::new(
+                    key.column(),
+                    key.table(),
+                    key.ref_column(),
+                ));
             }
             graph = graph.with_table(converted);
         }

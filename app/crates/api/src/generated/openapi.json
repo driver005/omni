@@ -36,7 +36,14 @@
           "key_hash",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "client_id",
+            "ref_column": "id",
+            "table": "clients"
+          }
+        ]
       },
       "ApiKeyCreate": {
         "additionalProperties": false,
@@ -193,7 +200,24 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "merchant_account_id",
+            "ref_column": "id",
+            "table": "merchant_accounts"
+          },
+          {
+            "column": "connector_registry_id",
+            "ref_column": "id",
+            "table": "connector_registry"
+          }
+        ]
       },
       "ConnectorAccountCreate": {
         "additionalProperties": false,
@@ -316,7 +340,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "connector_registry_id",
+            "ref_column": "id",
+            "table": "connector_registry"
+          }
+        ]
       },
       "ConnectorCapabilitieCreate": {
         "additionalProperties": false,
@@ -424,7 +455,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "connector_account_id",
+            "ref_column": "id",
+            "table": "connector_accounts"
+          }
+        ]
       },
       "ConnectorCredentialsCiphertextCreate": {
         "additionalProperties": false,
@@ -552,7 +590,14 @@
           "status",
           "consecutive_failures"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "connector_account_id",
+            "ref_column": "id",
+            "table": "connector_accounts"
+          }
+        ]
       },
       "ConnectorHealthCreate": {
         "additionalProperties": false,
@@ -873,7 +918,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          }
+        ]
       },
       "CustomerCreate": {
         "additionalProperties": false,
@@ -943,7 +995,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "customer_id",
+            "ref_column": "id",
+            "table": "customers"
+          }
+        ]
       },
       "CustomerMetadataCreate": {
         "additionalProperties": false,
@@ -1049,7 +1108,14 @@
           "decision_ciphertext",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "execution_id",
+            "ref_column": "id",
+            "table": "workflow_executions"
+          }
+        ]
       },
       "DecisionCreate": {
         "additionalProperties": false,
@@ -1207,7 +1273,24 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "payment_intent_id",
+            "ref_column": "id",
+            "table": "payment_intents"
+          },
+          {
+            "column": "payment_attempt_id",
+            "ref_column": "id",
+            "table": "payment_attempts"
+          }
+        ]
       },
       "DisputeCreate": {
         "additionalProperties": false,
@@ -1334,7 +1417,14 @@
           "occurred_at",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "dispute_id",
+            "ref_column": "id",
+            "table": "disputes"
+          }
+        ]
       },
       "DisputeEventCreate": {
         "additionalProperties": false,
@@ -1426,7 +1516,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "dispute_id",
+            "ref_column": "id",
+            "table": "disputes"
+          }
+        ]
       },
       "DisputeEvidenceCreate": {
         "additionalProperties": false,
@@ -1599,7 +1696,14 @@
           "to_node",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "workflow_id",
+            "ref_column": "id",
+            "table": "workflows"
+          }
+        ]
       },
       "EdgeCreate": {
         "additionalProperties": false,
@@ -1715,7 +1819,19 @@
           "created_at",
           "expires_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "merchant_account_id",
+            "ref_column": "id",
+            "table": "merchant_accounts"
+          }
+        ]
       },
       "IdempotencyKeyCreate": {
         "additionalProperties": false,
@@ -1862,7 +1978,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "execution_id",
+            "ref_column": "id",
+            "table": "workflow_executions"
+          }
+        ]
       },
       "JoinChildrenCreate": {
         "additionalProperties": false,
@@ -1949,7 +2072,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "client_id",
+            "ref_column": "id",
+            "table": "clients"
+          }
+        ]
       },
       "KeyBundleCreate": {
         "additionalProperties": false,
@@ -2133,7 +2263,24 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "customer_id",
+            "ref_column": "id",
+            "table": "customers"
+          },
+          {
+            "column": "payment_method_id",
+            "ref_column": "id",
+            "table": "payment_methods"
+          }
+        ]
       },
       "MandateCreate": {
         "additionalProperties": false,
@@ -2422,7 +2569,24 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "mandate_id",
+            "ref_column": "id",
+            "table": "mandates"
+          },
+          {
+            "column": "payment_intent_id",
+            "ref_column": "id",
+            "table": "payment_intents"
+          },
+          {
+            "column": "payment_attempt_id",
+            "ref_column": "id",
+            "table": "payment_attempts"
+          }
+        ]
       },
       "MandatePaymentCreate": {
         "additionalProperties": false,
@@ -2624,7 +2788,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          }
+        ]
       },
       "MerchantAccountCreate": {
         "additionalProperties": false,
@@ -2747,7 +2918,19 @@
           "status",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "merchant_account_id",
+            "ref_column": "id",
+            "table": "merchant_accounts"
+          }
+        ]
       },
       "MerchantApiKeyCreate": {
         "additionalProperties": false,
@@ -3004,7 +3187,19 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "webhook_endpoint_id",
+            "ref_column": "id",
+            "table": "webhook_endpoints"
+          }
+        ]
       },
       "MerchantWebhookDeliverieCreate": {
         "additionalProperties": false,
@@ -3483,7 +3678,19 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "payment_intent_id",
+            "ref_column": "id",
+            "table": "payment_intents"
+          },
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          }
+        ]
       },
       "PaymentAttemptCreate": {
         "additionalProperties": false,
@@ -3637,7 +3844,14 @@
           "occurred_at",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "payment_attempt_id",
+            "ref_column": "id",
+            "table": "payment_attempts"
+          }
+        ]
       },
       "PaymentAttemptEventCreate": {
         "additionalProperties": false,
@@ -3968,7 +4182,29 @@
           "result_key_id",
           "connector_id"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "merchant_account_id",
+            "ref_column": "id",
+            "table": "merchant_accounts"
+          },
+          {
+            "column": "customer_id",
+            "ref_column": "id",
+            "table": "customers"
+          },
+          {
+            "column": "payment_method_id",
+            "ref_column": "id",
+            "table": "payment_methods"
+          }
+        ]
       },
       "PaymentIntentCreate": {
         "additionalProperties": false,
@@ -4318,7 +4554,19 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "customer_id",
+            "ref_column": "id",
+            "table": "customers"
+          }
+        ]
       },
       "PaymentMethodCreate": {
         "additionalProperties": false,
@@ -4481,7 +4729,14 @@
           "status",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "payment_method_id",
+            "ref_column": "id",
+            "table": "payment_methods"
+          }
+        ]
       },
       "PaymentMethodTokenCreate": {
         "additionalProperties": false,
@@ -4663,7 +4918,24 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "payout_profile_id",
+            "ref_column": "id",
+            "table": "payout_profiles"
+          },
+          {
+            "column": "customer_id",
+            "ref_column": "id",
+            "table": "customers"
+          }
+        ]
       },
       "PayoutAttempt": {
         "properties": {
@@ -4751,7 +5023,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "payout_id",
+            "ref_column": "id",
+            "table": "payouts"
+          }
+        ]
       },
       "PayoutAttemptCreate": {
         "additionalProperties": false,
@@ -5081,7 +5360,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          }
+        ]
       },
       "PayoutProfileCreate": {
         "additionalProperties": false,
@@ -5221,7 +5507,24 @@
           "result_key_id",
           "connector_id"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "payment_intent_id",
+            "ref_column": "id",
+            "table": "payment_intents"
+          },
+          {
+            "column": "payment_attempt_id",
+            "ref_column": "id",
+            "table": "payment_attempts"
+          }
+        ]
       },
       "RefundAttempt": {
         "properties": {
@@ -5309,7 +5612,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "refund_id",
+            "ref_column": "id",
+            "table": "refunds"
+          }
+        ]
       },
       "RefundAttemptCreate": {
         "additionalProperties": false,
@@ -5656,7 +5966,19 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "merchant_account_id",
+            "ref_column": "id",
+            "table": "merchant_accounts"
+          }
+        ]
       },
       "RoutingRuleCondition": {
         "properties": {
@@ -5696,7 +6018,14 @@
           "sort_order",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "routing_rule_id",
+            "ref_column": "id",
+            "table": "routing_rules"
+          }
+        ]
       },
       "RoutingRuleConditionCreate": {
         "additionalProperties": false,
@@ -5857,7 +6186,14 @@
           "weight",
           "created_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "routing_rule_id",
+            "ref_column": "id",
+            "table": "routing_rules"
+          }
+        ]
       },
       "RoutingSplitWeightCreate": {
         "additionalProperties": false,
@@ -6026,7 +6362,19 @@
           "iteration",
           "result_key_id"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "workflow_id",
+            "ref_column": "id",
+            "table": "workflows"
+          },
+          {
+            "column": "workflow_execution_id",
+            "ref_column": "id",
+            "table": "workflow_executions"
+          }
+        ]
       },
       "TaskInstanceCreate": {
         "additionalProperties": false,
@@ -6306,7 +6654,14 @@
           "status",
           "attempted_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "delivery_id",
+            "ref_column": "id",
+            "table": "merchant_webhook_deliveries"
+          }
+        ]
       },
       "WebhookDeliveryAttemptCreate": {
         "additionalProperties": false,
@@ -6494,7 +6849,19 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "merchant_id",
+            "ref_column": "id",
+            "table": "merchants"
+          },
+          {
+            "column": "merchant_account_id",
+            "ref_column": "id",
+            "table": "merchant_accounts"
+          }
+        ]
       },
       "WebhookEndpointCreate": {
         "additionalProperties": false,
@@ -6767,7 +7134,14 @@
           "created_at",
           "updated_at"
         ],
-        "type": "object"
+        "type": "object",
+        "x-relations": [
+          {
+            "column": "workflow_id",
+            "ref_column": "id",
+            "table": "workflows"
+          }
+        ]
       },
       "WorkflowExecutionCreate": {
         "additionalProperties": false,
@@ -6863,7 +7237,7 @@
   "info": {
     "description": "Generated REST surface. Encrypted columns are output-only.",
     "title": "api API",
-    "version": "9dcf961a0722"
+    "version": "bb7d023e9d00"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -31253,5 +31627,5 @@
       "url": "/v1"
     }
   ],
-  "x-generated-by": "generator-rest 9dcf961a072238dcba8baab9ca00108c01a96aa7159c91384a1396eb83c67c2d @generated"
+  "x-generated-by": "generator-rest bb7d023e9d007ad8a94af97b7721175629b260d27c9de701972fc6ca8da525ba @generated"
 }

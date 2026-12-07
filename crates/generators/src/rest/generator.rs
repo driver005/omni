@@ -333,4 +333,13 @@ mod tests {
             .expect("cargo is runnable");
         assert!(status.success(), "generated sources must compile");
     }
+    #[test]
+    fn openapi_includes_relations() {
+        let document: Value =
+            serde_json::from_str(&contents("generated/openapi.json")).expect("openapi json");
+        let relations = &document["components"]["schemas"]["Note"]["x-relations"];
+        assert_eq!(relations[0]["column"], "title");
+        assert_eq!(relations[0]["table"], "titles");
+        assert_eq!(relations[0]["ref_column"], "id");
+    }
 }

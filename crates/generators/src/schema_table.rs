@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::schema_column::SchemaColumn;
+use crate::schema_foreign_key::SchemaForeignKey;
 
 /// One table in the schema graph.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -8,6 +9,8 @@ pub struct SchemaTable {
     name: String,
     #[serde(default)]
     columns: Vec<SchemaColumn>,
+    #[serde(default)]
+    foreign_keys: Vec<SchemaForeignKey>,
 }
 
 impl SchemaTable {
@@ -17,6 +20,7 @@ impl SchemaTable {
         Self {
             name: name.into(),
             columns: Vec::new(),
+            foreign_keys: Vec::new(),
         }
     }
 
@@ -25,6 +29,19 @@ impl SchemaTable {
     pub fn with_column(mut self, column: SchemaColumn) -> Self {
         self.columns.push(column);
         self
+    }
+
+    /// Appends one foreign key.
+    #[must_use]
+    pub fn with_foreign_key(mut self, key: SchemaForeignKey) -> Self {
+        self.foreign_keys.push(key);
+        self
+    }
+
+    /// Foreign keys declared on this table.
+    #[must_use]
+    pub fn foreign_keys(&self) -> &[SchemaForeignKey] {
+        &self.foreign_keys
     }
 
     /// Table name as it appears in the schema.

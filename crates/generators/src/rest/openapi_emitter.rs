@@ -165,11 +165,26 @@ impl OpenApiEmitter {
                 required.push(Value::String(column.name().to_owned()));
             }
         }
-        json!({
+        let mut schema = json!({
             "type": "object",
             "properties": Value::Object(properties),
             "required": required,
-        })
+        });
+        if !table.foreign_keys().is_empty() {
+            let relations: Vec<Value> = table
+                .foreign_keys()
+                .iter()
+                .map(|key| {
+                    json!({
+                        "column": key.column(),
+                        "table": key.table(),
+                        "ref_column": key.ref_column(),
+                    })
+                })
+                .collect();
+            schema["x-relations"] = Value::Array(relations);
+        }
+        schema
     }
 
     /// Request schema for `POST`, excluding encrypted and server-generated columns.

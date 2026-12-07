@@ -1,6 +1,6 @@
 # 0007 — Connector matrix
 
-Status: implemented for 14 connectors. Stripe, Adyen, Checkout.com, PayPal, Braintree, Square,
+Status: implemented for 14 connector workers. Wallets and bank rails are capabilities of those connectors, not separate workers. Stripe, Adyen, Checkout.com, PayPal, Braintree, Square,
 Mollie, Klarna, Authorize.net, Nuvei, Worldpay, Rapyd, Shift4 and Affirm each have a connector
 client, a worker process under `plugins/connector/<provider>`, and unit-tested request/response
 shaping against a fake transport. Live sandbox certification is still pending.
@@ -62,12 +62,12 @@ Currencies are representative. The manifest is the live list.
 
 | Connector | Namespace | Wave | Methods | Currencies | Regions | Status |
 |---|---|---|---|---|---|---|
-| Stripe | `stripe.` | 1 | C, W partial | USD, EUR, GBP, CAD, AUD, CHF, SEK, NOK, DKK, JPY, SGD, HKD, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP | in progress |
-| Adyen | `adyen.` | 1 | C | USD, EUR, GBP | US, GB, DE, FR, NL | in progress |
-| Checkout.com | `checkout.` | 1 | C, W, B | USD, EUR, GBP plus local | Global | in progress |
-| Braintree | `braintree.` | 2 | C, W, B | USD, EUR, GBP, AUD, CAD | Global | in progress |
-| PayPal | `paypal.` | 2 | W, C | USD, EUR, GBP, CAD, AUD, JPY, SGD, HKD, MXN, BRL, CHF, SEK, NOK, DKK, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP, MX, BR | in progress |
-| Square | `square.` | 2 | C, W | USD, CAD, GBP, AUD, JPY, EUR, NZD, SGD, HKD, CHF, SEK, NOK, DKK | US, CA, GB, AU, JP, IE, FR, ES, NZ, SG, HK | in progress |
+| Stripe | `stripe.` | 1 | C, W partial | USD, EUR, GBP, CAD, AUD, CHF, SEK, NOK, DKK, JPY, SGD, HKD, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP | implemented (worker) |
+| Adyen | `adyen.` | 1 | C | USD, EUR, GBP | US, GB, DE, FR, NL | implemented (worker) |
+| Checkout.com | `checkout.` | 1 | C, W, B | USD, EUR, GBP plus local | Global | implemented (worker) |
+| Braintree | `braintree.` | 2 | C, W, B | USD, EUR, GBP, AUD, CAD | Global | implemented (worker) |
+| PayPal | `paypal.` | 2 | W, C | USD, EUR, GBP, CAD, AUD, JPY, SGD, HKD, MXN, BRL, CHF, SEK, NOK, DKK, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP, MX, BR | implemented (worker) |
+| Square | `square.` | 2 | C, W | USD, CAD, GBP, AUD, JPY, EUR, NZD, SGD, HKD, CHF, SEK, NOK, DKK | US, CA, GB, AU, JP, IE, FR, ES, NZ, SG, HK | implemented (worker) |
 | Worldpay | `worldpay.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | implemented (worker) |
 | Authorize.net | `authorize-net.` | 3 | C, B | USD, CAD, GBP, EUR | US, CA, UK, EU | implemented (worker) |
 | Nuvei | `nuvei.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | implemented (worker) |
@@ -76,10 +76,10 @@ Currencies are representative. The manifest is the live list.
 | Mollie | `mollie.` | 3 | C, W, B, BNPL | EUR, GBP, USD, CHF, PLN | EU, UK | implemented (worker) |
 | Klarna | `klarna.` | 3 | BNPL | EUR, GBP, USD, SEK, NOK, DKK, PLN | EU, UK, US, AU | implemented (worker) |
 | Affirm | `affirm.` | 3 | BNPL | USD, CAD | US, CA | implemented (worker) |
-| Apple Pay | `applepay.` | 2 | W | Provider-declared | Global where available | planned |
-| Google Pay | `googlepay.` | 2 | W | Provider-declared | Global where available | planned |
-| ACH | `ach.` | 3 | B | USD | US | planned |
-| SEPA | `sepa.` | 3 | B | EUR | SEPA zone | planned |
+| Apple Pay | `applepay.` | 2 | W | Provider-declared | Global where available | capability of card connectors |
+| Google Pay | `googlepay.` | 2 | W | Provider-declared | Global where available | capability of card connectors |
+| ACH | `ach.` | 3 | B | USD | US | capability of bank-rail connectors |
+| SEPA | `sepa.` | 3 | B | EUR | SEPA zone | capability of bank-rail connectors |
 | Faster Payments | `fps.` | 4 | B | GBP | UK | planned |
 | PAD | `pad.` | 4 | B | CAD | CA | planned |
 | Crypto on/off-ramp | `crypto.` | deferred | - | Provider-declared | Licensed jurisdictions | deferred |

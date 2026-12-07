@@ -21,6 +21,7 @@ wire compatibility with Hyperswitch.
 | [0006](0006-webhooks-and-outbox.md) | Worker results, merchant webhooks, outbox | in progress |
 | [0007](0007-connector-matrix.md) | Connector coverage and task namespaces | in progress |
 | [0008](0008-delivery-plan.md) | Workstreams, gates, blindness proof | in progress |
+| [0009](0009-connector-consolidation.md) | One connector crate emitting one worker per provider | proposed |
 
 ## Hard rules
 

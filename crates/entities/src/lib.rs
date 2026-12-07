@@ -1,6 +1,7 @@
 //! Plain row structs mirroring the SQL migrations.
 //!
-//! These are `sqlx::FromRow` records, not an ORM: the database crate owns the queries.
+//! These are plain records, not an ORM: the database crate owns the queries and
+//! execution goes through SeaORM.
 //! Payload columns are ciphertext strings plus their `*_key_id` companion.
 
 mod api_key;

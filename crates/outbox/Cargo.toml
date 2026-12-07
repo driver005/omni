@@ -16,7 +16,6 @@ chrono.workspace = true
 async-trait.workspace = true
 tracing.workspace = true
 tokio.workspace = true
-sqlx.workspace = true
 
 [dev-dependencies]
 database.workspace = true

@@ -5,7 +5,7 @@ use uuid::Uuid;
 /// Row of `key_bundles`: public prekey material for one recipient key.
 ///
 /// Contains no private key and no message payload.
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KeyBundle {
     pub key_id: String,
     pub client_id: Option<Uuid>,

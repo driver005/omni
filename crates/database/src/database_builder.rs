@@ -1,15 +1,15 @@
 use std::time::Duration;
 
 use errors::AppError;
-use sqlx::postgres::PgPoolOptions;
+use sea_orm::ConnectOptions;
 
 use crate::database::Database;
-use crate::sql_error_map::SqlErrorMap;
+use crate::sea_error_map::SeaErrorMap;
 
 /// Entry point for constructing a [`Database`].
 ///
-/// The pool is created lazily, so [`DatabaseBuilder::build`] is synchronous and does not
-/// need a live server; call [`Database::connect`] to verify reachability at boot.
+/// The connection is created lazily, so [`DatabaseBuilder::build`] is synchronous and does
+/// not need a live server; call [`Database::connect`] to verify reachability at boot.
 #[derive(Debug, Clone)]
 pub struct DatabaseBuilder {
     url: String,
@@ -94,13 +94,18 @@ impl DatabaseBuilder {
                 "min_connections exceeds max_connections".to_owned(),
             ));
         }
-        let pool = PgPoolOptions::new()
+        let mut options = ConnectOptions::new(self.url);
+        options
             .max_connections(self.max_connections)
             .min_connections(self.min_connections)
             .acquire_timeout(self.acquire_timeout)
-            .connect_lazy(&self.url)
-            .map_err(|error| SqlErrorMap.map(error))?;
-        Ok(Database::new(pool))
+            .connect_lazy(true);
+        // SeaORM has no synchronous lazy constructor. With `connect_lazy(true)` the connect
+        // future performs no I/O and is ready on first poll, so one block-on keeps `build`
+        // synchronous and offline; failures are URL parsing errors only.
+        let connection = futures::executor::block_on(sea_orm::Database::connect(options))
+            .map_err(|error| SeaErrorMap.map(error))?;
+        Ok(Database::new(connection))
     }
 }
 

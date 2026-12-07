@@ -3,11 +3,18 @@ use contracts::TaskStatus;
 use contracts::WorkflowDefinition;
 use entities::WorkflowExecution;
 use errors::AppError;
+use sea_orm::ConnectionTrait;
+use sea_orm::DatabaseConnection;
+use sea_orm::DbBackend;
+use sea_orm::DbErr;
+use sea_orm::QueryResult;
+use sea_orm::Statement;
+use sea_orm::Value;
 use uuid::Uuid;
 
 use crate::database::Database;
 use crate::id_parser::IdParser;
-use crate::sql_error_map::SqlErrorMap;
+use crate::sea_error_map::SeaErrorMap;
 use crate::workflow_store::WorkflowStore;
 
 const UPSERT_DEFINITION_SQL: &str = "\
@@ -59,8 +66,48 @@ impl PgWorkflowStore {
         &self.database
     }
 
+    fn connection(&self) -> &DatabaseConnection {
+        self.database.connection()
+    }
+
+    fn error(&self, error: DbErr) -> AppError {
+        SeaErrorMap.map(error)
+    }
+
     fn is_terminal(status: &str) -> bool {
         TaskStatus::parse(status).is_some_and(|parsed| parsed.is_terminal())
+    }
+
+    fn to_execution(&self, row: &QueryResult) -> Result<WorkflowExecution, AppError> {
+        Ok(WorkflowExecution {
+            id: row
+                .try_get_by_index(0)
+                .map_err(|error| self.error(error))?,
+            workflow_id: row
+                .try_get_by_index(1)
+                .map_err(|error| self.error(error))?,
+            status: row
+                .try_get_by_index(2)
+                .map_err(|error| self.error(error))?,
+            input_ciphertext: row
+                .try_get_by_index(3)
+                .map_err(|error| self.error(error))?,
+            input_key_id: row
+                .try_get_by_index(4)
+                .map_err(|error| self.error(error))?,
+            created_at: row
+                .try_get_by_index(5)
+                .map_err(|error| self.error(error))?,
+            updated_at: row
+                .try_get_by_index(6)
+                .map_err(|error| self.error(error))?,
+            finished_at: row
+                .try_get_by_index(7)
+                .map_err(|error| self.error(error))?,
+            child_execution_id: row
+                .try_get_by_index(8)
+                .map_err(|error| self.error(error))?,
+        })
     }
 }
 
@@ -70,15 +117,28 @@ impl WorkflowStore for PgWorkflowStore {
         let version = i32::try_from(definition.version)
             .map_err(|_| AppError::bad_request("workflow version out of range"))?;
         let payload = serde_json::to_string(definition).map_err(AppError::internal)?;
-        let id: Uuid = sqlx::query_scalar(UPSERT_DEFINITION_SQL)
-            .bind(Uuid::now_v7())
-            .bind(&definition.name)
-            .bind(version)
-            .bind(payload)
-            .fetch_one(self.database.pool())
+        let values: Vec<Value> = vec![
+            Uuid::now_v7().into(),
+            definition.name.clone().into(),
+            version.into(),
+            payload.into(),
+        ];
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, UPSERT_DEFINITION_SQL, values);
+        let row = self
+            .connection()
+            .query_one(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
-        Ok(id.to_string())
+            .map_err(|error| self.error(error))?;
+        match row {
+            Some(row) => {
+                let id: Uuid = row
+                    .try_get_by_index(0)
+                    .map_err(|error| self.error(error))?;
+                Ok(id.to_string())
+            }
+            None => Err(AppError::not_found("workflow definition not found")),
+        }
     }
 
     async fn get_definition(
@@ -88,13 +148,23 @@ impl WorkflowStore for PgWorkflowStore {
     ) -> Result<WorkflowDefinition, AppError> {
         let version = i32::try_from(version)
             .map_err(|_| AppError::bad_request("workflow version out of range"))?;
-        let payload: String = sqlx::query_scalar(SELECT_DEFINITION_SQL)
-            .bind(name)
-            .bind(version)
-            .fetch_one(self.database.pool())
+        let values: Vec<Value> = vec![name.to_owned().into(), version.into()];
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, SELECT_DEFINITION_SQL, values);
+        let row = self
+            .connection()
+            .query_one(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
-        serde_json::from_str(&payload).map_err(AppError::internal)
+            .map_err(|error| self.error(error))?;
+        match row {
+            Some(row) => {
+                let payload: String = row
+                    .try_get_by_index(0)
+                    .map_err(|error| self.error(error))?;
+                serde_json::from_str(&payload).map_err(AppError::internal)
+            }
+            None => Err(AppError::not_found("workflow definition not found")),
+        }
     }
 
     async fn create_execution(
@@ -104,14 +174,23 @@ impl WorkflowStore for PgWorkflowStore {
         input_key_id: &str,
     ) -> Result<WorkflowExecution, AppError> {
         let workflow_id = IdParser.uuid(workflow_id)?;
-        sqlx::query_as::<_, WorkflowExecution>(INSERT_EXECUTION_SQL)
-            .bind(Uuid::now_v7())
-            .bind(workflow_id)
-            .bind(input_ciphertext)
-            .bind(input_key_id)
-            .fetch_one(self.database.pool())
+        let values: Vec<Value> = vec![
+            Uuid::now_v7().into(),
+            workflow_id.into(),
+            input_ciphertext.to_owned().into(),
+            input_key_id.to_owned().into(),
+        ];
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, INSERT_EXECUTION_SQL, values);
+        let row = self
+            .connection()
+            .query_one(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))
+            .map_err(|error| self.error(error))?;
+        match row {
+            Some(row) => self.to_execution(&row),
+            None => Err(AppError::not_found("workflow execution not found")),
+        }
     }
 
     async fn set_execution_status(&self, execution_id: &str, status: &str) -> Result<(), AppError> {
@@ -121,14 +200,21 @@ impl WorkflowStore for PgWorkflowStore {
                 "unknown execution status: {status}"
             )));
         }
-        let terminal = Self::is_terminal(status);
-        let result = sqlx::query(UPDATE_EXECUTION_STATUS_SQL)
-            .bind(id)
-            .bind(status)
-            .bind(terminal)
-            .execute(self.database.pool())
+        let values: Vec<Value> = vec![
+            id.into(),
+            status.to_owned().into(),
+            Self::is_terminal(status).into(),
+        ];
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            UPDATE_EXECUTION_STATUS_SQL,
+            values,
+        );
+        let result = self
+            .connection()
+            .execute(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         if result.rows_affected() == 0 {
             return Err(AppError::not_found("workflow execution not found"));
         }
@@ -137,11 +223,20 @@ impl WorkflowStore for PgWorkflowStore {
 
     async fn get_execution(&self, execution_id: &str) -> Result<WorkflowExecution, AppError> {
         let id = IdParser.uuid(execution_id)?;
-        sqlx::query_as::<_, WorkflowExecution>(SELECT_EXECUTION_SQL)
-            .bind(id)
-            .fetch_one(self.database.pool())
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            SELECT_EXECUTION_SQL,
+            vec![id.into()],
+        );
+        let row = self
+            .connection()
+            .query_one(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))
+            .map_err(|error| self.error(error))?;
+        match row {
+            Some(row) => self.to_execution(&row),
+            None => Err(AppError::not_found("workflow execution not found")),
+        }
     }
 }
 

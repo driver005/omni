@@ -1,8 +1,12 @@
-use chrono::{DateTime, Utc};
 use errors::AppError;
-use sqlx::PgPool;
-use sqlx::Row;
-use sqlx::postgres::PgRow;
+use sea_orm::ConnectionTrait;
+use sea_orm::DatabaseConnection;
+use sea_orm::DbBackend;
+use sea_orm::DbErr;
+use sea_orm::QueryResult;
+use sea_orm::Statement;
+use sea_orm::Value;
+use sea_orm::sea_query::ArrayType;
 use uuid::Uuid;
 
 use crate::{OutboxEvent, OutboxStore};
@@ -35,25 +39,24 @@ WHERE id = ANY($1)";
 /// returns, which is why writers should keep timestamps monotonic.
 ///
 /// A normal dependency on the `database` crate is impossible: `database` depends on
-/// `orchestrator`, which depends on this crate. The store therefore takes the pool from
-/// [`database::Database::pool`] at the wiring layer and owns no pool of its own.
-/// The reference above is plain text because this crate cannot depend on `database`.
+/// `orchestrator`, which depends on this crate. The store therefore receives the SeaORM
+/// connection from the wiring layer at construction time and owns no connection of its own.
 #[derive(Debug, Clone)]
 pub struct PostgresOutboxStore {
-    pool: PgPool,
+    connection: DatabaseConnection,
 }
 
 impl PostgresOutboxStore {
-    /// Wraps a pool borrowed from a `database::Database`.
+    /// Wraps a connection provided by the wiring layer.
     #[must_use]
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(connection: DatabaseConnection) -> Self {
+        Self { connection }
     }
 
-    /// The wrapped pool.
+    /// The wrapped connection.
     #[must_use]
-    pub fn pool(&self) -> &PgPool {
-        &self.pool
+    pub fn connection(&self) -> &DatabaseConnection {
+        &self.connection
     }
 
     /// Marks several events delivered in one statement, returning how many rows matched.
@@ -64,11 +67,25 @@ impl PostgresOutboxStore {
         if event_ids.is_empty() {
             return Ok(0);
         }
-        let result = sqlx::query(MARK_DISPATCHED_SQL)
-            .bind(event_ids)
-            .execute(&self.pool)
+        let ids = Value::Array(
+            ArrayType::Uuid,
+            Some(Box::new(
+                event_ids
+                    .iter()
+                    .map(|id| (*id).into())
+                    .collect(),
+            )),
+        );
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            MARK_DISPATCHED_SQL,
+            vec![ids],
+        );
+        let result = self
+            .connection
+            .execute(statement)
             .await
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .map_err(Self::error)?;
         Ok(result.rows_affected())
     }
 
@@ -90,24 +107,28 @@ impl PostgresOutboxStore {
         MARK_DISPATCHED_SQL
     }
 
+    fn error(error: DbErr) -> AppError {
+        AppError::Storage(error.to_string())
+    }
+
     fn parse_id(&self, value: &str) -> Result<Uuid, AppError> {
         Uuid::parse_str(value)
             .map_err(|_| AppError::bad_request(format!("invalid outbox event id: {value}")))
     }
 
-    fn row_to_event(&self, row: &PgRow) -> Result<OutboxEvent, AppError> {
+    fn to_event(&self, row: &QueryResult) -> Result<OutboxEvent, AppError> {
         let id: Uuid = row
-            .try_get("id")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .try_get_by_index(0)
+            .map_err(Self::error)?;
         let topic: String = row
-            .try_get("topic")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .try_get_by_index(1)
+            .map_err(Self::error)?;
         let payload: String = row
-            .try_get("payload_ciphertext")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
-        let created_at: DateTime<Utc> = row
-            .try_get("created_at")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .try_get_by_index(2)
+            .map_err(Self::error)?;
+        let created_at = row
+            .try_get_by_index(3)
+            .map_err(Self::error)?;
         Ok(OutboxEvent::new(
             id.to_string(),
             topic,
@@ -122,15 +143,18 @@ impl PostgresOutboxStore {
 impl OutboxStore for PostgresOutboxStore {
     async fn append(&self, event: &OutboxEvent) -> Result<(), AppError> {
         let id = self.parse_id(event.event_id())?;
-        sqlx::query(APPEND_SQL)
-            .bind(id)
-            .bind(event.event_type())
-            .bind(event.payload())
-            .bind(event.created_at())
-            .execute(&self.pool)
+        let values: Vec<Value> = vec![
+            id.into(),
+            event.event_type().to_owned().into(),
+            event.payload().to_owned().into(),
+            event.created_at().into(),
+        ];
+        let statement = Statement::from_sql_and_values(DbBackend::Postgres, APPEND_SQL, values);
+        self.connection
+            .execute(statement)
             .await
             .map(|_| ())
-            .map_err(|error| AppError::Storage(error.to_string()))
+            .map_err(Self::error)
     }
 
     async fn pending(&self, limit: usize) -> Result<Vec<OutboxEvent>, AppError> {
@@ -138,13 +162,18 @@ impl OutboxStore for PostgresOutboxStore {
             return Ok(Vec::new());
         }
         let limit = i64::try_from(limit).unwrap_or(i64::MAX);
-        let rows = sqlx::query(PENDING_SQL)
-            .bind(limit)
-            .fetch_all(&self.pool)
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            PENDING_SQL,
+            vec![limit.into()],
+        );
+        let rows = self
+            .connection
+            .query_all(statement)
             .await
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+            .map_err(Self::error)?;
         rows.iter()
-            .map(|row| self.row_to_event(row))
+            .map(|row| self.to_event(row))
             .collect::<Result<Vec<_>, _>>()
     }
 

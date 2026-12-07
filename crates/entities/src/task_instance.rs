@@ -6,7 +6,7 @@ use uuid::Uuid;
 ///
 /// `control_token` is the only non-ciphertext payload field and is shape-validated by
 /// the control plane before it is stored.
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TaskInstance {
     pub id: Uuid,
     pub workflow_id: Uuid,

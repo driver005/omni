@@ -1,12 +1,19 @@
 use async_trait::async_trait;
 use contracts::MessageEnvelope;
-use entities::Message;
 use errors::AppError;
+use sea_orm::ConnectionTrait;
+use sea_orm::DatabaseConnection;
+use sea_orm::DbBackend;
+use sea_orm::DbErr;
+use sea_orm::QueryResult;
+use sea_orm::Statement;
+use sea_orm::Value;
+use uuid::Uuid;
 
 use crate::database::Database;
 use crate::id_parser::IdParser;
 use crate::message_store::MessageStore;
-use crate::sql_error_map::SqlErrorMap;
+use crate::sea_error_map::SeaErrorMap;
 
 const INSERT_MESSAGE_SQL: &str = "\
 INSERT INTO messages (id, recipient_key_id, model, payload_ciphertext, attempt, created_at)
@@ -29,11 +36,11 @@ WHERE id IN (
 RETURNING id, recipient_key_id, model, payload_ciphertext, attempt, lease_until,
           created_at, delivered_at, acked_at";
 
-const ACK_MESSAGE_SQL: &str = "\
-UPDATE messages SET acked_at = now(), lease_until = NULL WHERE id = $1";
+const ACK_MESSAGE_SQL: &str =
+    "UPDATE messages SET acked_at = now(), lease_until = NULL WHERE id = $1";
 
-const NACK_MESSAGE_SQL: &str = "\
-UPDATE messages SET lease_until = NULL WHERE id = $1 AND acked_at IS NULL";
+const NACK_MESSAGE_SQL: &str =
+    "UPDATE messages SET lease_until = NULL WHERE id = $1 AND acked_at IS NULL";
 
 const RENEW_MESSAGE_SQL: &str = "\
 UPDATE messages
@@ -59,14 +66,37 @@ impl PgMessageStore {
         &self.database
     }
 
-    fn to_envelope(&self, message: Message) -> MessageEnvelope {
-        MessageEnvelope {
-            message_id: message.id.to_string(),
-            model: message.model,
-            recipient_key_id: message.recipient_key_id,
-            ciphertext: message.payload_ciphertext,
-            created_at: message.created_at,
-        }
+    fn connection(&self) -> &DatabaseConnection {
+        self.database.connection()
+    }
+
+    fn error(&self, error: DbErr) -> AppError {
+        SeaErrorMap.map(error)
+    }
+
+    fn to_envelope(&self, row: &QueryResult) -> Result<MessageEnvelope, AppError> {
+        let id: Uuid = row
+            .try_get_by_index(0)
+            .map_err(|error| self.error(error))?;
+        let model: String = row
+            .try_get_by_index(2)
+            .map_err(|error| self.error(error))?;
+        let recipient_key_id: String = row
+            .try_get_by_index(1)
+            .map_err(|error| self.error(error))?;
+        let ciphertext: String = row
+            .try_get_by_index(3)
+            .map_err(|error| self.error(error))?;
+        let created_at = row
+            .try_get_by_index(6)
+            .map_err(|error| self.error(error))?;
+        Ok(MessageEnvelope {
+            message_id: id.to_string(),
+            model,
+            recipient_key_id,
+            ciphertext,
+            created_at,
+        })
     }
 }
 
@@ -74,16 +104,20 @@ impl PgMessageStore {
 impl MessageStore for PgMessageStore {
     async fn append(&self, envelope: &MessageEnvelope) -> Result<(), AppError> {
         let id = IdParser.uuid(&envelope.message_id)?;
-        sqlx::query(INSERT_MESSAGE_SQL)
-            .bind(id)
-            .bind(&envelope.recipient_key_id)
-            .bind(&envelope.model)
-            .bind(&envelope.ciphertext)
-            .bind(envelope.created_at)
-            .execute(self.database.pool())
+        let values: Vec<Value> = vec![
+            id.into(),
+            envelope.recipient_key_id.clone().into(),
+            envelope.model.clone().into(),
+            envelope.ciphertext.clone().into(),
+            envelope.created_at.into(),
+        ];
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, INSERT_MESSAGE_SQL, values);
+        self.connection()
+            .execute(statement)
             .await
             .map(|_| ())
-            .map_err(|error| SqlErrorMap.map(error))
+            .map_err(|error| self.error(error))
     }
 
     async fn claim(
@@ -95,26 +129,35 @@ impl MessageStore for PgMessageStore {
         if limit <= 0 {
             return Ok(Vec::new());
         }
-        let messages = sqlx::query_as::<_, Message>(CLAIM_MESSAGE_SQL)
-            .bind(recipient_key_id)
-            .bind(lease_seconds)
-            .bind(limit)
-            .fetch_all(self.database.pool())
+        let values: Vec<Value> = vec![
+            recipient_key_id.to_owned().into(),
+            lease_seconds.into(),
+            limit.into(),
+        ];
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, CLAIM_MESSAGE_SQL, values);
+        let rows = self
+            .connection()
+            .query_all(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
-        Ok(messages
-            .into_iter()
-            .map(|message| self.to_envelope(message))
-            .collect())
+            .map_err(|error| self.error(error))?;
+        rows.iter()
+            .map(|row| self.to_envelope(row))
+            .collect::<Result<Vec<_>, _>>()
     }
 
     async fn ack(&self, message_id: &str) -> Result<(), AppError> {
         let id = IdParser.uuid(message_id)?;
-        let result = sqlx::query(ACK_MESSAGE_SQL)
-            .bind(id)
-            .execute(self.database.pool())
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            ACK_MESSAGE_SQL,
+            vec![id.into()],
+        );
+        let result = self
+            .connection()
+            .execute(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         if result.rows_affected() == 0 {
             return Err(AppError::not_found("message not found"));
         }
@@ -123,11 +166,16 @@ impl MessageStore for PgMessageStore {
 
     async fn nack(&self, message_id: &str) -> Result<(), AppError> {
         let id = IdParser.uuid(message_id)?;
-        let result = sqlx::query(NACK_MESSAGE_SQL)
-            .bind(id)
-            .execute(self.database.pool())
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            NACK_MESSAGE_SQL,
+            vec![id.into()],
+        );
+        let result = self
+            .connection()
+            .execute(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         if result.rows_affected() == 0 {
             return Err(AppError::not_found("message not found or already acked"));
         }
@@ -136,12 +184,14 @@ impl MessageStore for PgMessageStore {
 
     async fn renew(&self, message_id: &str, lease_seconds: i64) -> Result<bool, AppError> {
         let id = IdParser.uuid(message_id)?;
-        let result = sqlx::query(RENEW_MESSAGE_SQL)
-            .bind(id)
-            .bind(lease_seconds)
-            .execute(self.database.pool())
+        let values: Vec<Value> = vec![id.into(), lease_seconds.into()];
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, RENEW_MESSAGE_SQL, values);
+        let result = self
+            .connection()
+            .execute(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         Ok(result.rows_affected() > 0)
     }
 }

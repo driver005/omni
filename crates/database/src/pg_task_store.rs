@@ -4,13 +4,19 @@ use contracts::TaskStatus;
 use contracts::TaskView;
 use entities::TaskInstance;
 use errors::AppError;
-use sqlx::Row;
-use sqlx::postgres::PgRow;
+use sea_orm::ConnectionTrait;
+use sea_orm::DatabaseConnection;
+use sea_orm::DbBackend;
+use sea_orm::DbErr;
+use sea_orm::QueryResult;
+use sea_orm::Statement;
+use sea_orm::Value;
+use sea_orm::sea_query::ArrayType;
 use uuid::Uuid;
 
 use crate::database::Database;
 use crate::id_parser::IdParser;
-use crate::sql_error_map::SqlErrorMap;
+use crate::sea_error_map::SeaErrorMap;
 use crate::task_store::TaskStore;
 
 const INSERT_TASK_SQL: &str = "\
@@ -111,24 +117,34 @@ impl PgTaskStore {
         &self.database
     }
 
-    fn row_to_task(&self, row: &PgRow) -> Result<TaskView, AppError> {
-        let id: Uuid = row.try_get("id").map_err(|error| SqlErrorMap.map(error))?;
+    fn connection(&self) -> &DatabaseConnection {
+        self.database.connection()
+    }
+
+    fn error(&self, error: DbErr) -> AppError {
+        SeaErrorMap.map(error)
+    }
+
+    fn to_task_view(&self, row: &QueryResult) -> Result<TaskView, AppError> {
+        let id: Uuid = row
+            .try_get_by_index(0)
+            .map_err(|error| self.error(error))?;
         let workflow_id: Uuid = row
-            .try_get("workflow_id")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get_by_index(1)
+            .map_err(|error| self.error(error))?;
         let status_text: String = row
-            .try_get("status")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get_by_index(4)
+            .map_err(|error| self.error(error))?;
         let status = TaskStatus::parse(&status_text)
             .ok_or_else(|| AppError::internal(format!("unknown task status: {status_text}")))?;
         let attempt: i32 = row
-            .try_get("attempt")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get_by_index(5)
+            .map_err(|error| self.error(error))?;
         let attempt =
             u32::try_from(attempt).map_err(|_| AppError::internal("task attempt is negative"))?;
         let control_token: Option<serde_json::Value> = row
-            .try_get("control_token")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get_by_index(15)
+            .map_err(|error| self.error(error))?;
         let control_token = match control_token {
             Some(value) => {
                 Some(serde_json::from_value::<ControlToken>(value).map_err(AppError::internal)?)
@@ -136,91 +152,101 @@ impl PgTaskStore {
             None => None,
         };
         let max_attempts: i32 = row
-            .try_get("max_attempts")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get_by_index(6)
+            .map_err(|error| self.error(error))?;
         let iteration: i32 = row
-            .try_get("iteration")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get_by_index(7)
+            .map_err(|error| self.error(error))?;
         let branch_index: Option<i32> = row
-            .try_get("branch_index")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get_by_index(8)
+            .map_err(|error| self.error(error))?;
         Ok(TaskView {
             id: id.to_string(),
             workflow_id: workflow_id.to_string(),
             node_id: row
-                .try_get("node_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(2)
+                .map_err(|error| self.error(error))?,
             task_type: row
-                .try_get("task_type")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(3)
+                .map_err(|error| self.error(error))?,
             status,
             attempt,
             max_attempts: u32::try_from(max_attempts).unwrap_or(0),
             iteration: u32::try_from(iteration).unwrap_or(0),
             branch_index: branch_index.and_then(|value| u32::try_from(value).ok()),
             join_node_id: row
-                .try_get("join_node_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(9)
+                .map_err(|error| self.error(error))?,
             result_key_id: row
-                .try_get("result_key_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(10)
+                .map_err(|error| self.error(error))?,
             input_ciphertext: row
-                .try_get("input_ciphertext")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(11)
+                .map_err(|error| self.error(error))?,
             input_key_id: row
-                .try_get("input_key_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(12)
+                .map_err(|error| self.error(error))?,
             output_ciphertext: row
-                .try_get("output_ciphertext")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(13)
+                .map_err(|error| self.error(error))?,
             output_key_id: row
-                .try_get("output_key_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(14)
+                .map_err(|error| self.error(error))?,
             control_token,
             lease_until: row
-                .try_get("lease_until")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(16)
+                .map_err(|error| self.error(error))?,
             created_at: row
-                .try_get("created_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(17)
+                .map_err(|error| self.error(error))?,
             updated_at: row
-                .try_get("updated_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get_by_index(18)
+                .map_err(|error| self.error(error))?,
         })
+    }
+
+    fn insert_values(&self, task: &TaskInstance) -> Vec<Value> {
+        vec![
+            task.id.into(),
+            task.workflow_id.into(),
+            task.workflow_execution_id.into(),
+            task.node_id.clone().into(),
+            task.task_type.clone().into(),
+            task.status.clone().into(),
+            task.attempt.into(),
+            task.max_attempts.into(),
+            task.input_ciphertext.clone().into(),
+            task.input_key_id.clone().into(),
+            task.output_ciphertext.clone().into(),
+            task.output_key_id.clone().into(),
+            task.control_token.clone().into(),
+            task.lease_until.into(),
+            task.worker_id.clone().into(),
+            task.error_code.clone().into(),
+            task.available_at.into(),
+            task.created_at.into(),
+            task.updated_at.into(),
+            task.branch_index.into(),
+            task.join_node_id.clone().into(),
+            task.iteration.into(),
+            task.result_key_id.clone().into(),
+        ]
     }
 }
 
 #[async_trait]
 impl TaskStore for PgTaskStore {
     async fn insert_task(&self, task: &TaskInstance) -> Result<(), AppError> {
-        sqlx::query(INSERT_TASK_SQL)
-            .bind(task.id)
-            .bind(task.workflow_id)
-            .bind(task.workflow_execution_id)
-            .bind(&task.node_id)
-            .bind(&task.task_type)
-            .bind(&task.status)
-            .bind(task.attempt)
-            .bind(task.max_attempts)
-            .bind(&task.input_ciphertext)
-            .bind(&task.input_key_id)
-            .bind(&task.output_ciphertext)
-            .bind(&task.output_key_id)
-            .bind(&task.control_token)
-            .bind(task.lease_until)
-            .bind(&task.worker_id)
-            .bind(&task.error_code)
-            .bind(task.available_at)
-            .bind(task.created_at)
-            .bind(task.updated_at)
-            .bind(task.branch_index)
-            .bind(&task.join_node_id)
-            .bind(task.iteration)
-            .bind(&task.result_key_id)
-            .execute(self.database.pool())
+        let statement = Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            INSERT_TASK_SQL,
+            self.insert_values(task),
+        );
+        self.connection()
+            .execute(statement)
             .await
             .map(|_| ())
-            .map_err(|error| SqlErrorMap.map(error))
+            .map_err(|error| self.error(error))
     }
 
     async fn claim(
@@ -233,16 +259,29 @@ impl TaskStore for PgTaskStore {
         if task_types.is_empty() || limit <= 0 {
             return Ok(Vec::new());
         }
-        let rows = sqlx::query(CLAIM_SQL)
-            .bind(worker_id)
-            .bind(lease_seconds)
-            .bind(task_types)
-            .bind(limit)
-            .fetch_all(self.database.pool())
+        let task_types = Value::Array(
+            ArrayType::String,
+            Some(Box::new(
+                task_types
+                    .iter()
+                    .map(|task_type| task_type.clone().into())
+                    .collect(),
+            )),
+        );
+        let values: Vec<Value> = vec![
+            worker_id.to_owned().into(),
+            lease_seconds.into(),
+            task_types,
+            limit.into(),
+        ];
+        let statement = Statement::from_sql_and_values(DbBackend::Postgres, CLAIM_SQL, values);
+        let rows = self
+            .connection()
+            .query_all(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         rows.iter()
-            .map(|row| self.row_to_task(row))
+            .map(|row| self.to_task_view(row))
             .collect::<Result<Vec<_>, _>>()
     }
 
@@ -259,15 +298,19 @@ impl TaskStore for PgTaskStore {
             Some(token) => Some(serde_json::to_value(token).map_err(AppError::internal)?),
             None => None,
         };
-        let result = sqlx::query(COMPLETE_SQL)
-            .bind(id)
-            .bind(worker_id)
-            .bind(output_ciphertext)
-            .bind(output_key_id)
-            .bind(control_token)
-            .execute(self.database.pool())
+        let values: Vec<Value> = vec![
+            id.into(),
+            worker_id.to_owned().into(),
+            output_ciphertext.to_owned().into(),
+            output_key_id.to_owned().into(),
+            control_token.into(),
+        ];
+        let statement = Statement::from_sql_and_values(DbBackend::Postgres, COMPLETE_SQL, values);
+        let result = self
+            .connection()
+            .execute(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         if result.rows_affected() == 0 {
             return Err(AppError::not_found("task is not leased by this worker"));
         }
@@ -276,12 +319,13 @@ impl TaskStore for PgTaskStore {
 
     async fn fail(&self, task_id: &str, error_code: &str) -> Result<(), AppError> {
         let id = IdParser.uuid(task_id)?;
-        let result = sqlx::query(FAIL_SQL)
-            .bind(id)
-            .bind(error_code)
-            .execute(self.database.pool())
+        let values: Vec<Value> = vec![id.into(), error_code.to_owned().into()];
+        let statement = Statement::from_sql_and_values(DbBackend::Postgres, FAIL_SQL, values);
+        let result = self
+            .connection()
+            .execute(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         if result.rows_affected() == 0 {
             return Err(AppError::not_found("task not found"));
         }
@@ -295,21 +339,24 @@ impl TaskStore for PgTaskStore {
         lease_seconds: i64,
     ) -> Result<bool, AppError> {
         let id = IdParser.uuid(task_id)?;
-        let result = sqlx::query(RENEW_SQL)
-            .bind(id)
-            .bind(worker_id)
-            .bind(lease_seconds)
-            .execute(self.database.pool())
+        let values: Vec<Value> = vec![id.into(), worker_id.to_owned().into(), lease_seconds.into()];
+        let statement = Statement::from_sql_and_values(DbBackend::Postgres, RENEW_SQL, values);
+        let result = self
+            .connection()
+            .execute(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         Ok(result.rows_affected() > 0)
     }
 
     async fn requeue_expired(&self) -> Result<u64, AppError> {
-        let result = sqlx::query(REQUEUE_EXPIRED_SQL)
-            .execute(self.database.pool())
+        let statement =
+            Statement::from_sql_and_values(DbBackend::Postgres, REQUEUE_EXPIRED_SQL, Vec::new());
+        let result = self
+            .connection()
+            .execute(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         Ok(result.rows_affected())
     }
 
@@ -318,13 +365,14 @@ impl TaskStore for PgTaskStore {
         let sql = format!(
             "SELECT {SELECT_TASK_COLUMNS} FROM task_instances WHERE workflow_execution_id = $1 ORDER BY created_at"
         );
-        let rows = sqlx::query(&sql)
-            .bind(id)
-            .fetch_all(self.database.pool())
+        let statement = Statement::from_sql_and_values(DbBackend::Postgres, sql, vec![id.into()]);
+        let rows = self
+            .connection()
+            .query_all(statement)
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| self.error(error))?;
         rows.iter()
-            .map(|row| self.row_to_task(row))
+            .map(|row| self.to_task_view(row))
             .collect::<Result<Vec<_>, _>>()
     }
 }

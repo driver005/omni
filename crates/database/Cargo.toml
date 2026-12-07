@@ -14,8 +14,8 @@ schema.workspace = true
 contracts.workspace = true
 migrations.workspace = true
 interfaces.workspace = true
-sqlx = { workspace = true, features = ["json"] }
 async-trait.workspace = true
+futures.workspace = true
 uuid.workspace = true
 chrono.workspace = true
 serde.workspace = true

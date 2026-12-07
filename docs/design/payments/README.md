@@ -2,9 +2,9 @@
 
 Status: in progress. The control-plane primitives, payment schema, generated entities, routing
 engine, routing worker, eighteen connector workers, outbox store and merchant webhook relay
-exist. The payment HTTP surface covers create, get, confirm, capture, refund, void and refund
-lookup. Sync, attempts listing and merchant-facing endpoint management are missing. Each
-document marks its own status.
+exist. The payment HTTP surface covers create, get, confirm, capture, refund, void, provider
+sync and refund lookup. Attempts listing, refund sync and merchant-facing endpoint management are
+missing. Each document marks its own status.
 
 This directory specifies a Hyperswitch-shaped payment switch on the existing blind
 orchestration platform. The target is feature parity at the resource and lifecycle level, not

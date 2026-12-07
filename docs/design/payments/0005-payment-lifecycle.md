@@ -245,7 +245,7 @@ The implemented routes are in `app/crates/api/src/api_operation.rs` and dispatch
 | `POST /v1/payments/{id}/confirm` | confirm and start authorization | required | implemented |
 | `POST /v1/payments/{id}/capture` | capture authorized amount | required | implemented, metadata only |
 | `POST /v1/payments/{id}/cancel` | cancel before capture | required | planned |
-| `POST /v1/payments/{id}/sync` | pull provider state | optional | planned |
+| `POST /v1/payments/{id}/sync` | pull provider state | optional | implemented |
 | `POST /v1/payments/{id}/void` | cancel before capture | required | implemented |
 | `GET /v1/payments/{id}/attempts` | list attempts | n/a | planned |
 | `POST /v1/payments/{id}/refund` | convenience refund | required | implemented, metadata only |

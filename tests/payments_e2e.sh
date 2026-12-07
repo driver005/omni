@@ -39,7 +39,8 @@ cat >"${WORK}/rules.json" <<'JSON'
 ]
 JSON
 
-(cd "${ROOT}" && cargo build -p server -p routing-worker -p connectors --bin connector-stripe -p payment-client -p webhook-dispatcher >/dev/null)
+(cd "${ROOT}" && cargo build -p server -p routing-worker -p payment-client -p webhook-dispatcher >/dev/null \
+    && cargo build -p connectors --bin connector-stripe >/dev/null)
 
 WEBHOOK_LOG="${WORK}/webhooks.jsonl"
 export WEBHOOK_LOG
@@ -58,7 +59,7 @@ APP_ENGINE_URL="${BASE}" APP_WORKER_ID="routing-1" APP_WORKER_TASK_TYPES="route.
     "${BIN}/routing-worker" >"${WORK}/routing.log" 2>&1 &
 PIDS+=("$!")
 
-APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize,stripe.capture,stripe.refund,stripe.void" \
+APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize,stripe.capture,stripe.refund,stripe.void,stripe.sync" \
     APP_WEBHOOK_SECRET="${SECRET}" STRIPE_SECRET_KEY="sk_test_mock" \
     STRIPE_BASE_URL="http://127.0.0.1:${STRIPE_PORT}" \
     "${BIN}/connector-stripe" >"${WORK}/stripe-worker.log" 2>&1 &
@@ -174,6 +175,18 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
         "select status from payment_intents order by created_at desc limit 1" | head -n1)"
     [[ "${VOID_STATUS}" == "canceled" ]] || fail "void status '${VOID_STATUS}', expected canceled"
     echo "ok: void advanced to canceled"
+    APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-3" \
+        APP_ROUTER_KEY_ID="routing-1" APP_CONNECTOR_KEY_ID="stripe-1" \
+        APP_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \
+        APP_OPERATION="sync" APP_MERCHANT_ID="${APP_MERCHANT_ID}" \
+        timeout 60 "${BIN}/payment-client" >"${WORK}/sync.log" 2>&1 \
+        || { cat "${WORK}/sync.log"; fail "sync payment client"; }
+    grep -q '"state":"SYNCED"' "${WORK}/sync.log" || { cat "${WORK}/sync.log"; fail "sync did not complete"; }
+    grep -q 'succeeded' "${WORK}/sync.log" || { cat "${WORK}/sync.log"; fail "sync result missing provider state"; }
+    SYNC_EXEC_ID="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select sync_execution_id from payment_intents order by created_at desc limit 1" | head -n1)"
+    [[ -n "${SYNC_EXEC_ID}" ]] || fail "sync execution id was not recorded"
+    echo "ok: provider sync returned the sealed provider state"
 fi
 
 

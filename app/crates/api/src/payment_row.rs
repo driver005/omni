@@ -13,6 +13,7 @@ pub(crate) struct PaymentRow {
     pub(crate) connector_id: String,
     pub(crate) capture_execution_id: Option<uuid::Uuid>,
     pub(crate) void_execution_id: Option<uuid::Uuid>,
+    pub(crate) sync_execution_id: Option<uuid::Uuid>,
     pub(crate) workflow_execution_id: Option<uuid::Uuid>,
     pub(crate) created_at: DateTime<Utc>,
     pub(crate) updated_at: DateTime<Utc>,
@@ -27,6 +28,7 @@ impl PaymentRow {
             status: self.status,
             attempt_count: self.attempt_count,
             workflow_execution_id: self.workflow_execution_id.map(|id| id.to_string()),
+            sync_execution_id: self.sync_execution_id.map(|id| id.to_string()),
             created_at: self.created_at,
             updated_at: self.updated_at,
         }

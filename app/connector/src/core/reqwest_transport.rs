@@ -113,6 +113,32 @@ impl HttpTransport for ReqwestTransport {
         };
         Ok((status, parsed))
     }
+
+    async fn get_json(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+    ) -> Result<(u16, Value), ConnectorError> {
+        let mut request = self.client.get(url);
+        for (name, value) in headers {
+            request = request.header(name, value);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|error| ConnectorError::transport(error.to_string()))?;
+        let status = response.status().as_u16();
+        let text = response
+            .text()
+            .await
+            .map_err(|error| ConnectorError::transport(error.to_string()))?;
+        let parsed = if text.trim().is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_str(&text).unwrap_or(Value::String(text))
+        };
+        Ok((status, parsed))
+    }
 }
 
 #[cfg(test)]

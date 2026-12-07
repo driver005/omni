@@ -16,6 +16,8 @@ pub struct PaymentView {
     pub attempt_count: i32,
     /// Orchestrator execution advancing the intent, once confirmed.
     pub workflow_execution_id: Option<String>,
+    /// Latest provider-sync execution, when one was started.
+    pub sync_execution_id: Option<String>,
     /// Creation time.
     pub created_at: DateTime<Utc>,
     /// Last state change time.

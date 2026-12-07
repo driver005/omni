@@ -40,7 +40,7 @@ INSERT INTO idempotency_keys (
 const SELECT_PAYMENT_SQL: &str = "\
 SELECT id, merchant_id, status, attempt_count, result_key_id,
        connector_id, workflow_execution_id, capture_execution_id, void_execution_id,
-       created_at, updated_at
+       sync_execution_id, created_at, updated_at
 FROM payment_intents
 WHERE id = $1";
 
@@ -87,6 +87,11 @@ WHERE id = $1";
 const UPDATE_VOID_SQL: &str = "\
 UPDATE payment_intents
 SET status = 'processing', void_execution_id = $2, updated_at = $3
+WHERE id = $1";
+
+const UPDATE_SYNC_SQL: &str = "\
+UPDATE payment_intents
+SET sync_execution_id = $2, updated_at = $3
 WHERE id = $1";
 
 const INSERT_REFUND_WORKFLOW_SQL: &str = "\
@@ -201,6 +206,7 @@ impl PaymentApi {
             status: STATUS_REQUIRES_CONFIRMATION.to_owned(),
             attempt_count: 0,
             workflow_execution_id: None,
+            sync_execution_id: None,
             created_at: now,
             updated_at: now,
         })
@@ -349,6 +355,57 @@ impl PaymentApi {
             .map_err(|error| SqlErrorMap.map(error))?;
         row.status = STATUS_PROCESSING.to_owned();
         row.void_execution_id = Some(execution_id);
+        row.updated_at = now;
+        Ok(row.into_view())
+    }
+
+    /// Starts a provider sync and returns the execution that will carry the sealed result.
+    ///
+    /// The local status does not move: the connector state is sealed to the requester, so the
+    /// server cannot read it and must not guess.
+    ///
+    /// # Errors
+    ///
+    /// Returns a conflict when the intent is unconfirmed or has no connector.
+    pub async fn sync(
+        &self,
+        id: &str,
+        request: payments::SyncPayment,
+    ) -> Result<PaymentView, AppError> {
+        request.validate()?;
+        let mut row = self.load(id).await?;
+        if request.payment_id != row.id {
+            return Err(AppError::bad_request(
+                "payment_id does not match the requested payment",
+            ));
+        }
+        if row.status == STATUS_REQUIRES_CONFIRMATION {
+            return Err(AppError::conflict(
+                "cannot sync a payment before confirmation",
+            ));
+        }
+        if row.connector_id.is_empty() {
+            return Err(AppError::conflict("payment has no connector to sync"));
+        }
+        let workflow_name = format!("{}-sync", self.config.workflow_name);
+        let execution_id = self
+            .start_connector_execution(
+                &workflow_name,
+                &format!("{}.sync", row.connector_id),
+                &request.payload_ciphertext,
+                &request.payload_key_id,
+                &row.result_key_id,
+            )
+            .await?;
+        let now = self.now()?;
+        sqlx::query(UPDATE_SYNC_SQL)
+            .bind(row.id)
+            .bind(execution_id)
+            .bind(now)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        row.sync_execution_id = Some(execution_id);
         row.updated_at = now;
         Ok(row.into_view())
     }
@@ -612,6 +669,9 @@ impl PaymentApi {
                 .map_err(|error| SqlErrorMap.map(error))?,
             void_execution_id: row
                 .try_get("void_execution_id")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            sync_execution_id: row
+                .try_get("sync_execution_id")
                 .map_err(|error| SqlErrorMap.map(error))?,
             workflow_execution_id: row
                 .try_get("workflow_execution_id")

@@ -20,4 +20,16 @@ pub trait HttpTransport: Send + Sync {
         headers: &[(String, String)],
         body: Value,
     ) -> Result<(u16, Value), ConnectorError>;
+
+    /// Fetches `url` with `headers` and returns `(status, body)`.
+    ///
+    /// The default implementation reports the method as unsupported so transports that only
+    /// need to post stay simple; the reqwest transport overrides it.
+    async fn get_json(
+        &self,
+        _url: &str,
+        _headers: &[(String, String)],
+    ) -> Result<(u16, Value), ConnectorError> {
+        Err(ConnectorError::unsupported("get_json"))
+    }
 }

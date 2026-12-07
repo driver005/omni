@@ -48,4 +48,12 @@ pub trait Connector: Send + Sync {
     ) -> Result<ConnectorResponse, ConnectorError> {
         Err(ConnectorError::unsupported("payout"))
     }
+
+    /// Pulls the provider's current state for a payment reference.
+    ///
+    /// Read-only: nothing is reserved, captured or refunded. The response carries the provider
+    /// status so the caller can reconcile its own view.
+    async fn sync(&self, _request: &ConnectorRequest) -> Result<ConnectorResponse, ConnectorError> {
+        Err(ConnectorError::unsupported("sync"))
+    }
 }

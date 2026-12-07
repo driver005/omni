@@ -27,6 +27,7 @@ mod refund;
 mod refund_builder;
 mod refund_payment;
 mod refund_status;
+mod sync_payment;
 mod void_payment;
 
 pub use capture_payment::CapturePayment;
@@ -52,4 +53,5 @@ pub use refund::Refund;
 pub use refund_builder::RefundBuilder;
 pub use refund_payment::RefundPayment;
 pub use refund_status::RefundStatus;
+pub use sync_payment::SyncPayment;
 pub use void_payment::VoidPayment;

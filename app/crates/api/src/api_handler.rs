@@ -238,6 +238,12 @@ impl ApiHandler {
                 let view = self.state.payments().void(&id, input).await?;
                 response.ok(&view)
             }
+            ApiOperation::PaymentSync => {
+                let id = self.path_param(&request, "id")?;
+                let input: payments::SyncPayment = body.parse(&request)?;
+                let view = self.state.payments().sync(&id, input).await?;
+                response.ok(&view)
+            }
             ApiOperation::RefundGet => {
                 let id = self.path_param(&request, "id")?;
                 let view = self.state.payments().get_refund(&id).await?;

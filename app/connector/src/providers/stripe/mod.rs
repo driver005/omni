@@ -237,6 +237,24 @@ impl Connector for StripeConnector {
         self.post("/v1/refunds", request, Value::Object(body)).await
     }
 
+    async fn sync(&self, request: &ConnectorRequest) -> Result<ConnectorResponse, ConnectorError> {
+        request.validate()?;
+        let reference = request.payment_method_token.trim();
+        if reference.is_empty() {
+            return Err(ConnectorError::invalid_request(
+                "payment reference is required",
+            ));
+        }
+        let (status, body) = self
+            .transport
+            .get_json(
+                &self.endpoint(&format!("/v1/payment_intents/{reference}")),
+                &self.headers(&request.idempotency_key),
+            )
+            .await?;
+        self.response(status, body)
+    }
+
     async fn payout(
         &self,
         request: &ConnectorRequest,
@@ -301,6 +319,7 @@ impl Provider for Stripe {
     ];
     const CURRENCIES: &'static [&'static str] = CURRENCIES;
     const COUNTRIES: &'static [&'static str] = COUNTRIES;
+    const SUPPORTS_SYNC: bool = true;
     const CREDENTIALS: &'static [CredentialField] = &[
         CredentialField::secret("secret_key", &["STRIPE_SECRET_KEY"]),
         CredentialField::url("base_url", &["STRIPE_BASE_URL"]).default(DEFAULT_STRIPE_BASE_URL),
@@ -332,6 +351,7 @@ mod tests {
 
     #[derive(Debug, Clone)]
     struct Call {
+        method: String,
         url: String,
         headers: Vec<(String, String)>,
         body: Value,
@@ -374,9 +394,25 @@ mod tests {
             body: Value,
         ) -> Result<(u16, Value), ConnectorError> {
             self.calls.lock().expect("calls").push(Call {
+                method: "POST".to_owned(),
                 url: url.to_owned(),
                 headers: headers.to_vec(),
                 body,
+            });
+            let response = self.response.lock().expect("response").clone();
+            Ok(response)
+        }
+
+        async fn get_json(
+            &self,
+            url: &str,
+            headers: &[(String, String)],
+        ) -> Result<(u16, Value), ConnectorError> {
+            self.calls.lock().expect("calls").push(Call {
+                method: "GET".to_owned(),
+                url: url.to_owned(),
+                headers: headers.to_vec(),
+                body: Value::Null,
             });
             let response = self.response.lock().expect("response").clone();
             Ok(response)
@@ -498,6 +534,43 @@ mod tests {
         assert_eq!(call.url, "https://api.stripe.test/v1/refunds");
         assert_eq!(call.body["payment_intent"], "pi_123");
         assert_eq!(call.body["amount"], 250);
+    }
+
+    #[tokio::test]
+    async fn sync_gets_the_payment_intent() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"id": "pi_sync_1", "status": "succeeded"}),
+        ));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-sync", 0, "USD", "pi_sync_1");
+
+        let response = connector.sync(&request).await.expect("sync");
+        assert_eq!(response.provider_reference, "pi_sync_1");
+        assert_eq!(response.status, "succeeded");
+
+        let call = transport.last();
+        assert_eq!(call.method, "GET");
+        assert_eq!(
+            call.url,
+            "https://api.stripe.test/v1/payment_intents/pi_sync_1"
+        );
+        assert!(
+            call.headers
+                .iter()
+                .any(|(name, value)| name == "Authorization" && value == "Bearer sk_test_secret")
+        );
+    }
+
+    #[tokio::test]
+    async fn sync_rejects_an_empty_reference() {
+        let transport = Arc::new(FakeTransport::new(200, json!({})));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-sync", 0, "USD", "  ");
+
+        let error = connector.sync(&request).await.expect_err("no reference");
+        assert_eq!(error.code(), "invalid_request");
+        assert_eq!(transport.count(), 0);
     }
 
     #[tokio::test]

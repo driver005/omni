@@ -16,6 +16,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if not self.headers.get("Authorization", "").startswith("Bearer "):
+            self.send_response(401)
+            self.end_headers()
+            return
+        if path.startswith("/v1/payment_intents/"):
+            reference = path.rsplit("/", 1)[-1]
+            self._reply(
+                {"id": reference, "status": "succeeded", "object": "payment_intent"}
+            )
+            return
+        self.send_response(404)
+        self.end_headers()
+
     def do_POST(self):
         length = int(self.headers.get("content-length", "0"))
         raw = self.rfile.read(length)

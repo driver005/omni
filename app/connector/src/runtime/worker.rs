@@ -126,13 +126,26 @@ impl<P: Provider> Worker<P> {
             context.responder().open(context.identity(), &ciphertext)?;
         let request: ConnectorRequest =
             serde_json::from_str(&plaintext).map_err(errors::AppError::from)?;
-        let operation = Operation::from_task_type(connector_id, &task.task_type)
-            .filter(|operation| P::OPERATIONS.contains(operation))
-            .ok_or_else(|| {
-                errors::AppError::bad_request(format!("unsupported task type: {}", task.task_type))
-            })?;
-        let response =
-            TaskDispatcher::dispatch(context.connector().as_ref(), operation, &request).await?;
+        let response = if task.task_type == format!("{connector_id}.sync") {
+            if !P::SUPPORTS_SYNC {
+                return Err(errors::AppError::bad_request(format!(
+                    "unsupported task type: {}",
+                    task.task_type
+                ))
+                .into());
+            }
+            context.connector().sync(&request).await?
+        } else {
+            let operation = Operation::from_task_type(connector_id, &task.task_type)
+                .filter(|operation| P::OPERATIONS.contains(operation))
+                .ok_or_else(|| {
+                    errors::AppError::bad_request(format!(
+                        "unsupported task type: {}",
+                        task.task_type
+                    ))
+                })?;
+            TaskDispatcher::dispatch(context.connector().as_ref(), operation, &request).await?
+        };
         let output = serde_json::to_string(&response).map_err(errors::AppError::internal)?;
         let ciphertext = context
             .encryptor()

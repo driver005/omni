@@ -32,6 +32,9 @@ pub trait Provider: Send + Sync + 'static {
     /// Capabilities advertised beyond the ones implied by [`Self::OPERATIONS`].
     const EXTRA_CAPABILITIES: &'static [Capability] = &[];
 
+    /// Whether the provider implements the read-only `sync` operation.
+    const SUPPORTS_SYNC: bool = false;
+
     /// Builds the connector from validated credentials.
     ///
     /// # Errors
@@ -80,15 +83,22 @@ pub trait Provider: Send + Sync + 'static {
     /// Qualified task types for this provider, in lifecycle order.
     #[must_use]
     fn task_types() -> Vec<String> {
-        Self::OPERATIONS
+        let mut task_types: Vec<String> = Self::OPERATIONS
             .iter()
             .map(|operation| operation.task_type(Self::ID))
-            .collect()
+            .collect();
+        if Self::SUPPORTS_SYNC {
+            task_types.push(format!("{}.sync", Self::ID));
+        }
+        task_types
     }
 
     /// Whether a qualified task type belongs to this provider and an implemented operation.
     #[must_use]
     fn accepts_task_type(value: &str) -> bool {
+        if Self::SUPPORTS_SYNC && value == format!("{}.sync", Self::ID) {
+            return true;
+        }
         Operation::from_task_type(Self::ID, value)
             .is_some_and(|operation| Self::OPERATIONS.contains(&operation))
     }

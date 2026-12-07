@@ -202,10 +202,18 @@ impl PaymentClient {
     ) -> Result<(), AppError> {
         let payment_uuid = uuid::Uuid::parse_str(payment_id).map_err(AppError::internal)?;
         let encryptor = TaskEncryptor;
-        if self.config.operation() == "void" {
-            return self
-                .void_payment(identity, payment_id, provider_reference)
-                .await;
+        match self.config.operation() {
+            "void" => {
+                return self
+                    .void_payment(identity, payment_id, provider_reference)
+                    .await;
+            }
+            "sync" => {
+                return self
+                    .sync_payment(identity, payment_id, provider_reference)
+                    .await;
+            }
+            _ => {}
         }
         let capture_payload = json!({
             "idempotency_key": format!("capture-{}", uuid::Uuid::now_v7()),
@@ -271,6 +279,49 @@ impl PaymentClient {
             .ok_or_else(|| AppError::internal("refund response missing id"))?;
         self.wait_for_refund(refund_id).await?;
         println!("{}", json!({"state": "REFUNDED", "refund_id": refund_id}));
+        Ok(())
+    }
+
+    async fn sync_payment(
+        &self,
+        identity: &ClientIdentity,
+        payment_id: &str,
+        provider_reference: &str,
+    ) -> Result<(), AppError> {
+        let payment_uuid = uuid::Uuid::parse_str(payment_id).map_err(AppError::internal)?;
+        let payload = json!({
+            "idempotency_key": format!("sync-{}", uuid::Uuid::now_v7()),
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "payment_method_token": provider_reference,
+            "metadata": {},
+        })
+        .to_string();
+        let sealed = TaskEncryptor
+            .seal(
+                &self.transport,
+                identity,
+                self.config.connector_key_id(),
+                &payload,
+            )
+            .await?;
+        let view: serde_json::Value = self
+            .transport
+            .post_json(
+                &format!("/v1/payments/{payment_id}/sync"),
+                &payments::SyncPayment::new(payment_uuid, sealed, self.config.connector_key_id())?,
+            )
+            .await?;
+        let execution_id = view["sync_execution_id"]
+            .as_str()
+            .ok_or_else(|| AppError::internal("sync response has no execution id"))?
+            .to_owned();
+        self.wait_for_completion(&execution_id).await?;
+        let result = self.decrypt_result(identity, &execution_id).await?;
+        println!(
+            "{}",
+            json!({"state": "SYNCED", "payment_id": payment_id, "result": result})
+        );
         Ok(())
     }
 

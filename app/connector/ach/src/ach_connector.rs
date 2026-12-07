@@ -1,0 +1,587 @@
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use connector::{
+    Connector, ConnectorError, ConnectorManifest, ConnectorRequest, ConnectorResponse,
+    HttpTransport,
+};
+use serde_json::{Map, Value, json};
+
+use crate::ach_connector_builder::AchConnectorBuilder;
+use crate::ach_error::AchError;
+
+/// ACH gateway root used when `ACH_BASE_URL` is unset.
+pub const DEFAULT_ACH_BASE_URL: &str = "https://bank-gateway.local/ach";
+
+/// Currency used when the request does not name one.
+pub const DEFAULT_ACH_CURRENCY: &str = "USD";
+
+/// Currencies the connector advertises.
+pub(crate) const CURRENCIES: &[&str] = &["USD"];
+
+/// Countries the connector advertises.
+pub(crate) const COUNTRIES: &[&str] = &["US"];
+
+/// ACH connector over the provider-neutral [`Connector`] surface.
+///
+/// The API key is never serialized or logged; [`std::fmt::Debug`] redacts it. Bodies are JSON
+/// and every call carries the caller's `Idempotency-Key` plus a bearer token.
+pub struct AchConnector {
+    manifest: ConnectorManifest,
+    base_url: String,
+    api_key: String,
+    transport: Arc<dyn HttpTransport>,
+}
+
+impl AchConnector {
+    /// Starts a builder with the required API key.
+    #[must_use]
+    pub fn builder(api_key: impl Into<String>) -> AchConnectorBuilder {
+        AchConnectorBuilder::new(api_key)
+    }
+
+    /// Builds a connector from `ACH_API_KEY` and `ACH_BASE_URL`.
+    ///
+    /// A missing or empty key is rejected. The gateway root defaults to
+    /// [`DEFAULT_ACH_BASE_URL`].
+    pub fn from_env() -> Result<Self, ConnectorError> {
+        let api_key = std::env::var("ACH_API_KEY").map_err(|_| {
+            ConnectorError::new("missing_api_key", "ACH_API_KEY is required", false)
+        })?;
+        let base_url = std::env::var("ACH_BASE_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_ACH_BASE_URL.to_owned());
+        Self::builder(api_key).base_url(base_url).build()
+    }
+
+    /// Provider base URL without a trailing slash.
+    #[must_use]
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
+    /// Currency used when a request does not specify one.
+    #[must_use]
+    pub fn default_currency(&self) -> &str {
+        DEFAULT_ACH_CURRENCY
+    }
+
+    /// Assembles a validated connector from its builder inputs.
+    pub(crate) fn assemble(
+        manifest: ConnectorManifest,
+        base_url: String,
+        api_key: String,
+        transport: Arc<dyn HttpTransport>,
+    ) -> Self {
+        Self {
+            manifest,
+            base_url,
+            api_key,
+            transport,
+        }
+    }
+
+    fn endpoint(&self, path: &str) -> String {
+        format!("{}{}", self.base_url, path)
+    }
+
+    fn headers(&self, idempotency_key: &str) -> Vec<(String, String)> {
+        vec![
+            (
+                "Authorization".to_owned(),
+                format!("Bearer {}", self.api_key),
+            ),
+            ("Idempotency-Key".to_owned(), idempotency_key.to_owned()),
+            ("Content-Type".to_owned(), "application/json".to_owned()),
+        ]
+    }
+
+    async fn post(
+        &self,
+        path: &str,
+        request: &ConnectorRequest,
+        body: Value,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        let (status, response) = self
+            .transport
+            .post_json(
+                &self.endpoint(path),
+                &self.headers(&request.idempotency_key),
+                body,
+            )
+            .await?;
+        self.response(status, response)
+    }
+
+    fn response(&self, status: u16, body: Value) -> Result<ConnectorResponse, ConnectorError> {
+        if !(200..300).contains(&status) {
+            return Err(AchError::from_response(status, &body));
+        }
+        let reference = body
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| {
+                ConnectorError::new(
+                    "invalid_provider_response",
+                    "provider response is missing an id",
+                    false,
+                )
+            })?;
+        let provider_status = body
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown");
+        Ok(ConnectorResponse::new(
+            reference.to_owned(),
+            provider_status.to_owned(),
+            body,
+        ))
+    }
+
+    fn request_currency(&self, request: &ConnectorRequest) -> String {
+        let currency = request.currency.trim();
+        if currency.is_empty() {
+            self.default_currency().to_owned()
+        } else {
+            currency.to_ascii_uppercase()
+        }
+    }
+
+    fn validate(&self, request: &ConnectorRequest) -> Result<(), ConnectorError> {
+        let mut normalized = request.clone();
+        if normalized.currency.trim().is_empty() {
+            normalized.currency = self.default_currency().to_owned();
+        }
+        normalized.validate()
+    }
+
+    fn require_amount(&self, request: &ConnectorRequest) -> Result<(), ConnectorError> {
+        if request.amount_minor <= 0 {
+            return Err(ConnectorError::invalid_request(
+                "amount must be greater than zero",
+            ));
+        }
+        Ok(())
+    }
+
+    fn details(&self, request: &ConnectorRequest) -> Map<String, Value> {
+        let mut body = Map::new();
+        body.insert("amount_minor".to_owned(), json!(request.amount_minor));
+        body.insert("currency".to_owned(), json!(self.request_currency(request)));
+        body.insert("idempotency_key".to_owned(), json!(request.idempotency_key));
+        body.insert("metadata".to_owned(), request.metadata.clone());
+        body
+    }
+
+    fn bank_body(&self, request: &ConnectorRequest) -> Value {
+        let mut body = self.details(request);
+        body.insert("bank_token".to_owned(), json!(request.payment_method_token));
+        Value::Object(body)
+    }
+
+    fn payment_path(reference: &str, action: &str) -> String {
+        format!("/v1/payments/{reference}/{action}")
+    }
+}
+
+#[async_trait]
+impl Connector for AchConnector {
+    fn manifest(&self) -> &ConnectorManifest {
+        &self.manifest
+    }
+
+    async fn authorize(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        self.validate(request)?;
+        self.require_amount(request)?;
+        let body = self.bank_body(request);
+        self.post("/v1/payments", request, body).await
+    }
+
+    async fn capture(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        self.validate(request)?;
+        if request.amount_minor < 0 {
+            return Err(ConnectorError::invalid_request(
+                "capture amount must not be negative",
+            ));
+        }
+        let body = Value::Object(self.details(request));
+        self.post(
+            &Self::payment_path(&request.payment_method_token, "capture"),
+            request,
+            body,
+        )
+        .await
+    }
+
+    async fn void(&self, request: &ConnectorRequest) -> Result<ConnectorResponse, ConnectorError> {
+        self.validate(request)?;
+        let mut body = Map::new();
+        body.insert("idempotency_key".to_owned(), json!(request.idempotency_key));
+        body.insert("metadata".to_owned(), request.metadata.clone());
+        self.post(
+            &Self::payment_path(&request.payment_method_token, "cancel"),
+            request,
+            Value::Object(body),
+        )
+        .await
+    }
+
+    async fn refund(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        self.validate(request)?;
+        if request.amount_minor < 0 {
+            return Err(ConnectorError::invalid_request(
+                "refund amount must not be negative",
+            ));
+        }
+        let body = Value::Object(self.details(request));
+        self.post(
+            &Self::payment_path(&request.payment_method_token, "refunds"),
+            request,
+            body,
+        )
+        .await
+    }
+
+    async fn payout(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        self.validate(request)?;
+        self.require_amount(request)?;
+        let body = self.bank_body(request);
+        self.post("/v1/payouts", request, body).await
+    }
+}
+
+impl std::fmt::Debug for AchConnector {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("AchConnector")
+            .field("manifest", &self.manifest)
+            .field("base_url", &self.base_url)
+            .field("api_key", &"<redacted>")
+            .finish_non_exhaustive()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use async_trait::async_trait;
+    use connector::{
+        Capability, Connector, ConnectorError, ConnectorRequest, ConnectorResponse, HttpTransport,
+    };
+    use serde_json::{Value, json};
+
+    use super::{AchConnector, DEFAULT_ACH_BASE_URL, DEFAULT_ACH_CURRENCY};
+
+    #[derive(Debug, Clone)]
+    struct Call {
+        url: String,
+        headers: Vec<(String, String)>,
+        body: Value,
+    }
+
+    #[derive(Debug)]
+    struct FakeTransport {
+        calls: Mutex<Vec<Call>>,
+        response: Mutex<(u16, Value)>,
+    }
+
+    impl FakeTransport {
+        fn new(status: u16, body: Value) -> Self {
+            Self {
+                calls: Mutex::new(Vec::new()),
+                response: Mutex::new((status, body)),
+            }
+        }
+
+        fn last(&self) -> Call {
+            self.calls
+                .lock()
+                .expect("calls")
+                .last()
+                .cloned()
+                .expect("one call")
+        }
+
+        fn count(&self) -> usize {
+            self.calls.lock().expect("calls").len()
+        }
+    }
+
+    #[async_trait]
+    impl HttpTransport for FakeTransport {
+        async fn post_json(
+            &self,
+            url: &str,
+            headers: &[(String, String)],
+            body: Value,
+        ) -> Result<(u16, Value), ConnectorError> {
+            self.calls.lock().expect("calls").push(Call {
+                url: url.to_owned(),
+                headers: headers.to_vec(),
+                body,
+            });
+            let response = self.response.lock().expect("response").clone();
+            Ok(response)
+        }
+    }
+
+    const API_KEY: &str = "ach-secret-key";
+
+    fn connector(transport: Arc<FakeTransport>) -> AchConnector {
+        AchConnector::builder(API_KEY)
+            .base_url("https://bank-gateway.test/ach/")
+            .sandbox(true)
+            .transport(transport)
+            .build()
+            .expect("connector")
+    }
+
+    fn request() -> ConnectorRequest {
+        ConnectorRequest::new("idem-1", 1_000, "USD", "btok_123")
+            .with_metadata(json!({"order": "42", "attempt": 2}))
+    }
+
+    fn payment_body() -> Value {
+        json!({"id": "pay_123", "status": "requires_capture"})
+    }
+
+    #[test]
+    fn manifest_advertises_payment_and_payout_operations() {
+        let transport = Arc::new(FakeTransport::new(200, json!({})));
+        let connector = connector(transport);
+        let manifest = connector.manifest();
+
+        assert_eq!(manifest.id(), "ach");
+        assert_eq!(manifest.display_name(), "ACH");
+        assert!(manifest.sandbox());
+        for capability in [
+            Capability::Authorize,
+            Capability::Capture,
+            Capability::Void,
+            Capability::Refund,
+            Capability::Payout,
+        ] {
+            assert!(manifest.supports(capability), "missing {capability}");
+        }
+    }
+
+    #[test]
+    fn defaults_are_stable() {
+        assert_eq!(DEFAULT_ACH_BASE_URL, "https://bank-gateway.local/ach");
+        assert_eq!(DEFAULT_ACH_CURRENCY, "USD");
+        let transport = Arc::new(FakeTransport::new(200, json!({})));
+        let connector = connector(transport);
+        assert_eq!(connector.default_currency(), "USD");
+    }
+
+    #[tokio::test]
+    async fn authorize_posts_the_payment_shape() {
+        let transport = Arc::new(FakeTransport::new(200, payment_body()));
+        let connector = connector(Arc::clone(&transport));
+
+        let response = connector.authorize(&request()).await.expect("authorize");
+        assert_eq!(response.provider_reference, "pay_123");
+        assert_eq!(response.status, "requires_capture");
+
+        let call = transport.last();
+        assert_eq!(call.url, "https://bank-gateway.test/ach/v1/payments");
+        assert_eq!(call.body["amount_minor"], 1_000);
+        assert_eq!(call.body["currency"], "USD");
+        assert_eq!(call.body["bank_token"], "btok_123");
+        assert_eq!(call.body["idempotency_key"], "idem-1");
+        assert_eq!(call.body["metadata"]["order"], "42");
+        assert_eq!(call.body["metadata"]["attempt"], 2);
+    }
+
+    #[tokio::test]
+    async fn sends_bearer_and_idempotency_headers() {
+        let transport = Arc::new(FakeTransport::new(200, payment_body()));
+        let connector = connector(Arc::clone(&transport));
+
+        connector.authorize(&request()).await.expect("authorize");
+        let headers = transport.last().headers;
+
+        assert!(headers.contains(&("Authorization".to_owned(), format!("Bearer {API_KEY}"))));
+        assert!(headers.contains(&("Idempotency-Key".to_owned(), "idem-1".to_owned())));
+        assert!(headers.contains(&("Content-Type".to_owned(), "application/json".to_owned())));
+    }
+
+    #[tokio::test]
+    async fn missing_currency_defaults_to_usd() {
+        let transport = Arc::new(FakeTransport::new(200, payment_body()));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-2", 500, "", "btok_123");
+
+        connector.authorize(&request).await.expect("authorize");
+        assert_eq!(transport.last().body["currency"], "USD");
+    }
+
+    #[tokio::test]
+    async fn capture_uses_the_capture_path() {
+        let transport = Arc::new(FakeTransport::new(200, payment_body()));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-3", 500, "USD", "pay_123");
+
+        let response = connector.capture(&request).await.expect("capture");
+        assert_eq!(response.provider_reference, "pay_123");
+        let call = transport.last();
+        assert_eq!(
+            call.url,
+            "https://bank-gateway.test/ach/v1/payments/pay_123/capture"
+        );
+        assert_eq!(call.body["amount_minor"], 500);
+    }
+
+    #[tokio::test]
+    async fn void_uses_the_cancel_path() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"id": "pay_123", "status": "canceled"}),
+        ));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-4", 0, "USD", "pay_123");
+
+        let response = connector.void(&request).await.expect("void");
+        assert_eq!(response.status, "canceled");
+        assert_eq!(
+            transport.last().url,
+            "https://bank-gateway.test/ach/v1/payments/pay_123/cancel"
+        );
+    }
+
+    #[tokio::test]
+    async fn refund_posts_to_the_refunds_path() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"id": "ref_123", "status": "pending"}),
+        ));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-5", 250, "USD", "pay_123");
+
+        let response = connector.refund(&request).await.expect("refund");
+        assert_eq!(response.provider_reference, "ref_123");
+        let call = transport.last();
+        assert_eq!(
+            call.url,
+            "https://bank-gateway.test/ach/v1/payments/pay_123/refunds"
+        );
+        assert_eq!(call.body["amount_minor"], 250);
+    }
+
+    #[tokio::test]
+    async fn payout_posts_to_the_payouts_path() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"id": "po_123", "status": "queued"}),
+        ));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-6", 900, "USD", "btok_456");
+
+        let response = connector.payout(&request).await.expect("payout");
+        assert_eq!(response.status, "queued");
+        let call = transport.last();
+        assert_eq!(call.url, "https://bank-gateway.test/ach/v1/payouts");
+        assert_eq!(call.body["bank_token"], "btok_456");
+    }
+
+    #[tokio::test]
+    async fn maps_gateway_error_json() {
+        let transport = Arc::new(FakeTransport::new(
+            422,
+            json!({"code": "account_closed", "message": "Bank account is closed."}),
+        ));
+        let connector = connector(transport);
+
+        let error = connector.authorize(&request()).await.expect_err("declined");
+        assert_eq!(error.code(), "account_closed");
+        assert_eq!(error.message(), "Bank account is closed.");
+        assert!(!error.retryable());
+    }
+
+    #[tokio::test]
+    async fn classifies_retryable_provider_statuses() {
+        for status in [429, 500, 503] {
+            let transport = Arc::new(FakeTransport::new(status, json!({})));
+            let connector = connector(transport);
+            let error = connector.authorize(&request()).await.expect_err("status");
+            assert!(error.retryable(), "status {status} should be retryable");
+        }
+        let transport = Arc::new(FakeTransport::new(400, json!({})));
+        let connector = connector(transport);
+        let error = connector.authorize(&request()).await.expect_err("status");
+        assert!(!error.retryable());
+    }
+
+    #[tokio::test]
+    async fn rejects_invalid_request_before_calling_provider() {
+        let transport = Arc::new(FakeTransport::new(200, payment_body()));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("", 1_000, "USD", "btok_123");
+
+        let error = connector.authorize(&request).await.expect_err("invalid");
+        assert_eq!(error.code(), "invalid_request");
+        assert_eq!(transport.count(), 0);
+    }
+
+    #[tokio::test]
+    async fn rejects_non_positive_amount() {
+        let transport = Arc::new(FakeTransport::new(200, payment_body()));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-7", 0, "USD", "btok_123");
+
+        let error = connector.authorize(&request).await.expect_err("amount");
+        assert_eq!(error.code(), "invalid_request");
+        assert_eq!(transport.count(), 0);
+    }
+
+    #[tokio::test]
+    async fn rejects_success_body_without_reference() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"status": "requires_capture"}),
+        ));
+        let connector = connector(transport);
+
+        let error = connector
+            .authorize(&request())
+            .await
+            .expect_err("missing id");
+        assert_eq!(error.code(), "invalid_provider_response");
+    }
+
+    #[test]
+    fn debug_redacts_the_api_key() {
+        let transport = Arc::new(FakeTransport::new(200, json!({})));
+        let connector = connector(transport);
+
+        let rendered = format!("{connector:?}");
+        assert!(!rendered.contains(API_KEY));
+        assert!(rendered.contains("<redacted>"));
+    }
+
+    #[test]
+    fn response_debug_does_not_contain_the_api_key() {
+        let transport = Arc::new(FakeTransport::new(200, json!({})));
+        let connector = connector(transport);
+        let response: ConnectorResponse =
+            ConnectorResponse::new("pay_1", "requires_capture", json!({}));
+
+        let rendered = format!("{connector:?} {response:?}");
+        assert!(!rendered.contains(API_KEY));
+    }
+}

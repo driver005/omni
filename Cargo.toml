@@ -30,6 +30,14 @@ members = [
     "app/routing-worker",
     "plugins/connector/stripe",
     "app/payment-client",
+    "app/connector/sepa",
+    "plugins/connector/sepa",
+    "app/connector/ach",
+    "plugins/connector/ach",
+    "app/connector/googlepay",
+    "plugins/connector/googlepay",
+    "app/connector/applepay",
+    "plugins/connector/applepay",
     "app/connector/affirm",
     "plugins/connector/affirm",
     "app/connector/shift4",
@@ -98,6 +106,10 @@ rules = { path = "crates/rules" }
 generators = { path = "crates/generators" }
 routing-engine = { path = "app/crates/routing-engine" }
 connector = { path = "app/connector/sdk" }
+connector-sepa = { path = "app/connector/sepa" }
+connector-ach = { path = "app/connector/ach" }
+connector-googlepay = { path = "app/connector/googlepay" }
+connector-applepay = { path = "app/connector/applepay" }
 connector-affirm = { path = "app/connector/affirm" }
 connector-shift4 = { path = "app/connector/shift4" }
 connector-rapyd = { path = "app/connector/rapyd" }

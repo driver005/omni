@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+sea-orm.workspace = true
 figment.workspace = true
 settings.workspace = true
 errors.workspace = true
@@ -14,7 +15,6 @@ outbox.workspace = true
 webhooks.workspace = true
 crypto.workspace = true
 logging.workspace = true
-sqlx.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true

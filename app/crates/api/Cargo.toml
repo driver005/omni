@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+sea-orm.workspace = true
 figment.workspace = true
 settings.workspace = true
 errors.workspace = true
@@ -32,7 +33,6 @@ hmac.workspace = true
 sha2.workspace = true
 hex.workspace = true
 payments.workspace = true
-sqlx = { workspace = true, features = ["json"] }
 chrono.workspace = true
 tokio.workspace = true
 bytes.workspace = true

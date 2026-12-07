@@ -2,13 +2,13 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
 use contracts::StartWorkflow;
-use database::{Database, PgWorkflowStore, SqlErrorMap, WorkflowStore};
+use database::{Database, PgWorkflowStore, SeaErrorMap, WorkflowStore};
 use errors::AppError;
 use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
 use outbox::{OutboxEvent, OutboxStore};
+use sea_orm::{ConnectionTrait, DbBackend, QueryResult, Statement, TransactionTrait};
 use sha2::{Digest, Sha256};
-use sqlx::Row;
 use uuid::Uuid;
 
 use crate::connector_workflow::ConnectorWorkflow;
@@ -220,41 +220,53 @@ impl PaymentApi {
             request.merchant_id, request.idempotency_key, request.payload_ciphertext
         ));
 
-        let mut transaction = self
+        let transaction = self
             .database
-            .pool()
+            .connection()
             .begin()
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
-        sqlx::query(INSERT_IDEMPOTENCY_SQL)
-            .bind(Uuid::parse_str(&self.ids.next_id()).map_err(AppError::internal)?)
-            .bind(request.merchant_id)
-            .bind(OPERATION_CREATE)
-            .bind(&request.idempotency_key)
-            .bind(&fingerprint)
-            .bind(now)
-            .bind(expires_at)
-            .execute(&mut *transaction)
+            .map_err(|error| SeaErrorMap.map(error))?;
+        transaction
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                INSERT_IDEMPOTENCY_SQL,
+                [
+                    Uuid::parse_str(&self.ids.next_id())
+                        .map_err(AppError::internal)?
+                        .into(),
+                    request.merchant_id.into(),
+                    OPERATION_CREATE.into(),
+                    request.idempotency_key.as_str().into(),
+                    fingerprint.as_str().into(),
+                    now.into(),
+                    expires_at.into(),
+                ],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
-        sqlx::query(INSERT_PAYMENT_SQL)
-            .bind(payment_id)
-            .bind(request.merchant_id)
-            .bind(STATUS_REQUIRES_CONFIRMATION)
-            .bind(&client_secret_hash)
-            .bind(&request.payload_ciphertext)
-            .bind(&request.payload_key_id)
-            .bind(&request.result_key_id)
-            .bind(now)
-            .bind(now)
-            .bind(&request.connector_id)
-            .execute(&mut *transaction)
+            .map_err(|error| SeaErrorMap.map(error))?;
+        transaction
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                INSERT_PAYMENT_SQL,
+                [
+                    payment_id.into(),
+                    request.merchant_id.into(),
+                    STATUS_REQUIRES_CONFIRMATION.into(),
+                    client_secret_hash.as_str().into(),
+                    request.payload_ciphertext.as_str().into(),
+                    request.payload_key_id.as_str().into(),
+                    request.result_key_id.as_str().into(),
+                    now.into(),
+                    now.into(),
+                    request.connector_id.as_str().into(),
+                ],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         transaction
             .commit()
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
 
         Ok(PaymentView {
             id: payment_id.to_string(),
@@ -310,14 +322,20 @@ impl PaymentApi {
         let execution_id = Uuid::parse_str(&execution_id)
             .map_err(|error| AppError::internal(format!("invalid execution id: {error}")))?;
         let now = self.now()?;
-        sqlx::query(UPDATE_CONFIRM_SQL)
-            .bind(row.id)
-            .bind(STATUS_PROCESSING)
-            .bind(execution_id)
-            .bind(now)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                UPDATE_CONFIRM_SQL,
+                [
+                    row.id.into(),
+                    STATUS_PROCESSING.into(),
+                    execution_id.into(),
+                    now.into(),
+                ],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         row.status = STATUS_PROCESSING.to_owned();
         row.workflow_execution_id = Some(execution_id);
         row.attempt_count += 1;
@@ -358,13 +376,15 @@ impl PaymentApi {
             )
             .await?;
         let now = self.now()?;
-        sqlx::query(UPDATE_CAPTURE_SQL)
-            .bind(row.id)
-            .bind(execution_id)
-            .bind(now)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                UPDATE_CAPTURE_SQL,
+                [row.id.into(), execution_id.into(), now.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         row.status = STATUS_PROCESSING.to_owned();
         row.capture_execution_id = Some(execution_id);
         row.updated_at = now;
@@ -403,13 +423,15 @@ impl PaymentApi {
             )
             .await?;
         let now = self.now()?;
-        sqlx::query(UPDATE_VOID_SQL)
-            .bind(row.id)
-            .bind(execution_id)
-            .bind(now)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                UPDATE_VOID_SQL,
+                [row.id.into(), execution_id.into(), now.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         row.status = STATUS_PROCESSING.to_owned();
         row.void_execution_id = Some(execution_id);
         row.updated_at = now;
@@ -425,51 +447,56 @@ impl PaymentApi {
     /// Returns not-found when the intent does not exist and a storage error when the query fails.
     pub async fn attempts(&self, id: &str) -> Result<Vec<PaymentAttemptView>, AppError> {
         let payment = self.load(id).await?;
-        let rows = sqlx::query(SELECT_ATTEMPTS_SQL)
-            .bind(payment.id)
-            .fetch_all(self.database.pool())
+        let rows = self
+            .database
+            .connection()
+            .query_all(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                SELECT_ATTEMPTS_SQL,
+                [payment.id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         rows.into_iter()
             .map(|row| {
                 Ok(PaymentAttemptView {
                     id: row
-                        .try_get::<Uuid, _>("id")
-                        .map_err(|error| SqlErrorMap.map(error))?
+                        .try_get::<Uuid>("", "id")
+                        .map_err(|error| SeaErrorMap.map(error))?
                         .to_string(),
                     connector: row
-                        .try_get("connector")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "connector")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     attempt_index: row
-                        .try_get("attempt_index")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "attempt_index")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     status: row
-                        .try_get("status")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "status")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     provider_reference: row
-                        .try_get("provider_reference")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "provider_reference")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     error_code: row
-                        .try_get("error_code")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "error_code")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     latency_ms: row
-                        .try_get("latency_ms")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "latency_ms")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     created_at: row
-                        .try_get("created_at")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "created_at")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     updated_at: row
-                        .try_get("updated_at")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "updated_at")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     authorized_at: row
-                        .try_get("authorized_at")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "authorized_at")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     captured_at: row
-                        .try_get("captured_at")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "captured_at")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                     voided_at: row
-                        .try_get("voided_at")
-                        .map_err(|error| SqlErrorMap.map(error))?,
+                        .try_get("", "voided_at")
+                        .map_err(|error| SeaErrorMap.map(error))?,
                 })
             })
             .collect()
@@ -514,13 +541,15 @@ impl PaymentApi {
             )
             .await?;
         let now = self.now()?;
-        sqlx::query(UPDATE_SYNC_SQL)
-            .bind(row.id)
-            .bind(execution_id)
-            .bind(now)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                UPDATE_SYNC_SQL,
+                [row.id.into(), execution_id.into(), now.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         row.sync_execution_id = Some(execution_id);
         row.updated_at = now;
         Ok(row.into_view())
@@ -565,18 +594,24 @@ impl PaymentApi {
             .await?;
         let refund_id = Uuid::parse_str(&self.ids.next_id()).map_err(AppError::internal)?;
         let now = self.now()?;
-        sqlx::query(INSERT_REFUND_WORKFLOW_SQL)
-            .bind(refund_id)
-            .bind(payment.merchant_id)
-            .bind(payment.id)
-            .bind(&request.payload_ciphertext)
-            .bind(&request.result_key_id)
-            .bind(&payment.connector_id)
-            .bind(execution_id)
-            .bind(now)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                INSERT_REFUND_WORKFLOW_SQL,
+                [
+                    refund_id.into(),
+                    payment.merchant_id.into(),
+                    payment.id.into(),
+                    request.payload_ciphertext.as_str().into(),
+                    request.result_key_id.as_str().into(),
+                    payment.connector_id.as_str().into(),
+                    execution_id.into(),
+                    now.into(),
+                ],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         Ok(RefundView {
             id: refund_id.to_string(),
             payment_id: payment.id.to_string(),
@@ -607,23 +642,28 @@ impl PaymentApi {
                 "refund_id does not match the requested refund",
             ));
         }
-        let row = sqlx::query(SELECT_REFUND_SYNC_SQL)
-            .bind(refund_id)
-            .fetch_optional(self.database.pool())
+        let row = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                SELECT_REFUND_SYNC_SQL,
+                [refund_id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         let Some(row) = row else {
             return Err(AppError::not_found("refund not found"));
         };
         let connector_id: String = row
-            .try_get("connector_id")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get("", "connector_id")
+            .map_err(|error| SeaErrorMap.map(error))?;
         if connector_id.is_empty() {
             return Err(AppError::conflict("refund has no connector to sync"));
         }
         let result_key_id: String = row
-            .try_get("result_key_id")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get("", "result_key_id")
+            .map_err(|error| SeaErrorMap.map(error))?;
         let workflow_name = format!("{}-refund-sync", self.config.workflow_name);
         let execution_id = self
             .start_connector_execution(
@@ -635,13 +675,15 @@ impl PaymentApi {
             )
             .await?;
         let now = self.now()?;
-        sqlx::query(UPDATE_REFUND_SYNC_SQL)
-            .bind(refund_id)
-            .bind(execution_id)
-            .bind(now)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                UPDATE_REFUND_SYNC_SQL,
+                [refund_id.into(), execution_id.into(), now.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         self.get_refund(id).await
     }
 
@@ -653,40 +695,45 @@ impl PaymentApi {
     pub async fn get_refund(&self, id: &str) -> Result<RefundView, AppError> {
         let refund_id = Uuid::parse_str(id)
             .map_err(|error| AppError::bad_request(format!("invalid refund id: {error}")))?;
-        let row = sqlx::query(SELECT_REFUND_SQL)
-            .bind(refund_id)
-            .fetch_optional(self.database.pool())
+        let row = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                SELECT_REFUND_SQL,
+                [refund_id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         let Some(row) = row else {
             return Err(AppError::not_found("refund not found"));
         };
         Ok(RefundView {
             id: row
-                .try_get::<Uuid, _>("id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Uuid>("", "id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .to_string(),
             payment_id: row
-                .try_get::<Uuid, _>("payment_intent_id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Uuid>("", "payment_intent_id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .to_string(),
             status: row
-                .try_get("status")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "status")
+                .map_err(|error| SeaErrorMap.map(error))?,
             workflow_execution_id: row
-                .try_get::<Option<Uuid>, _>("workflow_execution_id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Option<Uuid>>("", "workflow_execution_id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .map(|id| id.to_string()),
             sync_execution_id: row
-                .try_get::<Option<Uuid>, _>("sync_execution_id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Option<Uuid>>("", "sync_execution_id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .map(|id| id.to_string()),
             created_at: row
-                .try_get("created_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "created_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
             updated_at: row
-                .try_get("updated_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "updated_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
         })
     }
 
@@ -725,64 +772,49 @@ impl PaymentApi {
     pub async fn record_task_result(&self, task_id: &str) -> Result<(), AppError> {
         let id =
             Uuid::parse_str(task_id).map_err(|error| AppError::bad_request(error.to_string()))?;
-        let row = sqlx::query(SELECT_TASK_SQL)
-            .bind(id)
-            .fetch_optional(self.database.pool())
+        let row = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                SELECT_TASK_SQL,
+                [id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         let Some(row) = row else {
             return Ok(());
         };
         let task_type: String = row
-            .try_get("task_type")
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .try_get("", "task_type")
+            .map_err(|error| SeaErrorMap.map(error))?;
         let Some(execution_id) = row
-            .try_get::<Option<Uuid>, _>("workflow_execution_id")
-            .map_err(|error| SqlErrorMap.map(error))?
+            .try_get::<Option<Uuid>>("", "workflow_execution_id")
+            .map_err(|error| SeaErrorMap.map(error))?
         else {
             return Ok(());
         };
         let transition = if task_type.ends_with(".authorize") {
-            Self::advance(
-                sqlx::query_scalar::<_, Uuid>(UPDATE_AUTHORIZE_SQL).bind(execution_id),
-                self,
-            )
-            .await?
-            .map(|id| ("payment_intent.requires_capture", "payment_id", id))
+            self.advance(UPDATE_AUTHORIZE_SQL, execution_id)
+                .await?
+                .map(|id| ("payment_intent.requires_capture", "payment_id", id))
         } else if task_type.ends_with(".capture") {
-            Self::advance(
-                sqlx::query_scalar::<_, Uuid>(UPDATE_CAPTURE_SUCCESS_SQL).bind(execution_id),
-                self,
-            )
-            .await?
-            .map(|id| ("payment_intent.succeeded", "payment_id", id))
+            self.advance(UPDATE_CAPTURE_SUCCESS_SQL, execution_id)
+                .await?
+                .map(|id| ("payment_intent.succeeded", "payment_id", id))
         } else if task_type.ends_with(".void") {
-            Self::advance(
-                sqlx::query_scalar::<_, Uuid>(UPDATE_VOID_SUCCESS_SQL).bind(execution_id),
-                self,
-            )
-            .await?
-            .map(|id| ("payment_intent.canceled", "payment_id", id))
+            self.advance(UPDATE_VOID_SUCCESS_SQL, execution_id)
+                .await?
+                .map(|id| ("payment_intent.canceled", "payment_id", id))
         } else if task_type.ends_with(".refund") {
-            Self::advance(
-                sqlx::query_scalar::<_, Uuid>(UPDATE_REFUND_SUCCESS_SQL).bind(execution_id),
-                self,
-            )
-            .await?
-            .map(|id| ("refund.succeeded", "refund_id", id))
+            self.advance(UPDATE_REFUND_SUCCESS_SQL, execution_id)
+                .await?
+                .map(|id| ("refund.succeeded", "refund_id", id))
         } else if task_type.ends_with(".payout_cancel") {
-            Self::advance(
-                sqlx::query_scalar::<_, Uuid>(UPDATE_PAYOUT_CANCEL_SQL).bind(execution_id),
-                self,
-            )
-            .await?;
+            self.advance(UPDATE_PAYOUT_CANCEL_SQL, execution_id).await?;
             None
         } else if task_type.ends_with(".payout") {
-            Self::advance(
-                sqlx::query_scalar::<_, Uuid>(UPDATE_PAYOUT_SQL).bind(execution_id),
-                self,
-            )
-            .await?;
+            self.advance(UPDATE_PAYOUT_SQL, execution_id).await?;
             None
         } else {
             None
@@ -805,36 +837,51 @@ impl PaymentApi {
         Ok(())
     }
 
-    async fn advance<'q>(
-        query: sqlx::query::QueryScalar<'q, sqlx::Postgres, Uuid, sqlx::postgres::PgArguments>,
-        api: &Self,
-    ) -> Result<Option<Uuid>, AppError> {
-        query
-            .fetch_optional(api.database.pool())
+    async fn advance(&self, sql: &str, execution_id: Uuid) -> Result<Option<Uuid>, AppError> {
+        let row = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                sql,
+                [execution_id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))
+            .map_err(|error| SeaErrorMap.map(error))?;
+        row.map(|row| row.try_get::<Uuid>("", "id"))
+            .transpose()
+            .map_err(|error| SeaErrorMap.map(error))
     }
 
     async fn record_attempt(&self, row: &PaymentRow) -> Result<(), AppError> {
         let attempt_id = Uuid::parse_str(&self.ids.next_id()).map_err(AppError::internal)?;
-        sqlx::query(INSERT_ATTEMPT_SQL)
-            .bind(attempt_id)
-            .bind(row.attempt_count)
-            .bind(row.updated_at)
-            .bind(row.id)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                INSERT_ATTEMPT_SQL,
+                [
+                    attempt_id.into(),
+                    row.attempt_count.into(),
+                    row.updated_at.into(),
+                    row.id.into(),
+                ],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         Ok(())
     }
 
     async fn mark_attempt(&self, payment_id: Uuid, status: &str) -> Result<(), AppError> {
-        sqlx::query(MARK_ATTEMPT_SQL)
-            .bind(payment_id)
-            .bind(status)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                MARK_ATTEMPT_SQL,
+                [payment_id.into(), status.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         Ok(())
     }
 
@@ -859,53 +906,60 @@ impl PaymentApi {
 
     async fn load(&self, id: &str) -> Result<PaymentRow, AppError> {
         let payment_id = self.parse_id(id)?;
-        let row = sqlx::query(SELECT_PAYMENT_SQL)
-            .bind(payment_id)
-            .fetch_optional(self.database.pool())
+        let row = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                SELECT_PAYMENT_SQL,
+                [payment_id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         match row {
             Some(row) => self.payment_row(&row),
             None => Err(AppError::not_found("payment not found")),
         }
     }
 
-    fn payment_row(&self, row: &sqlx::postgres::PgRow) -> Result<PaymentRow, AppError> {
+    fn payment_row(&self, row: &QueryResult) -> Result<PaymentRow, AppError> {
         Ok(PaymentRow {
-            id: row.try_get("id").map_err(|error| SqlErrorMap.map(error))?,
+            id: row
+                .try_get("", "id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             merchant_id: row
-                .try_get("merchant_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "merchant_id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             status: row
-                .try_get("status")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "status")
+                .map_err(|error| SeaErrorMap.map(error))?,
             attempt_count: row
-                .try_get("attempt_count")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "attempt_count")
+                .map_err(|error| SeaErrorMap.map(error))?,
             result_key_id: row
-                .try_get("result_key_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "result_key_id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             connector_id: row
-                .try_get("connector_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "connector_id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             capture_execution_id: row
-                .try_get("capture_execution_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "capture_execution_id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             void_execution_id: row
-                .try_get("void_execution_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "void_execution_id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             sync_execution_id: row
-                .try_get("sync_execution_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "sync_execution_id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             workflow_execution_id: row
-                .try_get("workflow_execution_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "workflow_execution_id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             created_at: row
-                .try_get("created_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "created_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
             updated_at: row
-                .try_get("updated_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "updated_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
         })
     }
 
@@ -947,6 +1001,7 @@ mod tests {
     use database::{Database, DatabaseBuilder};
     use errors::ErrorKind;
     use orchestrator::{ControlTokenVerifier, Engine, InMemoryTaskStore, InMemoryWorkflowStore};
+    use sea_orm::{ConnectionTrait, DbBackend, Statement};
     use utils::{SystemClock, UuidV7};
     use uuid::Uuid;
 
@@ -1129,11 +1184,17 @@ mod tests {
 
     async fn seed_merchant(database: &Database) -> Uuid {
         let merchant_id = Uuid::now_v7();
-        sqlx::query("INSERT INTO merchants (id, merchant_code, display_name) VALUES ($1, $2, $3)")
-            .bind(merchant_id)
-            .bind(format!("merchant_{merchant_id}"))
-            .bind("Payment API test merchant")
-            .execute(database.pool())
+        database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                "INSERT INTO merchants (id, merchant_code, display_name) VALUES ($1, $2, $3)",
+                [
+                    merchant_id.into(),
+                    format!("merchant_{merchant_id}").into(),
+                    "Payment API test merchant".into(),
+                ],
+            ))
             .await
             .expect("insert merchant");
         merchant_id

@@ -2,11 +2,11 @@ use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
 use contracts::StartWorkflow;
-use database::{Database, PgWorkflowStore, SqlErrorMap, WorkflowStore};
+use database::{Database, PgWorkflowStore, SeaErrorMap, WorkflowStore};
 use errors::AppError;
 use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
-use sqlx::Row;
+use sea_orm::{ConnectionTrait, DbBackend, Statement};
 use uuid::Uuid;
 
 use crate::connector_workflow::ConnectorWorkflow;
@@ -60,17 +60,23 @@ impl PayoutApi {
             )
             .await?;
         let now = self.now()?;
-        sqlx::query(INSERT_PAYOUT_SQL)
-            .bind(payout_id)
-            .bind(request.merchant_id)
-            .bind(&request.connector_id)
-            .bind(&request.result_key_id)
-            .bind(&request.payload_ciphertext)
-            .bind(execution_id)
-            .bind(now)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                INSERT_PAYOUT_SQL,
+                [
+                    payout_id.into(),
+                    request.merchant_id.into(),
+                    request.connector_id.as_str().into(),
+                    request.result_key_id.as_str().into(),
+                    request.payload_ciphertext.as_str().into(),
+                    execution_id.into(),
+                    now.into(),
+                ],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         self.load(payout_id).await
     }
 
@@ -129,65 +135,80 @@ impl PayoutApi {
             )
             .await?;
         let now = self.now()?;
-        sqlx::query(UPDATE_CANCEL_SQL)
-            .bind(payout_id)
-            .bind(execution_id)
-            .bind(now)
-            .execute(self.database.pool())
+        self.database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                UPDATE_CANCEL_SQL,
+                [payout_id.into(), execution_id.into(), now.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         self.load(payout_id).await
     }
 
     async fn result_key_id(&self, payout_id: Uuid) -> Result<String, AppError> {
-        sqlx::query_scalar::<_, String>("SELECT result_key_id FROM payouts WHERE id = $1")
-            .bind(payout_id)
-            .fetch_one(self.database.pool())
+        let row = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                "SELECT result_key_id FROM payouts WHERE id = $1",
+                [payout_id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))
+            .map_err(|error| SeaErrorMap.map(error))?
+            .ok_or_else(|| AppError::not_found("row not found"))?;
+        row.try_get::<String>("", "result_key_id")
+            .map_err(|error| SeaErrorMap.map(error))
     }
 
     async fn load(&self, payout_id: Uuid) -> Result<PayoutView, AppError> {
-        let row = sqlx::query(SELECT_PAYOUT_SQL)
-            .bind(payout_id)
-            .fetch_optional(self.database.pool())
+        let row = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                SELECT_PAYOUT_SQL,
+                [payout_id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         let Some(row) = row else {
             return Err(AppError::not_found("payout not found"));
         };
         Ok(PayoutView {
             id: row
-                .try_get::<Uuid, _>("id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Uuid>("", "id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .to_string(),
             merchant_id: row
-                .try_get::<Uuid, _>("merchant_id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Uuid>("", "merchant_id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .to_string(),
             status: row
-                .try_get("status")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "status")
+                .map_err(|error| SeaErrorMap.map(error))?,
             connector_id: row
-                .try_get("connector_id")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "connector_id")
+                .map_err(|error| SeaErrorMap.map(error))?,
             workflow_execution_id: row
-                .try_get::<Option<Uuid>, _>("workflow_execution_id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Option<Uuid>>("", "workflow_execution_id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .map(|id| id.to_string()),
             cancel_execution_id: row
-                .try_get::<Option<Uuid>, _>("cancel_execution_id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Option<Uuid>>("", "cancel_execution_id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .map(|id| id.to_string()),
             created_at: row
-                .try_get("created_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "created_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
             updated_at: row
-                .try_get("updated_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "updated_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
             canceled_at: row
-                .try_get("canceled_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "canceled_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
         })
     }
 

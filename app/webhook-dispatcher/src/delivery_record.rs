@@ -1,6 +1,6 @@
 use errors::AppError;
 use outbox::OutboxEvent;
-use sqlx::{PgPool, Row};
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement};
 use uuid::Uuid;
 
 /// One row in `merchant_webhook_deliveries`.
@@ -19,22 +19,28 @@ impl DeliveryRecord {
     ///
     /// Returns a storage error when the insert fails.
     pub async fn open(
-        pool: &PgPool,
+        connection: &DatabaseConnection,
         merchant_id: Uuid,
         endpoint_id: Option<Uuid>,
         event: &OutboxEvent,
     ) -> Result<Self, AppError> {
-        let id = sqlx::query(OPEN_SQL)
-            .bind(Uuid::now_v7())
-            .bind(merchant_id)
-            .bind(endpoint_id)
-            .bind(event.event_id())
-            .bind(event.event_type())
-            .bind(event.payload())
-            .fetch_one(pool)
+        let id = connection
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                OPEN_SQL,
+                [
+                    Uuid::now_v7().into(),
+                    merchant_id.into(),
+                    endpoint_id.into(),
+                    event.event_id().into(),
+                    event.event_type().into(),
+                    event.payload().into(),
+                ],
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?
-            .try_get("id")
+            .ok_or_else(|| AppError::Storage("delivery row was not returned".to_owned()))?
+            .try_get::<Uuid>("", "id")
             .map_err(|error| AppError::Storage(error.to_string()))?;
         Ok(Self { id })
     }
@@ -52,15 +58,20 @@ impl DeliveryRecord {
     /// Returns a storage error when the update fails.
     pub async fn progress(
         &self,
-        pool: &PgPool,
+        connection: &DatabaseConnection,
         attempts: u32,
         error: Option<&str>,
     ) -> Result<(), AppError> {
-        sqlx::query(PROGRESS_SQL)
-            .bind(self.id)
-            .bind(i32::try_from(attempts).unwrap_or(i32::MAX))
-            .bind(error)
-            .execute(pool)
+        connection
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                PROGRESS_SQL,
+                [
+                    self.id.into(),
+                    i32::try_from(attempts).unwrap_or(i32::MAX).into(),
+                    error.into(),
+                ],
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
         Ok(())
@@ -73,17 +84,22 @@ impl DeliveryRecord {
     /// Returns a storage error when the update fails.
     pub async fn settle(
         &self,
-        pool: &PgPool,
+        connection: &DatabaseConnection,
         status: &str,
         attempts: u32,
         error: Option<&str>,
     ) -> Result<(), AppError> {
-        sqlx::query(SETTLE_SQL)
-            .bind(self.id)
-            .bind(status)
-            .bind(i32::try_from(attempts).unwrap_or(i32::MAX))
-            .bind(error)
-            .execute(pool)
+        connection
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                SETTLE_SQL,
+                [
+                    self.id.into(),
+                    status.into(),
+                    i32::try_from(attempts).unwrap_or(i32::MAX).into(),
+                    error.into(),
+                ],
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
         Ok(())

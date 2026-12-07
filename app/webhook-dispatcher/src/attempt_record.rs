@@ -1,5 +1,5 @@
 use errors::AppError;
-use sqlx::PgPool;
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement};
 use uuid::Uuid;
 
 /// One row in `webhook_delivery_attempts`.
@@ -36,14 +36,21 @@ impl AttemptRecord {
     /// # Errors
     ///
     /// Returns a storage error when the insert fails.
-    pub async fn record(&self, pool: &PgPool) -> Result<(), AppError> {
-        sqlx::query(INSERT_SQL)
-            .bind(Uuid::now_v7())
-            .bind(self.delivery_id)
-            .bind(i32::try_from(self.attempt_number).unwrap_or(i32::MAX))
-            .bind(self.status)
-            .bind(self.error_code.as_deref())
-            .execute(pool)
+    pub async fn record(&self, connection: &DatabaseConnection) -> Result<(), AppError> {
+        connection
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                INSERT_SQL,
+                [
+                    Uuid::now_v7().into(),
+                    self.delivery_id.into(),
+                    i32::try_from(self.attempt_number)
+                        .unwrap_or(i32::MAX)
+                        .into(),
+                    self.status.into(),
+                    self.error_code.as_deref().into(),
+                ],
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
         Ok(())

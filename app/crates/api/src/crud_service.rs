@@ -1,5 +1,6 @@
 use database::Database;
 use errors::AppError;
+use sea_orm::{ConnectionTrait, DbBackend, JsonValue, Statement, Value as DbValue};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -28,17 +29,25 @@ impl CrudService {
         query: &ListQuery,
     ) -> Result<Vec<Value>, AppError> {
         let (sql, values) = CrudSql.list(table, query)?;
-        let mut rows = sqlx::query_scalar::<_, Value>(&sql);
-        for value in values {
-            rows = rows.bind(value);
-        }
-        let rows: Vec<Value> = rows
-            .bind(query.limit())
-            .bind(query.offset())
-            .fetch_all(self.database.pool())
+        let mut bound: Vec<DbValue> = values.into_iter().map(DbValue::from).collect();
+        bound.push(query.limit().into());
+        bound.push(query.offset().into());
+        let rows = self
+            .database
+            .connection()
+            .query_all(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                sql.as_str(),
+                bound,
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
-        Ok(rows)
+        rows.iter()
+            .map(|row| {
+                row.try_get_by_index::<JsonValue>(0)
+                    .map_err(|error| AppError::Storage(error.to_string()))
+            })
+            .collect()
     }
 
     /// Loads one row by primary key.
@@ -49,12 +58,18 @@ impl CrudService {
             table.primary_key,
             self.primary_type(table)?
         );
-        sqlx::query_scalar(&sql)
-            .bind(primary_key)
-            .fetch_optional(self.database.pool())
+        self.database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                sql.as_str(),
+                [primary_key.into()],
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?
-            .ok_or_else(|| AppError::not_found(format!("{} not found", table.name)))
+            .ok_or_else(|| AppError::not_found(format!("{} not found", table.name)))?
+            .try_get_by_index::<JsonValue>(0)
+            .map_err(|error| AppError::Storage(error.to_string()))
     }
 
     /// Inserts a row from a JSON body and returns the stored row.
@@ -88,13 +103,17 @@ impl CrudService {
             placeholders.join(", "),
             table.name
         );
-        let mut query = sqlx::query_scalar::<_, Value>(&sql);
-        for value in values {
-            query = query.bind(value);
-        }
-        query
-            .fetch_one(self.database.pool())
+        self.database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                sql.as_str(),
+                values.into_iter().map(DbValue::from),
+            ))
             .await
+            .map_err(|error| AppError::Storage(error.to_string()))?
+            .ok_or_else(|| AppError::Storage("insert returned no row".to_owned()))?
+            .try_get_by_index::<JsonValue>(0)
             .map_err(|error| AppError::Storage(error.to_string()))
     }
 
@@ -134,16 +153,20 @@ impl CrudService {
             self.primary_type(table)?,
             table.name
         );
-        let mut query = sqlx::query_scalar::<_, Value>(&sql);
-        for value in values {
-            query = query.bind(value);
-        }
-        query
-            .bind(primary_key)
-            .fetch_optional(self.database.pool())
+        let mut bound: Vec<DbValue> = values.into_iter().map(DbValue::from).collect();
+        bound.push(primary_key.into());
+        self.database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                sql.as_str(),
+                bound,
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?
-            .ok_or_else(|| AppError::not_found(format!("{} not found", table.name)))
+            .ok_or_else(|| AppError::not_found(format!("{} not found", table.name)))?
+            .try_get_by_index::<JsonValue>(0)
+            .map_err(|error| AppError::Storage(error.to_string()))
     }
 
     /// Deletes one row by primary key.
@@ -154,9 +177,14 @@ impl CrudService {
             table.primary_key,
             self.primary_type(table)?
         );
-        let result = sqlx::query(&sql)
-            .bind(primary_key)
-            .execute(self.database.pool())
+        let result = self
+            .database
+            .connection()
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                sql.as_str(),
+                [primary_key.into()],
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
         if result.rows_affected() == 0 {

@@ -1,6 +1,6 @@
-use database::{Database, SqlErrorMap};
+use database::{Database, SeaErrorMap};
 use errors::AppError;
-use sqlx::Row;
+use sea_orm::{ConnectionTrait, DbBackend, Statement};
 use uuid::Uuid;
 
 use crate::mandate_view::MandateView;
@@ -41,11 +41,16 @@ impl MandateApi {
     pub async fn revoke(&self, id: &str) -> Result<MandateView, AppError> {
         let mandate_id = Uuid::parse_str(id)
             .map_err(|error| AppError::bad_request(format!("invalid mandate id: {error}")))?;
-        let updated = sqlx::query_scalar::<_, Uuid>(REVOKE_SQL)
-            .bind(mandate_id)
-            .fetch_optional(self.database.pool())
+        let updated = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                REVOKE_SQL,
+                [mandate_id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         if updated.is_none() {
             let current = self.load(mandate_id).await?;
             if current.status != STATUS_REVOKED {
@@ -59,45 +64,50 @@ impl MandateApi {
     }
 
     async fn load(&self, mandate_id: Uuid) -> Result<MandateView, AppError> {
-        let row = sqlx::query(SELECT_MANDATE_SQL)
-            .bind(mandate_id)
-            .fetch_optional(self.database.pool())
+        let row = self
+            .database
+            .connection()
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                SELECT_MANDATE_SQL,
+                [mandate_id.into()],
+            ))
             .await
-            .map_err(|error| SqlErrorMap.map(error))?;
+            .map_err(|error| SeaErrorMap.map(error))?;
         let Some(row) = row else {
             return Err(AppError::not_found("mandate not found"));
         };
         Ok(MandateView {
             id: row
-                .try_get::<Uuid, _>("id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Uuid>("", "id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .to_string(),
             merchant_id: row
-                .try_get::<Uuid, _>("merchant_id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Uuid>("", "merchant_id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .to_string(),
             customer_id: row
-                .try_get::<Uuid, _>("customer_id")
-                .map_err(|error| SqlErrorMap.map(error))?
+                .try_get::<Uuid>("", "customer_id")
+                .map_err(|error| SeaErrorMap.map(error))?
                 .to_string(),
             connector: row
-                .try_get("connector")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "connector")
+                .map_err(|error| SeaErrorMap.map(error))?,
             status: row
-                .try_get("status")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "status")
+                .map_err(|error| SeaErrorMap.map(error))?,
             mandate_type: row
-                .try_get("mandate_type")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "mandate_type")
+                .map_err(|error| SeaErrorMap.map(error))?,
             created_at: row
-                .try_get("created_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "created_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
             updated_at: row
-                .try_get("updated_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "updated_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
             revoked_at: row
-                .try_get("revoked_at")
-                .map_err(|error| SqlErrorMap.map(error))?,
+                .try_get("", "revoked_at")
+                .map_err(|error| SeaErrorMap.map(error))?,
         })
     }
 }

@@ -31,7 +31,7 @@ impl AnalyticsApp {
         let config = AnalyticsConfig::from_env()?;
         let database = DatabaseBuilder::new(config.database_url()).build()?;
         database.migrate().await?;
-        let store = RollupStore::new(database.pool().clone());
+        let store = RollupStore::new(database.connection().clone());
         let interval = config.interval();
         tracing::info!(
             interval_ms = interval.as_millis(),

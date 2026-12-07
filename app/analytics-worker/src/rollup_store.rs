@@ -1,19 +1,19 @@
 use errors::AppError;
-use sqlx::PgPool;
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, Statement};
 
 /// Rebuilds the daily rollups from lifecycle status.
 ///
 /// Each pass recomputes every day and merchant so a missed pass is self-healing. Only counts are
 /// stored: no amount, destination or payload column is read.
 pub struct RollupStore {
-    pool: PgPool,
+    connection: DatabaseConnection,
 }
 
 impl RollupStore {
-    /// Wraps a pool.
+    /// Wraps a SeaORM connection.
     #[must_use]
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub fn new(connection: DatabaseConnection) -> Self {
+        Self { connection }
     }
 
     /// Runs one full rollup pass and returns how many rows were written.
@@ -24,8 +24,13 @@ impl RollupStore {
     pub async fn refresh(&self) -> Result<u64, AppError> {
         let mut written = 0_u64;
         for statement in [PAYMENT_ROLLUP_SQL, REFUND_ROLLUP_SQL, PAYOUT_ROLLUP_SQL] {
-            let result = sqlx::query(statement)
-                .execute(&self.pool)
+            let result = self
+                .connection
+                .execute(Statement::from_sql_and_values(
+                    DbBackend::Postgres,
+                    statement,
+                    Vec::<sea_orm::Value>::new(),
+                ))
                 .await
                 .map_err(|error| AppError::Storage(error.to_string()))?;
             written = written.saturating_add(result.rows_affected());

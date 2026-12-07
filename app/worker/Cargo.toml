@@ -6,9 +6,9 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+sea-orm.workspace = true
 errors.workspace = true
 chrono.workspace = true
-sqlx.workspace = true
 webhooks.workspace = true
 settings.workspace = true
 logging.workspace = true

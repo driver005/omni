@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use errors::{AppError, ErrorKind};
 use outbox::{Adapter, OutboxEvent};
-use sqlx::PgPool;
+use sea_orm::DatabaseConnection;
 use uuid::Uuid;
 use webhooks::MerchantWebhookClient;
 
@@ -19,15 +19,15 @@ use crate::resolved_endpoint::ResolvedEndpoint;
 /// try. A rejection is never retried; an exhausted budget is recorded as `exhausted` and the event
 /// is marked dispatched so one poison event cannot stall the relay.
 pub struct MerchantWebhookRelay {
-    pool: PgPool,
+    connection: DatabaseConnection,
     config: DispatcherConfig,
 }
 
 impl MerchantWebhookRelay {
     /// Builds a relay over the control database.
     #[must_use]
-    pub fn new(pool: PgPool, config: DispatcherConfig) -> Self {
-        Self { pool, config }
+    pub fn new(connection: DatabaseConnection, config: DispatcherConfig) -> Self {
+        Self { connection, config }
     }
 
     fn event_uuid(event: &OutboxEvent) -> Uuid {
@@ -67,7 +67,7 @@ impl Adapter for MerchantWebhookRelay {
             serde_json::from_str(event.payload()).unwrap_or(serde_json::Value::Null);
         let cipher = self.config.cipher().map(std::convert::AsRef::as_ref);
         let Some(resolved) = ResolvedEndpoint::resolve(
-            &self.pool,
+            &self.connection,
             cipher,
             self.config.fallback(),
             event.event_type(),
@@ -79,8 +79,13 @@ impl Adapter for MerchantWebhookRelay {
             return Ok(());
         };
         let endpoint = resolved.endpoint().clone();
-        let delivery =
-            DeliveryRecord::open(&self.pool, resolved.merchant_id(), endpoint.id(), event).await?;
+        let delivery = DeliveryRecord::open(
+            &self.connection,
+            resolved.merchant_id(),
+            endpoint.id(),
+            event,
+        )
+        .await?;
         let body = Self::body(event)?;
         let client = Self::client(&endpoint)?;
         let max_attempts = self.config.max_attempts();
@@ -89,10 +94,10 @@ impl Adapter for MerchantWebhookRelay {
             match client.deliver(event.event_id(), &body).await {
                 Ok(()) => {
                     AttemptRecord::new(delivery.id(), attempt, "succeeded", None)
-                        .record(&self.pool)
+                        .record(&self.connection)
                         .await?;
                     delivery
-                        .settle(&self.pool, "succeeded", attempt, None)
+                        .settle(&self.connection, "succeeded", attempt, None)
                         .await?;
                     return Ok(());
                 }
@@ -106,13 +111,15 @@ impl Adapter for MerchantWebhookRelay {
                         "merchant webhook attempt failed"
                     );
                     AttemptRecord::new(delivery.id(), attempt, "failed", Some(code.clone()))
-                        .record(&self.pool)
+                        .record(&self.connection)
                         .await?;
-                    delivery.progress(&self.pool, attempt, Some(&code)).await?;
+                    delivery
+                        .progress(&self.connection, attempt, Some(&code))
+                        .await?;
                     if rejected || attempt >= max_attempts {
                         let status = if rejected { "failed" } else { "exhausted" };
                         delivery
-                            .settle(&self.pool, status, attempt, Some(&code))
+                            .settle(&self.connection, status, attempt, Some(&code))
                             .await?;
                         return Ok(());
                     }

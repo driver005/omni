@@ -38,9 +38,9 @@ impl RelayApp {
         let config = DispatcherConfig::from_env()?;
         let database = DatabaseBuilder::new(config.database_url()).build()?;
         database.migrate().await?;
-        let store = Arc::new(PostgresOutboxStore::new(database.pool().clone()));
+        let store = Arc::new(PostgresOutboxStore::new(database.connection().clone()));
         let relay = Arc::new(MerchantWebhookRelay::new(
-            database.pool().clone(),
+            database.connection().clone(),
             config.clone(),
         ));
         let dispatcher = OutboxDispatcher::builder()

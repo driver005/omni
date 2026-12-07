@@ -35,13 +35,10 @@ impl Worker {
         };
         let signer = std::sync::Arc::new(WebhookSigner::new(&secret)?);
         if !settings.worker.database_url.is_empty() {
-            let pool = sqlx::PgPool::connect(&settings.worker.database_url)
-                .await
-                .map_err(|error| errors::AppError::Storage(error.to_string()))?;
-            pool.acquire()
-                .await
-                .map_err(|error| errors::AppError::Storage(error.to_string()))?;
-            tracing::info!("worker application database pool ready");
+            let database =
+                database::DatabaseBuilder::new(settings.worker.database_url.as_str()).build()?;
+            database.connect().await?;
+            tracing::info!("worker application database connection ready");
         }
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(10))

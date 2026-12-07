@@ -56,7 +56,9 @@ impl Server {
             .secret(secret)?
             .build()?;
         let dispatcher = OutboxDispatcher::builder()
-            .store(Arc::new(PostgresOutboxStore::new(database.pool().clone())))
+            .store(Arc::new(PostgresOutboxStore::new(
+                database.connection().clone(),
+            )))
             .adapter(Arc::new(MerchantWebhookAdapter::new(client)))
             .build()?;
         tokio::spawn(async move {
@@ -135,7 +137,9 @@ impl Server {
                 Arc::clone(&clock),
                 PaymentApiConfig::from_env(),
             )
-            .with_outbox(Arc::new(PostgresOutboxStore::new(database.pool().clone()))),
+            .with_outbox(Arc::new(PostgresOutboxStore::new(
+                database.connection().clone(),
+            ))),
         );
 
         let webhook_cipher = match std::env::var("APP_WEBHOOK_ENCRYPTION_KEY") {

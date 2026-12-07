@@ -1,5 +1,5 @@
 use errors::AppError;
-use sqlx::{PgPool, Row};
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbBackend, QueryResult, Statement};
 use uuid::Uuid;
 
 use crate::endpoint::Endpoint;
@@ -47,17 +47,17 @@ impl ResolvedEndpoint {
     /// Returns a storage error when a lookup fails and a crypto error when a stored ciphertext
     /// cannot be decrypted with the configured key.
     pub async fn resolve(
-        pool: &PgPool,
+        connection: &DatabaseConnection,
         cipher: Option<&crypto::Cipher>,
         fallback: Option<&Endpoint>,
         topic: &str,
         payload: &serde_json::Value,
     ) -> Result<Option<Self>, AppError> {
-        let Some(merchant_id) = Self::merchant_for(pool, topic, payload).await? else {
+        let Some(merchant_id) = Self::merchant_for(connection, topic, payload).await? else {
             return Ok(None);
         };
         if let Some(cipher) = cipher
-            && let Some(endpoint) = Self::stored(pool, cipher, merchant_id, topic).await?
+            && let Some(endpoint) = Self::stored(connection, cipher, merchant_id, topic).await?
         {
             return Ok(Some(Self::new(merchant_id, endpoint)));
         }
@@ -67,7 +67,7 @@ impl ResolvedEndpoint {
     }
 
     async fn merchant_for(
-        pool: &PgPool,
+        connection: &DatabaseConnection,
         topic: &str,
         payload: &serde_json::Value,
     ) -> Result<Option<Uuid>, AppError> {
@@ -83,40 +83,52 @@ impl ResolvedEndpoint {
         else {
             return Ok(None);
         };
-        sqlx::query_scalar::<_, Uuid>(sql)
-            .bind(aggregate_id)
-            .fetch_optional(pool)
+        connection
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                sql,
+                [aggregate_id.into()],
+            ))
             .await
-            .map_err(|error| AppError::Storage(error.to_string()))
+            .map_err(|error| AppError::Storage(error.to_string()))?
+            .map(|row| {
+                row.try_get::<Uuid>("", "merchant_id")
+                    .map_err(|error| AppError::Storage(error.to_string()))
+            })
+            .transpose()
     }
 
     async fn stored(
-        pool: &PgPool,
+        connection: &DatabaseConnection,
         cipher: &crypto::Cipher,
         merchant_id: Uuid,
         topic: &str,
     ) -> Result<Option<Endpoint>, AppError> {
-        let row = sqlx::query(STORED_ENDPOINT_SQL)
-            .bind(merchant_id)
-            .bind(topic)
-            .fetch_optional(pool)
+        let row = connection
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Postgres,
+                STORED_ENDPOINT_SQL,
+                [merchant_id.into(), topic.into()],
+            ))
             .await
             .map_err(|error| AppError::Storage(error.to_string()))?;
         let Some(row) = row else {
             return Ok(None);
         };
-        let id: Uuid = row
-            .try_get("id")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
-        let url_ciphertext: String = row
-            .try_get("url_ciphertext")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
-        let secret_ciphertext: String = row
-            .try_get("secret_ciphertext")
-            .map_err(|error| AppError::Storage(error.to_string()))?;
+        let id: Uuid = Self::column::<Uuid>(&row, "id")?;
+        let url_ciphertext: String = Self::column(&row, "url_ciphertext")?;
+        let secret_ciphertext: String = Self::column(&row, "secret_ciphertext")?;
         let url = Self::decrypt(cipher, &url_ciphertext)?;
         let secret = Self::decrypt(cipher, &secret_ciphertext)?;
         Ok(Some(Endpoint::new(Some(id), url, secret)))
+    }
+
+    fn column<T>(row: &QueryResult, name: &str) -> Result<T, AppError>
+    where
+        T: sea_orm::TryGetable,
+    {
+        row.try_get("", name)
+            .map_err(|error| AppError::Storage(error.to_string()))
     }
 
     fn decrypt(cipher: &crypto::Cipher, sealed: &str) -> Result<String, AppError> {

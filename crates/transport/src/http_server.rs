@@ -1,17 +1,12 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
+use axum_server::tls_rustls::RustlsConfig;
 use errors::AppError;
-use hyper_util::rt::{TokioExecutor, TokioIo};
-use hyper_util::server::graceful::GracefulShutdown;
-use hyper_util::service::TowerToHyperService;
-use routing::Router;
+use routing::{AxumBackend, Router};
 use settings::ServerSettings;
-use tokio::net::TcpListener;
-use tokio::sync::watch;
-use tokio_rustls::TlsAcceptor;
+use tower_http::limit::RequestBodyLimitLayer;
 
-use crate::body_limit_service::BodyLimitService;
 use crate::{ServerConfig, ServerHandle, TlsConfig};
 
 /// HTTP server builder and runner.
@@ -90,29 +85,48 @@ impl HttpServer {
         &self.config
     }
 
-    /// Binds the listener and spawns the accept loop.
+    /// Binds the listener and starts serving in the background.
+    ///
+    /// Plain configurations serve HTTP/1 only. TLS configurations advertise HTTP/2 through ALPN
+    /// and serve HTTP/2 only.
     pub async fn start(self, router: Router) -> Result<ServerHandle, AppError> {
-        let listener = TcpListener::bind(self.config.bind_addr())
-            .await
-            .map_err(|error| {
-                AppError::Configuration(format!(
-                    "failed to bind {}: {error}",
-                    self.config.bind_addr()
-                ))
-            })?;
-        let local_addr = listener.local_addr().map_err(|error| {
-            AppError::internal(format!("failed to read bound address: {error}"))
-        })?;
-        let acceptor = match self.config.tls() {
-            Some(tls) => Some(TlsAcceptor::from(Arc::new(tls.load()?))),
-            None => None,
-        };
         let max_body_bytes = self.config.max_body_size();
-        let (shutdown_tx, shutdown_rx) = watch::channel(false);
-        let task = tokio::spawn(async move {
-            Self::run(listener, router, acceptor, max_body_bytes, shutdown_rx).await
-        });
-        Ok(ServerHandle::new(local_addr, shutdown_tx, task))
+        let app = AxumBackend::to_axum(&router).layer(RequestBodyLimitLayer::new(max_body_bytes));
+        let app = AxumBackend::with_body_limit_envelope(app, max_body_bytes);
+        let address = self.config.bind_addr();
+        let handle: axum_server::Handle<SocketAddr> = axum_server::Handle::new();
+        let task = match self.config.tls() {
+            Some(tls) => {
+                let tls = RustlsConfig::from_config(Arc::new(tls.load()?));
+                let server = axum_server::bind_rustls(address, tls)
+                    .http2_only()
+                    .handle(handle.clone());
+                tokio::spawn(async move {
+                    server
+                        .serve(app.into_make_service())
+                        .await
+                        .map_err(|error| AppError::internal(format!("server failed: {error}")))
+                })
+            }
+            None => {
+                let server = axum_server::bind(address)
+                    .http1_only()
+                    .handle(handle.clone());
+                tokio::spawn(async move {
+                    server
+                        .serve(app.into_make_service())
+                        .await
+                        .map_err(|error| AppError::internal(format!("server failed: {error}")))
+                })
+            }
+        };
+        let Some(local_addr) = handle.listening().await else {
+            return match task.await {
+                Ok(Err(error)) => Err(error),
+                _ => Err(AppError::Configuration(format!("failed to bind {address}"))),
+            };
+        };
+        Ok(ServerHandle::new(local_addr, handle, task))
     }
 
     /// Starts the server and runs until `Ctrl-C`.
@@ -121,62 +135,6 @@ impl HttpServer {
         let signal = tokio::signal::ctrl_c().await;
         handle.shutdown().await?;
         signal.map_err(|error| AppError::internal(format!("failed to listen for Ctrl-C: {error}")))
-    }
-
-    /// Accept loop. TLS connections use HTTP/2 only; plain connections use HTTP/1.
-    async fn run(
-        listener: TcpListener,
-        router: Router,
-        acceptor: Option<TlsAcceptor>,
-        max_body_bytes: usize,
-        mut shutdown: watch::Receiver<bool>,
-    ) -> Result<(), AppError> {
-        let router = Arc::new(router);
-        let graceful = GracefulShutdown::new();
-
-        loop {
-            tokio::select! {
-                changed = shutdown.changed() => {
-                    if changed.is_err() || *shutdown.borrow() {
-                        break;
-                    }
-                }
-                accepted = listener.accept() => {
-                    let (stream, _) = accepted
-                        .map_err(|error| AppError::internal(format!("accept failed: {error}")))?;
-                    let service = TowerToHyperService::new(BodyLimitService::new(
-                        Arc::clone(&router),
-                        max_body_bytes,
-                    ));
-                    let watcher = graceful.watcher();
-                    if let Some(acceptor) = acceptor.as_ref() {
-                        let acceptor = acceptor.clone();
-                        tokio::spawn(async move {
-                            match acceptor.accept(stream).await {
-                                Ok(stream) => {
-                                    let builder =
-                                        hyper::server::conn::http2::Builder::new(TokioExecutor::new());
-                                    let connection = builder.serve_connection(TokioIo::new(stream), service);
-                                    let _ = watcher.watch(connection).await;
-                                }
-                                Err(error) => {
-                                    tracing::debug!(%error, "TLS handshake failed");
-                                }
-                            }
-                        });
-                    } else {
-                        tokio::spawn(async move {
-                            let builder = hyper::server::conn::http1::Builder::new();
-                            let connection = builder.serve_connection(TokioIo::new(stream), service);
-                            let _ = watcher.watch(connection).await;
-                        });
-                    }
-                }
-            }
-        }
-
-        graceful.shutdown().await;
-        Ok(())
     }
 }
 

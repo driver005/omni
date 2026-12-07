@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use errors::AppError;
-
-use crate::pem_bundle::PemBundle;
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 
 /// Location of the PEM certificate chain and private key used for TLS.
 #[derive(Debug, Clone)]
@@ -39,7 +39,23 @@ impl TlsConfig {
     /// ALPN advertises HTTP/2 only, matching the transport requirement that TLS traffic is
     /// HTTP/2.
     pub fn load(&self) -> Result<rustls::ServerConfig, AppError> {
-        let bundle = PemBundle::load(&self.cert_path, &self.key_path)?;
+        let certificates = CertificateDer::pem_file_iter(&self.cert_path)
+            .map_err(|error| {
+                AppError::Configuration(format!("{}: {error}", self.cert_path.display()))
+            })?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| {
+                AppError::Configuration(format!("{}: {error}", self.cert_path.display()))
+            })?;
+        if certificates.is_empty() {
+            return Err(AppError::Configuration(format!(
+                "{}: no CERTIFICATE blocks",
+                self.cert_path.display()
+            )));
+        }
+        let private_key = PrivateKeyDer::from_pem_file(&self.key_path).map_err(|error| {
+            AppError::Configuration(format!("{}: {error}", self.key_path.display()))
+        })?;
         let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
         let mut config = rustls::ServerConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()
@@ -47,10 +63,7 @@ impl TlsConfig {
                 AppError::Configuration(format!("rustls protocol configuration: {error}"))
             })?
             .with_no_client_auth()
-            .with_single_cert(
-                bundle.certificates().to_vec(),
-                bundle.private_key().clone_key(),
-            )
+            .with_single_cert(certificates, private_key)
             .map_err(|error| {
                 AppError::Configuration(format!("invalid TLS certificate or key: {error}"))
             })?;

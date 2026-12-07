@@ -2,10 +2,12 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use errors::AppError;
-use http::StatusCode;
+use http::{HeaderMap, StatusCode};
+use tower::ServiceExt;
 
 use crate::{
-    Handler, HealthHandler, Method, RequestContext, RouteTable, RouteTableBuilder, TrieBackend,
+    AxumBackend, Handler, HealthHandler, Method, RequestContext, RouteTable, RouteTableBuilder,
+    Router,
 };
 
 /// Test handler echoing `{id}` and the authenticated principal.
@@ -42,12 +44,27 @@ fn table() -> RouteTable {
         .build()
 }
 
-fn request(method: Method, path: &str) -> http::Request<Bytes> {
+fn request(method: Method, path: &str) -> axum::extract::Request {
     http::Request::builder()
         .method(method.as_http())
         .uri(path)
-        .body(Bytes::new())
+        .body(axum::body::Body::empty())
         .expect("request builds")
+}
+
+async fn respond(
+    router: &Router,
+    request: axum::extract::Request,
+) -> (StatusCode, HeaderMap, Bytes) {
+    let response = AxumBackend::to_axum(router)
+        .oneshot(request)
+        .await
+        .expect("application responds");
+    let (parts, body) = response.into_parts();
+    let body = axum::body::to_bytes(body, usize::MAX)
+        .await
+        .expect("body collects");
+    (parts.status, parts.headers, body)
 }
 
 #[tokio::test]
@@ -57,58 +74,48 @@ async fn param_extraction_collects_path_params_and_principal() {
     request
         .headers_mut()
         .insert("x-principal-id", "user-7".parse().expect("header value"));
-    let response = TrieBackend::new().dispatch(&router, request).await;
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(response.into_body(), Bytes::from_static(b"task-42:user-7"));
+    let (status, _, body) = respond(&router, request).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, Bytes::from_static(b"task-42:user-7"));
 }
 
 #[tokio::test]
 async fn unknown_path_returns_404_json_envelope() {
     let router = table().freeze();
-    let response = TrieBackend::new()
-        .dispatch(&router, request(Method::Get, "/missing"))
-        .await;
-    assert_eq!(response.status(), StatusCode::NOT_FOUND);
-    let body: serde_json::Value =
-        serde_json::from_slice(&response.into_body()).expect("404 body is JSON");
+    let (status, _, body) = respond(&router, request(Method::Get, "/missing")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let body: serde_json::Value = serde_json::from_slice(&body).expect("404 body is JSON");
     assert_eq!(body["error"]["code"], "NOT_FOUND");
 }
 
 #[tokio::test]
 async fn method_mismatch_returns_405_with_allow_header() {
     let router = table().freeze();
-    let response = TrieBackend::new()
-        .dispatch(&router, request(Method::Post, "/v1/tasks/task-42"))
-        .await;
-    assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+    let (status, headers, body) =
+        respond(&router, request(Method::Post, "/v1/tasks/task-42")).await;
+    assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(
-        response
-            .headers()
+        headers
             .get(http::header::ALLOW)
             .and_then(|value| value.to_str().ok()),
         Some("GET")
     );
-    let body: serde_json::Value =
-        serde_json::from_slice(&response.into_body()).expect("405 body is JSON");
+    let body: serde_json::Value = serde_json::from_slice(&body).expect("405 body is JSON");
     assert_eq!(body["error"]["code"], "METHOD_NOT_ALLOWED");
 }
 
 #[tokio::test]
 async fn health_handler_returns_ok_json() {
     let router = table().freeze();
-    let response = TrieBackend::new()
-        .dispatch(&router, request(Method::Get, "/health"))
-        .await;
-    assert_eq!(response.status(), StatusCode::OK);
+    let (status, headers, body) = respond(&router, request(Method::Get, "/health")).await;
+    assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        response
-            .headers()
+        headers
             .get(http::header::CONTENT_TYPE)
             .and_then(|value| value.to_str().ok()),
         Some("application/json")
     );
-    let body: serde_json::Value =
-        serde_json::from_slice(&response.into_body()).expect("health body is JSON");
+    let body: serde_json::Value = serde_json::from_slice(&body).expect("health body is JSON");
     assert_eq!(body["status"], "ok");
 }
 
@@ -140,9 +147,8 @@ async fn static_segment_wins_over_parameter_segment() {
         .add(Method::Get, "/v1/tasks/me", Arc::new(HealthHandler::new()))
         .add(Method::Get, "/v1/tasks/{id}", Arc::new(ParamHandler))
         .freeze();
-    let response = router.dispatch(request(Method::Get, "/v1/tasks/me")).await;
-    assert_eq!(response.status(), StatusCode::OK);
-    let body: serde_json::Value =
-        serde_json::from_slice(&response.into_body()).expect("static route body is JSON");
+    let (status, _, body) = respond(&router, request(Method::Get, "/v1/tasks/me")).await;
+    assert_eq!(status, StatusCode::OK);
+    let body: serde_json::Value = serde_json::from_slice(&body).expect("static route body is JSON");
     assert_eq!(body["status"], "ok");
 }

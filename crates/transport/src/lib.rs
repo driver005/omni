@@ -1,12 +1,11 @@
-//! Hyper + rustls HTTP server for the routing crate.
+//! axum-server based HTTP server for the routing crate.
 //!
-//! Plain connections serve HTTP/1. TLS connections advertise and serve HTTP/2 only. Request
-//! bodies are bounded before routing and oversized bodies produce the workspace `413` JSON
+//! Plain connections serve HTTP/1 only. Connections accepted on a TLS listener advertise HTTP/2
+//! through ALPN and serve HTTP/2 only. Request bodies are capped with
+//! `tower_http::limit::RequestBodyLimitLayer`; oversized bodies produce the workspace `413` JSON
 //! envelope.
 
-mod body_limit_service;
 mod http_server;
-mod pem_bundle;
 mod server_config;
 mod server_handle;
 mod tls_config;

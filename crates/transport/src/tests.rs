@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use errors::AppError;
-use routing::{Handler, HealthHandler, Method, RouteTableBuilder, Router, RouterBackend};
+use routing::{Handler, HealthHandler, Method, RouteTableBuilder, Router};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
@@ -69,29 +69,26 @@ async fn plain_http_boots_and_serves_health() {
 }
 
 #[tokio::test]
-async fn health_is_served_by_the_hyper_service_backend() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+async fn unknown_path_returns_404_json_envelope() {
+    let handle = HttpServer::builder()
+        .bind("127.0.0.1:0".parse().expect("address"))
+        .start(router())
         .await
-        .expect("listener binds");
-    let address = listener.local_addr().expect("bound address");
-    let task = tokio::spawn(async move {
-        let _ = routing::HyperServiceBackend::new()
-            .serve(router(), listener)
-            .await;
-    });
+        .expect("server starts");
+    let address = handle.local_addr();
 
-    let request = format!("GET /health HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n");
+    let request = format!("GET /missing HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n");
     let response = send_raw(address, &request).await;
-    task.abort();
 
     assert!(
-        response.starts_with("HTTP/1.1 200"),
+        response.starts_with("HTTP/1.1 404"),
         "response was {response}"
     );
     assert!(
-        response.contains(r#"{"status":"ok"}"#),
+        response.contains(r#""code":"NOT_FOUND""#),
         "response was {response}"
     );
+    handle.shutdown().await.expect("graceful shutdown");
 }
 
 #[tokio::test]
@@ -129,6 +126,10 @@ async fn oversized_body_returns_413_json_envelope() {
         response.contains("PAYLOAD_TOO_LARGE"),
         "response was {response}"
     );
+    assert!(
+        response.contains("request body exceeds the 8 byte limit"),
+        "response was {response}"
+    );
     handle.shutdown().await.expect("graceful shutdown");
 }
 
@@ -152,6 +153,36 @@ async fn valid_body_reaches_the_route_handler() {
         "response was {response}"
     );
     assert!(response.contains("read:4"), "response was {response}");
+    handle.shutdown().await.expect("graceful shutdown");
+}
+
+#[tokio::test]
+async fn chunked_body_over_the_limit_returns_413_json_envelope() {
+    let handle = HttpServer::builder()
+        .bind("127.0.0.1:0".parse().expect("address"))
+        .max_body_bytes(8)
+        .start(router())
+        .await
+        .expect("server starts");
+    let address = handle.local_addr();
+
+    let request = format!(
+        "POST /echo HTTP/1.1\r\nHost: {address}\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n20\r\n01234567890123456789012345678901\r\n0\r\n\r\n"
+    );
+    let response = send_raw(address, &request).await;
+
+    assert!(
+        response.starts_with("HTTP/1.1 413"),
+        "response was {response}"
+    );
+    assert!(
+        response.contains("PAYLOAD_TOO_LARGE"),
+        "response was {response}"
+    );
+    assert!(
+        response.contains("request body exceeds the 8 byte limit"),
+        "response was {response}"
+    );
     handle.shutdown().await.expect("graceful shutdown");
 }
 

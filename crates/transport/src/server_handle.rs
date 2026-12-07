@@ -1,26 +1,26 @@
 use std::net::SocketAddr;
 
 use errors::AppError;
-use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
 /// Live server handle returned by [`crate::HttpServer::start`].
 pub struct ServerHandle {
     local_addr: SocketAddr,
-    shutdown_tx: watch::Sender<bool>,
+    handle: axum_server::Handle<SocketAddr>,
     task: Option<JoinHandle<Result<(), AppError>>>,
 }
 
 impl ServerHandle {
-    /// Creates a handle around the bound address and accept-loop task.
+    /// Creates a handle around the bound address, the axum-server control handle and the serving
+    /// task.
     pub(crate) fn new(
         local_addr: SocketAddr,
-        shutdown_tx: watch::Sender<bool>,
+        handle: axum_server::Handle<SocketAddr>,
         task: JoinHandle<Result<(), AppError>>,
     ) -> Self {
         Self {
             local_addr,
-            shutdown_tx,
+            handle,
             task: Some(task),
         }
     }
@@ -31,9 +31,9 @@ impl ServerHandle {
         self.local_addr
     }
 
-    /// Stops accepting connections, drains in-flight requests and waits for the accept loop.
+    /// Stops accepting connections, drains in-flight requests and waits for the serving task.
     pub async fn shutdown(mut self) -> Result<(), AppError> {
-        let _ = self.shutdown_tx.send(true);
+        self.handle.graceful_shutdown(None);
         match self.task.take() {
             Some(task) => match task.await {
                 Ok(result) => result,
@@ -46,6 +46,6 @@ impl ServerHandle {
 
 impl Drop for ServerHandle {
     fn drop(&mut self) {
-        let _ = self.shutdown_tx.send(true);
+        self.handle.shutdown();
     }
 }

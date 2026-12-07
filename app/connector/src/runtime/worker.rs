@@ -135,6 +135,15 @@ impl<P: Provider> Worker<P> {
                 .into());
             }
             context.connector().sync(&request).await?
+        } else if task.task_type == format!("{connector_id}.payout_cancel") {
+            if !P::SUPPORTS_PAYOUT_CANCEL {
+                return Err(errors::AppError::bad_request(format!(
+                    "unsupported task type: {}",
+                    task.task_type
+                ))
+                .into());
+            }
+            context.connector().cancel_payout(&request).await?
         } else {
             let operation = Operation::from_task_type(connector_id, &task.task_type)
                 .filter(|operation| P::OPERATIONS.contains(operation))

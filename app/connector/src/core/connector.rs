@@ -49,6 +49,14 @@ pub trait Connector: Send + Sync {
         Err(ConnectorError::unsupported("payout"))
     }
 
+    /// Cancels a payout that has not settled.
+    async fn cancel_payout(
+        &self,
+        _request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        Err(ConnectorError::unsupported("cancel_payout"))
+    }
+
     /// Pulls the provider's current state for a payment reference.
     ///
     /// Read-only: nothing is reserved, captured or refunded. The response carries the provider

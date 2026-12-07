@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use api::{
     ApiConfig, ApiRouter, ApiStateBuilder, BearerAuthorizer, CrudService, KeyApi, MandateApi,
-    MessageApi, PaymentApi, PaymentApiConfig, TaskApi, WebhookEndpointApi, WorkflowApi,
+    MessageApi, PaymentApi, PaymentApiConfig, PayoutApi, TaskApi, WebhookEndpointApi, WorkflowApi,
 };
 use database::{
     DatabaseBuilder, EngineTaskStore, EngineWorkflowStore, PgKeyStore, PgMessageStore, PgTaskStore,
@@ -151,6 +151,12 @@ impl Server {
             Arc::clone(&clock),
         ));
         let mandates = Arc::new(MandateApi::new(database.clone()));
+        let payouts = Arc::new(PayoutApi::new(
+            database.clone(),
+            Arc::clone(&engine),
+            Arc::clone(&ids),
+            Arc::clone(&clock),
+        ));
         let crud = Arc::new(CrudService::new(database.clone()));
         let state = Arc::new(
             ApiStateBuilder::new()
@@ -160,6 +166,7 @@ impl Server {
                 .workflows(workflows)
                 .payments(payments)
                 .mandates(mandates)
+                .payouts(payouts)
                 .webhook_endpoints(webhook_endpoints)
                 .crud(crud)
                 .engine(engine)

@@ -247,13 +247,15 @@ The implemented routes are in `app/crates/api/src/api_operation.rs` and dispatch
 | `POST /v1/payments/{id}/cancel` | cancel before capture | required | planned |
 | `POST /v1/payments/{id}/sync` | pull provider state | optional | implemented |
 | `GET /v1/mandates/{id}` | read one mandate | n/a | implemented |
+| `POST /v1/payouts` | create payout | required | implemented |
+| `GET /v1/payouts/{id}` | read one payout | n/a | implemented |
 | `POST /v1/payments/{id}/void` | cancel before capture | required | implemented |
 | `GET /v1/payments/{id}/attempts` | list attempts | n/a | implemented |
 | `POST /v1/payments/{id}/refund` | convenience refund | required | implemented, metadata only |
 | `POST /v1/refunds` | create refund | required | planned |
 | `POST /v1/refunds/{id}/sync` | pull refund state | optional | implemented |
 | `POST /v1/mandates/{id}/revoke` | revoke mandate | required | implemented |
-| `POST /v1/payouts/{id}/cancel` | cancel payout | required | planned |
+| `POST /v1/payouts/{id}/cancel` | cancel payout | required | implemented |
 | `POST /v1/disputes/{id}/evidence` | submit evidence | required | planned |
 
 Public paths use `/v1/payments`; the storage table is `payment_intents`. The payment API

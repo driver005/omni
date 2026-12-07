@@ -60,7 +60,7 @@ APP_ENGINE_URL="${BASE}" APP_WORKER_ID="routing-1" APP_WORKER_TASK_TYPES="route.
     "${BIN}/routing-worker" >"${WORK}/routing.log" 2>&1 &
 PIDS+=("$!")
 
-APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize,stripe.capture,stripe.refund,stripe.void,stripe.sync" \
+APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize,stripe.capture,stripe.refund,stripe.void,stripe.sync,stripe.payout,stripe.payout_cancel" \
     APP_WEBHOOK_SECRET="${SECRET}" STRIPE_SECRET_KEY="sk_test_mock" \
     STRIPE_BASE_URL="http://127.0.0.1:${STRIPE_PORT}" \
     "${BIN}/connector-stripe" >"${WORK}/stripe-worker.log" 2>&1 &
@@ -245,6 +245,24 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
         "select sync_execution_id from refunds order by created_at desc limit 1" | head -n1)"
     [[ -n "${REFUND_SYNC_ID}" ]] || fail "refund sync execution id was not recorded"
     echo "ok: refund sync returned the sealed provider state"
+    APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-5" \
+        APP_ROUTER_KEY_ID="routing-1" APP_CONNECTOR_KEY_ID="stripe-1" \
+        APP_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \
+        APP_OPERATION="payout" APP_MERCHANT_ID="${APP_MERCHANT_ID}" \
+        timeout 90 "${BIN}/payment-client" >"${WORK}/payout.log" 2>&1 \
+        || { cat "${WORK}/payout.log"; fail "payout client"; }
+    grep -q '"state":"PAYOUT_CANCELED"' "${WORK}/payout.log" \
+        || { cat "${WORK}/payout.log"; fail "payout was not canceled"; }
+    PAYOUT_STATUS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select status from payouts order by created_at desc limit 1" | head -n1)"
+    [[ "${PAYOUT_STATUS}" == "canceled" ]] || fail "payout status '${PAYOUT_STATUS}', expected canceled"
+    PAYOUT_CANCELED_AT="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select canceled_at is not null from payouts order by created_at desc limit 1" | head -n1)"
+    [[ "${PAYOUT_CANCELED_AT}" == "t" ]] || fail "payout canceled_at was not recorded"
+    PAYOUT_VIEW="$(curl -sf "${BASE}/v1/payouts/$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c "select id from payouts order by created_at desc limit 1" | head -n1)")" \
+        || fail "GET /v1/payouts/{id}"
+    printf '%s' "${PAYOUT_VIEW}" | grep -q '"status":"canceled"' || fail "payout view is not canceled"
+    echo "ok: payout created then canceled through the connector"
 fi
 
 

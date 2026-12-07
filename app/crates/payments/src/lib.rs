@@ -3,10 +3,12 @@
 //! The crate never holds plaintext card data. Anything the server must not see lives in
 //! `*_ciphertext` fields paired with a key id; the server only routes opaque blobs.
 
+mod cancel_payout;
 mod capture_payment;
 mod checks;
 mod confirm_payment;
 mod create_payment;
+mod create_payout;
 mod dispute;
 mod dispute_builder;
 mod dispute_status;
@@ -31,9 +33,11 @@ mod sync_payment;
 mod sync_refund;
 mod void_payment;
 
+pub use cancel_payout::CancelPayout;
 pub use capture_payment::CapturePayment;
 pub use confirm_payment::ConfirmPayment;
 pub use create_payment::CreatePayment;
+pub use create_payout::CreatePayout;
 pub use dispute::Dispute;
 pub use dispute_builder::DisputeBuilder;
 pub use dispute_status::DisputeStatus;

@@ -35,6 +35,9 @@ pub trait Provider: Send + Sync + 'static {
     /// Whether the provider implements the read-only `sync` operation.
     const SUPPORTS_SYNC: bool = false;
 
+    /// Whether the provider can cancel a payout after it was created.
+    const SUPPORTS_PAYOUT_CANCEL: bool = false;
+
     /// Builds the connector from validated credentials.
     ///
     /// # Errors
@@ -90,6 +93,9 @@ pub trait Provider: Send + Sync + 'static {
         if Self::SUPPORTS_SYNC {
             task_types.push(format!("{}.sync", Self::ID));
         }
+        if Self::SUPPORTS_PAYOUT_CANCEL {
+            task_types.push(format!("{}.payout_cancel", Self::ID));
+        }
         task_types
     }
 
@@ -97,6 +103,9 @@ pub trait Provider: Send + Sync + 'static {
     #[must_use]
     fn accepts_task_type(value: &str) -> bool {
         if Self::SUPPORTS_SYNC && value == format!("{}.sync", Self::ID) {
+            return true;
+        }
+        if Self::SUPPORTS_PAYOUT_CANCEL && value == format!("{}.payout_cancel", Self::ID) {
             return true;
         }
         Operation::from_task_type(Self::ID, value)

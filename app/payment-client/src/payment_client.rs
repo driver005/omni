@@ -45,6 +45,9 @@ impl PaymentClient {
     async fn execute(&self) -> Result<(), AppError> {
         let identity = ClientIdentity::generate(self.config.client_key_id())?;
         identity.publish(&self.transport).await?;
+        if self.config.operation() == "payout" {
+            return self.run_payout(&identity).await;
+        }
 
         let routing = json!({
             "merchant_id": "merchant-demo",
@@ -192,6 +195,97 @@ impl PaymentClient {
             }
             tokio::time::sleep(POLL_INTERVAL).await;
         }
+    }
+
+    async fn run_payout(&self, identity: &ClientIdentity) -> Result<(), AppError> {
+        let merchant_id = self
+            .config
+            .merchant_id()
+            .ok_or_else(|| AppError::internal("APP_MERCHANT_ID is required for payouts"))?;
+        let merchant_uuid = uuid::Uuid::parse_str(merchant_id).map_err(AppError::internal)?;
+        let payload = json!({
+            "idempotency_key": format!("payout-{}", uuid::Uuid::now_v7()),
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "payment_method_token": "bank_account",
+            "metadata": {},
+        })
+        .to_string();
+        let sealed = TaskEncryptor
+            .seal(
+                &self.transport,
+                identity,
+                self.config.connector_key_id(),
+                &payload,
+            )
+            .await?;
+        let view: serde_json::Value = self
+            .transport
+            .post_json(
+                "/v1/payouts",
+                &payments::CreatePayout::new(
+                    merchant_uuid,
+                    format!("payout-{}", uuid::Uuid::now_v7()),
+                    sealed,
+                    self.config.connector_key_id(),
+                    self.config.client_key_id(),
+                    self.config.connector_id(),
+                )?,
+            )
+            .await?;
+        let payout_id = view["id"]
+            .as_str()
+            .ok_or_else(|| AppError::internal("payout response missing id"))?
+            .to_owned();
+        let execution_id = view["workflow_execution_id"]
+            .as_str()
+            .ok_or_else(|| AppError::internal("payout response missing execution id"))?
+            .to_owned();
+        println!(
+            "{}",
+            json!({"state": "PAYOUT_CREATED", "payout_id": payout_id})
+        );
+        self.wait_for_completion(&execution_id).await?;
+        let provider_reference = self.decrypt_result(identity, &execution_id).await?;
+
+        let payout_uuid = uuid::Uuid::parse_str(&payout_id).map_err(AppError::internal)?;
+        let cancel_payload = json!({
+            "idempotency_key": format!("payout-cancel-{}", uuid::Uuid::now_v7()),
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "payment_method_token": provider_reference,
+            "metadata": {},
+        })
+        .to_string();
+        let cancel_sealed = TaskEncryptor
+            .seal(
+                &self.transport,
+                identity,
+                self.config.connector_key_id(),
+                &cancel_payload,
+            )
+            .await?;
+        let cancelled: serde_json::Value = self
+            .transport
+            .post_json(
+                &format!("/v1/payouts/{payout_id}/cancel"),
+                &payments::CancelPayout::new(
+                    payout_uuid,
+                    cancel_sealed,
+                    self.config.connector_key_id(),
+                )?,
+            )
+            .await?;
+        let cancel_execution = cancelled["cancel_execution_id"]
+            .as_str()
+            .ok_or_else(|| AppError::internal("payout cancel response missing execution id"))?
+            .to_owned();
+        self.wait_for_completion(&cancel_execution).await?;
+        println!(
+            "{}",
+            json!({"state": "PAYOUT_CANCELED", "payout_id": payout_id})
+        );
+        Ok(())
     }
 
     async fn capture_and_refund(

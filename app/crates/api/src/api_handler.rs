@@ -214,6 +214,22 @@ impl ApiHandler {
                 let view = self.state.payments().get(&id).await?;
                 response.ok(&view)
             }
+            ApiOperation::PayoutCreate => {
+                let input: payments::CreatePayout = body.parse(&request)?;
+                let view = self.state.payouts().create(input).await?;
+                response.created(&view)
+            }
+            ApiOperation::PayoutGet => {
+                let id = self.path_param(&request, "id")?;
+                let view = self.state.payouts().get(&id).await?;
+                response.ok(&view)
+            }
+            ApiOperation::PayoutCancel => {
+                let id = self.path_param(&request, "id")?;
+                let input: payments::CancelPayout = body.parse(&request)?;
+                let view = self.state.payouts().cancel(&id, input).await?;
+                response.ok(&view)
+            }
             ApiOperation::MandateGet => {
                 let id = self.path_param(&request, "id")?;
                 let view = self.state.mandates().get(&id).await?;

@@ -121,6 +121,19 @@ WHERE id = (
     LIMIT 1
 )";
 
+const UPDATE_PAYOUT_SQL: &str = "\
+UPDATE payouts
+SET status = CASE WHEN status = 'canceled' THEN status ELSE 'pending' END,
+    updated_at = now()
+WHERE workflow_execution_id = $1
+RETURNING id";
+
+const UPDATE_PAYOUT_CANCEL_SQL: &str = "\
+UPDATE payouts
+SET status = 'canceled', canceled_at = now(), updated_at = now()
+WHERE cancel_execution_id = $1
+RETURNING id";
+
 const SELECT_REFUND_SYNC_SQL: &str = "\
 SELECT id, status, connector_id, result_key_id
 FROM refunds
@@ -757,6 +770,20 @@ impl PaymentApi {
             )
             .await?
             .map(|id| ("refund.succeeded", "refund_id", id))
+        } else if task_type.ends_with(".payout_cancel") {
+            Self::advance(
+                sqlx::query_scalar::<_, Uuid>(UPDATE_PAYOUT_CANCEL_SQL).bind(execution_id),
+                self,
+            )
+            .await?;
+            None
+        } else if task_type.ends_with(".payout") {
+            Self::advance(
+                sqlx::query_scalar::<_, Uuid>(UPDATE_PAYOUT_SQL).bind(execution_id),
+                self,
+            )
+            .await?;
+            None
         } else {
             None
         };

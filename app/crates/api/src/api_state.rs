@@ -5,7 +5,7 @@ use orchestrator::Engine;
 
 use crate::authorizer::Authorizer;
 use crate::{
-    ApiConfig, CrudService, KeyApi, MandateApi, MessageApi, PaymentApi, TaskApi,
+    ApiConfig, CrudService, KeyApi, MandateApi, MessageApi, PaymentApi, PayoutApi, TaskApi,
     WebhookEndpointApi, WorkflowApi,
 };
 
@@ -17,6 +17,7 @@ pub struct ApiState {
     workflows: Arc<WorkflowApi>,
     payments: Arc<PaymentApi>,
     mandates: Arc<MandateApi>,
+    payouts: Arc<PayoutApi>,
     webhook_endpoints: Arc<WebhookEndpointApi>,
     crud: Arc<CrudService>,
     engine: Arc<Engine>,
@@ -37,6 +38,7 @@ impl ApiState {
         workflows: Arc<WorkflowApi>,
         payments: Arc<PaymentApi>,
         mandates: Arc<MandateApi>,
+        payouts: Arc<PayoutApi>,
         webhook_endpoints: Arc<WebhookEndpointApi>,
         crud: Arc<CrudService>,
         engine: Arc<Engine>,
@@ -52,6 +54,7 @@ impl ApiState {
             workflows,
             payments,
             mandates,
+            payouts,
             webhook_endpoints,
             crud,
             engine,
@@ -96,6 +99,12 @@ impl ApiState {
     #[must_use]
     pub fn mandates(&self) -> &Arc<MandateApi> {
         &self.mandates
+    }
+
+    /// Payout service.
+    #[must_use]
+    pub fn payouts(&self) -> &Arc<PayoutApi> {
+        &self.payouts
     }
 
     /// Merchant webhook endpoint service.

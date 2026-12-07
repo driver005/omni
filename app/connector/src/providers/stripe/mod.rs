@@ -237,6 +237,25 @@ impl Connector for StripeConnector {
         self.post("/v1/refunds", request, Value::Object(body)).await
     }
 
+    async fn cancel_payout(
+        &self,
+        request: &ConnectorRequest,
+    ) -> Result<ConnectorResponse, ConnectorError> {
+        request.validate()?;
+        let reference = request.payment_method_token.trim();
+        if reference.is_empty() {
+            return Err(ConnectorError::invalid_request(
+                "payout reference is required",
+            ));
+        }
+        self.post(
+            &format!("/v1/payouts/{reference}/cancel"),
+            request,
+            json!({}),
+        )
+        .await
+    }
+
     async fn sync(&self, request: &ConnectorRequest) -> Result<ConnectorResponse, ConnectorError> {
         request.validate()?;
         let reference = request.payment_method_token.trim();
@@ -325,6 +344,7 @@ impl Provider for Stripe {
     const CURRENCIES: &'static [&'static str] = CURRENCIES;
     const COUNTRIES: &'static [&'static str] = COUNTRIES;
     const SUPPORTS_SYNC: bool = true;
+    const SUPPORTS_PAYOUT_CANCEL: bool = true;
     const CREDENTIALS: &'static [CredentialField] = &[
         CredentialField::secret("secret_key", &["STRIPE_SECRET_KEY"]),
         CredentialField::url("base_url", &["STRIPE_BASE_URL"]).default(DEFAULT_STRIPE_BASE_URL),
@@ -539,6 +559,37 @@ mod tests {
         assert_eq!(call.url, "https://api.stripe.test/v1/refunds");
         assert_eq!(call.body["payment_intent"], "pi_123");
         assert_eq!(call.body["amount"], 250);
+    }
+
+    #[tokio::test]
+    async fn cancel_payout_posts_the_cancel_path() {
+        let transport = Arc::new(FakeTransport::new(
+            200,
+            json!({"id": "po_1", "status": "canceled"}),
+        ));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-payout", 0, "USD", "po_1");
+
+        let response = connector.cancel_payout(&request).await.expect("cancel");
+        assert_eq!(response.provider_reference, "po_1");
+        assert_eq!(response.status, "canceled");
+        let call = transport.last();
+        assert_eq!(call.url, "https://api.stripe.test/v1/payouts/po_1/cancel");
+        assert_eq!(call.body, json!({}));
+    }
+
+    #[tokio::test]
+    async fn cancel_payout_rejects_an_empty_reference() {
+        let transport = Arc::new(FakeTransport::new(200, json!({})));
+        let connector = connector(Arc::clone(&transport));
+        let request = ConnectorRequest::new("idem-payout", 0, "USD", "");
+
+        let error = connector
+            .cancel_payout(&request)
+            .await
+            .expect_err("no reference");
+        assert_eq!(error.code(), "invalid_request");
+        assert_eq!(transport.count(), 0);
     }
 
     #[tokio::test]

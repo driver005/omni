@@ -50,7 +50,10 @@ impl CrudRouter {
     /// Tables whose paths are owned by hand-written handlers.
     #[must_use]
     pub fn excluded(table: &str) -> bool {
-        matches!(table, "messages" | "workflows" | "refunds")
+        matches!(
+            table,
+            "messages" | "workflows" | "refunds" | "mandates" | "payouts"
+        )
     }
 
     fn method(method: GeneratedMethod) -> routing::Method {
@@ -91,6 +94,8 @@ mod tests {
         assert!(CrudRouter::excluded("messages"));
         assert!(CrudRouter::excluded("workflows"));
         assert!(CrudRouter::excluded("refunds"));
+        assert!(CrudRouter::excluded("mandates"));
+        assert!(CrudRouter::excluded("payouts"));
         assert!(!CrudRouter::excluded("clients"));
     }
 

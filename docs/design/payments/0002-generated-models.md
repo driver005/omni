@@ -21,13 +21,13 @@ crates/migrations/sql/*.sql
   -> generators::SchemaAdapter
   -> GeneratorPipeline
        RestGenerator      -> app/crates/api/src/generated
-       EntityGenerator    -> crates/entities/src/generated
+       EntityGenerator    -> app/crates/models/src
 ```
 
 `MigrationIntrospector` parses `CREATE TABLE` statements, maps a supported type subset, and
 marks `*_ciphertext` columns encrypted. `SchemaGraph::normalize` forces the encrypted flag
 from the naming convention. `cargo xtask generate` reads `crates/migrations/sql`, writes
-`app/crates/api/src` and `crates/entities/src/generated`, and runs both generators.
+`app/crates/api/src` and `app/crates/models/src`, and runs both generators.
 
 Known gaps:
 
@@ -59,9 +59,9 @@ Known gaps:
 
 | Artifact | Path | Generator | Status |
 |---|---|---|---|
-| Entity crate root | `crates/entities/src/generated/mod.rs` | `generator-entities` | implemented |
-| Entity module root | `crates/entities/src/generated/entities/mod.rs` | `generator-entities` | implemented |
-| One entity per table | `crates/entities/src/generated/entities/<table>.rs` | `generator-entities` | implemented |
+| Entity crate root | `app/crates/models/src/mod.rs` | `generator-entities` | implemented |
+| Entity module root | `app/crates/models/src/lib.rs` | `generator-entities` | implemented |
+| One entity per table | `app/crates/models/src/<table>.rs` | `generator-entities` | implemented |
 | REST route table | `app/crates/api/src/generated/rest_routes.rs` | `generator-rest` | implemented |
 | OpenAPI 3.1 | `app/crates/api/src/generated/openapi.json` | `generator-rest` | implemented |
 | Worker client | `app/crates/api/src/generated/worker_client.rs` | `generator-rest` | implemented |
@@ -71,7 +71,7 @@ Generator source:
 
 | Path | Role | Status |
 |---|---|---|
-| `crates/generators/src/entities/mod.rs` | module and exports | implemented |
+| `crates/generators/src/lib.rs` | module and exports | implemented |
 | `crates/generators/src/entities/generator.rs` | `EntityGenerator` | implemented |
 | `crates/generators/src/entities/entity_emitter.rs` | struct emission | implemented |
 | `crates/generators/src/entities/module_emitter.rs` | module root emission | implemented |
@@ -82,7 +82,7 @@ Generator source:
 
 `xtask generate` flags: `--schema-dir`, `--out` for REST, `--entities-out` for entities.
 Defaults are `crates/migrations/sql`, `app/crates/api/src`, and
-`crates/entities/src/generated`.
+`app/crates/models/src`.
 
 ### Entity shape
 
@@ -116,7 +116,7 @@ Rules:
 
 - Table `payment_intents` becomes `PaymentIntent`; `payment_attempts` becomes
   `PaymentAttempt`.
-- One file per table under `generated/entities/`; the module root declares and re-exports
+- One file per table under `app/crates/models/src/`; the module root declares and re-exports
   every type.
 - Columns keep snake_case field names.
 - `UUID` maps to `uuid::Uuid`, `TIMESTAMPTZ` to `chrono::DateTime<Utc>`, `BIGINT` to `i64`,
@@ -175,7 +175,7 @@ Narrow form while the workspace is still settling:
 
 ```
 cargo xtask generate
-git diff --exit-code -- crates/entities/src/generated app/crates/api/src/generated
+git diff --exit-code -- app/crates/models/src app/crates/api/src/generated
 ```
 
 Additional checks:

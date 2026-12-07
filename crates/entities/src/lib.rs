@@ -3,8 +3,6 @@
 //! These are `sqlx::FromRow` records, not an ORM: the database crate owns the queries.
 //! Payload columns are ciphertext strings plus their `*_key_id` companion.
 
-pub mod generated;
-
 mod api_key;
 mod client;
 mod decision;

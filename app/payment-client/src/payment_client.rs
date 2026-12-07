@@ -76,13 +76,13 @@ impl PaymentClient {
             .seal(
                 &self.transport,
                 &identity,
-                self.config.stripe_key_id(),
+                self.config.connector_key_id(),
                 &payment,
             )
             .await?;
 
         let mut connectors = BTreeMap::new();
-        connectors.insert(self.config.stripe_connector_id().to_owned(), stripe_sealed);
+        connectors.insert(self.config.connector_id().to_owned(), stripe_sealed);
         let envelope =
             ConnectorEnvelope::new(routing_sealed, self.config.router_key_id(), connectors);
         envelope.validate()?;
@@ -91,8 +91,9 @@ impl PaymentClient {
         let definition = PaymentWorkflow::definition(
             self.config.workflow_name(),
             self.config.router_key_id(),
-            self.config.stripe_key_id(),
+            self.config.connector_key_id(),
             self.config.client_key_id(),
+            self.config.connector_id(),
         );
         let _: serde_json::Value = self
             .transport
@@ -153,8 +154,7 @@ impl PaymentClient {
             .as_str()
             .ok_or_else(|| AppError::internal("payment response missing id"))?
             .to_owned();
-        let payment_uuid =
-            uuid::Uuid::parse_str(&payment_id).map_err(AppError::internal)?;
+        let payment_uuid = uuid::Uuid::parse_str(&payment_id).map_err(AppError::internal)?;
         let confirmed: serde_json::Value = self
             .transport
             .post_json(

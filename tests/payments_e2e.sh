@@ -82,14 +82,23 @@ fi
 
 
 APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-1" \
-    APP_ROUTER_KEY_ID="routing-1" APP_STRIPE_KEY_ID="stripe-1" \
-    APP_STRIPE_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \
+    APP_ROUTER_KEY_ID="routing-1" APP_CONNECTOR_KEY_ID="stripe-1" \
+    APP_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \
     timeout 60 "${BIN}/payment-client" >"${WORK}/client.log" 2>&1 \
     || { cat "${WORK}/client.log" "${WORK}/routing.log" "${WORK}/stripe-worker.log"; fail "payment client"; }
 
 grep -q '"state":"RESULT"' "${WORK}/client.log" || { cat "${WORK}/client.log"; fail "no connector result"; }
 grep -q 'pi_mock_' "${WORK}/client.log" || { cat "${WORK}/client.log"; fail "missing provider reference"; }
 echo "ok: routed payment authorized and decrypted by the client"
+
+if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
+    EXEC_ID="$(grep -o '"execution_id":"[^"]*"' "${WORK}/client.log" | tail -n1 | cut -d'"' -f4)"
+    PAYMENT_STATUS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select status from payment_intents where workflow_execution_id = '${EXEC_ID}'" | head -n1)"
+    [[ "${PAYMENT_STATUS}" == "succeeded" ]] || fail "payment status '${PAYMENT_STATUS}', expected succeeded"
+    echo "ok: payment intent advanced to succeeded"
+fi
+
 
 if grep -q 'tok_mock' "${WORK}/server.log"; then fail "server log leaked the payment token"; fi
 if command -v psql >/dev/null 2>&1; then

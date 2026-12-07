@@ -1,6 +1,6 @@
 use contracts::{JoinPolicy, NodeDefinition, NodeKind, WorkflowDefinition, WorkflowEdge};
 
-/// Builds the routed payment DAG: route.decide -> stripe.authorize -> terminate.
+/// Builds the routed payment DAG: route.decide -> <connector>.authorize -> terminate.
 #[derive(Debug, Clone, Copy)]
 pub struct PaymentWorkflow;
 
@@ -12,6 +12,7 @@ impl PaymentWorkflow {
         router_key_id: &str,
         connector_key_id: &str,
         client_key_id: &str,
+        connector_id: &str,
     ) -> WorkflowDefinition {
         let route = NodeDefinition {
             id: "route".to_owned(),
@@ -28,7 +29,7 @@ impl PaymentWorkflow {
         let authorize = NodeDefinition {
             id: "authorize".to_owned(),
             kind: NodeKind::Task,
-            task_type: "stripe.authorize".to_owned(),
+            task_type: format!("{connector_id}.authorize"),
             recipient_key_id: connector_key_id.to_owned(),
             result_key_id: client_key_id.to_owned(),
             branches: Vec::new(),

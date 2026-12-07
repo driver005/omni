@@ -12,11 +12,15 @@ use errors::AppError;
 use interfaces::{Clock, IdGenerator};
 use logging::Logging;
 use orchestrator::{ControlTokenVerifier, Engine};
+use outbox::OutboxDispatcher;
+use outbox::PostgresOutboxStore;
 use routing::RouteTableBuilder;
 use settings::SettingsLoader;
 use transport::HttpServer;
 use utils::{SystemClock, UuidV7};
-use webhooks::WebhookSigner;
+use webhooks::{MerchantWebhookClient, WebhookSigner};
+
+use crate::merchant_webhook_adapter::MerchantWebhookAdapter;
 
 /// Development fallback secret; production deployments must set `APP_WEBHOOK_SECRET`.
 const DEV_SECRET: &[u8] = b"dev-only-secret-not-for-production";
@@ -36,6 +40,35 @@ impl Server {
                 1
             }
         }
+    }
+
+    fn start_outbox(&self, database: &database::Database) -> Result<(), AppError> {
+        let Ok(url) = std::env::var("APP_MERCHANT_WEBHOOK_URL") else {
+            return Ok(());
+        };
+        let secret = std::env::var("APP_MERCHANT_WEBHOOK_SECRET").map_err(|_| {
+            AppError::Configuration(
+                "APP_MERCHANT_WEBHOOK_SECRET is required with APP_MERCHANT_WEBHOOK_URL".to_owned(),
+            )
+        })?;
+        let client = MerchantWebhookClient::builder()
+            .url(url)
+            .secret(secret)?
+            .build()?;
+        let dispatcher = OutboxDispatcher::builder()
+            .store(Arc::new(PostgresOutboxStore::new(database.pool().clone())))
+            .adapter(Arc::new(MerchantWebhookAdapter::new(client)))
+            .build()?;
+        tokio::spawn(async move {
+            if let Err(error) = dispatcher
+                .run_until_cancelled(std::future::pending::<()>())
+                .await
+            {
+                tracing::warn!(%error, "outbox dispatcher stopped");
+            }
+        });
+        tracing::info!("outbox dispatcher started");
+        Ok(())
     }
 
     async fn boot(&self) -> Result<(), AppError> {
@@ -61,6 +94,7 @@ impl Server {
             .build()?;
         database.connect().await?;
         database.migrate().await?;
+        self.start_outbox(&database)?;
 
         let config = ApiConfig {
             base_path: "/v1".to_owned(),

@@ -120,6 +120,9 @@ impl ApiHandler {
                     .engine()
                     .on_task_terminal(&task_id, &outcome)
                     .await?;
+                if input.success {
+                    self.state.payments().record_task_result(&task_id).await?;
+                }
                 response.ok(&json!({"ok": true}))
             }
             ApiOperation::TaskRenew => {

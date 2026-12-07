@@ -1,8 +1,9 @@
 # 0007 — Connector matrix
 
-Status: in progress. Stripe, Adyen, Checkout.com, PayPal, Braintree and Square each have a
-connector client, a worker process under `plugins/connector/<provider>`, and unit-tested
-request/response shaping against a fake transport. Live sandbox certification is still pending.
+Status: implemented for 14 connectors. Stripe, Adyen, Checkout.com, PayPal, Braintree, Square,
+Mollie, Klarna, Authorize.net, Nuvei, Worldpay, Rapyd, Shift4 and Affirm each have a connector
+client, a worker process under `plugins/connector/<provider>`, and unit-tested request/response
+shaping against a fake transport. Live sandbox certification is still pending.
 
 ## Objective
 
@@ -61,20 +62,20 @@ Currencies are representative. The manifest is the live list.
 
 | Connector | Namespace | Wave | Methods | Currencies | Regions | Status |
 |---|---|---|---|---|---|---|
-| Stripe | `stripe.` | 1 | C, W partial | USD, EUR, GBP, CAD, AUD, CHF, SEK, NOK, DKK, JPY, SGD, HKD, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP | implemented (worker) |
-| Adyen | `adyen.` | 1 | C | USD, EUR, GBP | US, GB, DE, FR, NL | implemented (worker) |
-| Checkout.com | `checkout.` | 1 | C, W, B | USD, EUR, GBP plus local | Global | implemented (worker) |
-| Braintree | `braintree.` | 2 | C, W, B | USD, EUR, GBP, AUD, CAD | Global | implemented (worker) |
-| PayPal | `paypal.` | 2 | W, C | USD, EUR, GBP, CAD, AUD, JPY, SGD, HKD, MXN, BRL, CHF, SEK, NOK, DKK, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP, MX, BR | implemented (worker) |
-| Square | `square.` | 2 | C, W | USD, CAD, GBP, AUD, JPY, EUR, NZD, SGD, HKD, CHF, SEK, NOK, DKK | US, CA, GB, AU, JP, IE, FR, ES, NZ, SG, HK | implemented (worker) |
-| Worldpay | `worldpay.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | planned |
-| Authorize.net | `authorize_net.` | 3 | C, B | USD, CAD, GBP, EUR | US, CA, UK, EU | planned |
-| Nuvei | `nuvei.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | planned |
-| Rapyd | `rapyd.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | planned |
-| Shift4 | `shift4.` | 3 | C, W | USD, CAD, GBP, EUR | US, CA, UK, EU | planned |
-| Mollie | `mollie.` | 3 | C, W, B, BNPL | EUR, GBP, USD, CHF, PLN | EU, UK | planned |
-| Klarna | `klarna.` | 3 | BNPL | EUR, GBP, USD, SEK, NOK, DKK, PLN | EU, UK, US, AU | planned |
-| Affirm | `affirm.` | 3 | BNPL | USD, CAD | US, CA | planned |
+| Stripe | `stripe.` | 1 | C, W partial | USD, EUR, GBP, CAD, AUD, CHF, SEK, NOK, DKK, JPY, SGD, HKD, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP | in progress |
+| Adyen | `adyen.` | 1 | C | USD, EUR, GBP | US, GB, DE, FR, NL | in progress |
+| Checkout.com | `checkout.` | 1 | C, W, B | USD, EUR, GBP plus local | Global | in progress |
+| Braintree | `braintree.` | 2 | C, W, B | USD, EUR, GBP, AUD, CAD | Global | in progress |
+| PayPal | `paypal.` | 2 | W, C | USD, EUR, GBP, CAD, AUD, JPY, SGD, HKD, MXN, BRL, CHF, SEK, NOK, DKK, NZD | US, GB, DE, FR, NL, IE, ES, IT, CA, AU, NZ, SG, HK, JP, MX, BR | in progress |
+| Square | `square.` | 2 | C, W | USD, CAD, GBP, AUD, JPY, EUR, NZD, SGD, HKD, CHF, SEK, NOK, DKK | US, CA, GB, AU, JP, IE, FR, ES, NZ, SG, HK | in progress |
+| Worldpay | `worldpay.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | implemented (worker) |
+| Authorize.net | `authorize-net.` | 3 | C, B | USD, CAD, GBP, EUR | US, CA, UK, EU | implemented (worker) |
+| Nuvei | `nuvei.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | implemented (worker) |
+| Rapyd | `rapyd.` | 3 | C, W, B | USD, EUR, GBP plus local | Global | implemented (worker) |
+| Shift4 | `shift4.` | 3 | C, W | USD, CAD, GBP, EUR | US, CA, UK, EU | implemented (worker) |
+| Mollie | `mollie.` | 3 | C, W, B, BNPL | EUR, GBP, USD, CHF, PLN | EU, UK | implemented (worker) |
+| Klarna | `klarna.` | 3 | BNPL | EUR, GBP, USD, SEK, NOK, DKK, PLN | EU, UK, US, AU | implemented (worker) |
+| Affirm | `affirm.` | 3 | BNPL | USD, CAD | US, CA | implemented (worker) |
 | Apple Pay | `applepay.` | 2 | W | Provider-declared | Global where available | planned |
 | Google Pay | `googlepay.` | 2 | W | Provider-declared | Global where available | planned |
 | ACH | `ach.` | 3 | B | USD | US | planned |
@@ -122,8 +123,8 @@ Notes:
 
 | Phase | Rows | Current status | Gate |
 |---|---|---|---|
-| 1 | Stripe, Adyen, Checkout.com | Stripe worker + SDK; Adyen SDK; Checkout stub | Authorize, capture, refund, webhook verify in sandbox |
-| 2 | Braintree, PayPal, Square, Apple Pay, Google Pay | Square worker + SDK; PayPal SDK; Braintree stub; wallets planned | Wallet flow plus PayPal and Square sandbox |
+| 1 | Stripe, Adyen, Checkout.com | worker + client, sandbox pending | Authorize, capture, refund, webhook verify in sandbox |
+| 2 | Braintree, PayPal, Square, Apple Pay, Google Pay | Braintree/PayPal/Square worker + client, sandbox pending; wallets planned | Wallet flow plus PayPal and Square sandbox |
 | 3 | Worldpay, Authorize.net, Nuvei, Rapyd, Shift4, Mollie, Klarna, Affirm, ACH, SEPA | planned | Each row's sandbox suite |
 | 4 | Faster Payments, PAD | planned | Bank-rail sandbox or provider simulator |
 | deferred | Crypto on/off-ramp | deferred | Compliance and partner review |
@@ -193,10 +194,10 @@ Rejected: credential isolation and failure containment matter more than deployme
 
 ## Rollout
 
-1. Keep the matrix with Stripe and Square `in progress`, Adyen and PayPal `in progress
-   (SDK)`, and every other row `planned`.
-2. Finish Stripe and Square sandbox coverage and move each to `sandbox`.
-3. Add Adyen and Checkout.com workers; move each on its own gate.
+1. Keep Stripe, Adyen, Checkout.com, PayPal, Braintree, and Square `in progress`; every
+   other row `planned`.
+2. Finish sandbox coverage for the six workers and move each to `sandbox`.
+3. Add Worldpay, Authorize.net, Nuvei, Rapyd, Shift4, Mollie, Klarna, Affirm, and rails.
 4. Add wallet rows after the card connectors can accept network tokens.
 5. Add bank rails after the lifecycle supports asynchronous settlement.
 6. Keep crypto deferred until a licensed partner and a compliance decision exist.

@@ -7,10 +7,7 @@ use crate::entities::naming::EntityNaming;
 use crate::rest::header::GeneratedHeader;
 use crate::schema_graph::SchemaGraph;
 
-/// Emits the module wiring for generated entities.
-///
-/// Two files are produced: the `entities/mod.rs` root that declares and re-exports every
-/// table module, and the `mod.rs` one level up that exposes that root from the crate.
+/// Emits `lib.rs` for the generated model crate.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EntitiesModuleEmitter;
 
@@ -21,7 +18,7 @@ impl EntitiesModuleEmitter {
         Self
     }
 
-    /// Renders `entities/mod.rs` for every table in the graph.
+    /// Renders `lib.rs` with one module and re-export per table.
     ///
     /// Modules are sorted by table name, so declaration order in the SQL does not change the
     /// emitted bytes.
@@ -30,7 +27,7 @@ impl EntitiesModuleEmitter {
     ///
     /// Returns a configuration error when two tables map to the same module name, and an
     /// internal error if writing into the source buffer fails.
-    pub fn emit_entities_root(
+    pub fn emit_lib(
         &self,
         graph: &SchemaGraph,
         header: &GeneratedHeader,
@@ -67,7 +64,7 @@ impl EntitiesModuleEmitter {
         let mut source = String::new();
         writeln!(source, "{}", header.comment_line())
             .map_err(|error| AppError::Internal(error.to_string()))?;
-        source.push_str("//! Generated entity modules, one per schema table.\n");
+        source.push_str("//! Generated database models, one per schema table.\n");
         for (stem, _) in &modules {
             writeln!(source, "\npub mod {stem};")
                 .map_err(|error| AppError::Internal(error.to_string()))?;
@@ -76,20 +73,6 @@ impl EntitiesModuleEmitter {
             writeln!(source, "pub use {stem}::{type_name};")
                 .map_err(|error| AppError::Internal(error.to_string()))?;
         }
-        Ok(source)
-    }
-
-    /// Renders the root `mod.rs` that exposes the entities root.
-    ///
-    /// # Errors
-    ///
-    /// Returns an internal error if writing into the source buffer fails.
-    pub fn emit_crate_root(&self, header: &GeneratedHeader) -> Result<String, AppError> {
-        let mut source = String::new();
-        writeln!(source, "{}", header.comment_line())
-            .map_err(|error| AppError::Internal(error.to_string()))?;
-        source.push_str("//! Generated database entities derived from the SQL migrations.\n\n");
-        source.push_str("pub mod entities;\n");
         Ok(source)
     }
 }
@@ -107,7 +90,7 @@ mod tests {
             .with_table(SchemaTable::new("workflows"))
             .with_table(SchemaTable::new("api_keys"));
         let source = EntitiesModuleEmitter::new()
-            .emit_entities_root(&graph, &GeneratedHeader::new("generator-entities", "cafe"))
+            .emit_lib(&graph, &GeneratedHeader::new("generator-entities", "cafe"))
             .expect("emission succeeds");
         let api = source.find("pub mod api_keys;").expect("api_keys module");
         let workflows = source.find("pub mod workflows;").expect("workflows module");

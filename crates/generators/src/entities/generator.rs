@@ -16,13 +16,12 @@ use crate::schema_table::SchemaTable;
 /// Stable generator name used by the registry, pipelines, and generated headers.
 pub const GENERATOR_NAME: &str = "generator-entities";
 
-/// Emits one sqlx row struct per table under `generated/entities`.
+/// Emits one sqlx row struct per table as a flat crate source tree.
 ///
-/// Output layout, relative to the configured output directory:
+/// Output layout, relative to the configured output directory (the crate's `src/`):
 ///
-/// - `entities/<table>.rs` — one struct per table
-/// - `entities/mod.rs` — module declarations plus re-exports
-/// - `mod.rs` — exposes `entities` from the crate's generated root
+/// - `<table>.rs` — one struct per table
+/// - `lib.rs` — module declarations plus re-exports
 #[derive(Debug, Clone, Default)]
 pub struct EntityGenerator;
 
@@ -45,8 +44,7 @@ impl EntityGenerator {
         options: &GenerateOptions,
     ) -> Result<ArtifactSet, AppError> {
         let header = GeneratedHeader::new(GENERATOR_NAME, options.contract_hash().as_str());
-        let modules = EntitiesModuleEmitter::new().emit_entities_root(graph, &header)?;
-        let crate_root = EntitiesModuleEmitter::new().emit_crate_root(&header)?;
+        let crate_root = EntitiesModuleEmitter::new().emit_lib(graph, &header)?;
 
         let mut tables: Vec<&SchemaTable> = graph.tables().iter().collect();
         tables.sort_by(|left, right| left.name().cmp(right.name()));
@@ -64,17 +62,12 @@ impl EntityGenerator {
             }
             let source = emitter.emit(table, &header)?;
             set.push(Artifact::new(
-                format!("entities/{stem}.rs"),
+                format!("{stem}.rs"),
                 source,
                 ArtifactKind::Rust,
             ));
         }
-        set.push(Artifact::new(
-            "entities/mod.rs",
-            modules,
-            ArtifactKind::Rust,
-        ));
-        set.push(Artifact::new("mod.rs", crate_root, ArtifactKind::Rust));
+        set.push(Artifact::new("lib.rs", crate_root, ArtifactKind::Rust));
         Ok(set)
     }
 }
@@ -145,11 +138,9 @@ mod tests {
     fn table_names_become_pascal_structs() {
         let dir = TempDir::new();
         let set = generate(&dir);
-        let notes = set.get("entities/notes.rs").expect("notes artifact exists");
+        let notes = set.get("notes.rs").expect("notes artifact exists");
         assert!(notes.contents().contains("pub struct Note {"));
-        let clients = set
-            .get("entities/clients.rs")
-            .expect("clients artifact exists");
+        let clients = set.get("clients.rs").expect("clients artifact exists");
         assert!(clients.contents().contains("pub struct Client {"));
     }
 
@@ -158,7 +149,7 @@ mod tests {
         let dir = TempDir::new();
         let set = generate(&dir);
         let notes = set
-            .get("entities/notes.rs")
+            .get("notes.rs")
             .expect("notes artifact exists")
             .contents();
         assert!(notes.contains("/// Ciphertext; opaque."));
@@ -171,13 +162,13 @@ mod tests {
         let dir = TempDir::new();
         let set = generate(&dir);
         let clients = set
-            .get("entities/clients.rs")
+            .get("clients.rs")
             .expect("clients artifact exists")
             .contents();
         assert!(clients.contains("pub label: Option<String>"));
         assert!(clients.contains("pub control_token: Option<serde_json::Value>"));
         let notes = set
-            .get("entities/notes.rs")
+            .get("notes.rs")
             .expect("notes artifact exists")
             .contents();
         assert!(notes.contains("pub lease_until: Option<chrono::DateTime<Utc>>"));
@@ -188,7 +179,7 @@ mod tests {
         let dir = TempDir::new();
         let set = generate(&dir);
         let clients = set
-            .get("entities/clients.rs")
+            .get("clients.rs")
             .expect("clients artifact exists")
             .contents();
         assert!(clients.contains("use chrono::Utc;"));
@@ -196,16 +187,11 @@ mod tests {
     }
 
     #[test]
-    fn emits_one_file_per_table_plus_mod_files() {
+    fn emits_one_file_per_table_plus_lib() {
         let dir = TempDir::new();
         let set = generate(&dir);
-        assert_eq!(set.len(), 4);
-        for path in [
-            "entities/clients.rs",
-            "entities/notes.rs",
-            "entities/mod.rs",
-            "mod.rs",
-        ] {
+        assert_eq!(set.len(), 3);
+        for path in ["clients.rs", "notes.rs", "lib.rs"] {
             let artifact = set.get(path).expect("artifact is emitted");
             assert!(
                 artifact.has_generated_marker(),
@@ -218,10 +204,7 @@ mod tests {
                 "{path} must start with the generated header"
             );
         }
-        let modules = set
-            .get("entities/mod.rs")
-            .expect("module root exists")
-            .contents();
+        let modules = set.get("lib.rs").expect("module root exists").contents();
         assert!(modules.contains("pub mod clients;"));
         assert!(modules.contains("pub mod notes;"));
         assert!(modules.contains("pub use clients::Client;"));
@@ -244,9 +227,7 @@ mod tests {
     #[test]
     fn refuses_to_overwrite_hand_edited_file() {
         let dir = TempDir::new();
-        let generated = dir.path().join("entities");
-        std::fs::create_dir_all(&generated).expect("entity directory is creatable");
-        let target = generated.join("notes.rs");
+        let target = dir.path().join("notes.rs");
         std::fs::write(&target, "// hand edited\n").expect("hand edit is writable");
 
         let pipeline = GeneratorPipeline::builder(Fixtures::options(dir.path()))

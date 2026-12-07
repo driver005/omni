@@ -1,10 +1,10 @@
 # 0004 — Connector workers
 
 Status: in progress. `app/connector/sdk` implements the connector trait, manifest, error
-taxonomy, HTTP transport, and Stripe client. `app/connector/adyen`,
-`app/connector/paypal`, and `app/connector/square` implement those providers.
-`plugins/connector/stripe` and `plugins/connector/square` implement the worker loop. Manifest
-publication, heartbeat, replay cache, and rotation are not implemented.
+taxonomy, HTTP transport, and Stripe client. `app/connector/{adyen,checkout,paypal,braintree,square}`
+implement those providers. `plugins/connector/{stripe,adyen,checkout,paypal,braintree,square}`
+implement the worker loop for each. Manifest publication, heartbeat, replay cache, and
+rotation are not implemented.
 
 ## Objective
 
@@ -25,8 +25,8 @@ A connector worker is that loop plus three things:
 2. A manifest that tells routing what the connector can do.
 3. A strict error taxonomy and idempotency discipline per provider operation.
 
-Stripe and Square are the reference implementations. They prove the process split, not the
-full manifest or rotation design.
+Stripe, Square, Adyen, Checkout.com, PayPal, and Braintree are the reference
+implementations. They prove the process split, not the full manifest or rotation design.
 
 ## Goals
 
@@ -52,7 +52,7 @@ full manifest or rotation design.
 
 ### Process lifecycle
 
-Current Stripe flow:
+Current connector flow (Stripe paths shown):
 
 ```
 BOOT
@@ -97,7 +97,10 @@ Every connector owns a prefix. The current closed verb set is:
 | `square.capture` | capture | Square payment |
 | `square.void` | cancel | Square payment |
 | `square.refund` | refund | Square refund |
-| `adyen.authorize` | authorize | planned worker |
+| `adyen.authorize` | authorize | Adyen payment |
+| `checkout.authorize` | authorize | Checkout.com payment |
+| `paypal.authorize` | authorize | PayPal order |
+| `braintree.authorize` | authorize | Braintree transaction |
 | ... | ... | planned |
 
 Rules:
@@ -173,7 +176,7 @@ Rules:
 
 ### Execute one task
 
-Current Stripe flow:
+Current connector flow (Stripe paths shown):
 
 1. Claim returns `TaskView` with `input_ciphertext`, `input_key_id`, `result_key_id`,
    `task_type`, `attempt`, `branch_index`.

@@ -1,0 +1,18 @@
+[package]
+name = "connector-shift4"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+connector.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lib]
+name = "connector_shift4"
+path = "src/lib.rs"

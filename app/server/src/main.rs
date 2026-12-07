@@ -1,4 +1,5 @@
 mod app;
+mod merchant_webhook_adapter;
 
 #[tokio::main]
 async fn main() {

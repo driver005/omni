@@ -54,6 +54,15 @@ UPDATE payment_intents
 SET status = $2, updated_at = $3
 WHERE id = $1";
 
+const UPDATE_FROM_TASK_SQL: &str = "\
+UPDATE payment_intents
+SET status = 'succeeded', updated_at = now()
+WHERE status = 'processing'
+  AND workflow_execution_id = (
+      SELECT workflow_execution_id FROM task_instances
+      WHERE id = $1 AND task_type NOT LIKE 'route.%'
+  )";
+
 const INSERT_REFUND_SQL: &str = "\
 INSERT INTO refunds (
     id, merchant_id, payment_intent_id, status,
@@ -283,6 +292,20 @@ impl PaymentApi {
     fn parse_id(&self, id: &str) -> Result<Uuid, AppError> {
         Uuid::parse_str(id)
             .map_err(|error| AppError::bad_request(format!("invalid payment id: {error}")))
+    }
+
+    /// Marks the linked payment succeeded when a connector task completes.
+    ///
+    /// Routing tasks are excluded: only a connector result advances the payment.
+    pub async fn record_task_result(&self, task_id: &str) -> Result<(), AppError> {
+        let id =
+            Uuid::parse_str(task_id).map_err(|error| AppError::bad_request(error.to_string()))?;
+        sqlx::query(UPDATE_FROM_TASK_SQL)
+            .bind(id)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        Ok(())
     }
 
     async fn load(&self, id: &str) -> Result<PaymentRow, AppError> {
@@ -562,5 +585,11 @@ mod tests {
 
         let error = api.create(request).await.expect_err("replay");
         assert_eq!(error.kind(), ErrorKind::Conflict);
+    }
+    #[test]
+    fn update_from_task_sql_matches_only_connector_tasks() {
+        assert!(super::UPDATE_FROM_TASK_SQL.contains("workflow_execution_id"));
+        assert!(super::UPDATE_FROM_TASK_SQL.contains("task_type NOT LIKE 'route.%'"));
+        assert!(super::UPDATE_FROM_TASK_SQL.contains("status = 'succeeded'"));
     }
 }

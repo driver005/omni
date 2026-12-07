@@ -1,9 +1,9 @@
 # 0008 — Delivery plan
 
-Status: in progress. The schema, generated entities, routing engine, routing worker, Stripe
-and Square connectors, and outbox store exist. Core payment handlers exist; cancel, sync,
-result projection, and the merchant dispatcher do not. Dates are estimates in engineering
-weeks, not commitments.
+Status: in progress. The schema, generated entities, routing engine, routing worker, six
+connector workers, and outbox store exist. Core payment handlers exist; cancel, sync, result
+projection, and the merchant dispatcher do not. Dates are estimates in engineering weeks, not
+commitments.
 
 ## Objective
 
@@ -45,7 +45,7 @@ routing slip in while the surface grows. The gates are ordered to catch that ear
 | A | Docs | This directory, glossary, decisions | 1 week | in progress | - |
 | B | Schema and generator | Payment migrations, `generator-entities`, drift gate | 2-3 weeks | schema + generator done, gate planned | A |
 | C | Routing worker | Rules, envelope, signed branch, fallback | 3-4 weeks | engine + worker done, fallback partial | B |
-| D | Connector SDK and workers | Stripe and Square done, Adyen/PayPal SDK, Checkout/Braintree stubs | 6-8 weeks | in progress | B |
+| D | Connector SDK and workers | Six workers + clients, sandbox tests | 6-8 weeks | workers done, sandbox pending | B |
 | E | Lifecycle and API | State machines, custom actions, idempotency | 4-5 weeks | core handlers implemented; cancel/sync/projection planned | B |
 | F | Outbox and webhooks | SQL store, dispatcher, signatures, replay | 2-3 weeks | store + dispatcher + signer done, relay planned | B, E |
 | G | Verification and hardening | Blindness, fallback, load, failure injection | 2 weeks, ongoing | planned | C, D, E, F |
@@ -69,7 +69,7 @@ Deliverables:
   methods, customers, mandates, refunds, disputes, payouts, routing, connectors, webhooks,
   idempotency keys.
 - `crates/generators/src/entities/` and `EntityGenerator` (done).
-- Generated `crates/entities/src/generated/{mod.rs,entities/*.rs}` (done, including
+- Generated `app/crates/models/src/{mod.rs,entities/*.rs}` (done, including
   `ALTER TABLE` columns).
 - `Ciphertext` support type in `crates/entities/src/ciphertext.rs` (planned).
 - Resource alias for `payment_intents` -> `/v1/payments` (planned).
@@ -113,11 +113,8 @@ Deliverables:
 
 - A thin shared crate, `app/connector/sdk`, with HTTP, error mapping, manifest types, and the
   Stripe client (done).
-- `app/connector/adyen`, `app/connector/paypal`, `app/connector/square` provider
-  clients (done or in progress).
-- `plugins/connector/stripe` and `plugins/connector/square` workers (done).
-- `plugins/connector/adyen`, `plugins/connector/paypal`, `plugins/connector/checkout`,
-  `plugins/connector/braintree` workers (stubs).
+- `app/connector/{adyen,checkout,paypal,braintree,square}` provider clients (done).
+- `plugins/connector/{stripe,adyen,checkout,paypal,braintree,square}` workers (done).
 - Manifest publish, heartbeat, replay cache, timeout lookup (planned).
 - Sandbox suites under `tests/payments/connectors/` (planned).
 - `tests/payments_e2e.sh` covers routing + Stripe + a mock provider (exists).
@@ -128,6 +125,9 @@ Gate D, per connector:
 bash tests/payments/connectors/stripe.sh
 bash tests/payments/connectors/adyen.sh
 bash tests/payments/connectors/checkout.sh
+bash tests/payments/connectors/paypal.sh
+bash tests/payments/connectors/braintree.sh
+bash tests/payments/connectors/square.sh
 ```
 
 Each suite covers authorize, capture, void, refund, partial capture where supported, 3DS
@@ -276,7 +276,7 @@ allowlist is ids, task types, status, attempts, durations, and sizes.
 
 ```
 cargo xtask generate
-git diff --exit-code -- crates/entities/src/generated app/crates/api/src/generated
+git diff --exit-code -- app/crates/models/src app/crates/api/src/generated
 ```
 
 Additional assertions:
@@ -368,7 +368,7 @@ A workstream is done when:
 
 The payment system is done for phase 1 when:
 
-- Three connectors pass sandbox suites.
+- Six connectors pass sandbox suites.
 - Routing fallback and token tamper tests pass.
 - The blindness scan is clean.
 - The generated drift gate is blocking and green.
@@ -424,7 +424,8 @@ not negotiable.
 1. Land docs and the schema contract behind no runtime flag.
 2. Ship the generator and drift gate in blocking mode before payment tables accumulate.
 3. Ship routing and lifecycle behind `payments_enabled`, default off.
-4. Enable Stripe sandbox for internal merchants, then Adyen and Checkout.com.
+4. Enable Stripe sandbox for internal merchants, then Adyen, Checkout.com, PayPal, Braintree,
+   and Square.
 5. Enable one canary merchant in live mode with a low limit.
 6. Expand the merchant allowlist by connector and region.
 7. Keep a kill switch per connector and a global `payments_enabled` switch.

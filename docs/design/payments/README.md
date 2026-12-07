@@ -1,10 +1,9 @@
 # Payments design docs
 
 Status: in progress. The control-plane primitives, payment schema, generated entities, routing
-engine, routing worker, Stripe and Square connectors, and outbox store exist. A partial
-payment HTTP surface (create, get, confirm, capture, refund) is wired. Cancel, sync, result
-projection, and the merchant webhook dispatcher are missing. Each document marks its own
-status.
+engine, routing worker, six connector workers, and outbox store exist. A partial payment HTTP
+surface (create, get, confirm, capture, refund) is wired. Cancel, sync, result projection, and
+the merchant webhook dispatcher are missing. Each document marks its own status.
 
 This directory specifies a Hyperswitch-shaped payment switch on the existing blind
 orchestration platform. The target is feature parity at the resource and lifecycle level, not
@@ -116,7 +115,7 @@ database. "Worker" means a worker-owned database or process.
 | Payout | `payouts`, `payout_attempts`, `payout_profiles` | control: status and ciphertext | schema + DTO |
 | Routing rule | `routing_rules`, `routing_rule_conditions` | control: ciphertext values; worker rule file | schema + engine |
 | Routing decision | `ControlToken.branch_id` | control: signed token | implemented |
-| Connector | `ConnectorWorker` | separate process | Stripe in progress |
+| Connector | `ConnectorWorker` | separate process | six workers, sandbox pending |
 | Connector account | `connector_accounts`, `connector_credentials_ciphertext` | control: ciphertext; worker secret | schema |
 | Webhook event | `outbox` plus `merchant_webhook_deliveries` | control: ciphertext | store + signer |
 | Analytics | worker-owned replica and aggregates | worker | planned |
@@ -128,28 +127,28 @@ Naming caution: `crates/routing` is the HTTP router for the server. Payment rout
 
 | Path | Role | Current state |
 |---|---|---|
-| `crates/migrations/sql/0001-0200` | schema source of truth | committed |
+| `crates/migrations/sql` | schema source of truth | committed, `0001`-`0200` |
 | `crates/schema` | `MigrationIntrospector`, `SchemaGraph` | implemented |
 | `crates/generators` | REST and entities generators | implemented |
-| `crates/entities/src/generated` | one file per generated table | implemented |
+| `app/crates/models/src` | one file per generated table | implemented |
 | `app/crates/api` | generated REST, OpenAPI, worker client, payment API | implemented for current routes |
 | `app/crates/api/src/payment_api.rs` | create, get, confirm, capture, refund | in progress |
 | `app/crates/payments` | lifecycle types and blind DTOs | in progress, DTOs used by payment API |
 | `app/server` | blind orchestrator API | generic task API |
 | `app/crates/routing-engine` | routing rules and decisions | implemented |
 | `app/routing-worker` | `route.decide` worker | implemented |
-| `app/connector/sdk` | connector trait, manifest, Stripe client | implemented |
-| `app/connector/adyen` | Adyen client | in progress, no worker |
-| `app/connector/paypal` | PayPal client | in progress, no worker |
-| `app/connector/square` | Square client | implemented |
-| `plugins/connector/stripe` | Stripe worker | implemented |
-| `plugins/connector/square` | Square worker | implemented |
-| `plugins/connector/adyen`, `plugins/connector/paypal` | worker stubs | planned |
-| `plugins/connector/checkout`, `plugins/connector/braintree` | client and worker stubs | planned |
+| `app/connector/sdk` | connector trait, manifest, HTTP | implemented |
+| `app/connector/{adyen,checkout,paypal,braintree,square}` | provider clients | implemented |
+| `plugins/connector/{stripe,adyen,checkout,paypal,braintree,square}` | connector workers | implemented |
 | `tests/payments_e2e.sh` | routing + Stripe + mock provider e2e | implemented, requires PostgreSQL |
-| `crates/outbox` | outbox store, dispatcher | PostgreSQL store + dispatcher in working tree |
+| `crates/outbox` | outbox store, dispatcher | PostgreSQL store + dispatcher implemented |
 | `crates/webhooks` | worker result and merchant signers | implemented |
 | `app/webhook-dispatcher` | merchant delivery relay | planned |
+
+Layout note: the workspace was consolidated while these docs were written. `apps/worker` is
+now `app/worker`, `apps/routing-worker` is `app/routing-worker`, and
+`apps/connector-stripe` is `plugins/connector/stripe`. One binary per connector remains the
+rule.
 
 ## Status vocabulary
 

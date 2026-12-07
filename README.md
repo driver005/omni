@@ -44,7 +44,7 @@ make payments-e2e   # routing worker + Stripe worker + payment client + mock Str
 
 ## Generated artifacts
 
-- `crates/entities/src/generated/entities/*` — sqlx row structs, `@generated`
+- `app/crates/models/src/*` — sqlx row structs, `@generated`
 - `app/crates/api/src/generated/*` — REST route table, OpenAPI 3.1, worker client, DTOs
 
 CI must fail on drift: `cargo xtask generate && git diff --exit-code`.

@@ -1,9 +1,9 @@
 # 0001 — Parity and scope
 
 Status: in progress. The payment schema, generated entities, routing engine, routing worker,
-Stripe and Square connectors, outbox store, and a partial payment API exist. Cancel, sync,
-result projection, and the merchant webhook dispatcher do not. This document fixes the
-surface and the provider list.
+six connector workers, outbox store, and a partial payment API exist. Cancel, sync, result
+projection, and the merchant webhook dispatcher do not. This document fixes the surface and
+the provider list.
 
 ## Objective
 
@@ -129,9 +129,9 @@ breaking blindness.
 
 ### Provider families
 
-All rows are targeted. Wave assignment is delivery order, not a scope cut. Stripe has a
-worker and SDK; Square has a worker and SDK; Adyen and PayPal have SDKs but no worker yet;
-Checkout.com and Braintree have crate and worker stubs; the rest are planned.
+All rows are targeted. Wave assignment is delivery order, not a scope cut. Stripe, Adyen,
+Checkout.com, PayPal, Braintree, and Square each have a connector client and a worker process
+with unit-tested request shaping. Live sandbox certification is pending. The rest are planned.
 
 | Family | Connectors | Wave | Notes |
 |---|---|---|---|
@@ -208,9 +208,9 @@ workers, and lifecycle semantics.
 | Phase | Scope | Status | Exit condition |
 |---|---|---|---|
 | 0 | Docs, schema, generator | in progress | Generated entities compile; drift gate green |
-| 1 | Stripe sandbox: authorize, capture, refund | in progress | One payment end to end; blindness test green |
+| 1 | Stripe, Adyen, Checkout.com, PayPal, Braintree, Square workers | workers done, sandbox pending | One payment end to end; blindness test green |
 | 2 | Routing worker and fallback | routing worker done, fallback partial | First branch fails, second succeeds, token tamper rejected |
-| 3 | Adyen and Checkout.com | planned | Same lifecycle across three connectors |
+| 3 | Sandbox certification for the six workers | planned | Same lifecycle across six connectors |
 | 4 | Wallets, BNPL, bank transfer | planned | Manifest-driven routing across method types |
 | 5 | Payouts, disputes, mandates | domain types only | Full surface behind flags |
 | 6 | Long-tail connectors | planned | Matrix rows reach live |

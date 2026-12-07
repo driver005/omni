@@ -21,7 +21,7 @@ impl Default for GenerateCommand {
         Self {
             schema_dir: PathBuf::from("crates/migrations/sql"),
             output_dir: PathBuf::from("app/crates/api/src"),
-            entities_output_dir: PathBuf::from("crates/entities/src/generated"),
+            entities_output_dir: PathBuf::from("app/crates/models/src"),
         }
     }
 }

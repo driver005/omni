@@ -507,6 +507,79 @@ dependencies = [
 ]
 
 [[package]]
+name = "connector-affirm"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "connector",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-affirm-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-affirm",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-authorize-net"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "chrono",
+ "connector",
+ "errors",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-authorize-net-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-authorize-net",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
 name = "connector-braintree"
 version = "0.1.0"
 dependencies = [
@@ -579,6 +652,118 @@ dependencies = [
 ]
 
 [[package]]
+name = "connector-klarna"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "chrono",
+ "connector",
+ "errors",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-klarna-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-klarna",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-mollie"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "connector",
+ "errors",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-mollie-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-mollie",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-nuvei"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "connector",
+ "errors",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-nuvei-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-nuvei",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
 name = "connector-paypal"
 version = "0.1.0"
 dependencies = [
@@ -598,6 +783,77 @@ dependencies = [
  "async-trait",
  "connector",
  "connector-paypal",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-rapyd"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "hex",
+ "hmac",
+ "serde_json",
+ "sha2",
+ "tokio",
+]
+
+[[package]]
+name = "connector-rapyd-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-rapyd",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-shift4"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-shift4-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-shift4",
  "contracts",
  "crypto",
  "errors",
@@ -659,6 +915,40 @@ dependencies = [
  "async-trait",
  "chrono",
  "connector",
+ "contracts",
+ "crypto",
+ "errors",
+ "logging",
+ "orchestrator",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "settings",
+ "signal",
+ "tokio",
+ "toml",
+ "tracing",
+ "uuid",
+ "webhooks",
+]
+
+[[package]]
+name = "connector-worldpay"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "connector-worldpay-worker"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "connector",
+ "connector-worldpay",
  "contracts",
  "crypto",
  "errors",
@@ -1800,6 +2090,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "models"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "uuid",
+]
+
+[[package]]
 name = "nu-ansi-term"
 version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2642,6 +2943,7 @@ name = "server"
 version = "0.1.0"
 dependencies = [
  "api",
+ "async-trait",
  "database",
  "entities",
  "errors",
@@ -2650,6 +2952,7 @@ dependencies = [
  "logging",
  "migrations",
  "orchestrator",
+ "outbox",
  "relay",
  "routing",
  "serde_json",

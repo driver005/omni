@@ -4,8 +4,8 @@ pub struct PaymentConfig {
     engine_url: String,
     client_key_id: String,
     router_key_id: String,
-    stripe_key_id: String,
-    stripe_connector_id: String,
+    connector_id: String,
+    connector_key_id: String,
     workflow_name: String,
     timeout_secs: u64,
     amount_minor: i64,
@@ -19,8 +19,8 @@ impl Default for PaymentConfig {
             engine_url: "http://127.0.0.1:8080".to_owned(),
             client_key_id: "payment-client-1".to_owned(),
             router_key_id: "routing-1".to_owned(),
-            stripe_key_id: "stripe-1".to_owned(),
-            stripe_connector_id: "stripe".to_owned(),
+            connector_id: "stripe".to_owned(),
+            connector_key_id: "stripe-1".to_owned(),
             workflow_name: "payment-card".to_owned(),
             timeout_secs: 30,
             amount_minor: 1999,
@@ -39,9 +39,9 @@ impl PaymentConfig {
             engine_url: std::env::var("APP_ENGINE_URL").unwrap_or(defaults.engine_url),
             client_key_id: std::env::var("APP_CLIENT_KEY_ID").unwrap_or(defaults.client_key_id),
             router_key_id: std::env::var("APP_ROUTER_KEY_ID").unwrap_or(defaults.router_key_id),
-            stripe_key_id: std::env::var("APP_STRIPE_KEY_ID").unwrap_or(defaults.stripe_key_id),
-            stripe_connector_id: std::env::var("APP_STRIPE_CONNECTOR_ID")
-                .unwrap_or(defaults.stripe_connector_id),
+            connector_id: std::env::var("APP_CONNECTOR_ID").unwrap_or(defaults.connector_id),
+            connector_key_id: std::env::var("APP_CONNECTOR_KEY_ID")
+                .unwrap_or(defaults.connector_key_id),
             workflow_name: std::env::var("APP_PAYMENT_WORKFLOW").unwrap_or(defaults.workflow_name),
             amount_minor: std::env::var("APP_AMOUNT_MINOR")
                 .ok()
@@ -71,16 +71,18 @@ impl PaymentConfig {
         &self.router_key_id
     }
 
-    /// Stripe worker key id.
+
+
+    /// Connector id used in the envelope and task type.
     #[must_use]
-    pub fn stripe_key_id(&self) -> &str {
-        &self.stripe_key_id
+    pub fn connector_id(&self) -> &str {
+        &self.connector_id
     }
 
-    /// Connector id used as the envelope key and routing slot.
+    /// Worker key id the connector ciphertext is sealed to.
     #[must_use]
-    pub fn stripe_connector_id(&self) -> &str {
-        &self.stripe_connector_id
+    pub fn connector_key_id(&self) -> &str {
+        &self.connector_key_id
     }
 
     /// Workflow definition name.

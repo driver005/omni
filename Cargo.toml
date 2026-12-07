@@ -24,11 +24,28 @@ members = [
     "crates/rules",
     "crates/generators",
     "app/crates/payments",
+    "app/crates/models",
     "app/crates/routing-engine",
     "app/connector/sdk",
     "app/routing-worker",
     "plugins/connector/stripe",
     "app/payment-client",
+    "app/connector/affirm",
+    "plugins/connector/affirm",
+    "app/connector/shift4",
+    "plugins/connector/shift4",
+    "app/connector/rapyd",
+    "plugins/connector/rapyd",
+    "app/connector/worldpay",
+    "plugins/connector/worldpay",
+    "app/connector/klarna",
+    "plugins/connector/klarna",
+    "app/connector/mollie",
+    "plugins/connector/mollie",
+    "app/connector/nuvei",
+    "plugins/connector/nuvei",
+    "app/connector/authorize-net",
+    "plugins/connector/authorize-net",
     "plugins/connector/square",
     "app/connector/square",
     "plugins/connector/braintree",
@@ -81,6 +98,14 @@ rules = { path = "crates/rules" }
 generators = { path = "crates/generators" }
 routing-engine = { path = "app/crates/routing-engine" }
 connector = { path = "app/connector/sdk" }
+connector-affirm = { path = "app/connector/affirm" }
+connector-shift4 = { path = "app/connector/shift4" }
+connector-rapyd = { path = "app/connector/rapyd" }
+connector-worldpay = { path = "app/connector/worldpay" }
+connector-klarna = { path = "app/connector/klarna" }
+connector-mollie = { path = "app/connector/mollie" }
+connector-nuvei = { path = "app/connector/nuvei" }
+connector-authorize-net = { path = "app/connector/authorize-net" }
 client = { path = "app/client" }
 connector-adyen = { path = "app/connector/adyen" }
 connector-checkout = { path = "app/connector/checkout" }
@@ -88,6 +113,7 @@ connector-paypal = { path = "app/connector/paypal" }
 connector-braintree = { path = "app/connector/braintree" }
 connector-square = { path = "app/connector/square" }
 payments = { path = "app/crates/payments" }
+models = { path = "app/crates/models" }
 api = { path = "app/crates/api" }
 
 async-trait = "0.1"

@@ -13,6 +13,10 @@ pub mod klarna;
 pub mod mollie;
 pub mod nuvei;
 pub mod paypal;
+pub mod rapyd;
+pub mod shift4;
+pub mod square;
+pub mod worldpay;
 
 pub use adyen::Adyen;
 pub use affirm::Affirm;
@@ -23,3 +27,7 @@ pub use klarna::Klarna;
 pub use mollie::Mollie;
 pub use nuvei::Nuvei;
 pub use paypal::PayPal;
+pub use rapyd::Rapyd;
+pub use shift4::Shift4;
+pub use square::Square;
+pub use worldpay::Worldpay;

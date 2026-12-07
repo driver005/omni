@@ -584,43 +584,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "connector-rapyd"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "hex",
- "hmac",
- "serde_json",
- "sha2",
- "tokio",
-]
-
-[[package]]
-name = "connector-rapyd-worker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "connector-rapyd",
- "contracts",
- "crypto",
- "errors",
- "logging",
- "orchestrator",
- "reqwest",
- "serde",
- "serde_json",
- "settings",
- "signal",
- "tokio",
- "toml",
- "tracing",
- "uuid",
- "webhooks",
-]
-
-[[package]]
 name = "connector-sepa"
 version = "0.1.0"
 dependencies = [
@@ -658,117 +621,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "connector-shift4"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "connector-shift4-worker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "connector-shift4",
- "contracts",
- "crypto",
- "errors",
- "logging",
- "orchestrator",
- "reqwest",
- "serde",
- "serde_json",
- "settings",
- "signal",
- "tokio",
- "toml",
- "tracing",
- "uuid",
- "webhooks",
-]
-
-[[package]]
-name = "connector-square"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "chrono",
- "connector",
- "errors",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "connector-square-worker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "connector-square",
- "contracts",
- "crypto",
- "errors",
- "logging",
- "orchestrator",
- "reqwest",
- "serde",
- "serde_json",
- "settings",
- "signal",
- "tokio",
- "toml",
- "tracing",
- "uuid",
- "webhooks",
-]
-
-[[package]]
 name = "connector-stripe"
 version = "0.1.0"
 dependencies = [
  "async-trait",
  "chrono",
  "connector",
- "contracts",
- "crypto",
- "errors",
- "logging",
- "orchestrator",
- "reqwest",
- "serde",
- "serde_json",
- "settings",
- "signal",
- "tokio",
- "toml",
- "tracing",
- "uuid",
- "webhooks",
-]
-
-[[package]]
-name = "connector-worldpay"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "connector-worldpay-worker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "connector-worldpay",
  "contracts",
  "crypto",
  "errors",

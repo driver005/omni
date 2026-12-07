@@ -68,5 +68,21 @@ name = "connector-paypal"
 path = "src/bin/connector-paypal.rs"
 
 [[bin]]
+name = "connector-rapyd"
+path = "src/bin/connector-rapyd.rs"
+
+[[bin]]
+name = "connector-shift4"
+path = "src/bin/connector-shift4.rs"
+
+[[bin]]
+name = "connector-square"
+path = "src/bin/connector-square.rs"
+
+[[bin]]
+name = "connector-worldpay"
+path = "src/bin/connector-worldpay.rs"
+
+[[bin]]
 name = "connector-adyen"
 path = "src/bin/connector-adyen.rs"

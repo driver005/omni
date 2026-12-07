@@ -39,14 +39,6 @@ members = [
     "plugins/connector/googlepay",
     "app/connector/applepay",
     "plugins/connector/applepay",
-    "app/connector/shift4",
-    "plugins/connector/shift4",
-    "app/connector/rapyd",
-    "plugins/connector/rapyd",
-    "app/connector/worldpay",
-    "plugins/connector/worldpay",
-    "plugins/connector/square",
-    "app/connector/square",
 
     "app/crates/api",
     "app/client",
@@ -94,11 +86,7 @@ connector-sepa = { path = "app/connector/sepa" }
 connector-ach = { path = "app/connector/ach" }
 connector-googlepay = { path = "app/connector/googlepay" }
 connector-applepay = { path = "app/connector/applepay" }
-connector-shift4 = { path = "app/connector/shift4" }
-connector-rapyd = { path = "app/connector/rapyd" }
-connector-worldpay = { path = "app/connector/worldpay" }
 client = { path = "app/client" }
-connector-square = { path = "app/connector/square" }
 payments = { path = "app/crates/payments" }
 models = { path = "app/crates/models" }
 api = { path = "app/crates/api" }

@@ -1,7 +1,8 @@
 # 0009 — Connector consolidation
 
-Status: in progress. Nine of eighteen providers migrated: adyen, affirm, authorize-net,
-braintree, checkout, klarna, mollie, nuvei, paypal.
+Status: in progress. Thirteen of eighteen providers migrated: adyen, affirm,
+authorize-net, braintree, checkout, klarna, mollie, nuvei, paypal, rapyd, shift4, square,
+worldpay.
 
 ## Objective
 

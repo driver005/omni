@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `execution_events` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ExecutionEvent {
     /// Primary key.
     pub id: uuid::Uuid,

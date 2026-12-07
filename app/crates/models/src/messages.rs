@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `messages` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Message {
     /// Primary key.
     pub id: uuid::Uuid,

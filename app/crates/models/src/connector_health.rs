@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `connector_health` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ConnectorHealth {
     /// Primary key.
     pub id: uuid::Uuid,

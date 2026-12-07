@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `idempotency_keys` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct IdempotencyKey {
     /// Primary key.
     pub id: uuid::Uuid,

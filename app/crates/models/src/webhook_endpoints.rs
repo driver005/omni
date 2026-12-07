@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `webhook_endpoints` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct WebhookEndpoint {
     /// Primary key.
     pub id: uuid::Uuid,

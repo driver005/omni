@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `analytics_daily_rollups` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AnalyticsDailyRollup {
     /// Primary key.
     pub day: String,

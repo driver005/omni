@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `payment_method_tokens` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PaymentMethodToken {
     /// Primary key.
     pub id: uuid::Uuid,

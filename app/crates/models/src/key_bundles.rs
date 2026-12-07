@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `key_bundles` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct KeyBundle {
     /// Primary key.
     pub key_id: String,

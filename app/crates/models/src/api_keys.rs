@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `api_keys` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ApiKey {
     /// Primary key.
     pub id: uuid::Uuid,

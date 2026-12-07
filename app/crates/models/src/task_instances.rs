@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `task_instances` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TaskInstance {
     /// Primary key.
     pub id: uuid::Uuid,

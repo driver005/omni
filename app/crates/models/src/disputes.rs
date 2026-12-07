@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `disputes` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Dispute {
     /// Primary key.
     pub id: uuid::Uuid,

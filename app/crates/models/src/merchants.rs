@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `merchants` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Merchant {
     /// Primary key.
     pub id: uuid::Uuid,

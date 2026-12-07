@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `merchant_webhook_deliveries` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct MerchantWebhookDeliverie {
     /// Primary key.
     pub id: uuid::Uuid,

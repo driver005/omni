@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `outbox` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Outbox {
     /// Primary key.
     pub id: uuid::Uuid,

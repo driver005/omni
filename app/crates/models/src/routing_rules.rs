@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `routing_rules` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct RoutingRule {
     /// Primary key.
     pub id: uuid::Uuid,

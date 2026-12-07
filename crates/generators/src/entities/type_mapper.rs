@@ -1,7 +1,7 @@
 use crate::column_type::ColumnType;
 use crate::schema_column::SchemaColumn;
 
-/// Maps schema columns onto the Rust types used by generated sqlx entity structs.
+/// Maps schema columns onto the Rust types used by generated entity structs.
 ///
 /// Mapping is intentionally explicit and separate from [`ColumnType::rust_type`]: entity
 /// structs use precise types (`uuid::Uuid`, `i32`, `chrono::DateTime<Utc>`) while the REST

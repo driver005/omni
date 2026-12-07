@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `workflow_executions` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct WorkflowExecution {
     /// Primary key.
     pub id: uuid::Uuid,

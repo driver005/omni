@@ -1,4 +1,4 @@
-//! Entity generation: one sqlx row struct per schema table.
+//! Entity generation: one plain row struct per schema table.
 //!
 //! The generator reads the same [`crate::SchemaGraph`] as the REST pipeline but targets the
 //! `entities` crate, preserving precise SQL types (`uuid::Uuid`, `i32`, `chrono::DateTime`).

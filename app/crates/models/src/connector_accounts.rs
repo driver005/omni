@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `connector_accounts` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ConnectorAccount {
     /// Primary key.
     pub id: uuid::Uuid,

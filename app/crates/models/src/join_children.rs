@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `join_children` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct JoinChildren {
     /// Primary key.
     pub id: uuid::Uuid,

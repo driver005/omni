@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `mandate_payments` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct MandatePayment {
     /// Primary key.
     pub id: uuid::Uuid,

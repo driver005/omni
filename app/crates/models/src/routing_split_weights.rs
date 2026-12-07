@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `routing_split_weights` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct RoutingSplitWeight {
     /// Primary key.
     pub id: uuid::Uuid,

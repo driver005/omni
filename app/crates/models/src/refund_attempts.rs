@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `refund_attempts` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct RefundAttempt {
     /// Primary key.
     pub id: uuid::Uuid,

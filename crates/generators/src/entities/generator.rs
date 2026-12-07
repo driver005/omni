@@ -16,7 +16,7 @@ use crate::schema_table::SchemaTable;
 /// Stable generator name used by the registry, pipelines, and generated headers.
 pub const GENERATOR_NAME: &str = "generator-entities";
 
-/// Emits one sqlx row struct per table as a flat crate source tree.
+/// Emits one row struct per table as a flat crate source tree.
 ///
 /// Output layout, relative to the configured output directory (the crate's `src/`):
 ///

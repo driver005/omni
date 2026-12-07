@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `customer_metadata` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct CustomerMetadata {
     /// Primary key.
     pub id: uuid::Uuid,

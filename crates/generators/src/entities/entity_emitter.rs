@@ -7,7 +7,7 @@ use crate::entities::type_mapper::EntityTypeMapper;
 use crate::rest::header::GeneratedHeader;
 use crate::schema_table::SchemaTable;
 
-/// Emits one Rust source file per schema table, shaped as a sqlx row struct.
+/// Emits one Rust source file per schema table, shaped as a plain row struct.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EntityEmitter;
 
@@ -44,7 +44,7 @@ impl EntityEmitter {
         writeln!(
             source,
             "\n/// Row of the `{}` table.\n\
-             #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]\n\
+             #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]\n\
              pub struct {type_name} {{",
             table.name()
         )

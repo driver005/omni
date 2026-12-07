@@ -4,7 +4,7 @@
 use chrono::Utc;
 
 /// Row of the `payment_attempt_events` table.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PaymentAttemptEvent {
     /// Primary key.
     pub id: uuid::Uuid,

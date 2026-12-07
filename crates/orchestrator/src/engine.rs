@@ -141,6 +141,13 @@ impl Engine {
                 result.control_token(),
             )
             .await?;
+        if let Some(code) = result
+            .control_token()
+            .and_then(|token| token.error_code.as_deref())
+        {
+            // `finish` clears error_code, so the connector code is stamped afterwards.
+            self.tasks.fail(task_id, code).await?;
+        }
         tracing::warn!(
             task_id,
             node_id = task.node_id(),
@@ -720,6 +727,21 @@ mod tests {
                 .expect("fail")
         }
 
+        async fn fail_with_code(&self, task: &TaskRecord, code: &str) -> bool {
+            let token = ControlToken {
+                error_code: Some(code.to_owned()),
+                ..ControlToken::default()
+            };
+            let token = ControlTokenVerifier::new(SECRET)
+                .expect("verifier")
+                .signed(&token)
+                .expect("sign");
+            self.engine
+                .on_task_terminal(task.id(), &TaskOutcome::failure().with_control_token(token))
+                .await
+                .expect("fail")
+        }
+
         async fn status(&self, execution_id: &str) -> ExecutionStatus {
             self.workflows
                 .execution(execution_id)
@@ -1018,6 +1040,27 @@ mod tests {
             harness.one_task(&execution, "flaky").await.status(),
             TaskStatus::Failed
         );
+    }
+
+    #[tokio::test]
+    async fn connector_failure_records_its_code() {
+        let mut connector = node("connector", NodeKind::Task);
+        connector.max_attempts = 1;
+        let definition = WorkflowDefinition {
+            name: "connector-failure".to_owned(),
+            version: 1,
+            nodes: vec![connector, node("done", NodeKind::Terminate)],
+            edges: vec![edge("connector", "done", None)],
+        };
+        let harness = Harness::new(definition);
+        let execution = harness.start("connector-failure").await;
+        let task = harness.one_task(&execution, "connector").await;
+
+        assert!(harness.fail_with_code(&task, "CONNECTOR_ERROR").await);
+        let stored = harness.one_task(&execution, "connector").await;
+        assert_eq!(stored.status(), TaskStatus::Failed);
+        assert_eq!(stored.error_code(), Some("CONNECTOR_ERROR"));
+        assert_eq!(harness.status(&execution).await, ExecutionStatus::Failed);
     }
 
     #[tokio::test]

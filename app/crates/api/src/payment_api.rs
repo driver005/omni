@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 use crate::connector_workflow::ConnectorWorkflow;
 use crate::payment_api_config::PaymentApiConfig;
+use crate::payment_attempt_view::PaymentAttemptView;
 use crate::payment_row::PaymentRow;
 use crate::payment_view::PaymentView;
 use crate::refund_view::RefundView;
@@ -88,6 +89,37 @@ const UPDATE_VOID_SQL: &str = "\
 UPDATE payment_intents
 SET status = 'processing', void_execution_id = $2, updated_at = $3
 WHERE id = $1";
+
+const INSERT_ATTEMPT_SQL: &str = "\
+INSERT INTO payment_attempts (
+    id, payment_intent_id, merchant_id, connector, attempt_index, status,
+    amount_ciphertext, currency_ciphertext, created_at, updated_at
+)
+SELECT $1, id, merchant_id, connector_id, $2, 'started',
+       amount_ciphertext, currency_ciphertext, $3, $3
+FROM payment_intents
+WHERE id = $4";
+
+const SELECT_ATTEMPTS_SQL: &str = "\
+SELECT id, connector, attempt_index, status, provider_reference, error_code, latency_ms,
+       created_at, updated_at, authorized_at, captured_at, voided_at
+FROM payment_attempts
+WHERE payment_intent_id = $1
+ORDER BY attempt_index";
+
+const MARK_ATTEMPT_SQL: &str = "\
+UPDATE payment_attempts
+SET status = $2,
+    authorized_at = CASE WHEN $2 = 'authorized' THEN now() ELSE authorized_at END,
+    captured_at = CASE WHEN $2 = 'captured' THEN now() ELSE captured_at END,
+    voided_at = CASE WHEN $2 = 'voided' THEN now() ELSE voided_at END,
+    updated_at = now()
+WHERE id = (
+    SELECT id FROM payment_attempts
+    WHERE payment_intent_id = $1
+    ORDER BY attempt_index DESC
+    LIMIT 1
+)";
 
 const UPDATE_SYNC_SQL: &str = "\
 UPDATE payment_intents
@@ -266,6 +298,7 @@ impl PaymentApi {
         row.workflow_execution_id = Some(execution_id);
         row.attempt_count += 1;
         row.updated_at = now;
+        self.record_attempt(&row).await?;
         Ok(row.into_view())
     }
 
@@ -357,6 +390,65 @@ impl PaymentApi {
         row.void_execution_id = Some(execution_id);
         row.updated_at = now;
         Ok(row.into_view())
+    }
+
+    /// Lists the connector attempts recorded for one payment intent.
+    ///
+    /// The projection excludes ciphertext, key ids and provider payloads.
+    ///
+    /// # Errors
+    ///
+    /// Returns not-found when the intent does not exist and a storage error when the query fails.
+    pub async fn attempts(&self, id: &str) -> Result<Vec<PaymentAttemptView>, AppError> {
+        let payment = self.load(id).await?;
+        let rows = sqlx::query(SELECT_ATTEMPTS_SQL)
+            .bind(payment.id)
+            .fetch_all(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        rows.into_iter()
+            .map(|row| {
+                Ok(PaymentAttemptView {
+                    id: row
+                        .try_get::<Uuid, _>("id")
+                        .map_err(|error| SqlErrorMap.map(error))?
+                        .to_string(),
+                    connector: row
+                        .try_get("connector")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    attempt_index: row
+                        .try_get("attempt_index")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    status: row
+                        .try_get("status")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    provider_reference: row
+                        .try_get("provider_reference")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    error_code: row
+                        .try_get("error_code")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    latency_ms: row
+                        .try_get("latency_ms")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    created_at: row
+                        .try_get("created_at")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    updated_at: row
+                        .try_get("updated_at")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    authorized_at: row
+                        .try_get("authorized_at")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    captured_at: row
+                        .try_get("captured_at")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                    voided_at: row
+                        .try_get("voided_at")
+                        .map_err(|error| SqlErrorMap.map(error))?,
+                })
+            })
+            .collect()
     }
 
     /// Starts a provider sync and returns the execution that will carry the sealed result.
@@ -600,6 +692,15 @@ impl PaymentApi {
             let payload = serde_json::json!({ key: aggregate.to_string(), "status": status });
             self.announce(topic, &aggregate.to_string(), payload)
                 .await?;
+            let attempt_status = match topic {
+                "payment_intent.requires_capture" => Some("authorized"),
+                "payment_intent.succeeded" => Some("captured"),
+                "payment_intent.canceled" => Some("voided"),
+                _ => None,
+            };
+            if let Some(attempt_status) = attempt_status {
+                self.mark_attempt(aggregate, attempt_status).await?;
+            }
         }
         Ok(())
     }
@@ -612,6 +713,29 @@ impl PaymentApi {
             .fetch_optional(api.database.pool())
             .await
             .map_err(|error| SqlErrorMap.map(error))
+    }
+
+    async fn record_attempt(&self, row: &PaymentRow) -> Result<(), AppError> {
+        let attempt_id = Uuid::parse_str(&self.ids.next_id()).map_err(AppError::internal)?;
+        sqlx::query(INSERT_ATTEMPT_SQL)
+            .bind(attempt_id)
+            .bind(row.attempt_count)
+            .bind(row.updated_at)
+            .bind(row.id)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        Ok(())
+    }
+
+    async fn mark_attempt(&self, payment_id: Uuid, status: &str) -> Result<(), AppError> {
+        sqlx::query(MARK_ATTEMPT_SQL)
+            .bind(payment_id)
+            .bind(status)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        Ok(())
     }
 
     async fn announce(
@@ -727,8 +851,9 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        INSERT_IDEMPOTENCY_SQL, INSERT_PAYMENT_SQL, SELECT_PAYMENT_SQL, STATUS_PROCESSING,
-        STATUS_REQUIRES_CAPTURE, STATUS_REQUIRES_CONFIRMATION, UPDATE_CONFIRM_SQL,
+        INSERT_ATTEMPT_SQL, INSERT_IDEMPOTENCY_SQL, INSERT_PAYMENT_SQL, MARK_ATTEMPT_SQL,
+        SELECT_ATTEMPTS_SQL, SELECT_PAYMENT_SQL, STATUS_PROCESSING, STATUS_REQUIRES_CAPTURE,
+        STATUS_REQUIRES_CONFIRMATION, UPDATE_CONFIRM_SQL,
     };
     use crate::PaymentApi;
     use crate::payment_api_config::PaymentApiConfig;
@@ -830,6 +955,38 @@ mod tests {
         assert!(INSERT_PAYMENT_SQL.contains("client_secret_hash"));
         assert!(!INSERT_PAYMENT_SQL.contains("requires_confirmation"));
         assert!(!INSERT_PAYMENT_SQL.contains("workflow_execution_id"));
+    }
+
+    #[test]
+    fn attempt_projection_never_selects_ciphertext() {
+        assert!(SELECT_ATTEMPTS_SQL.contains("provider_reference"));
+        assert!(SELECT_ATTEMPTS_SQL.contains("ORDER BY attempt_index"));
+        for forbidden in [
+            "amount_ciphertext",
+            "currency_ciphertext",
+            "request_ciphertext",
+            "response_ciphertext",
+            "error_message_ciphertext",
+        ] {
+            assert!(
+                !SELECT_ATTEMPTS_SQL.contains(forbidden),
+                "projection leaks {forbidden}"
+            );
+        }
+    }
+
+    #[test]
+    fn attempt_insert_copies_sealed_amounts_from_the_intent() {
+        assert!(INSERT_ATTEMPT_SQL.contains("amount_ciphertext, currency_ciphertext"));
+        assert!(INSERT_ATTEMPT_SQL.contains("FROM payment_intents"));
+        assert!(!INSERT_ATTEMPT_SQL.contains("payload_ciphertext"));
+    }
+
+    #[test]
+    fn attempt_marking_targets_the_latest_attempt() {
+        assert!(MARK_ATTEMPT_SQL.contains("ORDER BY attempt_index DESC"));
+        assert!(MARK_ATTEMPT_SQL.contains("captured_at"));
+        assert!(MARK_ATTEMPT_SQL.contains("voided_at"));
     }
 
     #[test]

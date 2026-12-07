@@ -214,6 +214,11 @@ impl ApiHandler {
                 let view = self.state.payments().get(&id).await?;
                 response.ok(&view)
             }
+            ApiOperation::PaymentAttempts => {
+                let id = self.path_param(&request, "id")?;
+                let attempts = self.state.payments().attempts(&id).await?;
+                response.ok(&attempts)
+            }
             ApiOperation::PaymentConfirm => {
                 let id = self.path_param(&request, "id")?;
                 let input: payments::ConfirmPayment = body.parse(&request)?;

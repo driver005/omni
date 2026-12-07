@@ -152,6 +152,17 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
         "select status from payment_intents where workflow_execution_id = '${EXEC_ID}'" | head -n1)"
     [[ "${PAYMENT_STATUS}" == "succeeded" ]] || fail "payment status '${PAYMENT_STATUS}', expected succeeded"
     echo "ok: payment intent advanced to succeeded"
+    PAYMENT_ID="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select id from payment_intents where workflow_execution_id = '${EXEC_ID}'" | head -n1)"
+    ATTEMPTS="$(curl -sf "${BASE}/v1/payments/${PAYMENT_ID}/attempts")" \
+        || fail "GET /v1/payments/{id}/attempts"
+    printf '%s' "${ATTEMPTS}" | grep -q '"attempt_index":1' || fail "attempt list missing index 1"
+    printf '%s' "${ATTEMPTS}" | grep -q '"connector":"stripe"' || fail "attempt list missing connector"
+    printf '%s' "${ATTEMPTS}" | grep -q '"status":"captured"' || fail "attempt status is not captured"
+    if printf '%s' "${ATTEMPTS}" | grep -q 'ciphertext'; then
+        fail "attempt list leaks ciphertext"
+    fi
+    echo "ok: payment attempts listed without ciphertext"
     REFUND_STATUS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
         "select status from refunds order by created_at desc limit 1" | head -n1)"
     [[ "${REFUND_STATUS}" == "succeeded" ]] || fail "refund status '${REFUND_STATUS}', expected succeeded"

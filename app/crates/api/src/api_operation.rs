@@ -21,6 +21,7 @@ pub enum ApiOperation {
     ExecutionGet,
     PaymentCreate,
     PaymentGet,
+    PaymentAttempts,
     PaymentConfirm,
     PaymentCapture,
     PaymentRefund,
@@ -41,6 +42,7 @@ impl ApiOperation {
             | Self::WorkflowGet
             | Self::ExecutionGet
             | Self::PaymentGet
+            | Self::PaymentAttempts
             | Self::RefundGet
             | Self::GenericCrud => Method::Get,
             Self::KeyPut => Method::Put,
@@ -69,6 +71,7 @@ impl ApiOperation {
             Self::ExecutionGet => format!("{base}/executions/{{id}}"),
             Self::PaymentCreate => format!("{base}/payments"),
             Self::PaymentGet => format!("{base}/payments/{{id}}"),
+            Self::PaymentAttempts => format!("{base}/payments/{{id}}/attempts"),
             Self::PaymentConfirm => format!("{base}/payments/{{id}}/confirm"),
             Self::PaymentCapture => format!("{base}/payments/{{id}}/capture"),
             Self::PaymentRefund => format!("{base}/payments/{{id}}/refund"),
@@ -113,6 +116,7 @@ impl ApiOperation {
             Self::ExecutionGet,
             Self::PaymentCreate,
             Self::PaymentGet,
+            Self::PaymentAttempts,
             Self::PaymentConfirm,
             Self::PaymentCapture,
             Self::PaymentRefund,

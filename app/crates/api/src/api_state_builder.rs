@@ -5,7 +5,9 @@ use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
 
 use crate::authorizer::Authorizer;
-use crate::{ApiConfig, ApiState, KeyApi, MessageApi, PaymentApi, TaskApi, WorkflowApi};
+use crate::{
+    ApiConfig, ApiState, CrudService, KeyApi, MessageApi, PaymentApi, TaskApi, WorkflowApi,
+};
 
 /// Builds [`ApiState`], failing when a required collaborator is missing.
 #[derive(Default)]
@@ -15,6 +17,7 @@ pub struct ApiStateBuilder {
     keys: Option<Arc<KeyApi>>,
     workflows: Option<Arc<WorkflowApi>>,
     payments: Option<Arc<PaymentApi>>,
+    crud: Option<Arc<CrudService>>,
     engine: Option<Arc<Engine>>,
     authorizer: Option<Arc<dyn Authorizer>>,
     ids: Option<Arc<dyn IdGenerator>>,
@@ -64,6 +67,13 @@ impl ApiStateBuilder {
         self
     }
 
+    /// Sets the generic CRUD service.
+    #[must_use]
+    pub fn crud(mut self, crud: Arc<CrudService>) -> Self {
+        self.crud = Some(crud);
+        self
+    }
+
     /// Sets the DAG engine.
     #[must_use]
     pub fn engine(mut self, engine: Arc<Engine>) -> Self {
@@ -108,6 +118,7 @@ impl ApiStateBuilder {
             self.keys.ok_or_else(|| missing("keys"))?,
             self.workflows.ok_or_else(|| missing("workflows"))?,
             self.payments.ok_or_else(|| missing("payments"))?,
+            self.crud.ok_or_else(|| missing("crud"))?,
             self.engine.ok_or_else(|| missing("engine"))?,
             self.authorizer.ok_or_else(|| missing("authorizer"))?,
             self.ids.ok_or_else(|| missing("ids"))?,

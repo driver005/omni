@@ -151,7 +151,7 @@ mod tests {
         let first = BlockOn
             .run(pipeline.run(&graph))
             .expect("first run succeeds");
-        assert_eq!(first.written_count(), 4);
+        assert_eq!(first.written_count(), 5);
         let mut before = Vec::new();
         for path in first.written() {
             before.push(std::fs::read_to_string(path).expect("written file is readable"));

@@ -237,6 +237,9 @@ impl ApiHandler {
                 let view = self.state.payments().get_refund(&id).await?;
                 response.ok(&view)
             }
+            ApiOperation::GenericCrud => {
+                Err(AppError::internal("generic CRUD routes use CrudHandler"))
+            }
         }
     }
 }

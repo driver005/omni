@@ -45,7 +45,10 @@ make payments-e2e   # routing worker + Stripe worker + payment client + mock Str
 ## Generated artifacts
 
 - `app/crates/models/src/*` — sqlx row structs, `@generated`
-- `app/crates/api/src/generated/*` — REST route table, OpenAPI 3.1, worker client, DTOs
+- `app/crates/api/src/generated/*` — REST route table, OpenAPI 3.1, worker client, DTOs,
+  table metadata
+- generated CRUD: list/get/create/patch/delete mounted for every generated table except
+  the hand-wired control/payments paths (`messages`, `workflows`, `refunds`)
 
 CI must fail on drift: `cargo xtask generate && git diff --exit-code`.
 

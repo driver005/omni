@@ -185,7 +185,7 @@ mod tests {
     #[test]
     fn json_entrypoint_emits_openapi_with_encrypted_marker() {
         let artifacts = run();
-        assert_eq!(artifacts.len(), 4);
+        assert_eq!(artifacts.len(), 5);
         let openapi = artifacts
             .iter()
             .find(|artifact| artifact["path"] == "generated/openapi.json")

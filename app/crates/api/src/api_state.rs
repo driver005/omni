@@ -4,7 +4,7 @@ use interfaces::{Clock, IdGenerator};
 use orchestrator::Engine;
 
 use crate::authorizer::Authorizer;
-use crate::{ApiConfig, KeyApi, MessageApi, PaymentApi, TaskApi, WorkflowApi};
+use crate::{ApiConfig, CrudService, KeyApi, MessageApi, PaymentApi, TaskApi, WorkflowApi};
 
 /// Everything a generated handler needs at request time.
 pub struct ApiState {
@@ -13,6 +13,7 @@ pub struct ApiState {
     keys: Arc<KeyApi>,
     workflows: Arc<WorkflowApi>,
     payments: Arc<PaymentApi>,
+    crud: Arc<CrudService>,
     engine: Arc<Engine>,
     authorizer: Arc<dyn Authorizer>,
     ids: Arc<dyn IdGenerator>,
@@ -30,6 +31,7 @@ impl ApiState {
         keys: Arc<KeyApi>,
         workflows: Arc<WorkflowApi>,
         payments: Arc<PaymentApi>,
+        crud: Arc<CrudService>,
         engine: Arc<Engine>,
         authorizer: Arc<dyn Authorizer>,
         ids: Arc<dyn IdGenerator>,
@@ -42,6 +44,7 @@ impl ApiState {
             keys,
             workflows,
             payments,
+            crud,
             engine,
             authorizer,
             ids,
@@ -78,6 +81,12 @@ impl ApiState {
     #[must_use]
     pub fn payments(&self) -> &Arc<PaymentApi> {
         &self.payments
+    }
+
+    /// Generic generated-table CRUD service.
+    #[must_use]
+    pub fn crud(&self) -> &Arc<CrudService> {
+        &self.crud
     }
 
     /// Blind DAG engine.

@@ -72,6 +72,20 @@ for id in routing-1 stripe-1; do
 done
 echo "ok: server, routing worker, stripe worker up"
 
+# Generic generated-table CRUD is mounted from generated metadata.
+CRUD_ROW="$(curl -sf -X POST "${BASE}/v1/clients" -H 'content-type: application/json' -d '{"name":"crud-e2e"}')" \
+    || fail "POST /v1/clients"
+CRUD_ID="$(printf '%s' "${CRUD_ROW}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+curl -sf "${BASE}/v1/clients/${CRUD_ID}" | grep -q 'crud-e2e' || fail "GET /v1/clients/{id}"
+curl -sf -X PATCH "${BASE}/v1/clients/${CRUD_ID}" -H 'content-type: application/json' \
+    -d '{"name":"crud-patched"}' | grep -q 'crud-patched' || fail "PATCH /v1/clients/{id}"
+[[ "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "${BASE}/v1/clients/${CRUD_ID}")" == "204" ]] \
+    || fail "DELETE /v1/clients/{id}"
+[[ "$(curl -s -o /dev/null -w '%{http_code}' "${BASE}/v1/clients/${CRUD_ID}")" == "404" ]] \
+    || fail "deleted client still readable"
+echo "ok: generated CRUD mounted (/v1/clients list/get/create/patch/delete)"
+
+
 PSQL_BIN="${PSQL_BIN:-psql}"
 if command -v "${PSQL_BIN}" >/dev/null 2>&1; then
     MERCHANT_ID="$("${PSQL_BIN}" "${APP_DATABASE_URL}" -At -c \

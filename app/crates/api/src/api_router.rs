@@ -3,7 +3,7 @@ use std::sync::Arc;
 use errors::AppError;
 use routing::RouteTableBuilder;
 
-use crate::{ApiConfig, ApiHandler, ApiOperation, ApiState};
+use crate::{ApiConfig, ApiHandler, ApiOperation, ApiState, CrudRouter};
 
 /// Mounts every generated operation onto any routing backend.
 pub struct ApiRouter {
@@ -28,7 +28,11 @@ impl ApiRouter {
                 Arc::new(ApiHandler::new(operation, Arc::clone(&self.state))),
             );
         }
-        builder
+        CrudRouter::install(
+            builder,
+            Arc::clone(self.state.crud()),
+            Arc::clone(self.state.authorizer()),
+        )
     }
 
     /// Freezes the route table for a server backend.

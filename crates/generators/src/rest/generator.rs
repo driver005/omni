@@ -11,6 +11,7 @@ use crate::rest::header::GeneratedHeader;
 use crate::rest::models_emitter::ModelsEmitter;
 use crate::rest::openapi_emitter::OpenApiEmitter;
 use crate::rest::routes_emitter::RoutesEmitter;
+use crate::rest::tables_emitter::TablesEmitter;
 use crate::schema_graph::SchemaGraph;
 
 /// Stable generator name used by the registry, pipelines, and generated headers.
@@ -45,6 +46,7 @@ impl RestGenerator {
         let openapi = OpenApiEmitter::new().emit(graph, options, &header)?;
         let client = ClientEmitter::new().emit(graph, options, &header)?;
         let models = ModelsEmitter::new().emit(graph, options, &header)?;
+        let tables = TablesEmitter::new().emit(graph, &header)?;
 
         let mut set = ArtifactSet::empty();
         set.push(Artifact::new(
@@ -65,6 +67,11 @@ impl RestGenerator {
         set.push(Artifact::new(
             "generated/models.rs",
             models,
+            ArtifactKind::Rust,
+        ));
+        set.push(Artifact::new(
+            "generated/tables.rs",
+            tables,
             ArtifactKind::Rust,
         ));
         Ok(set)
@@ -127,12 +134,13 @@ mod tests {
     #[test]
     fn emits_four_artifacts_with_generated_marker() {
         let set = generate();
-        assert_eq!(set.len(), 4);
+        assert_eq!(set.len(), 5);
         for path in [
             "generated/rest_routes.rs",
             "generated/openapi.json",
             "generated/worker_client.rs",
             "generated/models.rs",
+            "generated/tables.rs",
         ] {
             let artifact = set.get(path).expect("artifact is emitted");
             assert!(

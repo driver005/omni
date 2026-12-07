@@ -66,6 +66,7 @@ Known gaps:
 | OpenAPI 3.1 | `app/crates/api/src/generated/openapi.json` | `generator-rest` | implemented |
 | Worker client | `app/crates/api/src/generated/worker_client.rs` | `generator-rest` | implemented |
 | API DTOs | `app/crates/api/src/generated/models.rs` | `generator-rest` | implemented |
+| CRUD metadata | `app/crates/api/src/generated/tables.rs` | `generator-rest` | implemented |
 
 Generator source:
 
@@ -196,6 +197,12 @@ No hand edits in `generated/`. If generated output needs behavior:
 - Put wire conversions in `app/crates/api` or `app/crates/payments`.
 - Put query helpers in `crates/database`.
 - Never patch a generated file and never add `#[cfg]` branches inside it.
+
+## Generic CRUD
+
+`CrudRouter` iterates the generated route table and mounts list/get/create/patch/delete for
+every generated table. `messages`, `workflows` and `refunds` keep their hand-written handlers.
+Values bind through explicit Postgres casts; encrypted columns are output-only.
 
 ## Alternatives
 

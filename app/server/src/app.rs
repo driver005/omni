@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use api::{
-    ApiConfig, ApiRouter, ApiStateBuilder, BearerAuthorizer, KeyApi, MessageApi, PaymentApi,
-    PaymentApiConfig, TaskApi, WorkflowApi,
+    ApiConfig, ApiRouter, ApiStateBuilder, BearerAuthorizer, CrudService, KeyApi, MessageApi,
+    PaymentApi, PaymentApiConfig, TaskApi, WorkflowApi,
 };
 use database::{
     DatabaseBuilder, EngineTaskStore, EngineWorkflowStore, PgKeyStore, PgMessageStore, PgTaskStore,
@@ -135,6 +135,7 @@ impl Server {
             PaymentApiConfig::from_env(),
         ));
 
+        let crud = Arc::new(CrudService::new(database.clone()));
         let state = Arc::new(
             ApiStateBuilder::new()
                 .tasks(tasks)
@@ -142,6 +143,7 @@ impl Server {
                 .keys(keys)
                 .workflows(workflows)
                 .payments(payments)
+                .crud(crud)
                 .engine(engine)
                 .authorizer(Arc::new(BearerAuthorizer::new(
                     settings.auth.api_token.clone(),

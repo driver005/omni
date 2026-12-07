@@ -7,5 +7,6 @@ mod models_emitter;
 mod naming;
 mod openapi_emitter;
 mod routes_emitter;
+mod tables_emitter;
 
 pub use generator::RestGenerator;

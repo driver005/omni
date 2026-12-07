@@ -3829,6 +3829,12 @@
               "null"
             ]
           },
+          "capture_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "capture_method": {
             "type": "string"
           },
@@ -3844,6 +3850,9 @@
               "string",
               "null"
             ]
+          },
+          "connector_id": {
+            "type": "string"
           },
           "created_at": {
             "format": "date-time",
@@ -3907,6 +3916,12 @@
               "null"
             ]
           },
+          "refund_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "result_key_id": {
             "type": "string"
           },
@@ -3950,7 +3965,8 @@
           "updated_at",
           "payload_ciphertext",
           "payload_key_id",
-          "result_key_id"
+          "result_key_id",
+          "connector_id"
         ],
         "type": "object"
       },
@@ -3974,6 +3990,12 @@
               "null"
             ]
           },
+          "capture_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "capture_method": {
             "type": "string"
           },
@@ -3989,6 +4011,9 @@
               "string",
               "null"
             ]
+          },
+          "connector_id": {
+            "type": "string"
           },
           "currency_ciphertext": {
             "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
@@ -4040,6 +4065,12 @@
             "type": "string"
           },
           "payment_method_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refund_execution_id": {
             "type": [
               "string",
               "null"
@@ -4081,7 +4112,8 @@
           "attempt_count",
           "payload_ciphertext",
           "payload_key_id",
-          "result_key_id"
+          "result_key_id",
+          "connector_id"
         ],
         "type": "object"
       },
@@ -4105,6 +4137,12 @@
               "null"
             ]
           },
+          "capture_execution_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "capture_method": {
             "type": "string"
           },
@@ -4120,6 +4158,9 @@
               "string",
               "null"
             ]
+          },
+          "connector_id": {
+            "type": "string"
           },
           "currency_ciphertext": {
             "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
@@ -4171,6 +4212,12 @@
             "type": "string"
           },
           "payment_method_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refund_execution_id": {
             "type": [
               "string",
               "null"
@@ -5098,6 +5145,9 @@
               "null"
             ]
           },
+          "connector_id": {
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -5168,7 +5218,8 @@
           "currency_ciphertext",
           "created_at",
           "updated_at",
-          "result_key_id"
+          "result_key_id",
+          "connector_id"
         ],
         "type": "object"
       },
@@ -5418,6 +5469,9 @@
               "null"
             ]
           },
+          "connector_id": {
+            "type": "string"
+          },
           "currency_ciphertext": {
             "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
             "readOnly": true,
@@ -5474,7 +5528,8 @@
           "status",
           "amount_ciphertext",
           "currency_ciphertext",
-          "result_key_id"
+          "result_key_id",
+          "connector_id"
         ],
         "type": "object"
       },
@@ -5493,6 +5548,9 @@
               "string",
               "null"
             ]
+          },
+          "connector_id": {
+            "type": "string"
           },
           "currency_ciphertext": {
             "description": "Ciphertext. Output only; never accepted in filters or write payloads.",
@@ -6805,7 +6863,7 @@
   "info": {
     "description": "Generated REST surface. Encrypted columns are output-only.",
     "title": "api API",
-    "version": "ea53cfebe7f2"
+    "version": "9dcf961a0722"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -22132,6 +22190,39 @@
             }
           },
           {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "connector_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "capture_execution_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "refund_execution_id",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
             "description": "Column to order by; prefix with '-' for descending.",
             "in": "query",
             "name": "sort",
@@ -22156,7 +22247,10 @@
                 "expires_at",
                 "payload_key_id",
                 "result_key_id",
-                "workflow_execution_id"
+                "workflow_execution_id",
+                "connector_id",
+                "capture_execution_id",
+                "refund_execution_id"
               ],
               "type": "string"
             }
@@ -26135,6 +26229,15 @@
             }
           },
           {
+            "description": "Exact-match filter.",
+            "in": "query",
+            "name": "connector_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Column to order by; prefix with '-' for descending.",
             "in": "query",
             "name": "sort",
@@ -26151,7 +26254,8 @@
                 "succeeded_at",
                 "canceled_at",
                 "result_key_id",
-                "workflow_execution_id"
+                "workflow_execution_id",
+                "connector_id"
               ],
               "type": "string"
             }
@@ -31149,5 +31253,5 @@
       "url": "/v1"
     }
   ],
-  "x-generated-by": "generator-rest ea53cfebe7f259da9cfa68be106fafa1b5f793d2bcac400b78f35e20627f877c @generated"
+  "x-generated-by": "generator-rest 9dcf961a072238dcba8baab9ca00108c01a96aa7159c91384a1396eb83c67c2d @generated"
 }

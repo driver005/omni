@@ -25,6 +25,7 @@ pub enum ApiOperation {
     PaymentCapture,
     PaymentRefund,
     RefundGet,
+    GenericCrud,
 }
 
 impl ApiOperation {
@@ -38,7 +39,8 @@ impl ApiOperation {
             | Self::WorkflowGet
             | Self::ExecutionGet
             | Self::PaymentGet
-            | Self::RefundGet => Method::Get,
+            | Self::RefundGet
+            | Self::GenericCrud => Method::Get,
             Self::KeyPut => Method::Put,
             _ => Method::Post,
         }
@@ -69,6 +71,7 @@ impl ApiOperation {
             Self::PaymentCapture => format!("{base}/payments/{{id}}/capture"),
             Self::PaymentRefund => format!("{base}/payments/{{id}}/refund"),
             Self::RefundGet => format!("{base}/refunds/{{id}}"),
+            Self::GenericCrud => String::new(),
         }
     }
 

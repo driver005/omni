@@ -11,7 +11,16 @@ mod api_state;
 mod api_state_builder;
 mod authorizer;
 mod bearer_authorizer;
+#[path = "generated/rest_routes.rs"]
+pub mod generated_routes;
+#[path = "generated/tables.rs"]
+pub mod generated_tables;
+
 mod connector_workflow;
+mod crud_handler;
+mod crud_op;
+mod crud_router;
+mod crud_service;
 mod json_body;
 mod json_response;
 mod key_api;
@@ -35,6 +44,10 @@ pub use api_state_builder::ApiStateBuilder;
 pub use authorizer::Authorizer;
 pub use bearer_authorizer::BearerAuthorizer;
 pub use connector_workflow::ConnectorWorkflow;
+pub use crud_handler::CrudHandler;
+pub use crud_op::CrudOp;
+pub use crud_router::CrudRouter;
+pub use crud_service::CrudService;
 pub use json_body::JsonBody;
 pub use json_response::JsonResponse;
 pub use key_api::KeyApi;

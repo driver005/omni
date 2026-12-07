@@ -1,1 +1,4 @@
 /target
+
+# Reference checkouts, fetched by scripts/fetch-temporal.sh. Not built, not vendored.
+third_party/temporal/

@@ -1,5 +1,4 @@
 use crate::credential_field::CredentialField;
-mod amount;
 mod error_mapper;
 use crate::credentials::Credentials;
 use crate::operation::Operation;
@@ -14,7 +13,7 @@ use crate::core::{
 use async_trait::async_trait;
 use serde_json::{Value, json};
 
-use crate::providers::braintree::amount::BraintreeAmount;
+use crate::money_amount::MoneyAmount;
 use crate::providers::braintree::error_mapper::BraintreeErrorMapper;
 
 /// Base URL used when `BRAINTREE_BASE_URL` is unset.
@@ -143,8 +142,8 @@ impl BraintreeConnector {
             .map(str::to_owned)
     }
 
-    fn amount(request: &ConnectorRequest) -> Result<BraintreeAmount, ConnectorError> {
-        BraintreeAmount::from_minor(&request.currency, request.amount_minor)
+    fn amount(request: &ConnectorRequest) -> Result<MoneyAmount, ConnectorError> {
+        MoneyAmount::from_minor(&request.currency, request.amount_minor)
     }
 
     fn require_positive_amount(request: &ConnectorRequest) -> Result<(), ConnectorError> {
@@ -171,7 +170,7 @@ impl Connector for BraintreeConnector {
         Self::require_positive_amount(request)?;
         let amount = Self::amount(request)?;
         let body = json!({
-            "amount": amount.to_json(),
+            "amount": amount.as_json_string(),
             "currency": amount.currency(),
             "payment_method_token": request.payment_method_token,
             "merchant_id": self.merchant_id,
@@ -210,7 +209,7 @@ impl Connector for BraintreeConnector {
         }
         let path = format!("/transactions/{}/refund", request.payment_method_token);
         let body = if request.amount_minor > 0 {
-            json!({"amount": Self::amount(request)?.to_json()})
+            json!({"amount": Self::amount(request)?.as_json_string()})
         } else {
             json!({})
         };

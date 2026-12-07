@@ -14,6 +14,7 @@ signal.workspace = true
 crypto.workspace = true
 webhooks.workspace = true
 orchestrator.workspace = true
+rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true

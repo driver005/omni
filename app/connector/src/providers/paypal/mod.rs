@@ -1,5 +1,4 @@
 use crate::credential_field::CredentialField;
-mod amount;
 mod error_mapper;
 use crate::credentials::Credentials;
 use crate::operation::Operation;
@@ -13,7 +12,7 @@ use crate::core::{
 use async_trait::async_trait;
 use serde_json::{Value, json};
 
-use crate::providers::paypal::amount::PayPalAmount;
+use crate::money_amount::MoneyAmount;
 use crate::providers::paypal::error_mapper::PayPalErrorMapper;
 
 /// PayPal sandbox API root used when `PAYPAL_BASE_URL` is unset.
@@ -144,8 +143,8 @@ impl PayPalConnector {
             .map_or_else(|| request.idempotency_key.clone(), str::to_owned)
     }
 
-    fn amount(request: &ConnectorRequest) -> Result<PayPalAmount, ConnectorError> {
-        PayPalAmount::from_minor(&request.currency, request.amount_minor)
+    fn amount(request: &ConnectorRequest) -> Result<MoneyAmount, ConnectorError> {
+        MoneyAmount::from_minor(&request.currency, request.amount_minor)
     }
 
     fn require_positive_amount(request: &ConnectorRequest) -> Result<(), ConnectorError> {
@@ -175,7 +174,7 @@ impl Connector for PayPalConnector {
             "intent": "CAPTURE",
             "purchase_units": [{
                 "reference_id": Self::reference_id(request),
-                "amount": amount.to_json(),
+                "amount": amount.as_currency_code_value(),
             }],
         });
         self.post("/v2/checkout/orders", request, body).await
@@ -222,7 +221,7 @@ impl Connector for PayPalConnector {
             request.payment_method_token
         );
         let body = if request.amount_minor > 0 {
-            json!({"amount": Self::amount(request)?.to_json()})
+            json!({"amount": Self::amount(request)?.as_currency_code_value()})
         } else {
             json!({})
         };
@@ -245,7 +244,7 @@ impl Connector for PayPalConnector {
                 "recipient_type": "EMAIL",
                 "receiver": request.payment_method_token,
                 "sender_item_id": request.idempotency_key,
-                "amount": amount.to_json(),
+                "amount": amount.as_currency_code_value(),
             }],
         });
         self.post("/v1/payments/payouts", request, body).await

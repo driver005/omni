@@ -1,5 +1,4 @@
 use crate::credential_field::CredentialField;
-mod amount;
 mod error_mapper;
 use crate::credentials::Credentials;
 use crate::operation::Operation;
@@ -13,7 +12,7 @@ use crate::core::{
 use async_trait::async_trait;
 use serde_json::{Map, Value, json};
 
-use crate::providers::mollie::amount::MollieAmount;
+use crate::money_amount::MoneyAmount;
 use crate::providers::mollie::error_mapper::MollieErrorMapper;
 
 /// Mollie API root used when `MOLLIE_BASE_URL` is unset.
@@ -122,8 +121,8 @@ impl MollieConnector {
         ))
     }
 
-    fn amount(request: &ConnectorRequest) -> Result<MollieAmount, ConnectorError> {
-        MollieAmount::from_minor(&request.currency, request.amount_minor)
+    fn amount(request: &ConnectorRequest) -> Result<MoneyAmount, ConnectorError> {
+        MoneyAmount::from_minor(&request.currency, request.amount_minor)
     }
 
     fn require_positive_amount(request: &ConnectorRequest) -> Result<(), ConnectorError> {
@@ -164,7 +163,7 @@ impl MollieConnector {
     fn amount_body(request: &ConnectorRequest) -> Result<Value, ConnectorError> {
         let mut body = Map::new();
         if request.amount_minor > 0 {
-            body.insert("amount".to_owned(), Self::amount(request)?.to_json());
+            body.insert("amount".to_owned(), Self::amount(request)?.as_value_currency());
         }
         Ok(Value::Object(body))
     }
@@ -185,7 +184,7 @@ impl Connector for MollieConnector {
         let amount = Self::amount(request)?;
         let idempotency_key = request.idempotency_key.clone();
         let mut body = Map::new();
-        body.insert("amount".to_owned(), amount.to_json());
+        body.insert("amount".to_owned(), amount.as_value_currency());
         body.insert("description".to_owned(), json!(Self::description(request)));
         body.insert("method".to_owned(), json!("creditcard"));
         body.insert(
@@ -228,7 +227,7 @@ impl Connector for MollieConnector {
         Self::require_positive_amount(request)?;
         let amount = Self::amount(request)?;
         let body = json!({
-            "amount": amount.to_json(),
+            "amount": amount.as_value_currency(),
             "description": Self::description(request),
         });
         let path = Self::payment_path(&request.payment_method_token, Some("refunds"));

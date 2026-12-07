@@ -5,5 +5,13 @@
 //! `runtime` and `core`.
 
 pub mod adyen;
+pub mod affirm;
+pub mod authorize_net;
+pub mod braintree;
+pub mod checkout;
 
 pub use adyen::Adyen;
+pub use affirm::Affirm;
+pub use authorize_net::AuthorizeNet;
+pub use braintree::Braintree;
+pub use checkout::Checkout;

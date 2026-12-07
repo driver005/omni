@@ -1,6 +1,7 @@
 # 0009 — Connector consolidation
 
-Status: proposed. Measured against `3a6c5983` plus the wallet and bank rail crates.
+Status: in progress. Five of eighteen providers migrated: adyen, affirm, authorize-net,
+braintree, checkout.
 
 ## Objective
 

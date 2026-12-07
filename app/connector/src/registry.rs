@@ -7,7 +7,8 @@ pub struct Registry;
 
 impl Registry {
     /// Every provider id in the crate, in alphabetical order.
-    pub const IDS: &'static [&'static str] = &["adyen"];
+    pub const IDS: &'static [&'static str] =
+        &["adyen", "affirm", "authorize-net", "braintree", "checkout"];
 
     /// Provider ids.
     #[must_use]
@@ -38,6 +39,7 @@ mod tests {
     #[test]
     fn every_provider_type_is_registered() {
         assert!(Registry.contains("adyen"));
+        assert!(Registry.contains("checkout"));
         assert!(!Registry.contains("unknown"));
     }
 }

@@ -510,41 +510,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "connector-affirm"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "connector",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "connector-affirm-worker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "connector-affirm",
- "contracts",
- "crypto",
- "errors",
- "logging",
- "orchestrator",
- "reqwest",
- "serde",
- "serde_json",
- "settings",
- "signal",
- "tokio",
- "toml",
- "tracing",
- "uuid",
- "webhooks",
-]
-
-[[package]]
 name = "connector-applepay"
 version = "0.1.0"
 dependencies = [
@@ -564,116 +529,6 @@ dependencies = [
  "async-trait",
  "connector",
  "connector-applepay",
- "contracts",
- "crypto",
- "errors",
- "logging",
- "orchestrator",
- "reqwest",
- "serde",
- "serde_json",
- "settings",
- "signal",
- "tokio",
- "toml",
- "tracing",
- "uuid",
- "webhooks",
-]
-
-[[package]]
-name = "connector-authorize-net"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "chrono",
- "connector",
- "errors",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "connector-authorize-net-worker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "connector-authorize-net",
- "contracts",
- "crypto",
- "errors",
- "logging",
- "orchestrator",
- "reqwest",
- "serde",
- "serde_json",
- "settings",
- "signal",
- "tokio",
- "toml",
- "tracing",
- "uuid",
- "webhooks",
-]
-
-[[package]]
-name = "connector-braintree"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "chrono",
- "connector",
- "errors",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "connector-braintree-worker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "connector-braintree",
- "contracts",
- "crypto",
- "errors",
- "logging",
- "orchestrator",
- "reqwest",
- "serde",
- "serde_json",
- "settings",
- "signal",
- "tokio",
- "toml",
- "tracing",
- "uuid",
- "webhooks",
-]
-
-[[package]]
-name = "connector-checkout"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "connector-checkout-worker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "connector",
- "connector-checkout",
  "contracts",
  "crypto",
  "errors",
@@ -1085,6 +940,7 @@ name = "connectors"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "base64 0.22.1",
  "chrono",
  "contracts",
  "crypto",

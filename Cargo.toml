@@ -39,8 +39,6 @@ members = [
     "plugins/connector/googlepay",
     "app/connector/applepay",
     "plugins/connector/applepay",
-    "app/connector/affirm",
-    "plugins/connector/affirm",
     "app/connector/shift4",
     "plugins/connector/shift4",
     "app/connector/rapyd",
@@ -53,16 +51,10 @@ members = [
     "plugins/connector/mollie",
     "app/connector/nuvei",
     "plugins/connector/nuvei",
-    "app/connector/authorize-net",
-    "plugins/connector/authorize-net",
     "plugins/connector/square",
     "app/connector/square",
-    "plugins/connector/braintree",
-    "app/connector/braintree",
     "plugins/connector/paypal",
     "app/connector/paypal",
-    "plugins/connector/checkout",
-    "app/connector/checkout",
 
     "app/crates/api",
     "app/client",
@@ -110,18 +102,14 @@ connector-sepa = { path = "app/connector/sepa" }
 connector-ach = { path = "app/connector/ach" }
 connector-googlepay = { path = "app/connector/googlepay" }
 connector-applepay = { path = "app/connector/applepay" }
-connector-affirm = { path = "app/connector/affirm" }
 connector-shift4 = { path = "app/connector/shift4" }
 connector-rapyd = { path = "app/connector/rapyd" }
 connector-worldpay = { path = "app/connector/worldpay" }
 connector-klarna = { path = "app/connector/klarna" }
 connector-mollie = { path = "app/connector/mollie" }
 connector-nuvei = { path = "app/connector/nuvei" }
-connector-authorize-net = { path = "app/connector/authorize-net" }
 client = { path = "app/client" }
-connector-checkout = { path = "app/connector/checkout" }
 connector-paypal = { path = "app/connector/paypal" }
-connector-braintree = { path = "app/connector/braintree" }
 connector-square = { path = "app/connector/square" }
 payments = { path = "app/crates/payments" }
 models = { path = "app/crates/models" }

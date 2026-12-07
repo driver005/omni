@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use crypto::{Cipher, SecretKey};
 use errors::AppError;
+use settings::{ConfigSource, EnvBindings};
 
 use crate::endpoint::Endpoint;
 
@@ -22,6 +23,16 @@ pub struct DispatcherConfig {
 }
 
 impl DispatcherConfig {
+    const ENV_BINDINGS: EnvBindings = &[
+        ("database_url", "APP_DATABASE_URL"),
+        ("poll_interval_ms", "APP_WEBHOOK_POLL_MS"),
+        ("max_attempts", "APP_WEBHOOK_MAX_ATTEMPTS"),
+        ("backoff_ms", "APP_WEBHOOK_BACKOFF_MS"),
+        ("merchant_webhook_url", "APP_MERCHANT_WEBHOOK_URL"),
+        ("merchant_webhook_secret", "APP_MERCHANT_WEBHOOK_SECRET"),
+        ("encryption_key", "APP_WEBHOOK_ENCRYPTION_KEY"),
+    ];
+
     /// Reads the configuration from the environment.
     ///
     /// # Errors
@@ -29,14 +40,20 @@ impl DispatcherConfig {
     /// Returns a configuration error for a missing database URL, a malformed number, a partial
     /// fallback endpoint, or a non-absolute fallback URL.
     pub fn from_env() -> Result<Self, AppError> {
-        let database_url = std::env::var("APP_DATABASE_URL")
-            .map_err(|_| AppError::Configuration("APP_DATABASE_URL is required".to_owned()))?;
-        let poll_interval = Self::number("APP_WEBHOOK_POLL_MS", 500)?;
-        let max_attempts = Self::number("APP_WEBHOOK_MAX_ATTEMPTS", 5)?;
-        let backoff = Self::number("APP_WEBHOOK_BACKOFF_MS", 250)?;
+        Self::from_source(&ConfigSource::from_layers(
+            "webhook_dispatcher",
+            Self::ENV_BINDINGS,
+        )?)
+    }
+
+    fn from_source(source: &ConfigSource) -> Result<Self, AppError> {
+        let database_url = source.required_text("database_url", "APP_DATABASE_URL")?;
+        let poll_interval = source.number::<u64>("poll_interval_ms", "APP_WEBHOOK_POLL_MS", 500)?;
+        let max_attempts = source.number::<u64>("max_attempts", "APP_WEBHOOK_MAX_ATTEMPTS", 5)?;
+        let backoff = source.number::<u64>("backoff_ms", "APP_WEBHOOK_BACKOFF_MS", 250)?;
         let fallback = match (
-            std::env::var("APP_MERCHANT_WEBHOOK_URL").ok(),
-            std::env::var("APP_MERCHANT_WEBHOOK_SECRET").ok(),
+            source.optional_text("merchant_webhook_url"),
+            source.optional_text("merchant_webhook_secret"),
         ) {
             (Some(url), Some(secret)) => Some(Endpoint::from_fallback(url, secret)?),
             (None, None) => None,
@@ -47,9 +64,9 @@ impl DispatcherConfig {
                 ));
             }
         };
-        let cipher = match std::env::var("APP_WEBHOOK_ENCRYPTION_KEY") {
-            Ok(key) => Some(Arc::new(Cipher::new(&SecretKey::from_base64(key.trim())?))),
-            Err(_) => None,
+        let cipher = match source.optional_text("encryption_key") {
+            Some(key) => Some(Arc::new(Cipher::new(&SecretKey::from_base64(key.trim())?))),
+            None => None,
         };
         Ok(Self {
             database_url,
@@ -59,16 +76,6 @@ impl DispatcherConfig {
             fallback,
             cipher,
         })
-    }
-
-    fn number(name: &str, default: u64) -> Result<u64, AppError> {
-        match std::env::var(name) {
-            Ok(value) => value
-                .trim()
-                .parse::<u64>()
-                .map_err(|_| AppError::Configuration(format!("{name} must be a number"))),
-            Err(_) => Ok(default),
-        }
     }
 
     /// Control database URL.
@@ -124,13 +131,61 @@ impl std::fmt::Debug for DispatcherConfig {
 
 #[cfg(test)]
 mod tests {
+    use figment::Figment;
+    use figment::providers::Serialized;
+    use settings::ConfigSource;
+
     use crate::dispatcher_config::DispatcherConfig;
 
+    fn defaults() -> Figment {
+        Figment::from(Serialized::default("database_url", "postgres://db/omni"))
+            .merge(Serialized::default("poll_interval_ms", 500_u64))
+            .merge(Serialized::default("max_attempts", 5_u64))
+            .merge(Serialized::default("backoff_ms", 250_u64))
+    }
+
     #[test]
-    fn number_parses_or_rejects() {
+    fn defaults_apply_when_only_the_database_is_set() {
+        let config =
+            DispatcherConfig::from_source(&ConfigSource::from_figment(defaults())).expect("config");
         assert_eq!(
-            DispatcherConfig::number("MISSING_VAR_XYZ", 7).expect("default"),
-            7
+            config.poll_interval(),
+            std::time::Duration::from_millis(500)
+        );
+        assert_eq!(config.max_attempts(), 5);
+        assert_eq!(config.backoff(), std::time::Duration::from_millis(250));
+        assert!(config.fallback().is_none());
+        assert!(config.cipher().is_none());
+    }
+
+    #[test]
+    fn env_overrides_file_and_defaults() {
+        let file = defaults().merge(Serialized::default("poll_interval_ms", 700_u64));
+        let environment = file.merge(Serialized::default("poll_interval_ms", 900_u64));
+        let config = DispatcherConfig::from_source(&ConfigSource::from_figment(environment))
+            .expect("config");
+        assert_eq!(
+            config.poll_interval(),
+            std::time::Duration::from_millis(900)
+        );
+    }
+
+    #[test]
+    fn missing_database_names_the_environment_variable() {
+        let error = DispatcherConfig::from_source(&ConfigSource::from_figment(Figment::new()))
+            .expect_err("database");
+        assert!(error.to_string().contains("APP_DATABASE_URL is required"));
+    }
+
+    #[test]
+    fn malformed_number_names_the_environment_variable() {
+        let figment = defaults().merge(Serialized::default("max_attempts", "many"));
+        let error = DispatcherConfig::from_source(&ConfigSource::from_figment(figment))
+            .expect_err("attempts");
+        assert!(
+            error
+                .to_string()
+                .contains("APP_WEBHOOK_MAX_ATTEMPTS must be a number")
         );
     }
 

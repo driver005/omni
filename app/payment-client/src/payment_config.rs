@@ -1,3 +1,5 @@
+use settings::{ConfigSource, EnvBindings};
+
 /// Environment configuration for the payments demo client.
 #[derive(Debug, Clone)]
 pub struct PaymentConfig {
@@ -33,25 +35,41 @@ impl Default for PaymentConfig {
 }
 
 impl PaymentConfig {
+    const ENV_BINDINGS: EnvBindings = &[
+        ("engine_url", "APP_ENGINE_URL"),
+        ("client_key_id", "APP_CLIENT_KEY_ID"),
+        ("router_key_id", "APP_ROUTER_KEY_ID"),
+        ("connector_id", "APP_CONNECTOR_ID"),
+        ("connector_key_id", "APP_CONNECTOR_KEY_ID"),
+        ("workflow_name", "APP_PAYMENT_WORKFLOW"),
+        ("amount_minor", "APP_AMOUNT_MINOR"),
+        ("currency", "APP_CURRENCY"),
+        ("merchant_id", "APP_MERCHANT_ID"),
+        ("operation", "APP_OPERATION"),
+    ];
+
     /// Reads the demo configuration from the environment.
     #[must_use]
     pub fn from_env() -> Self {
+        Self::from_source(&ConfigSource::from_layers_lenient(
+            "payment_client",
+            Self::ENV_BINDINGS,
+        ))
+    }
+
+    fn from_source(source: &ConfigSource) -> Self {
         let defaults = Self::default();
         Self {
-            engine_url: std::env::var("APP_ENGINE_URL").unwrap_or(defaults.engine_url),
-            client_key_id: std::env::var("APP_CLIENT_KEY_ID").unwrap_or(defaults.client_key_id),
-            router_key_id: std::env::var("APP_ROUTER_KEY_ID").unwrap_or(defaults.router_key_id),
-            connector_id: std::env::var("APP_CONNECTOR_ID").unwrap_or(defaults.connector_id),
-            connector_key_id: std::env::var("APP_CONNECTOR_KEY_ID")
-                .unwrap_or(defaults.connector_key_id),
-            workflow_name: std::env::var("APP_PAYMENT_WORKFLOW").unwrap_or(defaults.workflow_name),
-            amount_minor: std::env::var("APP_AMOUNT_MINOR")
-                .ok()
-                .and_then(|value| value.parse().ok())
-                .unwrap_or(defaults.amount_minor),
-            currency: std::env::var("APP_CURRENCY").unwrap_or(defaults.currency),
-            merchant_id: std::env::var("APP_MERCHANT_ID").ok(),
-            operation: std::env::var("APP_OPERATION").unwrap_or(defaults.operation),
+            engine_url: source.text("engine_url", &defaults.engine_url),
+            client_key_id: source.text("client_key_id", &defaults.client_key_id),
+            router_key_id: source.text("router_key_id", &defaults.router_key_id),
+            connector_id: source.text("connector_id", &defaults.connector_id),
+            connector_key_id: source.text("connector_key_id", &defaults.connector_key_id),
+            workflow_name: source.text("workflow_name", &defaults.workflow_name),
+            amount_minor: source.value("amount_minor", defaults.amount_minor),
+            currency: source.text("currency", &defaults.currency),
+            merchant_id: source.optional_text("merchant_id"),
+            operation: source.text("operation", &defaults.operation),
             ..defaults
         }
     }
@@ -120,5 +138,47 @@ impl PaymentConfig {
     #[must_use]
     pub fn currency(&self) -> &str {
         &self.currency
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use figment::Figment;
+    use figment::providers::Serialized;
+    use settings::ConfigSource;
+
+    use super::PaymentConfig;
+
+    #[test]
+    fn defaults_match_the_demo_contract() {
+        let config = PaymentConfig::default();
+        assert_eq!(config.engine_url(), "http://127.0.0.1:8080");
+        assert_eq!(config.connector_id(), "stripe");
+        assert_eq!(config.amount_minor(), 1999);
+        assert_eq!(config.currency(), "USD");
+        assert_eq!(config.merchant_id(), None);
+        assert_eq!(config.operation(), "capture");
+    }
+
+    #[test]
+    fn env_overrides_file_and_defaults() {
+        let file = Figment::new()
+            .merge(Serialized::default("currency", "EUR"))
+            .merge(Serialized::default("amount_minor", 500_i64));
+        let environment = file
+            .merge(Serialized::default("currency", "GBP"))
+            .merge(Serialized::default("merchant_id", "merchant-9"));
+        let config = PaymentConfig::from_source(&ConfigSource::from_figment(environment));
+        assert_eq!(config.currency(), "GBP");
+        assert_eq!(config.amount_minor(), 500);
+        assert_eq!(config.merchant_id(), Some("merchant-9"));
+        assert_eq!(config.operation(), "capture");
+    }
+
+    #[test]
+    fn unparsable_amount_falls_back_to_the_default() {
+        let environment = Figment::new().merge(Serialized::default("amount_minor", "not-a-number"));
+        let config = PaymentConfig::from_source(&ConfigSource::from_figment(environment));
+        assert_eq!(config.amount_minor(), 1999);
     }
 }

@@ -1,5 +1,7 @@
 //! Client configuration loaded from the process environment.
 
+use settings::{ConfigSource, EnvBindings};
+
 /// Connection and workflow settings for the demo client.
 #[derive(Debug, Clone)]
 pub struct ClientConfig {
@@ -29,6 +31,15 @@ impl Default for ClientConfig {
 }
 
 impl ClientConfig {
+    const ENV_BINDINGS: EnvBindings = &[
+        ("engine_url", "APP_ENGINE_URL"),
+        ("api_token", "APP_API_TOKEN"),
+        ("client_key_id", "APP_CLIENT_KEY_ID"),
+        ("worker_key_id", "APP_WORKER_KEY_ID"),
+        ("task_type", "APP_TASK_TYPE"),
+        ("workflow_name", "APP_WORKFLOW_NAME"),
+    ];
+
     /// Builds the default configuration.
     #[must_use]
     pub fn new() -> Self {
@@ -39,14 +50,21 @@ impl ClientConfig {
     /// `APP_WORKFLOW_NAME`, keeping defaults for unset variables.
     #[must_use]
     pub fn from_env() -> Self {
+        Self::from_source(&ConfigSource::from_layers_lenient(
+            "client",
+            Self::ENV_BINDINGS,
+        ))
+    }
+
+    fn from_source(source: &ConfigSource) -> Self {
         let defaults = Self::default();
         Self {
-            engine_url: Self::env_or("APP_ENGINE_URL", &defaults.engine_url),
-            api_token: Self::env_or("APP_API_TOKEN", &defaults.api_token),
-            client_key_id: Self::env_or("APP_CLIENT_KEY_ID", &defaults.client_key_id),
-            worker_key_id: Self::env_or("APP_WORKER_KEY_ID", &defaults.worker_key_id),
-            task_type: Self::env_or("APP_TASK_TYPE", &defaults.task_type),
-            workflow_name: Self::env_or("APP_WORKFLOW_NAME", &defaults.workflow_name),
+            engine_url: source.text("engine_url", &defaults.engine_url),
+            api_token: source.text("api_token", &defaults.api_token),
+            client_key_id: source.text("client_key_id", &defaults.client_key_id),
+            worker_key_id: source.text("worker_key_id", &defaults.worker_key_id),
+            task_type: source.text("task_type", &defaults.task_type),
+            workflow_name: source.text("workflow_name", &defaults.workflow_name),
             ..defaults
         }
     }
@@ -145,14 +163,14 @@ impl ClientConfig {
     pub fn timeout_secs(&self) -> u64 {
         self.timeout_secs
     }
-
-    fn env_or(name: &str, default: &str) -> String {
-        std::env::var(name).unwrap_or_else(|_| default.to_owned())
-    }
 }
 
 #[cfg(test)]
 mod tests {
+    use figment::Figment;
+    use figment::providers::Serialized;
+    use settings::ConfigSource;
+
     use super::ClientConfig;
 
     #[test]
@@ -181,5 +199,15 @@ mod tests {
         assert_eq!(config.workflow_name(), "other");
         assert_eq!(config.marker(), "MARKER");
         assert_eq!(config.timeout_secs(), 5);
+    }
+
+    #[test]
+    fn env_overrides_file_and_defaults() {
+        let file = Figment::new().merge(Serialized::default("engine_url", "http://file:7000"));
+        let environment = file.merge(Serialized::default("engine_url", "http://env:9000"));
+        let config = ClientConfig::from_source(&ConfigSource::from_figment(environment));
+        assert_eq!(config.engine_url(), "http://env:9000");
+        assert_eq!(config.client_key_id(), "client-1");
+        assert_eq!(config.timeout_secs(), 30);
     }
 }

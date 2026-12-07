@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+figment.workspace = true
+settings.workspace = true
 client.workspace = true
 payments.workspace = true
 contracts.workspace = true

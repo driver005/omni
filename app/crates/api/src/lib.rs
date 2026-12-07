@@ -1,7 +1,7 @@
 //! Generated REST surface: resource handlers over the control stores.
 //!
-//! Handlers are transport-agnostic service types. `ApiRouter` mounts them on any
-//! `routing::RouterBackend`.
+//! Handlers are transport-agnostic service types. `ApiRouter` mounts them on the
+//! routing table, which the transport layer serves through axum.
 
 mod api_config;
 mod api_handler;

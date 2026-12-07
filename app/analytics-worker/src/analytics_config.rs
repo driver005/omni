@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use errors::AppError;
+use settings::{ConfigSource, EnvBindings};
 
 /// Runtime configuration for the analytics replica.
 pub struct AnalyticsConfig {
@@ -9,20 +10,23 @@ pub struct AnalyticsConfig {
 }
 
 impl AnalyticsConfig {
+    const ENV_BINDINGS: EnvBindings = &[
+        ("database_url", "APP_DATABASE_URL"),
+        ("interval_ms", "APP_ANALYTICS_INTERVAL_MS"),
+    ];
+
     /// Reads the configuration from the environment.
     ///
     /// # Errors
     ///
     /// Returns a configuration error when the database URL is missing or the interval is malformed.
     pub fn from_env() -> Result<Self, AppError> {
-        let database_url = std::env::var("APP_DATABASE_URL")
-            .map_err(|_| AppError::Configuration("APP_DATABASE_URL is required".to_owned()))?;
-        let interval = match std::env::var("APP_ANALYTICS_INTERVAL_MS") {
-            Ok(value) => value.trim().parse::<u64>().map_err(|_| {
-                AppError::Configuration("APP_ANALYTICS_INTERVAL_MS must be a number".to_owned())
-            })?,
-            Err(_) => 5_000,
-        };
+        Self::from_source(&ConfigSource::from_layers("analytics", Self::ENV_BINDINGS)?)
+    }
+
+    fn from_source(source: &ConfigSource) -> Result<Self, AppError> {
+        let database_url = source.required_text("database_url", "APP_DATABASE_URL")?;
+        let interval = source.number::<u64>("interval_ms", "APP_ANALYTICS_INTERVAL_MS", 5_000)?;
         Ok(Self {
             database_url,
             interval: Duration::from_millis(interval.max(1)),
@@ -54,7 +58,39 @@ impl std::fmt::Debug for AnalyticsConfig {
 
 #[cfg(test)]
 mod tests {
+    use figment::Figment;
+    use figment::providers::Serialized;
+    use settings::ConfigSource;
+
     use crate::analytics_config::AnalyticsConfig;
+
+    fn defaults() -> Figment {
+        Figment::from(Serialized::default("database_url", "postgres://db/omni"))
+            .merge(Serialized::default("interval_ms", 5_000_u64))
+    }
+
+    #[test]
+    fn defaults_apply_when_only_the_database_is_set() {
+        let config =
+            AnalyticsConfig::from_source(&ConfigSource::from_figment(defaults())).expect("config");
+        assert_eq!(config.interval(), std::time::Duration::from_secs(5));
+    }
+
+    #[test]
+    fn env_overrides_file_and_defaults() {
+        let file = defaults().merge(Serialized::default("interval_ms", 7_000_u64));
+        let environment = file.merge(Serialized::default("interval_ms", 9_000_u64));
+        let config =
+            AnalyticsConfig::from_source(&ConfigSource::from_figment(environment)).expect("config");
+        assert_eq!(config.interval(), std::time::Duration::from_millis(9_000));
+    }
+
+    #[test]
+    fn missing_database_names_the_environment_variable() {
+        let error = AnalyticsConfig::from_source(&ConfigSource::from_figment(Figment::new()))
+            .expect_err("database");
+        assert!(error.to_string().contains("APP_DATABASE_URL is required"));
+    }
 
     #[test]
     fn debug_redacts_the_database_url() {

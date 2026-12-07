@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+figment.workspace = true
 errors.workspace = true
 contracts.workspace = true
 signal.workspace = true

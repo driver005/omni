@@ -14,6 +14,7 @@ members = [
     "crates/entities",
     "crates/migrations",
     "crates/database",
+    "crates/durable",
     "crates/routing",
     "crates/transport",
     "crates/contracts",
@@ -62,6 +63,7 @@ schema = { path = "crates/schema" }
 entities = { path = "crates/entities" }
 migrations = { path = "crates/migrations" }
 database = { path = "crates/database" }
+durable = { path = "crates/durable" }
 routing = { path = "crates/routing" }
 transport = { path = "crates/transport" }
 contracts = { path = "crates/contracts" }

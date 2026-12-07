@@ -24,6 +24,7 @@ pub enum ApiOperation {
     PaymentConfirm,
     PaymentCapture,
     PaymentRefund,
+    PaymentVoid,
     RefundGet,
     GenericCrud,
 }
@@ -70,6 +71,7 @@ impl ApiOperation {
             Self::PaymentConfirm => format!("{base}/payments/{{id}}/confirm"),
             Self::PaymentCapture => format!("{base}/payments/{{id}}/capture"),
             Self::PaymentRefund => format!("{base}/payments/{{id}}/refund"),
+            Self::PaymentVoid => format!("{base}/payments/{{id}}/void"),
             Self::RefundGet => format!("{base}/refunds/{{id}}"),
             Self::GenericCrud => String::new(),
         }
@@ -112,6 +114,7 @@ impl ApiOperation {
             Self::PaymentConfirm,
             Self::PaymentCapture,
             Self::PaymentRefund,
+            Self::PaymentVoid,
             Self::RefundGet,
         ]
     }

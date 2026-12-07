@@ -38,7 +38,8 @@ INSERT INTO idempotency_keys (
 
 const SELECT_PAYMENT_SQL: &str = "\
 SELECT id, merchant_id, status, attempt_count, result_key_id,
-       connector_id, workflow_execution_id, capture_execution_id, created_at, updated_at
+       connector_id, workflow_execution_id, capture_execution_id, void_execution_id,
+       created_at, updated_at
 FROM payment_intents
 WHERE id = $1";
 
@@ -63,6 +64,11 @@ UPDATE payment_intents
 SET status = 'succeeded', updated_at = now()
 WHERE status = 'processing' AND capture_execution_id = $1";
 
+const UPDATE_VOID_SUCCESS_SQL: &str = "\
+UPDATE payment_intents
+SET status = 'canceled', updated_at = now()
+WHERE status = 'processing' AND void_execution_id = $1";
+
 const UPDATE_REFUND_SUCCESS_SQL: &str = "\
 UPDATE refunds
 SET status = 'succeeded', succeeded_at = now(), updated_at = now()
@@ -71,6 +77,11 @@ WHERE workflow_execution_id = $1";
 const UPDATE_CAPTURE_SQL: &str = "\
 UPDATE payment_intents
 SET status = 'processing', capture_execution_id = $2, updated_at = $3
+WHERE id = $1";
+
+const UPDATE_VOID_SQL: &str = "\
+UPDATE payment_intents
+SET status = 'processing', void_execution_id = $2, updated_at = $3
 WHERE id = $1";
 
 const INSERT_REFUND_WORKFLOW_SQL: &str = "\
@@ -283,6 +294,51 @@ impl PaymentApi {
         Ok(row.into_view())
     }
 
+    /// Voids an authorized payment through its connector.
+    ///
+    /// # Errors
+    ///
+    /// Returns a conflict unless the intent is in `requires_capture` or `processing`.
+    pub async fn void(
+        &self,
+        id: &str,
+        request: payments::VoidPayment,
+    ) -> Result<PaymentView, AppError> {
+        request.validate()?;
+        let mut row = self.load(id).await?;
+        if request.payment_id != row.id {
+            return Err(AppError::bad_request(
+                "payment_id does not match the requested payment",
+            ));
+        }
+        self.ensure_capture_allowed(&row.status)?;
+        if row.connector_id.is_empty() {
+            return Err(AppError::conflict("payment has no connector to void"));
+        }
+        let workflow_name = format!("{}-void", self.config.workflow_name);
+        let execution_id = self
+            .start_connector_execution(
+                &workflow_name,
+                &format!("{}.void", row.connector_id),
+                &request.payload_ciphertext,
+                &request.payload_key_id,
+                &row.result_key_id,
+            )
+            .await?;
+        let now = self.now()?;
+        sqlx::query(UPDATE_VOID_SQL)
+            .bind(row.id)
+            .bind(execution_id)
+            .bind(now)
+            .execute(self.database.pool())
+            .await
+            .map_err(|error| SqlErrorMap.map(error))?;
+        row.status = STATUS_PROCESSING.to_owned();
+        row.void_execution_id = Some(execution_id);
+        row.updated_at = now;
+        Ok(row.into_view())
+    }
+
     /// Records a refund against a succeeded payment.
     ///
     /// # Errors
@@ -449,6 +505,12 @@ impl PaymentApi {
                 .execute(self.database.pool())
                 .await
                 .map_err(|error| SqlErrorMap.map(error))?;
+        } else if task_type.ends_with(".void") {
+            sqlx::query(UPDATE_VOID_SUCCESS_SQL)
+                .bind(execution_id)
+                .execute(self.database.pool())
+                .await
+                .map_err(|error| SqlErrorMap.map(error))?;
         } else if task_type.ends_with(".refund") {
             sqlx::query(UPDATE_REFUND_SUCCESS_SQL)
                 .bind(execution_id)
@@ -492,6 +554,9 @@ impl PaymentApi {
                 .map_err(|error| SqlErrorMap.map(error))?,
             capture_execution_id: row
                 .try_get("capture_execution_id")
+                .map_err(|error| SqlErrorMap.map(error))?,
+            void_execution_id: row
+                .try_get("void_execution_id")
                 .map_err(|error| SqlErrorMap.map(error))?,
             workflow_execution_id: row
                 .try_get("workflow_execution_id")

@@ -11,6 +11,7 @@ pub struct PaymentConfig {
     amount_minor: i64,
     currency: String,
     merchant_id: Option<String>,
+    operation: String,
 }
 
 impl Default for PaymentConfig {
@@ -26,6 +27,7 @@ impl Default for PaymentConfig {
             amount_minor: 1999,
             currency: "USD".to_owned(),
             merchant_id: None,
+            operation: "capture".to_owned(),
         }
     }
 }
@@ -49,6 +51,7 @@ impl PaymentConfig {
                 .unwrap_or(defaults.amount_minor),
             currency: std::env::var("APP_CURRENCY").unwrap_or(defaults.currency),
             merchant_id: std::env::var("APP_MERCHANT_ID").ok(),
+            operation: std::env::var("APP_OPERATION").unwrap_or(defaults.operation),
             ..defaults
         }
     }
@@ -105,6 +108,12 @@ impl PaymentConfig {
     #[must_use]
     pub fn merchant_id(&self) -> Option<&str> {
         self.merchant_id.as_deref()
+    }
+
+    /// Settlement operation: `capture` (default) or `void`.
+    #[must_use]
+    pub fn operation(&self) -> &str {
+        &self.operation
     }
 
     /// Demo currency.

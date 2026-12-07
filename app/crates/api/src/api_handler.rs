@@ -232,6 +232,12 @@ impl ApiHandler {
                 let view = self.state.payments().refund(&id, input).await?;
                 response.created(&view)
             }
+            ApiOperation::PaymentVoid => {
+                let id = self.path_param(&request, "id")?;
+                let input: payments::VoidPayment = body.parse(&request)?;
+                let view = self.state.payments().void(&id, input).await?;
+                response.ok(&view)
+            }
             ApiOperation::RefundGet => {
                 let id = self.path_param(&request, "id")?;
                 let view = self.state.payments().get_refund(&id).await?;

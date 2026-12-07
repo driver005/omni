@@ -56,7 +56,7 @@ APP_ENGINE_URL="${BASE}" APP_WORKER_ID="routing-1" APP_WORKER_TASK_TYPES="route.
     "${BIN}/routing-worker" >"${WORK}/routing.log" 2>&1 &
 PIDS+=("$!")
 
-APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize,stripe.capture,stripe.refund" \
+APP_ENGINE_URL="${BASE}" APP_WORKER_ID="stripe-1" APP_WORKER_TASK_TYPES="stripe.authorize,stripe.capture,stripe.refund,stripe.void" \
     APP_WEBHOOK_SECRET="${SECRET}" STRIPE_SECRET_KEY="sk_test_mock" \
     STRIPE_BASE_URL="http://127.0.0.1:${STRIPE_PORT}" \
     "${BIN}/connector-stripe" >"${WORK}/stripe-worker.log" 2>&1 &
@@ -118,6 +118,17 @@ if command -v "${PSQL_BIN:-psql}" >/dev/null 2>&1; then
         "select status from refunds order by created_at desc limit 1" | head -n1)"
     [[ "${REFUND_STATUS}" == "succeeded" ]] || fail "refund status '${REFUND_STATUS}', expected succeeded"
     echo "ok: refund advanced to succeeded"
+    APP_ENGINE_URL="${BASE}" APP_CLIENT_KEY_ID="payment-client-2" \
+        APP_ROUTER_KEY_ID="routing-1" APP_CONNECTOR_KEY_ID="stripe-1" \
+        APP_CONNECTOR_ID="stripe" APP_PAYMENT_WORKFLOW="payment-card" \
+        APP_OPERATION="void" APP_MERCHANT_ID="${APP_MERCHANT_ID}" \
+        timeout 60 "${BIN}/payment-client" >"${WORK}/void.log" 2>&1 \
+        || { cat "${WORK}/void.log"; fail "void payment client"; }
+    grep -q '"state":"VOIDED"' "${WORK}/void.log" || { cat "${WORK}/void.log"; fail "void did not complete"; }
+    VOID_STATUS="$("${PSQL_BIN:-psql}" "${APP_DATABASE_URL}" -At -c \
+        "select status from payment_intents order by created_at desc limit 1" | head -n1)"
+    [[ "${VOID_STATUS}" == "canceled" ]] || fail "void status '${VOID_STATUS}', expected canceled"
+    echo "ok: void advanced to canceled"
 fi
 
 

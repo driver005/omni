@@ -12,6 +12,7 @@ pub(crate) struct PaymentRow {
     pub(crate) result_key_id: String,
     pub(crate) connector_id: String,
     pub(crate) capture_execution_id: Option<uuid::Uuid>,
+    pub(crate) void_execution_id: Option<uuid::Uuid>,
     pub(crate) workflow_execution_id: Option<uuid::Uuid>,
     pub(crate) created_at: DateTime<Utc>,
     pub(crate) updated_at: DateTime<Utc>,

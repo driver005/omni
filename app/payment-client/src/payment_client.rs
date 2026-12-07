@@ -202,6 +202,11 @@ impl PaymentClient {
     ) -> Result<(), AppError> {
         let payment_uuid = uuid::Uuid::parse_str(payment_id).map_err(AppError::internal)?;
         let encryptor = TaskEncryptor;
+        if self.config.operation() == "void" {
+            return self
+                .void_payment(identity, payment_id, provider_reference)
+                .await;
+        }
         let capture_payload = json!({
             "idempotency_key": format!("capture-{}", uuid::Uuid::now_v7()),
             "amount_minor": self.config.amount_minor(),
@@ -229,7 +234,7 @@ impl PaymentClient {
                 )?,
             )
             .await?;
-        self.wait_for_payment(payment_id).await?;
+        self.wait_for_payment(payment_id, "succeeded").await?;
         println!("{}", json!({"state": "CAPTURED", "payment_id": payment_id}));
 
         let refund_payload = json!({
@@ -269,7 +274,42 @@ impl PaymentClient {
         Ok(())
     }
 
-    async fn wait_for_payment(&self, payment_id: &str) -> Result<(), AppError> {
+    async fn void_payment(
+        &self,
+        identity: &ClientIdentity,
+        payment_id: &str,
+        provider_reference: &str,
+    ) -> Result<(), AppError> {
+        let payment_uuid = uuid::Uuid::parse_str(payment_id).map_err(AppError::internal)?;
+        let payload = json!({
+            "idempotency_key": format!("void-{}", uuid::Uuid::now_v7()),
+            "amount_minor": self.config.amount_minor(),
+            "currency": self.config.currency(),
+            "payment_method_token": provider_reference,
+            "metadata": {},
+        })
+        .to_string();
+        let sealed = TaskEncryptor
+            .seal(
+                &self.transport,
+                identity,
+                self.config.connector_key_id(),
+                &payload,
+            )
+            .await?;
+        let _: serde_json::Value = self
+            .transport
+            .post_json(
+                &format!("/v1/payments/{payment_id}/void"),
+                &payments::VoidPayment::new(payment_uuid, sealed, self.config.connector_key_id())?,
+            )
+            .await?;
+        self.wait_for_payment(payment_id, "canceled").await?;
+        println!("{}", json!({"state": "VOIDED", "payment_id": payment_id}));
+        Ok(())
+    }
+
+    async fn wait_for_payment(&self, payment_id: &str, expected: &str) -> Result<(), AppError> {
         let deadline =
             tokio::time::Instant::now() + Duration::from_secs(self.config.timeout_secs());
         loop {
@@ -277,7 +317,7 @@ impl PaymentClient {
                 .transport
                 .get_json(&format!("/v1/payments/{payment_id}"))
                 .await?;
-            if payment["status"].as_str() == Some("succeeded") {
+            if payment["status"].as_str() == Some(expected) {
                 return Ok(());
             }
             if tokio::time::Instant::now() >= deadline {

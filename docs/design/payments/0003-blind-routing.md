@@ -51,7 +51,7 @@ Two constraints shape the design:
 | Merchant client SDK | PAN, amount, currency, customer data, routing metadata | everything it sends |
 | Server (`app/server`) | control DB, task result signing key | ciphertext, ids, task types, branch, sizes, timings |
 | Routing worker (`app/routing-worker`) | rule set, routing private keys | routing metadata in plaintext |
-| Connector worker (`plugins/connector/<name>`) | provider credentials, its private keys | payment payload for its branch |
+| Connector worker (`connector-<name>` binary) | provider credentials, its private keys | payment payload for its branch |
 
 ### Envelope
 

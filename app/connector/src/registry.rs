@@ -8,15 +8,24 @@ pub struct Registry;
 impl Registry {
     /// Every provider id in the crate, in alphabetical order.
     pub const IDS: &'static [&'static str] = &[
+        "ach",
         "adyen",
         "affirm",
+        "applepay",
         "authorize-net",
         "braintree",
         "checkout",
+        "googlepay",
         "klarna",
         "mollie",
         "nuvei",
         "paypal",
+        "rapyd",
+        "sepa",
+        "shift4",
+        "square",
+        "stripe",
+        "worldpay",
     ];
 
     /// Provider ids.
@@ -43,6 +52,27 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted, ids);
+    }
+
+    #[test]
+    fn binary_set_matches_the_registry() {
+        let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/bin");
+        let mut names: Vec<String> = std::fs::read_dir(directory)
+            .expect("bin directory")
+            .map(|entry| {
+                entry
+                    .expect("entry")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .filter_map(|name| {
+                name.strip_prefix("connector-")
+                    .map(|rest| rest.trim_end_matches(".rs").to_owned())
+            })
+            .collect();
+        names.sort();
+        assert_eq!(names, Registry::IDS);
     }
 
     #[test]

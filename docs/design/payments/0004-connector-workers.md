@@ -1,8 +1,8 @@
 # 0004 — Connector workers
 
-Status: in progress. `app/connector/sdk` implements the connector trait, manifest, error
-taxonomy, HTTP transport, and Stripe client. `app/connector/{adyen,checkout,paypal,braintree,square}`
-implement those providers. `plugins/connector/{stripe,adyen,checkout,paypal,braintree,square}`
+Status: implemented. `app/connector` (package `connectors`) holds the connector trait, manifest,
+error taxonomy and HTTP transport in `src/core`, the shared worker runtime in `src/runtime`, and one
+module per provider in `src/providers/<provider>` with a five-line binary in `src/bin`.
 implement the worker loop for each. Manifest publication, heartbeat, replay cache, and
 rotation are not implemented.
 
@@ -112,12 +112,13 @@ Rules:
 - The server dispatches by task type. It never inspects provider-specific fields.
 - `*.webhook` is planned for provider events. It is not implemented.
 
-`plugins/connector/stripe/src/task_operation.rs` is the source of truth for Stripe task types.
+`src/providers/stripe/mod.rs` is the source of truth for Stripe task types; `Provider::OPERATIONS`
+derives them.
 Unknown task types are rejected before any provider call.
 
 ### Manifest
 
-Current `ConnectorManifest` in `app/connector/sdk/src/connector_manifest.rs`:
+Current `ConnectorManifest` in `app/connector/src/core/connector_manifest.rs`:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -267,8 +268,8 @@ None of these are automated today. Only initial prekey publication exists.
 
 ### Isolation
 
-- One binary per connector: `plugins/connector/<name>`, `plugins/connector/<name>`, or
-  `plugins/connector/<name>` (Stripe). The workspace layout is being consolidated; the
+- One binary per connector: `connector-<name>` built from `app/connector/src/bin`. The
+  provider set and the binary set are checked against `Registry::IDS`; the
   process boundary is what matters.
 - Separate service account and network policy. Egress allowlist contains only the provider
   API and the control server.

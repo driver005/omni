@@ -84,5 +84,25 @@ name = "connector-worldpay"
 path = "src/bin/connector-worldpay.rs"
 
 [[bin]]
+name = "connector-ach"
+path = "src/bin/connector-ach.rs"
+
+[[bin]]
+name = "connector-applepay"
+path = "src/bin/connector-applepay.rs"
+
+[[bin]]
+name = "connector-googlepay"
+path = "src/bin/connector-googlepay.rs"
+
+[[bin]]
+name = "connector-sepa"
+path = "src/bin/connector-sepa.rs"
+
+[[bin]]
+name = "connector-stripe"
+path = "src/bin/connector-stripe.rs"
+
+[[bin]]
 name = "connector-adyen"
 path = "src/bin/connector-adyen.rs"

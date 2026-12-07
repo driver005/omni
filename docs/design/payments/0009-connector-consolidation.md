@@ -1,8 +1,9 @@
 # 0009 — Connector consolidation
 
-Status: in progress. Thirteen of eighteen providers migrated: adyen, affirm,
-authorize-net, braintree, checkout, klarna, mollie, nuvei, paypal, rapyd, shift4, square,
-worldpay.
+Status: implemented. All eighteen providers live in one crate: 271 files and ~35,000 LOC became
+81 files and 15,407 LOC, 28 packages became 1, and `plugins/connector` no longer exists. Verified by
+`cargo test --workspace`, clippy, style, and the payments e2e running `connector-stripe` from the
+consolidated crate.
 
 ## Objective
 
@@ -12,18 +13,18 @@ manifest, a credential list and request/response shaping.
 
 ## Background
 
-Every connector currently ships two packages: a client under `app/connector/<provider>` and a
-worker under `plugins/connector/<provider>`. The worker package is a copy of the same twelve
-modules in all fourteen connectors, differing only in the provider type name, the credential
-field list and the task verbs.
+Before this change every connector shipped two packages: a client under
+`app/connector/<provider>` and a worker under `plugins/connector/<provider>`. The worker package
+was a copy of the same twelve modules in all fourteen connectors, differing only in the provider
+type name, the credential field list and the task verbs.
 
 Measured on the tree that includes the Apple Pay, Google Pay, ACH and SEPA rail crates:
 
 | Metric | Current | After |
 | --- | --- | --- |
 | Packages | 28 | 1 |
-| Rust files | 271 | ~68 |
-| Rust LOC | ~35,000 | ~17,000 |
+| Rust files | 271 | 81 |
+| Rust LOC | ~35,000 | 15,407 |
 | `Cargo.toml` files | 28 | 1 |
 | Workspace member and dependency entries | 54 | 2 |
 

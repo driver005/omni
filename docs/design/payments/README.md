@@ -69,9 +69,8 @@ calls a provider.
 
 Enforcement:
 
-- `plugins/connector/<name>`, `plugins/connector/<name>`, or `plugins/connector/<name>` is
-  the only place provider SDK code may live. The workspace layout is being consolidated; one
-  binary per connector is the invariant.
+- Provider SDK code lives only in `app/connector/src/providers/<name>`. One binary per connector,
+  `connector-<name>`, is the invariant.
 - Task types are namespaced `<connector>.<operation>`, for example `stripe.authorize`.
 - A connector manifest declares its task namespace, capabilities, currencies, countries,
   methods, and modes. Routing filters on the manifest.
@@ -138,18 +137,16 @@ Naming caution: `crates/routing` is the HTTP router for the server. Payment rout
 | `app/server` | blind orchestrator API | generic task API |
 | `app/crates/routing-engine` | routing rules and decisions | implemented |
 | `app/routing-worker` | `route.decide` worker | implemented |
-| `app/connector/sdk` | connector trait, manifest, HTTP | implemented |
-| `app/connector/{adyen,checkout,paypal,braintree,square}` | provider clients | implemented |
-| `plugins/connector/{stripe,adyen,checkout,paypal,braintree,square}` | connector workers | implemented |
+| `app/connector` | connector trait, manifest, HTTP, worker runtime, all 18 providers | implemented |
+| `app/connector/src/bin/connector-<provider>` | one worker binary per connector | implemented |
 | `tests/payments_e2e.sh` | routing + Stripe + mock provider e2e | implemented, requires PostgreSQL |
 | `crates/outbox` | outbox store, dispatcher | PostgreSQL store + dispatcher implemented |
 | `crates/webhooks` | worker result and merchant signers | implemented |
 | `app/webhook-dispatcher` | merchant delivery relay | planned |
 
 Layout note: the workspace was consolidated while these docs were written. `apps/worker` is
-now `app/worker`, `apps/routing-worker` is `app/routing-worker`, and
-`apps/connector-stripe` is `plugins/connector/stripe`. One binary per connector remains the
-rule.
+now `app/worker`, `apps/routing-worker` is `app/routing-worker`, and every connector is one
+binary built from `app/connector`. One binary per connector remains the rule.
 
 ## Status vocabulary
 

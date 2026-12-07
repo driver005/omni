@@ -39,7 +39,7 @@ cat >"${WORK}/rules.json" <<'JSON'
 ]
 JSON
 
-(cd "${ROOT}" && cargo build -p server -p routing-worker -p connector-stripe -p payment-client >/dev/null)
+(cd "${ROOT}" && cargo build -p server -p routing-worker -p connectors --bin connector-stripe -p payment-client >/dev/null)
 
 python3 "${ROOT}/tests/mock_stripe.py" "${STRIPE_PORT}" >"${WORK}/stripe.log" 2>&1 &
 PIDS+=("$!")

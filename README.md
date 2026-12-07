@@ -24,7 +24,8 @@ docs/         design docs (docs/design/rust, docs/design/payments)
 - `app/` owns the payments domain, routing, connector SDK, API and every binary.
 - Every database model is generated: SQL migrations → `MigrationIntrospector` →
   `generator-entities`/`generator-rest`.
-- Every connector is a worker process under `plugins/connector/<provider>`.
+- Every connector is a worker process built from `app/connector` (package `connectors`):
+  one provider module plus one `connector-<provider>` binary per connector.
 - Routing is decided by a routing worker (`route.decide`) and returned as a signed branch
   token; the server only dispatches.
 

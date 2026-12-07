@@ -2,7 +2,8 @@
 
 Status: implemented for 14 connector workers. Wallets and bank rails are capabilities of those connectors, not separate workers. Stripe, Adyen, Checkout.com, PayPal, Braintree, Square,
 Mollie, Klarna, Authorize.net, Nuvei, Worldpay, Rapyd, Shift4 and Affirm each have a connector
-client, a worker process under `plugins/connector/<provider>`, and unit-tested request/response
+module under `app/connector/src/providers/<provider>`, a `connector-<provider>` binary, and
+unit-tested request/response
 shaping against a fake transport. Live sandbox certification is still pending.
 
 ## Objective
@@ -139,8 +140,8 @@ live credentials, a canary merchant, and the blindness gate pass.
 
 Each row maps to exactly one worker task-type namespace:
 
-- One row, one process: `plugins/connector/<key>`, `plugins/connector/<key>`, or
-  `plugins/connector/<key>` (Stripe today). The layout is being consolidated; the rule is one
+- One row, one process: `connector-<key>` built from `app/connector`, one provider per binary.
+  The rule is one
   binary per row.
 - One process, one prefix: `<key>.`, for example `stripe.`.
 - One prefix, a closed verb set: `authorize`, `capture`, `void`, `refund`, `payout`,

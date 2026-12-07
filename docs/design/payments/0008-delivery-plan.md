@@ -111,10 +111,11 @@ exist yet.
 
 Deliverables:
 
-- A thin shared crate, `app/connector/sdk`, with HTTP, error mapping, manifest types, and the
+- One crate, `app/connector` (package `connectors`), with HTTP, error mapping, manifest types, the
+  shared worker runtime, and
   Stripe client (done).
-- `app/connector/{adyen,checkout,paypal,braintree,square}` provider clients (done).
-- `plugins/connector/{stripe,adyen,checkout,paypal,braintree,square}` workers (done).
+- `app/connector/src/providers/<provider>` modules (done for all eighteen).
+- `app/connector/src/bin/connector-<provider>` worker binaries (done for all eighteen).
 - Manifest publish, heartbeat, replay cache, timeout lookup (planned).
 - Sandbox suites under `tests/payments/connectors/` (planned).
 - `tests/payments_e2e.sh` covers routing + Stripe + a mock provider (exists).

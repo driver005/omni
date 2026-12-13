@@ -1,0 +1,26 @@
+use axum::Json;
+use axum::extract::State;
+use serde_json::{Value, json};
+
+use crate::error::AppError;
+use crate::state::AppState;
+
+/// Reports process health and the stored listing count.
+///
+/// # Errors
+///
+/// Returns a storage error when the count query fails.
+pub async fn health(State(state): State<AppState>) -> Result<Json<Value>, AppError> {
+    let listings = crate::db::query::scalar_i64(
+        state.database(),
+        "SELECT count(*) FROM listings",
+        Vec::new(),
+    )
+    .await?;
+    Ok(Json(json!({
+        "status": "ok",
+        "listings": listings,
+        "ai": state.config().ai().provider(),
+        "proxy": state.config().proxy().is_some(),
+    })))
+}

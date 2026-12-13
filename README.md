@@ -121,6 +121,9 @@ cargo test
 Parsers run against saved HTML fixtures, so the suite never touches the network. The repository
 tests use a temporary SQLite file per test.
 
+`tests/crawl_e2e.rs` runs the whole pipeline against a local mock upstream: search page -> detail
+page -> listing, product, price point, analysis and notification. No external site is contacted.
+
 ## Not built yet
 
 - A built-in IMAP poller. Inbound email is already supported through `POST /api/inbound/email`, so

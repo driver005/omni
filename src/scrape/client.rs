@@ -20,6 +20,7 @@ pub struct ScrapeClient {
     http: Client,
     delay: Duration,
     parser: Parser,
+    base: String,
 }
 
 impl ScrapeClient {
@@ -39,13 +40,33 @@ impl ScrapeClient {
             http: builder.build()?,
             delay: config.request_delay(),
             parser: Parser,
+            base: BASE.to_owned(),
         })
+    }
+
+    /// Builds a client against an alternative upstream root.
+    ///
+    /// Used by tests and by mirrors; the production constructor always targets the real site.
+    ///
+    /// # Errors
+    ///
+    /// Returns a request error when the HTTP client cannot be built.
+    pub fn with_base(config: &Config, base: &str) -> Result<Self, AppError> {
+        let mut client = Self::new(config)?;
+        client.base = base.trim_end_matches('/').to_owned();
+        Ok(client)
+    }
+
+    /// Upstream root this client talks to.
+    #[must_use]
+    pub fn base(&self) -> &str {
+        &self.base
     }
 
     /// Whether a proxy is configured.
     #[must_use]
     pub fn has_proxy(&self) -> bool {
-        self.http.get(BASE).build().is_ok()
+        self.http.get(&self.base).build().is_ok()
     }
 
     /// Shared HTML parser.
@@ -60,7 +81,7 @@ impl ScrapeClient {
     ///
     /// Returns a parse error when the base URL cannot be assembled.
     pub fn search_url(&self, query: &SearchQuery) -> Result<String, AppError> {
-        let mut url = Url::parse(&format!("{BASE}/s-suchanfrage.html"))?;
+        let mut url = Url::parse(&format!("{}/s-suchanfrage.html", self.base))?;
         {
             let mut pairs = url.query_pairs_mut();
             pairs.append_pair("keywords", &query.keywords);

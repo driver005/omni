@@ -9,6 +9,8 @@ pub struct Config {
     bind: String,
     database_url: String,
     proxy: Option<String>,
+    free_proxy: bool,
+    proxy_sources: Vec<String>,
     requests_per_second: f64,
     user_agent: String,
     crawl_interval_seconds: u64,
@@ -52,6 +54,18 @@ impl Config {
             proxy: std::env::var("SCRAPER_PROXY")
                 .ok()
                 .filter(|value| !value.is_empty()),
+            free_proxy: flag("SCRAPER_FREE_PROXY", true),
+            proxy_sources: std::env::var("SCRAPER_PROXY_SOURCES")
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .map(|value| {
+                    value
+                        .split(',')
+                        .map(|entry| entry.trim().to_owned())
+                        .filter(|entry| !entry.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default(),
             requests_per_second: number("SCRAPER_RPS", 1.0)?,
             user_agent: env_or(
                 "SCRAPER_USER_AGENT",
@@ -98,6 +112,18 @@ impl Config {
     #[must_use]
     pub fn proxy(&self) -> Option<&str> {
         self.proxy.as_deref()
+    }
+
+    /// Whether the free proxy pool is enabled when no static proxy is set.
+    #[must_use]
+    pub fn free_proxy(&self) -> bool {
+        self.free_proxy
+    }
+
+    /// Overrides the free proxy list sources.
+    #[must_use]
+    pub fn proxy_sources(&self) -> &[String] {
+        &self.proxy_sources
     }
 
     /// Minimum delay between outbound scrape requests.
@@ -207,6 +233,16 @@ fn env_or(name: &str, fallback: &str) -> String {
         .unwrap_or_else(|| fallback.to_owned())
 }
 
+fn flag(name: &str, fallback: bool) -> bool {
+    match std::env::var(name) {
+        Ok(value) => matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        ),
+        Err(_) => fallback,
+    }
+}
+
 fn number(name: &str, fallback: f64) -> Result<f64, errors::ConfigError> {
     match std::env::var(name) {
         Ok(value) => value
@@ -244,6 +280,8 @@ mod tests {
             bind: "127.0.0.1:0".to_owned(),
             database_url: "sqlite::memory:".to_owned(),
             proxy: None,
+            free_proxy: false,
+            proxy_sources: Vec::new(),
             requests_per_second: 2.0,
             user_agent: "test".to_owned(),
             crawl_interval_seconds: 60,
@@ -270,6 +308,8 @@ mod tests {
             bind: String::new(),
             database_url: String::new(),
             proxy: None,
+            free_proxy: false,
+            proxy_sources: Vec::new(),
             requests_per_second: 0.0,
             user_agent: String::new(),
             crawl_interval_seconds: 0,

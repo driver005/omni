@@ -14,6 +14,7 @@ mod listings;
 mod locations;
 mod notifications;
 mod products;
+mod proxies;
 mod searches;
 mod sellers;
 mod stores;
@@ -38,6 +39,11 @@ pub fn router(state: AppState) -> Router {
             axum::routing::delete(searches::delete),
         )
         .route("/api/notifications", get(notifications::list))
+        .route("/api/proxies", get(proxies::status))
+        .route(
+            "/api/proxies/refresh",
+            axum::routing::post(proxies::refresh),
+        )
         .route("/api/inbound/email", axum::routing::post(inbound::email))
         .route("/api/search/suggestions", get(suggestions::suggestions))
         .route("/api/sellers/{id}", get(sellers::profile))

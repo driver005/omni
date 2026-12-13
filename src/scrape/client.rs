@@ -8,6 +8,7 @@ use crate::error::AppError;
 
 use super::model::{ListingDetail, SearchPage, SearchQuery};
 use super::parser::Parser;
+use super::proxy_pool::ProxyPool;
 
 /// Upstream site root.
 pub const BASE: &str = "https://www.kleinanzeigen.de";
@@ -21,6 +22,9 @@ pub struct ScrapeClient {
     delay: Duration,
     parser: Parser,
     base: String,
+    pool: Option<std::sync::Arc<ProxyPool>>,
+    clients: std::sync::Mutex<std::collections::HashMap<String, Client>>,
+    user_agent: String,
 }
 
 impl ScrapeClient {
@@ -36,12 +40,64 @@ impl ScrapeClient {
         if let Some(proxy) = config.proxy() {
             builder = builder.proxy(reqwest::Proxy::all(proxy)?);
         }
+        let static_proxy = match config.proxy() {
+            Some(url) => Some(reqwest::Proxy::all(url)?),
+            None => None,
+        };
+        let pool = if config.free_proxy() && static_proxy.is_none() {
+            Some(std::sync::Arc::new(ProxyPool::new(
+                config.proxy_sources().to_vec(),
+            )?))
+        } else {
+            None
+        };
         Ok(Self {
             http: builder.build()?,
             delay: config.request_delay(),
             parser: Parser,
             base: BASE.to_owned(),
+            pool,
+            clients: std::sync::Mutex::new(std::collections::HashMap::new()),
+            user_agent: config.user_agent().to_owned(),
         })
+    }
+
+    fn client_for(&self, proxy: &str) -> Result<Client, AppError> {
+        if let Ok(cache) = self.clients.lock() {
+            if let Some(client) = cache.get(proxy) {
+                return Ok(client.clone());
+            }
+        }
+        let client = Client::builder()
+            .user_agent(self.user_agent.clone())
+            .timeout(Duration::from_secs(30))
+            .proxy(reqwest::Proxy::all(format!("http://{proxy}"))?)
+            .build()?;
+        if let Ok(mut cache) = self.clients.lock() {
+            if cache.len() > 32 {
+                cache.clear();
+            }
+            cache.insert(proxy.to_owned(), client.clone());
+        }
+        Ok(client)
+    }
+
+    /// Number of working free proxies, when the pool is enabled.
+    #[must_use]
+    pub fn pool_size(&self) -> Option<usize> {
+        self.pool.as_ref().map(|pool| pool.len())
+    }
+
+    /// Refreshes the free proxy pool now.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when no source could be downloaded.
+    pub async fn refresh_proxies(&self) -> Result<usize, AppError> {
+        match self.pool.as_ref() {
+            Some(pool) => pool.refresh().await,
+            None => Ok(0),
+        }
     }
 
     /// Builds a client against an alternative upstream root.
@@ -54,6 +110,8 @@ impl ScrapeClient {
     pub fn with_base(config: &Config, base: &str) -> Result<Self, AppError> {
         let mut client = Self::new(config)?;
         client.base = base.trim_end_matches('/').to_owned();
+        // A mock or mirror is local; routing it through a public proxy would be wrong and slow.
+        client.pool = None;
         Ok(client)
     }
 
@@ -155,14 +213,57 @@ impl ScrapeClient {
     /// statuses.
     pub async fn get(&self, url: &str) -> Result<String, AppError> {
         tokio::time::sleep(self.delay).await;
-        let response = self.http.get(url).send().await?;
-        if !response.status().is_success() {
-            return Err(AppError::BadRequest(format!(
-                "upstream returned {} for {url}",
-                response.status()
-            )));
+        if let Some(pool) = self.pool.as_ref() {
+            if pool.is_empty() {
+                pool.refresh_if_stale().await?;
+            }
         }
-        Ok(response.text().await?)
+        let mut last_status = None;
+        for attempt in 0..3 {
+            let request = self.http.get(url);
+            let (request, proxied) = match self.pool.as_ref() {
+                Some(pool) => {
+                    let Some(candidate) = pool.next() else {
+                        break;
+                    };
+                    let client = match self.client_for(&candidate) {
+                        Ok(client) => client,
+                        Err(_) => {
+                            pool.mark_bad(&candidate);
+                            continue;
+                        }
+                    };
+                    if attempt > 0 {
+                        tokio::time::sleep(self.delay).await;
+                    }
+                    (client.get(url), Some(candidate))
+                }
+                None => (request, None),
+            };
+            match request.send().await {
+                Ok(response) if response.status().is_success() => {
+                    return Ok(response.text().await?);
+                }
+                Ok(response) => {
+                    last_status = Some(response.status());
+                    if let (Some(pool), Some(candidate)) = (self.pool.as_ref(), proxied.as_deref())
+                    {
+                        pool.mark_bad(candidate);
+                    }
+                }
+                Err(error) => {
+                    last_status = Some(error.status().unwrap_or(reqwest::StatusCode::BAD_GATEWAY));
+                    if let (Some(pool), Some(candidate)) = (self.pool.as_ref(), proxied.as_deref())
+                    {
+                        pool.mark_bad(candidate);
+                    }
+                }
+            }
+        }
+        Err(AppError::BadRequest(match last_status {
+            Some(status) => format!("upstream returned {status} for {url}"),
+            None => format!("no usable proxy for {url}"),
+        }))
     }
 }
 

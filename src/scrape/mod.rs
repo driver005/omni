@@ -3,6 +3,7 @@
 mod client;
 pub mod model;
 mod parser;
+mod proxy_pool;
 
 pub use client::{
     category_url, listing_url, location_search_url, location_url, nearest_location_url, seller_url,

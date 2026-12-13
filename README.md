@@ -40,7 +40,9 @@ cargo run
 |---|---|---|
 | `BIND` | `127.0.0.1:8080` | HTTP listen address |
 | `DATABASE_URL` | `sqlite://data/kleinanzeigen.db?mode=rwc` | SQLite file |
-| `SCRAPER_PROXY` | unset | German proxy for scraping |
+| `SCRAPER_PROXY` | unset | Fixed German proxy; wins over the pool |
+| `SCRAPER_FREE_PROXY` | `1` | Use the validated free-proxy pool when no fixed proxy is set |
+| `SCRAPER_PROXY_SOURCES` | built-in GitHub lists | Comma-separated proxy list URLs |
 | `SCRAPER_RPS` | `1.0` | Requests per second |
 | `SCRAPER_USER_AGENT` | `kleinanzeigen-bot/0.1 ...` | Honest user agent |
 | `CRAWL_INTERVAL_SECONDS` | `900` | Default search interval |
@@ -131,6 +133,22 @@ page -> listing, product, price point, analysis and notification. No external si
   first-party poller would remove that hop.
 - A review queue for low-confidence product matches.
 - Notification delivery tests against a local mock channel.
+
+## Free proxy pool
+
+With no fixed proxy configured, the app downloads community proxy lists from GitHub
+(`TheSpeedX/PROXY-List`, `monosans/proxy-list`, `clarketm/proxy-list`, `roosterkid/openproxylist`),
+validates each candidate by fetching a Kleinanzeigen search page through it, and rotates the ones
+that answer with real results. `GET /api/proxies` shows the working count; `POST /api/proxies/refresh`
+forces a revalidation.
+
+These proxies are untrusted: any of them can log or modify traffic. The bot only fetches public
+listing pages through them, never credentials, and marks a proxy dead on the first failure.
+
+Measured on 2026-12-13 from a non-German host, across six community lists: **240 candidates
+validated, 0 usable**. Free lists are dominated by dead HTTP proxies that cannot reach
+Kleinanzeigen. The pool code is in place for sources that do work, but the practical answer is a
+paid German proxy or running the bot on a German host.
 
 ## Legal note
 

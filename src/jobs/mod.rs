@@ -1,6 +1,7 @@
 //! Background jobs: crawl pipeline, scheduler and notifications.
 
 pub mod crawl;
+pub mod ingest;
 pub mod notify;
 mod scheduler;
 

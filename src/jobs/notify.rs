@@ -100,3 +100,43 @@ impl NotificationDispatcher {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::NotificationDispatcher;
+    use crate::config::NotificationConfig;
+
+    #[tokio::test]
+    async fn unconfigured_dispatcher_is_a_no_op() {
+        let dir = tempfile::tempdir().expect("dir");
+        let url = format!("sqlite://{}/notify.db?mode=rwc", dir.path().display());
+        let database = crate::db::connect(&url).await.expect("database");
+        let dispatcher = NotificationDispatcher::new(NotificationConfig::default());
+        assert_eq!(
+            dispatcher.flush(&database).await.expect("flush"),
+            0,
+            "no channel means nothing to send"
+        );
+    }
+
+    #[tokio::test]
+    async fn pending_rows_stay_pending_without_a_channel() {
+        let dir = tempfile::tempdir().expect("dir");
+        let url = format!("sqlite://{}/notify2.db?mode=rwc", dir.path().display());
+        let database = crate::db::connect(&url).await.expect("database");
+        let repo = crate::db::repo::Repo::new(&database);
+        repo.record_notification("new_listing", None, None, "t", "b")
+            .await
+            .expect("notification");
+        let dispatcher = NotificationDispatcher::new(NotificationConfig::default());
+        assert_eq!(dispatcher.flush(&database).await.expect("flush"), 0);
+        let pending = crate::db::query::scalar_i64(
+            &database,
+            "SELECT count(*) FROM notifications WHERE sent_at IS NULL",
+            Vec::new(),
+        )
+        .await
+        .expect("count");
+        assert_eq!(pending, 1);
+    }
+}

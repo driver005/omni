@@ -32,7 +32,7 @@ pub struct AiConfig {
 }
 
 /// Outbound notification settings.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct NotificationConfig {
     ntfy_url: Option<String>,
     telegram_bot_token: Option<String>,

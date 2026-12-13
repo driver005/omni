@@ -102,6 +102,23 @@ async fn dashboard_and_product_page_render_stored_data() {
 }
 
 #[tokio::test]
+async fn inbound_email_without_links_is_rejected() {
+    let dir = tempfile::tempdir().expect("dir");
+    let state = state(&dir).await;
+    let app = kleinanzeigen::api::router(state);
+    let response = app
+        .oneshot(
+            Request::post("/api/inbound/email")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"subject":"x","text":"kein link"}"#))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn unknown_product_returns_404() {
     let dir = tempfile::tempdir().expect("dir");
     let state = state(&dir).await;

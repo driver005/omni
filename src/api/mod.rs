@@ -8,6 +8,7 @@ use crate::state::AppState;
 mod categories;
 mod crawl;
 mod health;
+mod inbound;
 mod listing_extras;
 mod listings;
 mod locations;
@@ -37,6 +38,7 @@ pub fn router(state: AppState) -> Router {
             axum::routing::delete(searches::delete),
         )
         .route("/api/notifications", get(notifications::list))
+        .route("/api/inbound/email", axum::routing::post(inbound::email))
         .route("/api/search/suggestions", get(suggestions::suggestions))
         .route("/api/sellers/{id}", get(sellers::profile))
         .route("/api/sellers/{id}/listings", get(sellers::listings))

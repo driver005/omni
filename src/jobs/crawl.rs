@@ -99,7 +99,12 @@ pub async fn run_keyword_search(
     Ok(report)
 }
 
-async fn store_listing(
+/// Fetches one listing URL, stores it and runs the AI/product/price pipeline.
+///
+/// # Errors
+///
+/// Returns an error when the detail page cannot be fetched, parsed or stored.
+pub async fn store_listing(
     repo: &Repo<'_>,
     client: &ScrapeClient,
     analyst: &dyn PriceAnalyst,

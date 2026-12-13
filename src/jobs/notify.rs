@@ -26,7 +26,10 @@ impl NotificationDispatcher {
     /// Returns an error only when reading or updating the queue fails; per-channel failures are
     /// logged and leave the row pending for the next pass.
     pub async fn flush(&self, database: &sea_orm::DatabaseConnection) -> Result<usize, AppError> {
-        if self.config.ntfy_url().is_none() && self.config.telegram_bot_token().is_none() {
+        if self.config.ntfy_url().is_none()
+            && (self.config.telegram_bot_token().is_none()
+                || self.config.telegram_chat_id().is_none())
+        {
             return Ok(0);
         }
         let rows = database

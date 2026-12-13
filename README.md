@@ -82,6 +82,15 @@ model is down. The heuristic needs no network.
 | GET | `/api/products/{id}/history` | Chart-ready price history |
 | GET/POST | `/api/searches` | List or register a periodic search |
 | DELETE | `/api/searches/{id}` | Disable a search |
+| GET | `/api/notifications?pending=&limit=` | Alert feed |
+| GET | `/api/search/suggestions?q=` | Search suggestions |
+| GET | `/api/listings/batch?ids=`, `/api/listings/views?ids=` | Batch details, view counts |
+| GET | `/api/listings/{id}/similar` | Similar ads |
+| GET | `/api/sellers/{id}`, `/api/sellers/{id}/listings` | Seller profile and inventory |
+| GET | `/api/stores/{id}`, `/api/stores/{id}/listings` | Store profile and inventory |
+| GET | `/api/categories`, `/api/categories/{id}/filters` | Category tree and filters |
+| GET | `/api/locations/search`, `/api/locations/{id}`, `/api/locations/nearest`, `/api/locations/top` | Locations |
+| GET | `/api/cars/search`, `/api/real-estate/search`, `/api/jobs/search` | Vertical searches |
 
 ## UI
 
@@ -104,6 +113,14 @@ cargo test
 
 Parsers run against saved HTML fixtures, so the suite never touches the network. The repository
 tests use a temporary SQLite file per test.
+
+## Not built yet
+
+- IMAP ingestion: the closest thing to an inbound webhook. A saved search in a real account mails
+  new ads; an IMAP poller would parse those links into the same pipeline. Kleinanzeigen itself has
+  no webhook API, so polling and email ingestion are the only options.
+- A review queue for low-confidence product matches.
+- Notification delivery tests against a local mock channel.
 
 ## Legal note
 

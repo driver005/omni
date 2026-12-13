@@ -5,11 +5,18 @@ use axum::Router;
 
 use crate::state::AppState;
 
+mod categories;
 mod crawl;
 mod health;
+mod listing_extras;
 mod listings;
+mod locations;
 mod products;
 mod searches;
+mod sellers;
+mod stores;
+mod suggestions;
+mod verticals;
 
 /// Mounts every JSON route.
 pub fn router(state: AppState) -> Router {
@@ -17,7 +24,10 @@ pub fn router(state: AppState) -> Router {
         .route("/api/health", get(health::health))
         .route("/api/crawl", axum::routing::post(crawl::crawl))
         .route("/api/listings/recent", get(listings::recent))
+        .route("/api/listings/batch", get(listing_extras::batch))
+        .route("/api/listings/views", get(listing_extras::views))
         .route("/api/listings/{id}", get(listings::detail))
+        .route("/api/listings/{id}/similar", get(listing_extras::similar))
         .route("/api/products", get(products::list))
         .route("/api/products/{id}/history", get(products::history))
         .route("/api/searches", get(searches::list).post(searches::create))
@@ -25,5 +35,19 @@ pub fn router(state: AppState) -> Router {
             "/api/searches/{id}",
             axum::routing::delete(searches::delete),
         )
+        .route("/api/search/suggestions", get(suggestions::suggestions))
+        .route("/api/sellers/{id}", get(sellers::profile))
+        .route("/api/sellers/{id}/listings", get(sellers::listings))
+        .route("/api/stores/{id}", get(stores::profile))
+        .route("/api/stores/{id}/listings", get(stores::listings))
+        .route("/api/categories", get(categories::tree))
+        .route("/api/categories/{id}/filters", get(categories::filters))
+        .route("/api/locations/search", get(locations::search))
+        .route("/api/locations/nearest", get(locations::nearest))
+        .route("/api/locations/top", get(locations::top))
+        .route("/api/locations/{id}", get(locations::detail))
+        .route("/api/cars/search", get(verticals::cars))
+        .route("/api/real-estate/search", get(verticals::real_estate))
+        .route("/api/jobs/search", get(verticals::jobs))
         .with_state(state)
 }

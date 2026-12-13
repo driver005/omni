@@ -10,7 +10,7 @@ use super::model::{ListingDetail, SearchPage, SearchQuery};
 use super::parser::Parser;
 
 /// Upstream site root.
-const BASE: &str = "https://www.kleinanzeigen.de";
+pub const BASE: &str = "https://www.kleinanzeigen.de";
 
 /// Rate-limited HTTP client for Kleinanzeigen.
 ///
@@ -48,6 +48,12 @@ impl ScrapeClient {
         self.http.get(BASE).build().is_ok()
     }
 
+    /// Shared HTML parser.
+    #[must_use]
+    pub fn parser(&self) -> &Parser {
+        &self.parser
+    }
+
     /// Builds the search URL for one query.
     ///
     /// # Errors
@@ -75,6 +81,18 @@ impl ScrapeClient {
             }
             if let Some(page) = query.page {
                 pairs.append_pair("pageNum", &page.to_string());
+            }
+            for (key, value) in &query.attributes {
+                pairs.append_pair(&format!("attr[{key}]"), value);
+            }
+            if let Some(sort) = query.sort.as_deref().and_then(sort_token) {
+                pairs.append_pair("sortType", sort);
+            }
+            if let Some(seller_type) = query.seller_type.as_deref().and_then(seller_type_token) {
+                pairs.append_pair("posterType", seller_type);
+            }
+            if let Some(ad_type) = query.ad_type.as_deref().and_then(ad_type_token) {
+                pairs.append_pair("adType", ad_type);
             }
         }
         Ok(url.to_string())
@@ -127,6 +145,112 @@ impl ScrapeClient {
     }
 }
 
+/// Canonical listing URL for an id.
+#[must_use]
+pub fn listing_url(id: &str) -> String {
+    format!("{BASE}/s-anzeige/{id}")
+}
+
+/// Canonical seller inventory URL for a user id.
+#[must_use]
+pub fn seller_url(id: &str) -> String {
+    format!("{BASE}/s-bestandsliste.html?userId={id}")
+}
+
+/// Canonical store page URL for a store id or slug.
+#[must_use]
+pub fn store_url(store: &str) -> String {
+    format!("{BASE}/pro/{store}")
+}
+
+/// Store inventory search URL for a store id.
+#[must_use]
+pub fn store_inventory_url(id: &str) -> String {
+    format!("{BASE}/s-suchanfrage.html?storeIds={id}")
+}
+
+/// Category page URL for a category id.
+#[must_use]
+pub fn category_url(id: &str) -> String {
+    format!("{BASE}/s-kategorie/c{id}")
+}
+
+/// Location page URL for a location id.
+#[must_use]
+pub fn location_url(id: &str) -> String {
+    format!("{BASE}/s-ort/l{id}")
+}
+
+/// Autocomplete URL for a partial keyword.
+///
+/// # Errors
+///
+/// Returns a parse error when the base URL cannot be assembled.
+pub fn suggestions_url(query: &str, limit: u32) -> Result<String, AppError> {
+    let mut url = Url::parse(&format!("{BASE}/s-suggest.html"))?;
+    url.query_pairs_mut()
+        .append_pair("q", query)
+        .append_pair("limit", &limit.to_string());
+    Ok(url.to_string())
+}
+
+/// Location lookup URL for a name or postal code.
+///
+/// # Errors
+///
+/// Returns a parse error when the base URL cannot be assembled.
+pub fn location_search_url(query: &str, limit: u32) -> Result<String, AppError> {
+    let mut url = Url::parse(&format!("{BASE}/s-ort.html"))?;
+    url.query_pairs_mut()
+        .append_pair("q", query)
+        .append_pair("limit", &limit.to_string());
+    Ok(url.to_string())
+}
+
+/// Location lookup URL for a coordinate pair.
+///
+/// # Errors
+///
+/// Returns a parse error when the base URL cannot be assembled.
+pub fn nearest_location_url(latitude: f64, longitude: f64) -> Result<String, AppError> {
+    let mut url = Url::parse(&format!("{BASE}/s-ort.html"))?;
+    url.query_pairs_mut()
+        .append_pair("latitude", &latitude.to_string())
+        .append_pair("longitude", &longitude.to_string());
+    Ok(url.to_string())
+}
+
+/// URL of the top-location list.
+#[must_use]
+pub fn top_locations_url() -> String {
+    format!("{BASE}/s-ort/top")
+}
+
+fn sort_token(value: &str) -> Option<&'static str> {
+    match value {
+        "price_asc" => Some("PRICE_ASCENDING"),
+        "price_desc" => Some("PRICE_DESCENDING"),
+        "distance" => Some("DISTANCE_ASCENDING"),
+        _ => None,
+    }
+}
+
+fn seller_type_token(value: &str) -> Option<&'static str> {
+    match value {
+        "private" => Some("PRIVATE"),
+        "commercial" => Some("COMMERCIAL"),
+        _ => None,
+    }
+}
+
+fn ad_type_token(value: &str) -> Option<&'static str> {
+    match value {
+        "offer" => Some("OFFERED"),
+        "wanted" => Some("WANTED"),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::ScrapeClient;
@@ -147,6 +271,10 @@ mod tests {
             location_id: Some("3433".to_owned()),
             radius_km: Some(20),
             page: Some(2),
+            attributes: vec![("autos.marke".to_owned(), "bmw".to_owned())],
+            sort: Some("price_asc".to_owned()),
+            seller_type: Some("commercial".to_owned()),
+            ad_type: Some("offer".to_owned()),
         };
         let url = client().search_url(&query).expect("url");
         assert!(url.starts_with("https://www.kleinanzeigen.de/s-suchanfrage.html?"));

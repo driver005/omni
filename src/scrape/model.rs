@@ -1,5 +1,15 @@
 use serde::{Deserialize, Serialize};
 
+pub mod category;
+pub mod filter;
+pub mod location;
+pub mod pagination;
+pub mod seller_profile;
+pub mod store;
+pub mod suggestion;
+pub mod vertical;
+pub mod views;
+
 /// One listing card as it appears in a search result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ListingCard {
@@ -112,4 +122,12 @@ pub struct SearchQuery {
     pub radius_km: Option<u32>,
     /// One-based page number.
     pub page: Option<u32>,
+    /// Upstream `attr[<key>]` filters such as `autos.marke`.
+    pub attributes: Vec<(String, String)>,
+    /// Upstream sort token: `newest`, `price_asc`, `price_desc` or `distance`.
+    pub sort: Option<String>,
+    /// `private` or `commercial`.
+    pub seller_type: Option<String>,
+    /// `offer` or `wanted`.
+    pub ad_type: Option<String>,
 }

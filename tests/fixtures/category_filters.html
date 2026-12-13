@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de"><body>
+<div id="category-filters" data-category-id="216" data-category-slug="autos"
+     data-category-parent-id="210">
+  <h1 class="category-name">Autos</h1>
+  <div class="filter" data-key="autos.marke" data-type="choice" data-searchable="true" data-group="Fahrzeug">
+    <span class="filter-name">Marke</span>
+    <select>
+      <option value="bmw">BMW</option>
+      <option value="audi">Audi</option>
+    </select>
+  </div>
+  <div class="filter" data-key="autos.km" data-type="number" data-searchable="true"
+       data-range="true" data-min="0" data-max="2000000" data-unit="km" data-group="Fahrzeug">
+    <span class="filter-name">Kilometerstand</span>
+    <span class="filter-suggested" data-value="50000"></span>
+    <span class="filter-suggested" data-value="100000"></span>
+  </div>
+  <div class="filter" data-key="autos.model" data-type="choice" data-searchable="true"
+       data-depends-on="autos.marke" data-child-filter="autos.model_variant">
+    <span class="filter-name">Modell</span>
+    <span class="filter-option" data-value="3er">3er</span>
+  </div>
+</div>
+</body></html>

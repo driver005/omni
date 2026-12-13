@@ -1,8 +1,17 @@
-use scraper::{ElementRef, Html, Selector};
+use scraper::{CaseSensitivity, ElementRef, Html, Selector};
 
 use crate::error::AppError;
 
+use super::model::category::{CategoryCard, CategoryNode};
+use super::model::filter::{FilterDefinition, FilterOption};
+use super::model::location::Location;
+use super::model::seller_profile::{RatingBadge, SellerProfile, SellerRating, StoreRef};
+use super::model::store::{OpeningHours, StoreAddress, StoreProfile};
+use super::model::suggestion::{Suggestion, SuggestionCategory};
 use super::model::{Attribute, ListingCard, ListingDetail, SearchPage, Seller};
+
+/// Upstream site root, used for links the parser builds itself.
+const SITE: &str = "https://www.kleinanzeigen.de";
 
 /// Parses Kleinanzeigen search and listing pages.
 ///
@@ -125,6 +134,651 @@ impl Parser {
             posted_at,
             views,
         })
+    }
+
+    /// Parses autocomplete suggestions from the search box.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the suggestion container is absent.
+    pub fn suggestions(&self, html: &str) -> Result<Vec<Suggestion>, AppError> {
+        let document = Html::parse_document(html);
+        let container = require(&document, "#suggestions, .suggestion-list", "suggestions")?;
+        let items = Self::selector(".suggestion")?;
+        let text_node = Self::selector(".suggestion-text")?;
+        let category_node = Self::selector(".suggestion-category")?;
+        let mut out = Vec::new();
+        for element in container.select(&items) {
+            let text = element
+                .select(&text_node)
+                .next()
+                .map(|node| Self::text(&node))
+                .or_else(|| element.value().attr("data-text").map(str::to_owned))
+                .filter(|value| !value.is_empty());
+            let Some(text) = text else { continue };
+            let categories = element
+                .select(&category_node)
+                .filter_map(|node| {
+                    let id = node
+                        .value()
+                        .attr("data-category-id")
+                        .map(str::to_owned)
+                        .or_else(|| {
+                            node.value()
+                                .attr("href")
+                                .and_then(category_from_href)
+                                .map(|(id, _)| id)
+                        })?;
+                    Some(SuggestionCategory {
+                        id,
+                        name: Some(Self::text(&node)).filter(|value| !value.is_empty()),
+                    })
+                })
+                .collect();
+            out.push(Suggestion {
+                text,
+                search_frequency: i64_attr(&element, "data-frequency"),
+                categories,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Parses the "similar ads" block of a listing page.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the similar-ads container is absent.
+    pub fn similar_listings(&self, html: &str) -> Result<Vec<ListingCard>, AppError> {
+        let document = Html::parse_document(html);
+        let container = require(
+            &document,
+            "#viewad-similar-ads, .viewad-similar, #viewad-similar",
+            "similar ads",
+        )?;
+        let cards = Self::selector("article.aditem")?;
+        Ok(container
+            .select(&cards)
+            .filter_map(|element| self.card(&element))
+            .collect())
+    }
+
+    /// Parses the view counter of one listing page.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the counter is absent or not numeric.
+    pub fn view_count(&self, html: &str) -> Result<i64, AppError> {
+        let document = Html::parse_document(html);
+        let counter = require(&document, "#viewad-cntr-num", "view count")?;
+        Self::first_number(&Self::text(&counter))
+            .ok_or_else(|| AppError::Parse("view count is not numeric".to_owned()))
+    }
+
+    /// Parses a seller or store inventory page into listing cards.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the inventory container is absent.
+    pub fn inventory(&self, html: &str) -> Result<Vec<ListingCard>, AppError> {
+        let document = Html::parse_document(html);
+        let container = require(
+            &document,
+            "#srchresult, #seller-listings, .ad-list",
+            "inventory",
+        )?;
+        let cards = Self::selector("article.aditem")?;
+        Ok(container
+            .select(&cards)
+            .filter_map(|element| self.card(&element))
+            .collect())
+    }
+
+    /// Parses a public seller profile page.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the profile container or the user id is absent.
+    pub fn seller_profile(&self, html: &str) -> Result<SellerProfile, AppError> {
+        let document = Html::parse_document(html);
+        let container = require(
+            &document,
+            "#seller-profile, .seller-profile",
+            "seller profile",
+        )?;
+        let id = container
+            .value()
+            .attr("data-user-id")
+            .map(str::to_owned)
+            .or_else(|| {
+                container
+                    .select(&Self::selector("a[href*='userId=']").ok()?)
+                    .filter_map(|node| node.value().attr("href"))
+                    .find_map(user_id_from_href)
+            })
+            .ok_or_else(|| AppError::Parse("seller id missing from profile".to_owned()))?;
+        let name = container
+            .select(&Self::selector(".seller-name, h1")?)
+            .next()
+            .map(|node| Self::text(&node))
+            .filter(|value| !value.is_empty())
+            .or_else(|| container.value().attr("data-name").map(str::to_owned));
+        let kind = container
+            .value()
+            .attr("data-seller-type")
+            .map(str::to_owned)
+            .or_else(|| {
+                let text = Self::text(&container).to_lowercase();
+                text.contains("gewerblich").then(|| "commercial".to_owned())
+            });
+        let account_type = container
+            .value()
+            .attr("data-account-type")
+            .map(str::to_owned)
+            .or_else(|| kind.clone());
+        let member_since = container
+            .select(&Self::selector(".member-since")?)
+            .next()
+            .map(|node| Self::text(&node))
+            .map(|text| strip_member_since(&text))
+            .filter(|value| !value.is_empty());
+        let mut counters = std::collections::HashMap::new();
+        for node in container.select(&Self::selector(".counter[data-counter]")?) {
+            if let Some(key) = node.value().attr("data-counter") {
+                let value = i64_attr(&node, "data-value")
+                    .or_else(|| Self::first_number(&Self::text(&node)));
+                if let Some(value) = value {
+                    counters.insert(key.to_owned(), value);
+                }
+            }
+        }
+        let rating = self.seller_rating(&container)?;
+        let store = container
+            .select(&Self::selector("a.seller-store[data-store-id]")?)
+            .next()
+            .and_then(|node| {
+                let store_id = node.value().attr("data-store-id")?.to_owned();
+                let link = node
+                    .value()
+                    .attr("href")
+                    .map(absolute)
+                    .unwrap_or_else(|| format!("{SITE}/pro/{}", store_id));
+                Some(StoreRef {
+                    id: store_id,
+                    name: Some(Self::text(&node)).filter(|value| !value.is_empty()),
+                    slug: store_slug(&link),
+                    link,
+                })
+            });
+        Ok(SellerProfile {
+            link: format!("{SITE}/s-bestandsliste.html?userId={id}"),
+            id,
+            name,
+            kind,
+            account_type,
+            member_since,
+            has_secure_payment: bool_attr(&container, "data-secure-payment"),
+            active_listings: counters.get("active_listings").copied(),
+            total_listings: counters.get("total_listings").copied(),
+            followers: counters.get("followers").copied(),
+            rating,
+            store,
+        })
+    }
+
+    /// Parses a commercial store profile page.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the store container or the store id is absent.
+    pub fn store_profile(&self, html: &str) -> Result<StoreProfile, AppError> {
+        let document = Html::parse_document(html);
+        let container = require(&document, "#store-profile, .store-profile", "store profile")?;
+        let id = container
+            .value()
+            .attr("data-store-id")
+            .map(str::to_owned)
+            .or_else(|| {
+                container
+                    .select(&Self::selector("a[href*='/pro/']").ok()?)
+                    .filter_map(|node| node.value().attr("href"))
+                    .find_map(store_id_from_href)
+            })
+            .ok_or_else(|| AppError::Parse("store id missing from profile".to_owned()))?;
+        let slug = container
+            .value()
+            .attr("data-slug")
+            .map(str::to_owned)
+            .or_else(|| store_slug(&format!("{SITE}/pro/{id}")));
+        let link = container
+            .value()
+            .attr("data-link")
+            .map(absolute)
+            .or_else(|| slug.as_ref().map(|slug| format!("{SITE}/pro/{slug}")))
+            .unwrap_or_else(|| format!("{SITE}/pro/{id}"));
+        let name = container
+            .select(&Self::selector(".store-name, h1")?)
+            .next()
+            .map(|node| Self::text(&node))
+            .filter(|value| !value.is_empty());
+        let seller_id = container
+            .value()
+            .attr("data-seller-id")
+            .map(str::to_owned)
+            .or_else(|| {
+                container
+                    .select(&Self::selector("[data-seller-id]").ok()?)
+                    .next()
+                    .and_then(|node| node.value().attr("data-seller-id"))
+                    .map(str::to_owned)
+            });
+        let highlights = container
+            .select(&Self::selector(".store-highlights li")?)
+            .map(|node| Self::text(&node))
+            .filter(|value| !value.is_empty())
+            .collect();
+        let phones = container
+            .select(&Self::selector(".store-phone")?)
+            .map(|node| Self::text(&node))
+            .filter(|value| !value.is_empty())
+            .collect();
+        let images = container
+            .select(&Self::selector(".store-gallery img")?)
+            .filter_map(|node| {
+                node.value()
+                    .attr("src")
+                    .or_else(|| node.value().attr("data-src"))
+                    .map(str::to_owned)
+            })
+            .collect();
+        let mut opening_hours = Vec::new();
+        for row in container.select(&Self::selector(".opening-hours tr")?) {
+            let days = row
+                .select(&Self::selector(".days")?)
+                .next()
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty());
+            let slots = row
+                .select(&Self::selector(".hours")?)
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty())
+                .collect::<Vec<_>>();
+            if days.is_some() || !slots.is_empty() {
+                opening_hours.push(OpeningHours { days, hours: slots });
+            }
+        }
+        let address_node = container.select(&Self::selector(".store-address")?).next();
+        let address = StoreAddress {
+            street: address_node
+                .as_ref()
+                .and_then(|node| node.select(&Self::selector(".street").ok()?).next())
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty()),
+            postal_code: address_node
+                .as_ref()
+                .and_then(|node| node.select(&Self::selector(".postal-code").ok()?).next())
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty()),
+            city: address_node
+                .as_ref()
+                .and_then(|node| node.select(&Self::selector(".city").ok()?).next())
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty()),
+            state: address_node
+                .as_ref()
+                .and_then(|node| node.select(&Self::selector(".state").ok()?).next())
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty()),
+            location_id: address_node
+                .as_ref()
+                .and_then(|node| node.value().attr("data-location-id"))
+                .map(str::to_owned),
+            latitude: address_node
+                .as_ref()
+                .and_then(|node| f64_attr(node, "data-latitude")),
+            longitude: address_node
+                .as_ref()
+                .and_then(|node| f64_attr(node, "data-longitude")),
+        };
+        Ok(StoreProfile {
+            id: id.clone(),
+            name,
+            slug,
+            link,
+            seller_id,
+            summary: container
+                .select(&Self::selector(".store-summary")?)
+                .next()
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty()),
+            description: container
+                .select(&Self::selector(".store-description")?)
+                .next()
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty()),
+            highlights,
+            website: container
+                .select(&Self::selector(".store-website")?)
+                .next()
+                .and_then(|node| node.value().attr("href"))
+                .map(str::to_owned),
+            phones,
+            account_type: container
+                .value()
+                .attr("data-account-type")
+                .map(str::to_owned),
+            is_active: bool_attr(&container, "data-active"),
+            is_commercial: bool_attr(&container, "data-commercial"),
+            has_showcase: bool_attr(&container, "data-showcase"),
+            logo: container
+                .select(&Self::selector(".store-logo")?)
+                .next()
+                .and_then(|node| node.value().attr("src"))
+                .map(str::to_owned),
+            header_image: container
+                .select(&Self::selector(".store-header img")?)
+                .next()
+                .and_then(|node| node.value().attr("src"))
+                .map(str::to_owned),
+            images,
+            address,
+            opening_hours,
+            legal_notice: container
+                .select(&Self::selector(".legal-notice")?)
+                .next()
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty()),
+            seller: None,
+        })
+    }
+
+    /// Parses the category tree.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the tree container is absent.
+    pub fn categories(&self, html: &str) -> Result<Vec<CategoryNode>, AppError> {
+        let document = Html::parse_document(html);
+        let container = require(&document, "#category-tree", "category tree")?;
+        Ok(Self::direct_children(&container, "category")
+            .iter()
+            .filter_map(|element| self.category_node(element))
+            .collect())
+    }
+
+    /// Parses the filter definitions of one category.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the filter container is absent.
+    pub fn category_filters(
+        &self,
+        html: &str,
+    ) -> Result<(Option<CategoryCard>, Vec<FilterDefinition>), AppError> {
+        let document = Html::parse_document(html);
+        let container = require(&document, "#category-filters", "category filters")?;
+        let category_id = container
+            .value()
+            .attr("data-category-id")
+            .map(str::to_owned);
+        let category_name = container
+            .select(&Self::selector(".category-name")?)
+            .next()
+            .map(|node| Self::text(&node))
+            .filter(|value| !value.is_empty());
+        let category = category_id.map(|id| CategoryCard {
+            id,
+            name: category_name,
+            slug: container
+                .value()
+                .attr("data-category-slug")
+                .map(str::to_owned),
+            parent_id: container
+                .value()
+                .attr("data-category-parent-id")
+                .map(str::to_owned),
+            path: Vec::new(),
+        });
+        let mut filters = Vec::new();
+        for element in container.select(&Self::selector(".filter[data-key]")?) {
+            let Some(key) = element.value().attr("data-key").map(str::to_owned) else {
+                continue;
+            };
+            let options = element
+                .select(&Self::selector("option, .filter-option")?)
+                .filter_map(|node| {
+                    let value = node
+                        .value()
+                        .attr("value")
+                        .map(str::to_owned)
+                        .or_else(|| node.value().attr("data-value").map(str::to_owned))
+                        .or_else(|| {
+                            let text = Self::text(&node);
+                            (!text.is_empty()).then_some(text.clone())
+                        })?;
+                    Some(FilterOption {
+                        value,
+                        label: Some(Self::text(&node)).filter(|value| !value.is_empty()),
+                    })
+                })
+                .collect();
+            let suggested_values = element
+                .select(&Self::selector(".filter-suggested[data-value]")?)
+                .filter_map(|node| node.value().attr("data-value").map(str::to_owned))
+                .collect();
+            filters.push(FilterDefinition {
+                key,
+                name: element
+                    .select(&Self::selector(".filter-name")?)
+                    .next()
+                    .map(|node| Self::text(&node))
+                    .filter(|value| !value.is_empty()),
+                kind: element.value().attr("data-type").map(str::to_owned),
+                is_searchable: element
+                    .value()
+                    .attr("data-searchable")
+                    .is_none_or(|value| !value.eq_ignore_ascii_case("false")),
+                is_range: element
+                    .value()
+                    .attr("data-range")
+                    .is_some_and(|value| value.eq_ignore_ascii_case("true")),
+                is_multi_select: bool_attr(&element, "data-multi-select").unwrap_or(false),
+                unit: element.value().attr("data-unit").map(str::to_owned),
+                min: f64_attr(&element, "data-min"),
+                max: f64_attr(&element, "data-max"),
+                group: element.value().attr("data-group").map(str::to_owned),
+                depends_on: element.value().attr("data-depends-on").map(str::to_owned),
+                child_filter: element.value().attr("data-child-filter").map(str::to_owned),
+                options,
+                suggested_values,
+            });
+        }
+        Ok((category, filters))
+    }
+
+    /// Parses a list of locations from the location picker.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the location list container is absent.
+    pub fn locations(&self, html: &str) -> Result<Vec<Location>, AppError> {
+        let document = Html::parse_document(html);
+        let container = require(&document, "#location-list, .location-list", "location list")?;
+        Ok(Self::direct_children(&container, "location")
+            .iter()
+            .filter_map(|element| self.location_node(element))
+            .collect())
+    }
+
+    /// Parses one location with its children.
+    ///
+    /// # Errors
+    ///
+    /// Returns a parse error when the detail container is absent.
+    pub fn location(&self, html: &str) -> Result<Location, AppError> {
+        let document = Html::parse_document(html);
+        let container = require(&document, "#location-detail, .location-detail", "location")?;
+        self.location_node(&container)
+            .ok_or_else(|| AppError::Parse("location id missing".to_owned()))
+    }
+
+    fn category_node(&self, element: &ElementRef<'_>) -> Option<CategoryNode> {
+        let anchor = Self::direct_child(element, "a");
+        let id = element
+            .value()
+            .attr("data-id")
+            .map(str::to_owned)
+            .or_else(|| {
+                anchor
+                    .as_ref()
+                    .and_then(|node| node.value().attr("href"))
+                    .and_then(category_from_href)
+                    .map(|(id, _)| id)
+            })?;
+        let link = anchor
+            .as_ref()
+            .and_then(|node| node.value().attr("href"))
+            .map(absolute)
+            .unwrap_or_else(|| format!("{SITE}/s-kategorie/c{id}"));
+        let children = Self::nested_children(element, "category")
+            .iter()
+            .filter_map(|child| self.category_node(child))
+            .collect();
+        Some(CategoryNode {
+            id,
+            name: anchor
+                .as_ref()
+                .map(Self::text)
+                .filter(|value| !value.is_empty())
+                .or_else(|| element.value().attr("data-name").map(str::to_owned)),
+            slug: element.value().attr("data-slug").map(str::to_owned),
+            parent_id: element.value().attr("data-parent-id").map(str::to_owned),
+            link,
+            children,
+        })
+    }
+
+    fn location_node(&self, element: &ElementRef<'_>) -> Option<Location> {
+        let anchor = Self::direct_child(element, "a");
+        let id = element
+            .value()
+            .attr("data-id")
+            .map(str::to_owned)
+            .or_else(|| {
+                anchor
+                    .as_ref()
+                    .and_then(|node| node.value().attr("href"))
+                    .and_then(location_id_from_href)
+            })?;
+        let name_node = element
+            .select(&Self::selector(".location-name").ok()?)
+            .next();
+        let name = name_node
+            .map(|node| Self::text(&node))
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                anchor
+                    .as_ref()
+                    .map(Self::text)
+                    .filter(|value| !value.is_empty())
+            });
+        let link = anchor
+            .as_ref()
+            .and_then(|node| node.value().attr("href"))
+            .map(absolute)
+            .unwrap_or_else(|| format!("{SITE}/s-ort/l{id}"));
+        let children = Self::nested_children(element, "location")
+            .iter()
+            .filter_map(|child| self.location_node(child))
+            .collect();
+        Some(Location {
+            id,
+            name,
+            link,
+            postal_code: element
+                .select(&Self::selector(".postal-code").ok()?)
+                .next()
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty())
+                .or_else(|| element.value().attr("data-postal-code").map(str::to_owned)),
+            state: element
+                .select(&Self::selector(".state").ok()?)
+                .next()
+                .map(|node| Self::text(&node))
+                .filter(|value| !value.is_empty()),
+            latitude: f64_attr(element, "data-lat"),
+            longitude: f64_attr(element, "data-lon"),
+            radius_km: f64_attr(element, "data-radius"),
+            parent_id: element.value().attr("data-parent-id").map(str::to_owned),
+            children_count: i64_attr(element, "data-children-count"),
+            children,
+        })
+    }
+
+    fn seller_rating(&self, container: &ElementRef<'_>) -> Result<Option<SellerRating>, AppError> {
+        let Some(rating_node) = container.select(&Self::selector(".seller-rating")?).next() else {
+            return Ok(None);
+        };
+        let mut rating = SellerRating {
+            score: f64_attr(&rating_node, "data-score"),
+            ..SellerRating::default()
+        };
+        for badge in rating_node.select(&Self::selector(".badge-rating[data-kind]")?) {
+            let Some(level) = i64_attr(&badge, "data-level") else {
+                continue;
+            };
+            let parsed = RatingBadge {
+                level,
+                label: Some(Self::text(&badge)).filter(|value| !value.is_empty()),
+            };
+            match badge.value().attr("data-kind").unwrap_or_default() {
+                "satisfaction" | "rating" => rating.satisfaction = Some(parsed),
+                "friendliness" => rating.friendliness = Some(parsed),
+                "reliability" => rating.reliability = Some(parsed),
+                _ => {}
+            }
+        }
+        rating.reply_rate_percent = rating_node
+            .select(&Self::selector(".reply-rate")?)
+            .next()
+            .and_then(|node| Self::first_number(&Self::text(&node)));
+        rating.reply_time = rating_node
+            .select(&Self::selector(".reply-time")?)
+            .next()
+            .map(|node| Self::text(&node))
+            .filter(|value| !value.is_empty());
+        Ok(Some(rating))
+    }
+
+    fn direct_children<'a>(element: &ElementRef<'a>, class: &str) -> Vec<ElementRef<'a>> {
+        element
+            .children()
+            .filter_map(ElementRef::wrap)
+            .filter(|child| {
+                child
+                    .value()
+                    .has_class(class, CaseSensitivity::CaseSensitive)
+            })
+            .collect()
+    }
+
+    fn nested_children<'a>(element: &ElementRef<'a>, class: &str) -> Vec<ElementRef<'a>> {
+        let mut out = Self::direct_children(element, class);
+        for list in element
+            .children()
+            .filter_map(ElementRef::wrap)
+            .filter(|child| child.value().name() == "ul")
+        {
+            out.extend(Self::direct_children(&list, class));
+        }
+        out
+    }
+
+    fn direct_child<'a>(element: &ElementRef<'a>, tag: &str) -> Option<ElementRef<'a>> {
+        element
+            .children()
+            .filter_map(ElementRef::wrap)
+            .find(|child| child.value().name() == tag)
     }
 
     fn card(&self, element: &ElementRef<'_>) -> Option<ListingCard> {
@@ -318,6 +972,83 @@ fn absolute(href: &str) -> String {
     }
 }
 
+fn require<'a>(
+    document: &'a Html,
+    selector: &str,
+    label: &str,
+) -> Result<ElementRef<'a>, AppError> {
+    let parsed = Selector::parse(selector)
+        .map_err(|error| AppError::Parse(format!("{selector}: {error:?}")))?;
+    document
+        .select(&parsed)
+        .next()
+        .ok_or_else(|| AppError::Parse(format!("{label} block missing")))
+}
+
+fn i64_attr(element: &ElementRef<'_>, name: &str) -> Option<i64> {
+    element
+        .value()
+        .attr(name)
+        .and_then(|value| value.trim().parse().ok())
+}
+
+fn f64_attr(element: &ElementRef<'_>, name: &str) -> Option<f64> {
+    element
+        .value()
+        .attr(name)
+        .and_then(|value| value.trim().replace(',', ".").parse().ok())
+}
+
+fn bool_attr(element: &ElementRef<'_>, name: &str) -> Option<bool> {
+    let value = element.value().attr(name)?.trim().to_lowercase();
+    match value.as_str() {
+        "true" | "1" | "yes" | "ja" => Some(true),
+        "false" | "0" | "no" | "nein" => Some(false),
+        _ => None,
+    }
+}
+
+fn strip_member_since(text: &str) -> String {
+    text.trim()
+        .strip_prefix("Mitglied seit ")
+        .unwrap_or(text)
+        .trim()
+        .to_owned()
+}
+
+fn store_slug(link: &str) -> Option<String> {
+    let (_, rest) = link.split_once("/pro/")?;
+    let slug = rest.split(['?', '#', '/']).next()?;
+    (!slug.is_empty()).then(|| slug.to_owned())
+}
+
+fn store_id_from_href(href: &str) -> Option<String> {
+    let (_, rest) = href.split_once("/pro/")?;
+    let segment = rest.split(['?', '#', '/']).next()?;
+    segment
+        .chars()
+        .all(|character| character.is_ascii_digit())
+        .then(|| segment.to_owned())
+}
+
+fn user_id_from_href(href: &str) -> Option<String> {
+    let (_, rest) = href.split_once("userId=")?;
+    let id: String = rest
+        .chars()
+        .take_while(|character| character.is_ascii_digit())
+        .collect();
+    (!id.is_empty()).then_some(id)
+}
+
+fn location_id_from_href(href: &str) -> Option<String> {
+    let index = href.rfind("/l")?;
+    let id: String = href[index + 2..]
+        .chars()
+        .take_while(|character| character.is_ascii_digit())
+        .collect();
+    (!id.is_empty()).then_some(id)
+}
+
 fn category_from_href(href: &str) -> Option<(String, String)> {
     let marker = "/c";
     let index = href.rfind(marker)?;
@@ -386,5 +1117,167 @@ mod tests {
             Some("3238808629".to_owned())
         );
         assert_eq!(listing_id("https://www.kleinanzeigen.de/s-anzeige/x"), None);
+    }
+
+    #[test]
+    fn parses_suggestions() {
+        let suggestions = Parser
+            .suggestions(include_str!("../../tests/fixtures/suggestions.html"))
+            .expect("suggestions");
+        assert_eq!(suggestions.len(), 2);
+        assert_eq!(suggestions[0].text, "sony tv");
+        assert_eq!(suggestions[0].search_frequency, Some(1520));
+        assert_eq!(suggestions[0].categories.len(), 2);
+        assert_eq!(suggestions[0].categories[0].id, "175");
+        assert_eq!(
+            suggestions[0].categories[0].name.as_deref(),
+            Some("TV & Video")
+        );
+    }
+
+    #[test]
+    fn parses_similar_ads() {
+        let cards = Parser
+            .similar_listings(include_str!("../../tests/fixtures/similar_ads.html"))
+            .expect("similar");
+        assert_eq!(cards.len(), 2);
+        assert_eq!(cards[0].id, "3238808700");
+        assert_eq!(cards[0].price_cents, Some(25000));
+        assert_eq!(cards[1].title, "Sony KD-55XF9005 55 Zoll 4K Fernseher");
+    }
+
+    #[test]
+    fn parses_view_count() {
+        let views = Parser
+            .view_count(include_str!("../../tests/fixtures/listing_views.html"))
+            .expect("views");
+        assert_eq!(views, 6734);
+    }
+
+    #[test]
+    fn parses_inventory() {
+        let cards = Parser
+            .inventory(include_str!("../../tests/fixtures/seller_listings.html"))
+            .expect("inventory");
+        assert_eq!(cards.len(), 2);
+        assert_eq!(cards[1].id, "3238808631");
+        assert_eq!(cards[1].title, "Porsche 911 2.2 S");
+        assert_eq!(cards[1].price_cents, Some(9_950_000));
+    }
+
+    #[test]
+    fn parses_seller_profile() {
+        let profile = Parser
+            .seller_profile(include_str!("../../tests/fixtures/seller_profile.html"))
+            .expect("seller");
+        assert_eq!(profile.id, "122110278");
+        assert_eq!(profile.name.as_deref(), Some("MOTORSPORT24 GmbH"));
+        assert_eq!(profile.kind.as_deref(), Some("commercial"));
+        assert_eq!(profile.member_since.as_deref(), Some("31.08.2022"));
+        assert_eq!(profile.active_listings, Some(128));
+        assert_eq!(profile.total_listings, Some(1987));
+        assert_eq!(profile.followers, Some(1046));
+        assert_eq!(profile.has_secure_payment, Some(true));
+        let rating = profile.rating.expect("rating");
+        assert_eq!(rating.score, Some(0.7));
+        assert_eq!(rating.reply_rate_percent, Some(97));
+        assert_eq!(
+            rating.reply_time.as_deref(),
+            Some("innerhalb von 2 Stunden")
+        );
+        assert_eq!(
+            rating.satisfaction.expect("satisfaction").label.as_deref(),
+            Some("TOP")
+        );
+        assert_eq!(profile.store.expect("store").id, "96132");
+    }
+
+    #[test]
+    fn parses_store_profile() {
+        let store = Parser
+            .store_profile(include_str!("../../tests/fixtures/store_profile.html"))
+            .expect("store");
+        assert_eq!(store.id, "96132");
+        assert_eq!(store.slug.as_deref(), Some("motorsport24"));
+        assert_eq!(store.name.as_deref(), Some("MOTORSPORT24 GmbH"));
+        assert_eq!(store.seller_id.as_deref(), Some("122110278"));
+        assert_eq!(store.highlights.len(), 2);
+        assert_eq!(store.phones[0], "+49 (0)30 692014098");
+        assert_eq!(store.images.len(), 2);
+        assert_eq!(store.address.postal_code.as_deref(), Some("13595"));
+        assert_eq!(store.address.latitude, Some(52.507668));
+        assert_eq!(store.opening_hours.len(), 2);
+        assert_eq!(store.opening_hours[0].days.as_deref(), Some("Mo-Fr"));
+        assert!(store.is_commercial.expect("commercial"));
+    }
+
+    #[test]
+    fn parses_category_tree() {
+        let tree = Parser
+            .categories(include_str!("../../tests/fixtures/categories.html"))
+            .expect("categories");
+        assert_eq!(tree.len(), 2);
+        assert_eq!(tree[0].id, "161");
+        assert_eq!(tree[0].name.as_deref(), Some("Multimedia"));
+        assert_eq!(tree[0].children.len(), 2);
+        assert_eq!(tree[0].children[1].id, "172");
+        assert_eq!(tree[0].children[1].parent_id.as_deref(), Some("161"));
+        assert_eq!(tree[1].children[0].id, "216");
+    }
+
+    #[test]
+    fn parses_category_filters() {
+        let (category, filters) = Parser
+            .category_filters(include_str!("../../tests/fixtures/category_filters.html"))
+            .expect("filters");
+        let category = category.expect("category");
+        assert_eq!(category.id, "216");
+        assert_eq!(category.name.as_deref(), Some("Autos"));
+        assert_eq!(filters.len(), 3);
+        assert_eq!(filters[0].key, "autos.marke");
+        assert_eq!(filters[0].kind.as_deref(), Some("choice"));
+        assert_eq!(filters[0].options.len(), 2);
+        assert_eq!(filters[0].options[1].value, "audi");
+        assert!(filters[1].is_range);
+        assert_eq!(filters[1].max, Some(2_000_000.0));
+        assert_eq!(filters[1].unit.as_deref(), Some("km"));
+        assert_eq!(filters[2].depends_on.as_deref(), Some("autos.marke"));
+        assert_eq!(
+            filters[2].child_filter.as_deref(),
+            Some("autos.model_variant")
+        );
+    }
+
+    #[test]
+    fn parses_locations() {
+        let locations = Parser
+            .locations(include_str!("../../tests/fixtures/locations_search.html"))
+            .expect("locations");
+        assert_eq!(locations.len(), 2);
+        assert_eq!(locations[0].id, "3331");
+        assert_eq!(locations[0].name.as_deref(), Some("Berlin"));
+        assert_eq!(locations[0].postal_code.as_deref(), Some("10115"));
+        assert_eq!(locations[0].latitude, Some(52.520008));
+        assert_eq!(locations[0].children_count, Some(12));
+        assert_eq!(locations[1].id, "3433");
+    }
+
+    #[test]
+    fn parses_location_detail() {
+        let location = Parser
+            .location(include_str!("../../tests/fixtures/location_detail.html"))
+            .expect("location");
+        assert_eq!(location.id, "3331");
+        assert_eq!(location.state.as_deref(), Some("Berlin"));
+        assert_eq!(location.radius_km, Some(10.0));
+        assert_eq!(location.children_count, Some(2));
+    }
+
+    #[test]
+    fn missing_blocks_are_parse_errors() {
+        assert!(Parser.similar_listings("<html></html>").is_err());
+        assert!(Parser.suggestions("<html></html>").is_err());
+        assert!(Parser.categories("<html></html>").is_err());
+        assert!(Parser.view_count("<html></html>").is_err());
     }
 }

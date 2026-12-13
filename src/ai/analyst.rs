@@ -1,3 +1,4 @@
+use crate::ai::analysis::Analysis;
 use crate::ai::deal_score::DealScore;
 use crate::ai::extracted_item::ExtractedItem;
 use crate::ai::fair_price::FairPrice;
@@ -29,6 +30,24 @@ pub trait PriceAnalyst: Send + Sync {
     ///
     /// Returns an AI error when the backend fails and no heuristic result is available.
     async fn extract(&self, title: &str, description: &str) -> Result<ExtractedItem, AppError>;
+
+    /// Combines extraction, market range, summary and red flags into one record.
+    ///
+    /// This is the pure, synchronous part of the pipeline; callers pass the product facts they
+    /// already extracted so a crawl does not ask the model twice.
+    fn analyse(
+        &self,
+        item: &ExtractedItem,
+        description: &str,
+        listing_price_cents: i64,
+        prices: &[i64],
+    ) -> Analysis {
+        let fair = self.estimate(item, prices);
+        let summary = self.summarize(item, listing_price_cents, &fair);
+        let red_flags = self.red_flags(listing_price_cents, description, &fair);
+        let deal_score = DealScore::new(listing_price_cents, &fair).value();
+        Analysis::new(item.clone(), summary, deal_score, fair, red_flags)
+    }
 
     /// Computes the market range from observed prices in cents.
     ///

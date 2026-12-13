@@ -47,6 +47,25 @@ pub struct PricePoint {
     pub price_cents: i64,
 }
 
+/// One current offer for a product, scored against its history.
+#[derive(Debug, Clone, Serialize)]
+pub struct OfferRow {
+    /// Listing id.
+    pub listing_id: String,
+    /// Title.
+    pub title: String,
+    /// Absolute URL.
+    pub url: String,
+    /// Price in cents.
+    pub price_cents: Option<i64>,
+    /// Location text.
+    pub location: Option<String>,
+    /// Deal score, price divided by median; lower is better.
+    pub deal_score: Option<f64>,
+    /// AI summary.
+    pub summary: Option<String>,
+}
+
 /// One canonical product.
 #[derive(Debug, Clone, Serialize)]
 pub struct ProductRow {
@@ -319,6 +338,98 @@ impl<'a> Repo<'a> {
                     listing_id.map(str::to_owned).into(),
                     title.into(),
                     body.into(),
+                    Utc::now().to_rfc3339().into(),
+                ],
+            ))
+            .await?;
+        Ok(())
+    }
+
+    /// Loads one product.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the query fails.
+    pub async fn product(&self, id: &str) -> Result<Option<ProductRow>, AppError> {
+        let row = self
+            .database
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "SELECT p.id, p.name, p.category_id, p.brand, (SELECT count(*) FROM product_listings pl WHERE pl.product_id = p.id) FROM products p WHERE p.id = ?1",
+                [id.into()],
+            ))
+            .await?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        Ok(Some(ProductRow {
+            id: row.try_get_by_index(0)?,
+            name: row.try_get_by_index(1)?,
+            category_id: row.try_get_by_index(2)?,
+            brand: row.try_get_by_index(3)?,
+            listings: row.try_get_by_index(4)?,
+        }))
+    }
+
+    /// Lists the live offers for a product, cheapest and best-scored first.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the query fails.
+    pub async fn offers(&self, product_id: &str) -> Result<Vec<OfferRow>, AppError> {
+        let rows = self
+            .database
+            .query_all(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "SELECT l.id, l.title, l.url, l.price_cents, l.location_name, a.deal_score, a.summary \
+                 FROM listings l \
+                 JOIN product_listings pl ON pl.listing_id = l.id \
+                 LEFT JOIN listing_analyses a ON a.listing_id = l.id \
+                 WHERE pl.product_id = ?1 AND l.status = 'active' \
+                 ORDER BY COALESCE(a.deal_score, 9.99), l.price_cents",
+                [product_id.into()],
+            ))
+            .await?;
+        rows.into_iter()
+            .map(|row| {
+                Ok(OfferRow {
+                    listing_id: row.try_get_by_index(0)?,
+                    title: row.try_get_by_index(1)?,
+                    url: row.try_get_by_index(2)?,
+                    price_cents: row.try_get_by_index(3)?,
+                    location: row.try_get_by_index(4)?,
+                    deal_score: row.try_get_by_index(5)?,
+                    summary: row.try_get_by_index(6)?,
+                })
+            })
+            .collect()
+    }
+
+    /// Stores the AI analysis for one listing.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the write fails.
+    pub async fn record_analysis(
+        &self,
+        listing_id: &str,
+        analysis: &crate::ai::Analysis,
+        model: &str,
+    ) -> Result<(), AppError> {
+        self.database
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "INSERT OR REPLACE INTO listing_analyses \
+                 (listing_id, summary, deal_score, fair_low_cents, fair_high_cents, red_flags, model, analyzed_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                vec![
+                    listing_id.into(),
+                    analysis.summary.clone().into(),
+                    analysis.deal_score.into(),
+                    analysis.fair_price.low_cents.into(),
+                    analysis.fair_price.high_cents.into(),
+                    serde_json::to_string(&analysis.red_flags)?.into(),
+                    model.into(),
                     Utc::now().to_rfc3339().into(),
                 ],
             ))

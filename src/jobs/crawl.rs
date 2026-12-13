@@ -125,6 +125,19 @@ async fn store_listing(
         .await?;
     repo.link(&product_id, &detail.id, 0.8, "ai").await?;
     repo.record_price(&product_id, &detail.id, price).await?;
+    let prices: Vec<i64> = repo
+        .history(&product_id)
+        .await?
+        .iter()
+        .map(|point| point.price_cents)
+        .collect();
+    let analysis = analyst.analyse(
+        &extracted,
+        detail.description.as_deref().unwrap_or(""),
+        price,
+        &prices,
+    );
+    repo.record_analysis(&detail.id, &analysis, "local").await?;
     let price_drop = outcome.price_changed
         && outcome
             .previous_price

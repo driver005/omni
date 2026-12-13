@@ -2,6 +2,7 @@ use axum::extract::State;
 use axum::response::Html;
 use maud::{html, Markup, DOCTYPE};
 
+use crate::db::repo::{ProductRow, Repo};
 use crate::error::AppError;
 use crate::state::AppState;
 
@@ -32,10 +33,14 @@ pub async fn index(State(state): State<AppState>) -> Result<Html<String>, AppErr
     )
     .await
     .unwrap_or(0);
-    Ok(Html(page(listings, products, alerts).into_string()))
+    let top = Repo::new(state.database())
+        .products(10)
+        .await
+        .unwrap_or_default();
+    Ok(Html(page(listings, products, alerts, &top).into_string()))
 }
 
-fn page(listings: i64, products: i64, alerts: i64) -> Markup {
+fn page(listings: i64, products: i64, alerts: i64, top: &[ProductRow]) -> Markup {
     html! {
         (DOCTYPE)
         html lang="de" {
@@ -58,6 +63,26 @@ fn page(listings: i64, products: i64, alerts: i64) -> Markup {
                         article { span class="value" { (listings) } span { "listings" } }
                         article { span class="value" { (products) } span { "products" } }
                         article { span class="value" { (alerts) } span { "pending alerts" } }
+                    }
+                    section {
+                        h2 { "Produkte" }
+                        @if top.is_empty() {
+                            p class="muted" { "Noch keine Produkte. Starte einen Crawl über die API." }
+                        } @else {
+                            table {
+                                thead { tr { th { "Produkt" } th { "Kategorie" } th { "Marke" } th { "Angebote" } } }
+                                tbody {
+                                    @for product in top {
+                                        tr {
+                                            td { a href=(format!("/products/{}", product.id)) { (product.name) } }
+                                            td { (product.category_id.clone().unwrap_or_default()) }
+                                            td { (product.brand.clone().unwrap_or_default()) }
+                                            td { (product.listings) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     section {
                         h2 { "Recent listings" }

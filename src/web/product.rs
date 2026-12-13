@@ -2,22 +2,34 @@ use axum::extract::{Path, State};
 use axum::response::Html;
 use maud::{html, Markup, PreEscaped, DOCTYPE};
 
+use crate::db::repo::{OfferRow, Repo};
 use crate::error::AppError;
 use crate::state::AppState;
 
-/// Product page with the price history chart.
+use super::format::price;
+
+/// Product page with the price chart and the best current offers.
 ///
 /// # Errors
 ///
-/// Returns a bad-request error when the product id is malformed.
+/// Returns not-found for an unknown product and a storage error when a query fails.
 pub async fn page(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Html<String>, AppError> {
-    Ok(Html(view(&id).into_string()))
+    let repo = Repo::new(state.database());
+    let product = repo
+        .product(&id)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("product {id}")))?;
+    let offers = repo.offers(&id).await?;
+    let points = repo.history(&id).await?;
+    Ok(Html(
+        view(&id, &product.name, &offers, points.len()).into_string(),
+    ))
 }
 
-fn view(id: &str) -> Markup {
+fn view(id: &str, name: &str, offers: &[OfferRow], observations: usize) -> Markup {
     html! {
         (DOCTYPE)
         html lang="de" {
@@ -30,9 +42,28 @@ fn view(id: &str) -> Markup {
             }
             body {
                 p { a href="/" { "← Dashboard" } }
-                h1 { "Preisverlauf" }
-                p class="muted" { "Produkt " (id) }
+                h1 { (name) }
+                p class="muted" { (observations) " Preisbeobachtungen" }
                 div id="chart" style="height:320px" {}
+                h2 { "Beste Angebote" }
+                @if offers.is_empty() {
+                    p class="muted" { "Noch keine Angebote verknüpft." }
+                } @else {
+                    table {
+                        thead { tr { th { "Titel" } th { "Preis" } th { "Score" } th { "Ort" } th { "Analyse" } } }
+                        tbody {
+                            @for offer in offers {
+                                tr {
+                                    td { a href=(offer.url) target="_blank" rel="noopener" { (offer.title) } }
+                                    td { (price(offer.price_cents)) }
+                                    td { (offer.deal_score.map(|score| format!("{:.2}", score)).unwrap_or_else(|| "—".to_owned())) }
+                                    td { (offer.location.clone().unwrap_or_default()) }
+                                    td { (offer.summary.clone().unwrap_or_default()) }
+                                }
+                            }
+                        }
+                    }
+                }
                 script { (PreEscaped(SCRIPT)) }
             }
         }

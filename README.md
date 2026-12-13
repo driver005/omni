@@ -1,0 +1,112 @@
+# Kleinanzeigen deal finder
+
+Self-contained Rust bot that watches Kleinanzeigen, groups ads into canonical products with a
+local AI, keeps a SQLite price history, and serves an htmx UI on the same process.
+
+## What it does
+
+1. Crawls saved searches through a rate-limited, proxy-aware client.
+2. Parses search cards and listing pages (price, attributes, images, seller, category).
+3. Asks a local model to normalize each ad into a product (`brand + model`, category, condition).
+4. Groups ads into products, appends every observed price, and flags new listings and price drops.
+5. Serves a dashboard, a per-product price chart (uPlot) and a JSON API over the same SQLite file.
+
+## Requirements
+
+- Rust 1.92+
+- A **German egress** for scraping. Without it the site answers 403 or serves a bot wall; the
+  crawler reports `parse error: search page returned no listings` rather than pretending to work.
+- Optional local AI: any OpenAI-compatible server (Ollama, llama.cpp, LM Studio, vLLM) or a local
+  agent CLI.
+
+## Run
+
+```sh
+cargo run
+# http://127.0.0.1:8080
+```
+
+With a proxy and a local model:
+
+```sh
+SCRAPER_PROXY=http://user:pass@german-proxy:3128 \
+AI_PROVIDER=server AI_BASE_URL=http://127.0.0.1:11434/v1 AI_MODEL=qwen2.5:7b \
+cargo run
+```
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BIND` | `127.0.0.1:8080` | HTTP listen address |
+| `DATABASE_URL` | `sqlite://data/kleinanzeigen.db?mode=rwc` | SQLite file |
+| `SCRAPER_PROXY` | unset | German proxy for scraping |
+| `SCRAPER_RPS` | `1.0` | Requests per second |
+| `SCRAPER_USER_AGENT` | `kleinanzeigen-bot/0.1 ...` | Honest user agent |
+| `CRAWL_INTERVAL_SECONDS` | `900` | Default search interval |
+| `AI_PROVIDER` | `heuristic` | `server`, `cli` or `heuristic` |
+| `AI_BASE_URL` | `http://127.0.0.1:11434/v1` | OpenAI-compatible endpoint |
+| `AI_MODEL` | `qwen2.5:7b` | Model name |
+| `AI_API_KEY` | unset | Bearer token, when required |
+| `AI_CLI` | `opencode run` | Command used when `AI_PROVIDER=cli` |
+| `NTFY_URL` | unset | ntfy topic for alerts |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | unset | Telegram alerts |
+
+## AI contract
+
+The model must answer with JSON only:
+
+```json
+{
+  "product_name": "Sony KD-55XF9005",
+  "category": "tv",
+  "brand": "Sony",
+  "model": "KD-55XF9005",
+  "condition": "gebraucht",
+  "key_specs": { "zoll": "55 Zoll" }
+}
+```
+
+Every backend failure falls back to the deterministic heuristic, so the app never stops because a
+model is down. The heuristic needs no network.
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | Status, listing count, AI provider, proxy flag |
+| POST | `/api/crawl` | `{ "keywords": "...", "max_pages": 1 }` runs a crawl |
+| GET | `/api/listings/recent?limit=` | Latest listings |
+| GET | `/api/listings/{id}` | Stored raw listing JSON |
+| GET | `/api/products?limit=` | Products with listing counts |
+| GET | `/api/products/{id}/history` | Chart-ready price history |
+| GET/POST | `/api/searches` | List or register a periodic search |
+| DELETE | `/api/searches/{id}` | Disable a search |
+
+## UI
+
+- `/` dashboard with counters and an auto-refreshing recent-listings table (htmx).
+- `/products/{id}` price history rendered with uPlot.
+
+htmx and uPlot are embedded in the binary; the app serves no external assets.
+
+## Storage
+
+SQLite with WAL. Tables: `listings`, `listing_images`, `listing_attributes`, `products`,
+`product_listings`, `price_points`, `searches`, `crawl_runs`, `notifications`, `listing_analyses`.
+Migrations are hand-written SQL in `migrations/`, embedded by `build.rs`, applied with checksums.
+
+## Tests
+
+```sh
+cargo test
+```
+
+Parsers run against saved HTML fixtures, so the suite never touches the network. The repository
+tests use a temporary SQLite file per test.
+
+## Legal note
+
+Kleinanzeigen has no public API and automated access is against its terms. Use this for personal
+watching at a polite rate, keep the rate limit at or below one request per second, and expect the
+markup to change.

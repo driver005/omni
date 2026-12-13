@@ -1,6 +1,7 @@
 use sea_orm::{ConnectionTrait, Database, DatabaseConnection, DbBackend, Statement};
 
 pub mod query;
+pub mod repo;
 
 use crate::error::AppError;
 

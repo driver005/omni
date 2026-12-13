@@ -2,4 +2,4 @@
 
 mod analyst;
 
-pub use analyst::{PriceAnalyst, HeuristicAnalyst};
+pub use analyst::{HeuristicAnalyst, PriceAnalyst};

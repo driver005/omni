@@ -1,7 +1,7 @@
 //! htmx pages.
 
-use axum::Router;
 use axum::routing::get;
+use axum::Router;
 
 use crate::state::AppState;
 

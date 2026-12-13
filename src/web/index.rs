@@ -1,6 +1,6 @@
 use axum::extract::State;
 use axum::response::Html;
-use maud::{DOCTYPE, Markup, html};
+use maud::{html, Markup, DOCTYPE};
 
 use crate::error::AppError;
 use crate::state::AppState;
@@ -18,10 +18,13 @@ pub async fn index(State(state): State<AppState>) -> Result<Html<String>, AppErr
     )
     .await
     .unwrap_or(0);
-    let products =
-        crate::db::query::scalar_i64(state.database(), "SELECT count(*) FROM products", Vec::new())
-            .await
-            .unwrap_or(0);
+    let products = crate::db::query::scalar_i64(
+        state.database(),
+        "SELECT count(*) FROM products",
+        Vec::new(),
+    )
+    .await
+    .unwrap_or(0);
     let alerts = crate::db::query::scalar_i64(
         state.database(),
         "SELECT count(*) FROM notifications WHERE sent_at IS NULL",

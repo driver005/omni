@@ -49,7 +49,9 @@ impl Config {
         Ok(Self {
             bind: env_or("BIND", "127.0.0.1:8080"),
             database_url: env_or("DATABASE_URL", "sqlite://data/kleinanzeigen.db?mode=rwc"),
-            proxy: std::env::var("SCRAPER_PROXY").ok().filter(|value| !value.is_empty()),
+            proxy: std::env::var("SCRAPER_PROXY")
+                .ok()
+                .filter(|value| !value.is_empty()),
             requests_per_second: number("SCRAPER_RPS", 1.0)?,
             user_agent: env_or(
                 "SCRAPER_USER_AGENT",
@@ -60,12 +62,16 @@ impl Config {
                 provider: env_or("AI_PROVIDER", "heuristic"),
                 base_url: env_or("AI_BASE_URL", "http://127.0.0.1:11434/v1"),
                 model: env_or("AI_MODEL", "qwen2.5:7b"),
-                api_key: std::env::var("AI_API_KEY").ok().filter(|value| !value.is_empty()),
+                api_key: std::env::var("AI_API_KEY")
+                    .ok()
+                    .filter(|value| !value.is_empty()),
                 cli_command: env_or("AI_CLI", "opencode run"),
                 timeout_seconds: number("AI_TIMEOUT_SECONDS", 60.0)? as u64,
             },
             notifications: NotificationConfig {
-                ntfy_url: std::env::var("NTFY_URL").ok().filter(|value| !value.is_empty()),
+                ntfy_url: std::env::var("NTFY_URL")
+                    .ok()
+                    .filter(|value| !value.is_empty()),
                 telegram_bot_token: std::env::var("TELEGRAM_BOT_TOKEN")
                     .ok()
                     .filter(|value| !value.is_empty()),

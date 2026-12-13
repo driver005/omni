@@ -14,8 +14,12 @@ pub async fn connect(database_url: &str) -> Result<DatabaseConnection, AppError>
     connection
         .execute_unprepared("PRAGMA journal_mode = WAL")
         .await?;
-    connection.execute_unprepared("PRAGMA foreign_keys = ON").await?;
-    connection.execute_unprepared("PRAGMA busy_timeout = 5000").await?;
+    connection
+        .execute_unprepared("PRAGMA foreign_keys = ON")
+        .await?;
+    connection
+        .execute_unprepared("PRAGMA busy_timeout = 5000")
+        .await?;
     migrate(&connection).await?;
     Ok(connection)
 }

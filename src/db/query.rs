@@ -13,7 +13,11 @@ pub async fn scalar_i64(
     values: Vec<Value>,
 ) -> Result<i64, AppError> {
     let row = connection
-        .query_one(Statement::from_sql_and_values(DbBackend::Sqlite, sql, values))
+        .query_one(Statement::from_sql_and_values(
+            DbBackend::Sqlite,
+            sql,
+            values,
+        ))
         .await?
         .ok_or_else(|| AppError::NotFound("query returned no row".to_owned()))?;
     Ok(row.try_get_by_index(0)?)
@@ -30,7 +34,11 @@ pub async fn execute(
     values: Vec<Value>,
 ) -> Result<u64, AppError> {
     let result = connection
-        .execute(Statement::from_sql_and_values(DbBackend::Sqlite, sql, values))
+        .execute(Statement::from_sql_and_values(
+            DbBackend::Sqlite,
+            sql,
+            values,
+        ))
         .await?;
     Ok(result.rows_affected())
 }

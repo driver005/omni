@@ -1,12 +1,13 @@
 # Kleinanzeigen deal finder
 
 Self-contained Rust bot that watches Kleinanzeigen, groups ads into canonical products with a
-local AI, keeps a SQLite price history, and serves an htmx UI on the same process.
+local AI, keeps a SQLite price history, and serves an htmx UI from the same process. The server
+is the bot: one binary, one database, no external services.
 
 ## What it does
 
 1. Crawls saved searches through a rate-limited, proxy-aware client.
-2. Parses search cards and listing pages (price, attributes, images, seller, category).
+2. Reads listing JSON from the app API (price, attributes, images, seller, category).
 3. Asks a local model to normalize each ad into a product (`brand + model`, category, condition).
 4. Groups ads into products, appends every observed price, and flags new listings and price drops.
 5. Serves a dashboard, a per-product price chart (uPlot) and a JSON API over the same SQLite file.
@@ -14,16 +15,41 @@ local AI, keeps a SQLite price history, and serves an htmx UI on the same proces
 ## Requirements
 
 - Rust 1.92+
-- A **German egress** for scraping. Without it the site answers 403 or serves a bot wall; the
-  crawler reports `parse error: search page returned no listings` rather than pretending to work.
+- A **German egress** for scraping. Without it the API answers 403 or a bot wall; the crawler
+  reports the failure instead of pretending to work.
 - Optional local AI: any OpenAI-compatible server (Ollama, llama.cpp, LM Studio, vLLM) or a local
   agent CLI.
 
-## Run
+## Layout
+
+```
+src/
+  main.rs lib.rs app.rs    boot, router assembly, shutdown
+  config.rs state.rs       environment configuration, shared request state
+  api/                     application JSON API and the 19 upstream routes
+  scrape/                  HTTP client, block ladder, proxy pool, HTML parser
+  upstream/                app-API normalisation, handlers, response cache
+  jobs/                    crawl, email ingest, scheduler, notifications
+  ai/                      analyst trait, local backends, deal scoring
+  db/                      SeaORM repositories and queries
+  web/                     maud dashboard, htmx partials, uPlot chart
+migrations/                hand-written SQL, embedded by build.rs
+tests/                     fixtures, upstream, crawl and cache tests
+docs/design/bot/           design docs (this project)
+```
+
+- `upstream/` is the parity layer; `jobs/` is the only writer of products and prices.
+- Every database model is a SeaORM entity; migrations stay hand-written SQL and are the source of
+  truth.
+- htmx and uPlot are embedded in the binary; the app serves no external assets.
+
+## Commands
 
 ```sh
 cargo run
-# http://127.0.0.1:8080
+cargo test
+cargo fmt --all --check
+cargo clippy --all-targets -- -D warnings
 ```
 
 With a proxy and a local model:
@@ -32,6 +58,7 @@ With a proxy and a local model:
 SCRAPER_PROXY=http://user:pass@german-proxy:3128 \
 AI_PROVIDER=server AI_BASE_URL=http://127.0.0.1:11434/v1 AI_MODEL=qwen2.5:7b \
 cargo run
+# http://127.0.0.1:8080
 ```
 
 ## Configuration
@@ -101,24 +128,28 @@ model is down. The heuristic needs no network.
 | GET | `/api/locations/search`, `/api/locations/{id}`, `/api/locations/nearest`, `/api/locations/top` | Locations |
 | GET | `/api/cars/search`, `/api/real-estate/search`, `/api/jobs/search` | Vertical searches |
 
+The same 19 Kleinanzeigen endpoints also answer at their root path and under `/kleinanzeigen`, with
+the reference parameters and error shape; the contract is
+[0007](docs/design/bot/0007-upstream-api-parity.md).
+
 ### Email ingestion
 
 Kleinanzeigen has no webhook API. A saved search in a real account mails new ads; forward those
 mails to `POST /api/inbound/email` with `{ "subject": "...", "text": "..." }` and every ad link in
 the body is fetched, analyzed and stored exactly like a crawl result.
 
-## UI
+## Design docs
 
-- `/` dashboard with counters and an auto-refreshing recent-listings table (htmx).
-- `/products/{id}` price history rendered with uPlot.
+- [0001 — Architecture, scope and process model](docs/design/bot/0001-architecture-and-scope.md)
+- [0002 — Storage and data model](docs/design/bot/0002-storage-and-data-model.md)
+- [0003 — Scraping transport, rate limit and anti-block](docs/design/bot/0003-scraping-transport-and-anti-block.md)
+- [0004 — Crawl and ingest pipeline](docs/design/bot/0004-crawl-and-ingest-pipeline.md)
+- [0005 — Price analysis and deals](docs/design/bot/0005-price-analysis-and-deals.md)
+- [0006 — REST API, web UI and operations](docs/design/bot/0006-api-web-ui-and-operations.md)
+- [0007 — Upstream API parity](docs/design/bot/0007-upstream-api-parity.md)
 
-htmx and uPlot are embedded in the binary; the app serves no external assets.
-
-## Storage
-
-SQLite with WAL. Tables: `listings`, `listing_images`, `listing_attributes`, `products`,
-`product_listings`, `price_points`, `searches`, `crawl_runs`, `notifications`, `listing_analyses`.
-Migrations are hand-written SQL in `migrations/`, embedded by `build.rs`, applied with checksums.
+Each subsystem doc follows the archive template: Objective, Background, Goals, Non-goals, Design,
+Alternatives, Cross-cutting concerns, Migration and rollout, Metrics, Open questions.
 
 ## Tests
 
@@ -126,72 +157,45 @@ Migrations are hand-written SQL in `migrations/`, embedded by `build.rs`, applie
 cargo test
 ```
 
-Parsers run against saved API and HTML fixtures, so the suite never touches the network. The repository
-tests use a temporary SQLite file per test.
+Parsers run against saved API and HTML fixtures, so the suite never touches the network. The
+repository tests use a temporary SQLite file per test.
 
 `tests/crawl_e2e.rs` runs the whole pipeline against a local mock upstream: search page -> detail
 page -> listing, product, price point, analysis and notification. No external site is contacted.
 
 `tests/fixtures/upstream/live/` holds samples captured from the real API (provenance in
 `SOURCES.md`) that pin the branches the reference fixtures lack: price reductions, shipping
-carriers, documents, store details, postal locations and real category cards. The
-multi-value attribute and virtual-tour shapes could not be found live and stay schema-shaped.
+carriers, documents, store details, postal locations and real category cards. The multi-value
+attribute and virtual-tour shapes could not be found live and stay schema-shaped.
 
 ## Live behaviour (German IP)
 
-Verified against the real site: all 19 upstream endpoints answer 200 from the app JSON API,
-`/search` returned ~885k results, `/listings/details` returned the full 25-key object,
-`/search/suggestions` uses the Algolia autocomplete index, and `POST /api/crawl` stored 50 of 50
-listings with zero errors.
+Verified against the real API: all 19 upstream endpoints answer 200, `/search` returned ~885k
+results, `/listings/details` returned the full 25-key object, `/search/suggestions` uses the
+Algolia autocomplete index, and `POST /api/crawl` stored 50 of 50 listings with zero errors.
 
 Upstream answers are cached in-process with the reference TTLs (search 10 min, listing 30 min,
 categories 7 d, locations 30 d), so repeated calls skip the wire; empty search pages are not
 cached.
 
+## Limits
+
+Scraping is polite by design: one request per second, a retry ladder with backoff, a five-minute
+pause after three consecutive blocks, rotation after 300 requests per exit, a Chrome 149 TLS/HTTP
+fingerprint and `Accept-Language: de-DE`. Details and measurements are in
+[0003](docs/design/bot/0003-scraping-transport-and-anti-block.md).
+
+Without a fixed proxy the app validates community proxy lists from GitHub before using them. These
+proxies are untrusted: any of them can log or modify traffic, so the bot fetches public pages only
+and marks a proxy dead on the first failure. Measured on 2026-12-13: **240 candidates, 0 usable**.
+A paid German proxy or a German host is the practical answer.
+
 ## Not built yet
 
 - A built-in IMAP poller. Inbound email is already supported through `POST /api/inbound/email`, so
-  an IMAP bridge (or any mail provider's inbound webhook) can forward saved-search mails; a
-  first-party poller would remove that hop.
+  an IMAP bridge (or any mail provider's inbound webhook) can forward saved-search mails.
 - A review queue for low-confidence product matches.
 - Notification delivery tests against a local mock channel.
-
-## Anti-block behaviour
-
-Requests go out with a Chrome 149 TLS/HTTP fingerprint (`wreq` + `wreq-util`) and
-`Accept-Language: de-DE,de;q=0.9,...`, matching what the upstream Python scraper does with
-`curl_cffi`.
-
-The retry ladder:
-
-1. 401/403/429 -> the exit is dropped, the block streak increments, the next attempt waits
-   `2s x attempt`.
-2. A 200 page without the `srchresult` container counts as a wall, not an empty search, and feeds
-   the same streak.
-3. Three consecutive blocks pause all scraping for five minutes; further crawls return
-   `429 BLOCKED` immediately instead of hammering.
-4. Transport errors and 5xx retry without touching the streak; other 4xx fail immediately.
-5. After 300 requests through one proxy the client rotates to the next exit.
-
-Measured from a non-German host with no proxy: three attempts over ~8 s, then
-`{"code":"BLOCKED","message":"crawler paused after repeated blocks"}`; a second crawl answers
-immediately. That is the intended behaviour — the block is detected, not papered over.
-
-## Free proxy pool
-
-With no fixed proxy configured, the app downloads community proxy lists from GitHub
-(`TheSpeedX/PROXY-List`, `monosans/proxy-list`, `clarketm/proxy-list`, `roosterkid/openproxylist`),
-validates each candidate by fetching a Kleinanzeigen search page through it, and rotates the ones
-that answer with real results. `GET /api/proxies` shows the working count; `POST /api/proxies/refresh`
-forces a revalidation.
-
-These proxies are untrusted: any of them can log or modify traffic. The bot only fetches public
-listing pages through them, never credentials, and marks a proxy dead on the first failure.
-
-Measured on 2026-12-13 from a non-German host, across six community lists: **240 candidates
-validated, 0 usable**. Free lists are dominated by dead HTTP proxies that cannot reach
-Kleinanzeigen. The pool code is in place for sources that do work, but the practical answer is a
-paid German proxy or running the bot on a German host.
 
 ## Legal note
 

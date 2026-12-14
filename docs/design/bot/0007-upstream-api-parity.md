@@ -1,10 +1,43 @@
-# Upstream API parity
+# Design Doc 0007 — Upstream API parity
 
-Target: the 19 endpoints of [omkarcloud/kleinanzeigen-scraper](https://github.com/omkarcloud/kleinanzeigen-scraper)
-(MIT), served at their path and at `/kleinanzeigen<path>`. The Python repository is the contract;
+Author: Adrian Fernandez
+Created: 2026-12-14
+Status: Accepted
+Reviewers: —
+
+## Objective
+
+Serve the 19 endpoints of [omkarcloud/kleinanzeigen-scraper](https://github.com/omkarcloud/kleinanzeigen-scraper)
+(MIT) at their path and at `/kleinanzeigen<path>`, with the same parameters, response key sets,
+pagination, error envelopes and status codes. The Python repository is the contract;
 `tests/fixtures/upstream/*.json` are real responses from the source it reads.
 
-## Transport
+## Background
+
+The reference is the compatibility target because it is the only documented consumer of the app
+JSON API, and its fixtures are captured from production. Two things made a straight port
+impossible: the reference reads the API, not the site HTML, and it decorates every payload with a
+JAXB wrapper that has to be flattened before it matches the documented key sets. The suite therefore
+runs against saved payloads, and a live smoke run against a German egress checks the wire.
+
+## Goals
+
+- All 19 endpoints, at both mounts, with the reference parameter names and defaults.
+- Identical JSON for every documented object, including key order-independent key sets.
+- Identical validation: every failing field in one 400, same message text, same status codes.
+- Pagination links that are absolute, ordered and re-encoded exactly once.
+- No network in the test suite.
+
+## Non-goals
+
+- Byte-for-byte header or TLS parity with Python. Transport is shared with the crawler and
+  documented in 0003.
+- Re-implementing marshmallow internals. The schema tables are ported, the framework is not.
+- Keeping upstream response quirks that only exist to serve its own examples.
+
+## Design
+
+### Transport
 
 The reference does not scrape HTML for data. It calls the app JSON API:
 
@@ -26,7 +59,7 @@ https://api.kleinanzeigen.de/api
 Similar ads are the only HTML-derived block (`article.aditem` under "Das könnte dich auch
 interessieren").
 
-## Response objects
+### Response objects
 
 | Object | Keys |
 | --- | --- |
@@ -46,14 +79,14 @@ interessieren").
 
 `children` is omitted for location search, nearest and top; present one level deep on details.
 
-## Pagination
+### Pagination
 
 Six listing lists lift the block to the top level: `count, per_page, current_page, total_pages,
 next, previous`. `count` is the upstream total, `total_pages` is `ceil(min(count, 10000) / page_size)`,
 and `next`/`previous` are absolute links built from the raw query with `page` replaced and every
 other parameter preserved in the caller's order, re-encoded with `+` for spaces.
 
-## Caching
+### Caching
 
 Every API answer is memoised in-process with the reference TTLs, so a list of results does not
 refetch the same tree per item and repeated searches stay off the wire:
@@ -71,11 +104,10 @@ refetch the same tree per item and repeated searches stay off the wire:
 | Filters | 3 d |
 | Locations | 30 d |
 
-Empty search pages are not cached, so a query that starts returning results shows them
-immediately. Listing and search calls always hit the API: their payload changes with every
-posting.
+Empty search pages, empty view counts and block pages are not cached, so a query that starts
+returning results shows them immediately.
 
-## Parameters
+### Parameters
 
 - `page` 1..=10000, `page_size` 1..=100, `page * page_size <= 10000`, default 25.
 - `radius` 0..=500, `latitude` -90..90, `longitude` -180..180, latitude and longitude together.
@@ -99,7 +131,7 @@ Vertical mappings (cars, real estate, jobs) are the tables in `kleinanzeigen/sch
 answers `field_counts` instead of `category_counts`, cars echo `make`/`model`, real estate echoes
 `type`.
 
-## Errors
+### Errors
 
 | Case | Status | Body |
 | --- | --- | --- |
@@ -108,7 +140,7 @@ answers `field_counts` instead of `category_counts`, cars echo `make`/`model`, r
 | Missing listing, seller, store, location id | 404 | `{"error": "<upstream message>"}` |
 | Parse, upstream, blocked | 500 | `{"error": "kleinanzeigen <path> failed: <text>"}` |
 
-## Verification
+### Verification
 
 Fixtures from the reference repository are the oracle: `cargo test` must assert exact key sets and
 representative values for every normaliser and every handler, without network access.
@@ -118,3 +150,48 @@ representative values for every normaliser and every handler, without network ac
 real category cards and the Algolia hit shape. Virtual tours and multi-value attributes did not
 occur in the live sample (36 details, ~650 search rows); their fixtures are schema-shaped and
 marked as constructed.
+
+## Alternatives
+
+- Scrape the site HTML like earlier versions did. Rejected: the site serves a bot wall to this
+  egress, and the API payload is richer and already normalised.
+- Re-implement only the endpoints the bot uses. Rejected: the mismatch surfaces as silent shape
+  changes for consumers, and the reference is small enough to port whole.
+- Vendor the Python server behind a sidecar. Rejected: the project is a single binary with no
+  Python runtime to maintain.
+
+## Cross-cutting concerns
+
+- One process: axum, SQLite through SeaORM, background scheduler. No external services.
+- No `sqlx`; hand-written SQL migrations in `migrations/` stay the source of truth.
+- REST plus htmx only, with htmx and uPlot embedded in the binary.
+- Scraping is polite: rate limit, block ladder, gateway pause, proxy support, browser TLS
+  fingerprint, German egress.
+- AI is local only and falls back to the deterministic heuristic, so a model outage never stops
+  the bot.
+- Everything upstream answers goes through the same cached `ApiSource` seam, so tests replace the
+  network with fixtures.
+
+## Migration and rollout
+
+The parity layer is additive: the bot's own `/api/*` routes and the upstream routes share one axum
+state and one database, and the upstream routes are mounted at both paths in one router. The
+contract changed three times during development (crawler moved from HTML to the app API, `Accept
+Language` and app credential headers added, pagination lifted to the top level); each change kept
+the fixture tests green before the live smoke ran.
+
+## Metrics
+
+- 19 endpoints mounted at two paths, 38 routes.
+- 179 tests, including fixture tests for every normaliser and handler and live-captured samples
+  under `tests/fixtures/upstream/live/`.
+- Live smoke: all 19 endpoints answer 200; `/search` returns ~885k results.
+- Cache: repeated categories call 1.16s to 10ms, search 1.06s to 6.7ms on the German host.
+
+## Open questions
+
+- Should the cache live in SQLite so a restart does not refetch the category tree?
+- The reference has no documented contract for rate limits; the current ladder is shared with the
+  crawler. Split them if upstream consumers start hammering the parity endpoints.
+- Virtual tours and multi-value attributes never appeared in the live sample. If a consumer relies
+  on them, capture a real payload and drop the schema-shaped fixture.

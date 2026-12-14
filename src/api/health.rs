@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use crate::error::AppError;
 use crate::state::AppState;
 
-/// Reports process health and the stored listing count.
+/// Diagnostics health: process state plus the stored listing count.
 ///
 /// # Errors
 ///
@@ -23,4 +23,12 @@ pub async fn health(State(state): State<AppState>) -> Result<Json<Value>, AppErr
         "ai": state.config().ai().provider(),
         "proxy": state.config().proxy().is_some(),
     })))
+}
+
+/// Health payload matching the reference server: status plus the endpoint list.
+pub async fn upstream_health() -> Json<Value> {
+    Json(json!({
+        "status": "ok",
+        "endpoints": crate::api::upstream::PATHS,
+    }))
 }

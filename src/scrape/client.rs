@@ -19,6 +19,9 @@ use super::proxy_pool::ProxyPool;
 /// Upstream site root.
 pub const BASE: &str = "https://www.kleinanzeigen.de";
 
+/// Kleinanzeigen app JSON API root, the source the reference implementation reads.
+pub const API_BASE: &str = "https://api.kleinanzeigen.de/api";
+
 /// Language header a German browser sends.
 const ACCEPT_LANGUAGE: &str = "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7";
 
@@ -258,6 +261,31 @@ impl ScrapeClient {
         let detail = self.parser.listing_page(&html, url)?;
         self.guard.record_success();
         Ok(detail)
+    }
+
+    /// Fetches one JSON document from the app API.
+    ///
+    /// Query values are appended verbatim; callers pass upstream tokens (`DATE_DESCENDING`,
+    /// `PRICE_ASCENDING`) rather than friendly names.
+    ///
+    /// # Errors
+    ///
+    /// Returns a blocked, request or parse error, following the same ladder as HTML requests.
+    pub async fn api_json(
+        &self,
+        path: &str,
+        query: &[(String, String)],
+    ) -> Result<serde_json::Value, AppError> {
+        let mut url = Url::parse(&format!("{API_BASE}/{}", path.trim_start_matches('/')))?;
+        if !query.is_empty() {
+            let mut pairs = url.query_pairs_mut();
+            for (key, value) in query {
+                pairs.append_pair(key, value);
+            }
+        }
+        let body = self.get(url.as_str()).await?;
+        serde_json::from_str(&body)
+            .map_err(|error| AppError::Parse(format!("api {path} returned non-JSON: {error}")))
     }
 
     /// Fetches one URL through the retry ladder.

@@ -56,20 +56,20 @@ impl AppError {
         match self {
             Self::NotFound(_) => StatusCode::NOT_FOUND,
             Self::BadRequest(_) | Self::Parse(_) => StatusCode::BAD_REQUEST,
-            Self::Config(_) => StatusCode::INTERNAL_SERVER_ERROR,
-            Self::Database(_) | Self::Http(_) | Self::Ai(_) | Self::Io(_) => {
-                StatusCode::BAD_GATEWAY
-            }
-            Self::Blocked(_) => StatusCode::TOO_MANY_REQUESTS,
+            Self::Config(_)
+            | Self::Database(_)
+            | Self::Http(_)
+            | Self::Ai(_)
+            | Self::Io(_)
+            | Self::Blocked(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let body = Json(json!({
-            "error": { "code": self.code(), "message": self.to_string() }
-        }));
+        // Upstream answers `{"error": "..."}`; the machine code stays available on `AppError`.
+        let body = Json(json!({ "error": self.to_string() }));
         (self.status(), body).into_response()
     }
 }

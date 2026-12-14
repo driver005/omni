@@ -13,18 +13,23 @@ mod listing_extras;
 mod listings;
 mod locations;
 mod notifications;
+mod pagination;
 mod products;
 mod proxies;
+mod refs;
 mod searches;
 mod sellers;
 mod stores;
 mod suggestions;
+mod upstream;
 mod verticals;
 
 /// Mounts every JSON route.
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health::health))
+        .route("/health", get(health::upstream_health))
+        .route("/kleinanzeigen/health", get(health::upstream_health))
         .route("/api/crawl", axum::routing::post(crawl::crawl))
         .route("/api/listings/recent", get(listings::recent))
         .route("/api/listings/batch", get(listing_extras::batch))

@@ -376,6 +376,44 @@ async fn search_validates_its_params() {
 }
 
 #[tokio::test]
+async fn search_collects_every_failing_param() {
+    let api = FakeApi::new();
+    let error = handlers::search(
+        &api,
+        &params(&[("foo", "1"), ("page_size", "101"), ("sort", "sideways")]),
+        "/search",
+        "http://localhost",
+    )
+    .await
+    .expect_err("three bad params");
+    assert_eq!(status_of(&error), 400);
+    match error {
+        UpstreamError::Invalid { entries } => {
+            let pairs: Vec<(&str, &str)> = entries
+                .iter()
+                .map(|(field, message)| (field.as_str(), message.as_str()))
+                .collect();
+            assert_eq!(
+                pairs,
+                vec![
+                    ("foo", "Unknown field."),
+                    (
+                        "page_size",
+                        "Must be greater than or equal to 1 and less than or equal to 100."
+                    ),
+                    (
+                        "sort",
+                        "Must be one of: newest, price_asc, price_desc, distance."
+                    ),
+                ]
+            );
+        }
+        other => panic!("unexpected error: {other:?}"),
+    }
+    assert!(api.calls().is_empty(), "validation must not hit the API");
+}
+
+#[tokio::test]
 async fn suggestions_shape() {
     let api = FakeApi::new().mount("suggestions.json", "suggestions.json");
     let out = handlers::suggestions(&api, &params(&[("query", "fahr"), ("limit", "5")]))

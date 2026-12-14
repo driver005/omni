@@ -51,7 +51,29 @@ interessieren").
 Six listing lists lift the block to the top level: `count, per_page, current_page, total_pages,
 next, previous`. `count` is the upstream total, `total_pages` is `ceil(min(count, 10000) / page_size)`,
 and `next`/`previous` are absolute links built from the raw query with `page` replaced and every
-other parameter preserved.
+other parameter preserved in the caller's order, re-encoded with `+` for spaces.
+
+## Caching
+
+Every API answer is memoised in-process with the reference TTLs, so a list of results does not
+refetch the same tree per item and repeated searches stay off the wire:
+
+| Data | TTL |
+| --- | --- |
+| Search | 10 min |
+| Suggestions | 1 day |
+| Inventory, listing | 30 min |
+| Similar | 2 h |
+| Views | 10 min |
+| Seller | 6 h |
+| Store | 12 h |
+| Categories | 7 d |
+| Filters | 3 d |
+| Locations | 30 d |
+
+Empty search pages are not cached, so a query that starts returning results shows them
+immediately. Listing and search calls always hit the API: their payload changes with every
+posting.
 
 ## Parameters
 
@@ -67,6 +89,12 @@ other parameter preserved.
   stripped.
 - Unknown parameters are rejected.
 
+Validation collects every failing field in one response: the `errors` object lists each field with
+its messages in first-failure order, and `error` joins them with `"; "`. Types, ranges, choices,
+refs, flags, cross-field rules (result window on `page`, unpaired coordinates on `latitude`,
+location with coordinates on `location`, radius or `distance` sort without a place) and `filters`
+syntax all report this way.
+
 Vertical mappings (cars, real estate, jobs) are the tables in `kleinanzeigen/schemas.py`; jobs
 answers `field_counts` instead of `category_counts`, cars echo `make`/`model`, real estate echoes
 `type`.
@@ -76,7 +104,7 @@ answers `field_counts` instead of `category_counts`, cars echo `make`/`model`, r
 | Case | Status | Body |
 | --- | --- | --- |
 | Invalid/unknown params | 400 | `{"error": "Invalid parameters: ...", "errors": {field: [msg]}}` |
-| Bad ref, window, price order, radius without location | 400 | `{"error": "<message>"}` |
+| Price order, model without make, unknown category/location/filter option | 400 | `{"error": "<message>"}` |
 | Missing listing, seller, store, location id | 404 | `{"error": "<upstream message>"}` |
 | Parse, upstream, blocked | 500 | `{"error": "kleinanzeigen <path> failed: <text>"}` |
 

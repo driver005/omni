@@ -1,0 +1,662 @@
+{
+ "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad": {
+  "name": "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad",
+  "declaredType": "com.ebay.ecg.api.spec.v1.schema.ad.Ad",
+  "scope": "jakarta.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "id": "3590657698",
+   "title": "Ford C- Max  1,0 EcoBoost  Business Edition Klima Tüv",
+   "description": "Ford C-Max 1.0 EcoBoost Business Edition - 100 PS - TÜV bis 08&#x2F;2027<br />Zum Verkauf steht ein Ford C-Max 1.0 EcoBoost<br />Business Edition in Schwarz.<br />Fahrzeugdaten:<br />* Baujahr: 2014<br />* Erstzulassung: 10&#x2F;2014<br />* Kilometerstand: 137.330 km<br />* Motor: 1.0 EcoBoost Benzin<br />* Leistung: 100 PS (74 kW)<br />* Getriebe: Schaltgetriebe<br />* Hubraum: 998 ccm<br />* Farbe: Schwarz<br />* Innenausstattung: Stoff<br />* 5 Sitzplätze<br />* 5 Türen<br />* 2 Fahrzeughalter<br />* Euro 5<br />* HU&#x2F;TÜV bis 08&#x2F;2027<br />Zahnriemen bei 127191 km gewechselt<br />Am 05.08.25<br />Laut Vorbesitzer ist das Fahrzeug unfallfrei.<br />Der Ford C-Max bietet viel Platz und eignet sich ideal als Familienauto oder für den Alltag.<br /><br />eine Probefahrt ist nach Absprache gerne möglich. Melden Sie sich einfach, wann es Ihnen zeitlich passen würde, dann können wir ei",
+   "ad-type": "OFFERED",
+   "ad-status": "ACTIVE",
+   "poster-type": "PRIVATE",
+   "seller-account-type": "PRIVATE",
+   "contact-name": "Mavis50",
+   "user-id": "166664732",
+   "user-since-date-time": "2026-09-20T14:13:22.000+0200",
+   "start-date-time": "2026-12-14T13:04:32.000+0100",
+   "last-user-edit-date": "2026-12-11T22:52:31.000+0100",
+   "phone": {},
+   "price": {
+    "currency-iso-code": {
+     "value": "EUR",
+     "localized-label": "€"
+    },
+    "amount": 3500.0,
+    "range-amount": {},
+    "price-type": "SPECIFIED_AMOUNT"
+   },
+   "price-reduction": {
+    "starting-price-in-euro": "3900"
+   },
+   "ad-address": {
+    "street": "",
+    "state": "Mönchengladbach",
+    "zip-code": "41179",
+    "longitude": "6.353676",
+    "latitude": "51.164207",
+    "radius": "3.31",
+    "availability-radius-in-km": {}
+   },
+   "locations": {
+    "location": [
+     {
+      "id-name": "41179",
+      "localized-name": "41179 Mönchengladbach",
+      "longitude": "6.353676",
+      "latitude": "51.164207",
+      "radius": "3.31",
+      "regions": {
+       "region": [
+        {
+         "localized-name": "Nordrhein-Westfalen"
+        }
+       ],
+       "localized-label": "Bundesland"
+      },
+      "location": [],
+      "parent-id": "1957",
+      "children-count": "0",
+      "id": "1960"
+     }
+    ]
+   },
+   "category": {
+    "id-name": "Autos",
+    "localized-name": "Autos",
+    "link": [],
+    "category": [],
+    "parent-id": "210",
+    "has-fake-sub-category": "true",
+    "id": "216"
+   },
+   "attributes": {
+    "attribute": [
+     {
+      "value": [
+       {
+        "value": "ford",
+        "localized-label": "Ford"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.marke",
+      "unit": "",
+      "search-display": "false",
+      "dependent-name": "autos.model",
+      "fake-sub-category": "true",
+      "search-multi-select": "false",
+      "type": "ENUM",
+      "localized-label": "Marke"
+     },
+     {
+      "value": [
+       {
+        "value": "c_max",
+        "localized-label": "C-Max"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.model",
+      "unit": "",
+      "search-display": "false",
+      "parent-name": "autos.marke",
+      "fake-sub-category": "true",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Modell"
+     },
+     {
+      "value": [
+       {
+        "value": "137330",
+        "localized-label": "137.330"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.km",
+      "unit": "km",
+      "search-display": "true",
+      "min-value": "0",
+      "max-value": "2000000",
+      "search-multi-select": "false",
+      "type": "LONG",
+      "localized-label": "Kilometerstand"
+     },
+     {
+      "value": [
+       {
+        "value": "nein",
+        "localized-label": "Unbeschädigtes Fahrzeug"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.schaden",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "false",
+      "type": "ENUM",
+      "localized-label": "Fahrzeugzustand"
+     },
+     {
+      "value": [
+       {
+        "value": "2014-10",
+        "localized-label": "Oktober 2014"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.ezdate",
+      "unit": "",
+      "search-display": "true",
+      "min-value": "1910-01-01",
+      "max-value": "2026-12-14",
+      "date-type": "YEAR_MONTH",
+      "search-multi-select": "false",
+      "type": "DATE",
+      "localized-label": "Erstzulassung"
+     },
+     {
+      "value": [
+       {
+        "value": "benzin",
+        "localized-label": "Benzin"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.fuel",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Kraftstoffart"
+     },
+     {
+      "value": [
+       {
+        "value": "100",
+        "localized-label": "100"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.power",
+      "unit": "PS",
+      "search-display": "false",
+      "min-value": "0",
+      "max-value": "20000",
+      "search-multi-select": "false",
+      "type": "LONG",
+      "localized-label": "Leistung"
+     },
+     {
+      "value": [
+       {
+        "value": "manuell",
+        "localized-label": "Manuell"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.shift",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "false",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Getriebe"
+     },
+     {
+      "value": [
+       {
+        "value": "bus",
+        "localized-label": "Van/Bus"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.typ",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Fahrzeugtyp"
+     },
+     {
+      "value": [
+       {
+        "value": "4_5",
+        "localized-label": "4/5"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.anzahl_tueren",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Anzahl Türen"
+     },
+     {
+      "value": [
+       {
+        "value": "2027-07",
+        "localized-label": "Juli 2027"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.tuevdate",
+      "unit": "",
+      "search-display": "false",
+      "min-value": "2026-12-14",
+      "max-value": "2029-12-14",
+      "date-type": "YEAR_MONTH",
+      "search-multi-select": "false",
+      "type": "DATE",
+      "localized-label": "HU bis"
+     },
+     {
+      "value": [
+       {
+        "value": "4_gruen",
+        "localized-label": "4 (Grün)"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.umweltplakette",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Umweltplakette"
+     },
+     {
+      "value": [
+       {
+        "value": "euro5",
+        "localized-label": "Euro5"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.schadstoffklasse",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Schadstoffklasse"
+     },
+     {
+      "value": [
+       {
+        "value": "schwarz",
+        "localized-label": "Schwarz"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.aussenfarbe",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Außenfarbe"
+     },
+     {
+      "value": [
+       {
+        "value": "stoff",
+        "localized-label": "Stoff"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.material_innenausstattung",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "false",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Material Innenausstattung"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.park_assistant",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "exterior",
+      "group-localized-label": "Außenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Einparkhilfe"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.air_conditioning",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Klimaanlage"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.navi",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Navigationssystem"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.radio_tuner",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Radio/Tuner"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.bluetooth",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Bluetooth"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.seat_heating",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Sitzheizung"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.non_smoking",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Nichtraucher-Fahrzeug"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.abs",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "security_environment",
+      "group-localized-label": "Sicherheit",
+      "type": "BOOLEAN",
+      "localized-label": "Antiblockiersystem (ABS)"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.full_service_history",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "security_environment",
+      "group-localized-label": "Sicherheit",
+      "type": "BOOLEAN",
+      "localized-label": "Scheckheftgepflegt"
+     }
+    ]
+   },
+   "features-active": {
+    "feature-active": [
+     {
+      "name": "AD_MULTI_BUMP_UP",
+      "display": "true"
+     }
+    ]
+   },
+   "pictures": {
+    "picture": [
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/f7/f7454375-0dee-473f-841c-cff9d681bf44?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/f7/f7454375-0dee-473f-841c-cff9d681bf44?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/f7/f7454375-0dee-473f-841c-cff9d681bf44?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/f7/f7454375-0dee-473f-841c-cff9d681bf44?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/f7/f7454375-0dee-473f-841c-cff9d681bf44?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/f7/f7454375-0dee-473f-841c-cff9d681bf44?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     },
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/1c/1ce0f72e-3e77-49e4-a73f-b12291881451?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/1c/1ce0f72e-3e77-49e4-a73f-b12291881451?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/1c/1ce0f72e-3e77-49e4-a73f-b12291881451?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/1c/1ce0f72e-3e77-49e4-a73f-b12291881451?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/1c/1ce0f72e-3e77-49e4-a73f-b12291881451?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/1c/1ce0f72e-3e77-49e4-a73f-b12291881451?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     },
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ff/ff3fa988-90a4-43d9-8736-874d905400a1?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ff/ff3fa988-90a4-43d9-8736-874d905400a1?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ff/ff3fa988-90a4-43d9-8736-874d905400a1?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ff/ff3fa988-90a4-43d9-8736-874d905400a1?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ff/ff3fa988-90a4-43d9-8736-874d905400a1?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ff/ff3fa988-90a4-43d9-8736-874d905400a1?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     }
+    ]
+   },
+   "medias": {
+    "media": []
+   },
+   "documents": {
+    "document": []
+   },
+   "buy-now": {
+    "selected": "false"
+   },
+   "displayoptions": {
+    "reduced-ads-on-vip": "false",
+    "hide-ads-on-vip": "false",
+    "show-ratings": "true",
+    "ad-flagging-enabled": "true",
+    "hide-similard-ads-on-vip": "false",
+    "category-change-allowed": "false",
+    "offer-allowed": "false",
+    "secure-payment-possible": "false",
+    "ad-description-formatting-enabled": "false",
+    "ad-documents-upload-enabled": "false",
+    "display-map-on-vip": "false",
+    "licence-plate-blurring-enabled": "false",
+    "contact-poster-feedback": "",
+    "lead-generation-target": "false",
+    "enable-image-titles": "false",
+    "eligible-for-call-tracking": "false",
+    "contact-button-on-vip": {
+     "value": "true",
+     "action": {
+      "type": "Conversation",
+      "data": ""
+     }
+    },
+    "vip-type": "VIP",
+    "is-new-construction": "false",
+    "show-other-projects": "false",
+    "show-collage": "false",
+    "show-company-logo": "false",
+    "c2c-f2f-offer-possible": "false",
+    "c2c-f2f-buy-now-possible": "false"
+   },
+   "store-id": {},
+   "user-rating": {
+    "averageRating": 0.5
+   },
+   "userBadges": {
+    "badges": [
+     {
+      "name": "rating",
+      "level": "1",
+      "value": ""
+     }
+    ]
+   },
+   "link": [
+    {
+     "href": "https://api.kleinanzeigen.de/api/ads/3590657698",
+     "rel": "self"
+    },
+    {
+     "href": "https://api.kleinanzeigen.de/api/users/166664732/ads/3590657698",
+     "rel": "self-user"
+    },
+    {
+     "href": "https://www.kleinanzeigen.de/s-anzeige/ford-c-max-1-0-ecoboost-business-edition-klima-tuev/3590657698-216-1960",
+     "rel": "self-public-website"
+    }
+   ],
+   "imprint": {}
+  }
+ }
+}

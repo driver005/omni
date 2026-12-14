@@ -1,0 +1,473 @@
+{
+ "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ads": {
+  "name": "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ads",
+  "declaredType": "com.ebay.ecg.api.spec.v1.schema.ad.Ads",
+  "scope": "jakarta.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "ad": [
+    {
+     "id": "3599147958",
+     "title": "Pflegefachkraft (m&#x2F;w&#x2F;d) - Altkönig-Stift",
+     "description": "GEHALT 4350 - 4700 €<br /><br />⭐️BEWIRB DICH JETZT ÜBER FOLGENDEN LINK⭐️<br /><br />➡️ https:&#x2F;&#x2F;jobs.pflegia.de&#x2F;00184943 ⬅️<br /><br />✅ Auf BEWERBEN klicken oder diesen Link kopieren und in den Internet-Browser einfügen ✅<br /><br...",
+     "ad-type": "OFFERED",
+     "ad-status": "ACTIVE",
+     "poster-type": "COMMERCIAL",
+     "seller-account-type": "PRO",
+     "user-id": "136974858",
+     "start-date-time": "2026-12-14T13:05:24.000+0100",
+     "last-user-edit-date": {},
+     "phone": {},
+     "ad-address": {
+      "street": "",
+      "state": "Kronberg im Taunus",
+      "zip-code": "61476",
+      "longitude": "8.511923",
+      "latitude": "50.186234",
+      "radius": "3.03",
+      "availability-radius-in-km": {}
+     },
+     "locations": {
+      "location": [
+       {
+        "id-name": "61476",
+        "localized-name": "61476 Kronberg im Taunus",
+        "radius": "3.03",
+        "regions": {
+         "region": [
+          {
+           "localized-name": "Hessen"
+          }
+         ],
+         "localized-label": "Bundesland"
+        },
+        "location": [],
+        "id": "4531"
+       }
+      ]
+     },
+     "category": {
+      "id-name": "Sozialer_Sektor_Pflege",
+      "localized-name": "Sozialer Sektor & Pflege",
+      "link": [],
+      "category": [],
+      "id": "123"
+     },
+     "labels": {
+      "label": []
+     },
+     "attributes": {
+      "attribute": [
+       {
+        "value": [
+         {
+          "value": "weitere",
+          "localized-label": "Weitere Berufe"
+         }
+        ],
+        "range-value": {},
+        "name": "sozialer_sektor_pflege.art",
+        "unit": "",
+        "search-display": "false",
+        "fake-sub-category": "true",
+        "search-multi-select": "true",
+        "type": "ENUM",
+        "localized-label": "Art"
+       },
+       {
+        "value": [
+         {
+          "value": "27.86",
+          "localized-label": "27,86"
+         }
+        ],
+        "range-value": {},
+        "name": "sozialer_sektor_pflege.wage",
+        "unit": "€",
+        "search-display": "false",
+        "search-multi-select": "false",
+        "precision": "2",
+        "increment": "0.01",
+        "type": "DECIMAL",
+        "localized-label": "Stundenlohn"
+       }
+      ]
+     },
+     "features-active": {
+      "feature-active": []
+     },
+     "pictures": {
+      "picture": [
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2d/2dc25f8a-029b-4ee6-8d41-329161c483c8?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2d/2dc25f8a-029b-4ee6-8d41-329161c483c8?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2d/2dc25f8a-029b-4ee6-8d41-329161c483c8?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2d/2dc25f8a-029b-4ee6-8d41-329161c483c8?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2d/2dc25f8a-029b-4ee6-8d41-329161c483c8?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2d/2dc25f8a-029b-4ee6-8d41-329161c483c8?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       },
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/01/011fc907-f6c1-43ef-94a4-b671bf72bd8f?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/01/011fc907-f6c1-43ef-94a4-b671bf72bd8f?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/01/011fc907-f6c1-43ef-94a4-b671bf72bd8f?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/01/011fc907-f6c1-43ef-94a4-b671bf72bd8f?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/01/011fc907-f6c1-43ef-94a4-b671bf72bd8f?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/01/011fc907-f6c1-43ef-94a4-b671bf72bd8f?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       },
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/e8/e8f340c9-7098-43a7-bf82-fb92df8c720e?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/e8/e8f340c9-7098-43a7-bf82-fb92df8c720e?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/e8/e8f340c9-7098-43a7-bf82-fb92df8c720e?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/e8/e8f340c9-7098-43a7-bf82-fb92df8c720e?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/e8/e8f340c9-7098-43a7-bf82-fb92df8c720e?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/e8/e8f340c9-7098-43a7-bf82-fb92df8c720e?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       }
+      ]
+     },
+     "medias": {
+      "media": []
+     },
+     "documents": {
+      "document": []
+     },
+     "buy-now": {
+      "selected": "false"
+     },
+     "displayoptions": {
+      "reduced-ads-on-vip": "true",
+      "hide-ads-on-vip": "true",
+      "show-ratings": "true",
+      "ad-flagging-enabled": "true",
+      "hide-similard-ads-on-vip": "true",
+      "category-change-allowed": "true",
+      "offer-allowed": "false",
+      "secure-payment-possible": "false",
+      "ad-description-formatting-enabled": "true",
+      "ad-documents-upload-enabled": "true",
+      "display-map-on-vip": "false",
+      "licence-plate-blurring-enabled": "false",
+      "contact-poster-feedback": "",
+      "lead-generation-target": "false",
+      "enable-image-titles": "false",
+      "eligible-for-call-tracking": "false",
+      "contact-button-on-vip": {
+       "value": "true",
+       "action": {
+        "type": "Conversation",
+        "data": ""
+       }
+      },
+      "vip-type": "VIP",
+      "is-new-construction": "false",
+      "show-other-projects": "false",
+      "show-collage": "false",
+      "show-company-logo": "false",
+      "c2c-f2f-offer-possible": "false",
+      "c2c-f2f-buy-now-possible": "false"
+     },
+     "store-id": "137793",
+     "store-title": "Pflegejobs - Finde deinen Traumjob in der Pflege!",
+     "store-url-extension": "pflegejobs-in-deiner-naehe",
+     "link": [
+      {
+       "href": "https://api.kleinanzeigen.de/api/ads/3599147958",
+       "rel": "self"
+      },
+      {
+       "href": "https://api.kleinanzeigen.de/api/users/136974858/ads/3599147958",
+       "rel": "self-user"
+      },
+      {
+       "href": "https://www.kleinanzeigen.de/s-anzeige/pflegefachkraft-m-w-d-altkoenig-stift/3599147958-123-4531",
+       "rel": "self-public-website"
+      }
+     ],
+     "imprint": {}
+    },
+    {
+     "id": "3599147926",
+     "title": "Reinigungskraft (m&#x2F;w&#x2F;d) mit Erfahrung in der Büroreinigung",
+     "description": "​Wir suchen ab sofort zuverlässiges und motiviertes Reinigungspersonal (m&#x2F;w&#x2F;d) mit Erfahrung in der Büroreinigung für feste, zentrale Objekte in Berlin.<br />​Deine Einsätze finden unter der Woche am Abend sowie am Samstag ganztägig statt,...",
+     "ad-type": "WANTED",
+     "ad-status": "ACTIVE",
+     "poster-type": "PRIVATE",
+     "seller-account-type": "PRIVATE",
+     "user-id": "24285454",
+     "start-date-time": "2026-12-14T13:05:23.000+0100",
+     "last-user-edit-date": {},
+     "phone": {},
+     "ad-address": {
+      "street": "",
+      "state": "Steglitz",
+      "zip-code": "12169",
+      "longitude": "13.339803",
+      "latitude": "52.45553",
+      "radius": "0.87",
+      "availability-radius-in-km": {}
+     },
+     "locations": {
+      "location": [
+       {
+        "id-name": "12169",
+        "localized-name": "12169 Steglitz",
+        "radius": "0.87",
+        "regions": {
+         "region": [
+          {
+           "localized-name": "Berlin"
+          }
+         ],
+         "localized-label": "Bundesland"
+        },
+        "location": [],
+        "id": "3420"
+       }
+      ]
+     },
+     "category": {
+      "id-name": "Bau_Handwerk_Produktion",
+      "localized-name": "Bau, Handwerk & Produktion",
+      "link": [],
+      "category": [],
+      "id": "111"
+     },
+     "labels": {
+      "label": []
+     },
+     "attributes": {
+      "attribute": [
+       {
+        "value": [
+         {
+          "value": "weitere",
+          "localized-label": "Weitere Berufe"
+         }
+        ],
+        "range-value": {},
+        "name": "bau_handwerk_produktion.art",
+        "unit": "",
+        "search-display": "false",
+        "fake-sub-category": "true",
+        "search-multi-select": "true",
+        "type": "ENUM",
+        "localized-label": "Art"
+       },
+       {
+        "value": [
+         {
+          "value": "15",
+          "localized-label": "15"
+         }
+        ],
+        "range-value": {},
+        "name": "bau_handwerk_produktion.wage",
+        "unit": "€",
+        "search-display": "false",
+        "search-multi-select": "false",
+        "precision": "2",
+        "increment": "0.01",
+        "type": "DECIMAL",
+        "localized-label": "Stundenlohn"
+       },
+       {
+        "value": [
+         {
+          "value": "with_work_experience",
+          "localized-label": "Mit Berufserfahrung"
+         }
+        ],
+        "range-value": {},
+        "name": "bau_handwerk_produktion.work_experience",
+        "unit": "",
+        "search-display": "false",
+        "fake-sub-category": "false",
+        "search-multi-select": "false",
+        "type": "ENUM",
+        "localized-label": "Berufserfahrung"
+       }
+      ]
+     },
+     "features-active": {
+      "feature-active": []
+     },
+     "pictures": {
+      "picture": [
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ac/aca16c5d-77d5-432c-8540-fbb0dedf81f2?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ac/aca16c5d-77d5-432c-8540-fbb0dedf81f2?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ac/aca16c5d-77d5-432c-8540-fbb0dedf81f2?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ac/aca16c5d-77d5-432c-8540-fbb0dedf81f2?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ac/aca16c5d-77d5-432c-8540-fbb0dedf81f2?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ac/aca16c5d-77d5-432c-8540-fbb0dedf81f2?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       }
+      ]
+     },
+     "medias": {
+      "media": []
+     },
+     "documents": {
+      "document": []
+     },
+     "buy-now": {
+      "selected": "false"
+     },
+     "displayoptions": {
+      "reduced-ads-on-vip": "false",
+      "hide-ads-on-vip": "false",
+      "show-ratings": "true",
+      "ad-flagging-enabled": "true",
+      "hide-similard-ads-on-vip": "false",
+      "category-change-allowed": "true",
+      "offer-allowed": "false",
+      "secure-payment-possible": "false",
+      "ad-description-formatting-enabled": "false",
+      "ad-documents-upload-enabled": "false",
+      "display-map-on-vip": "false",
+      "licence-plate-blurring-enabled": "false",
+      "contact-poster-feedback": "",
+      "lead-generation-target": "false",
+      "enable-image-titles": "false",
+      "eligible-for-call-tracking": "false",
+      "contact-button-on-vip": {
+       "value": "true",
+       "action": {
+        "type": "Conversation",
+        "data": ""
+       }
+      },
+      "vip-type": "VIP",
+      "is-new-construction": "false",
+      "show-other-projects": "false",
+      "show-collage": "false",
+      "show-company-logo": "false",
+      "c2c-f2f-offer-possible": "false",
+      "c2c-f2f-buy-now-possible": "false"
+     },
+     "store-id": {},
+     "store-title": {},
+     "store-url-extension": {},
+     "link": [
+      {
+       "href": "https://api.kleinanzeigen.de/api/ads/3599147926",
+       "rel": "self"
+      },
+      {
+       "href": "https://api.kleinanzeigen.de/api/users/24285454/ads/3599147926",
+       "rel": "self-user"
+      },
+      {
+       "href": "https://www.kleinanzeigen.de/s-anzeige/reinigungskraft-m-w-d-mit-erfahrung-in-der-bueroreinigung/3599147926-111-3420",
+       "rel": "self-public-website"
+      }
+     ],
+     "imprint": {}
+    }
+   ],
+   "paging": {
+    "numFound": "516033",
+    "exactNumFound": "true"
+   },
+   "ads-search-histograms": {
+    "ads-category-histogram": {
+     "ads-category": [
+      {
+       "value": "516033",
+       "id": "102"
+      },
+      {
+       "value": "12609",
+       "id": "118"
+      },
+      {
+       "value": "83193",
+       "id": "111"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

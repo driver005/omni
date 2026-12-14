@@ -1,0 +1,534 @@
+{
+ "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad": {
+  "name": "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad",
+  "declaredType": "com.ebay.ecg.api.spec.v1.schema.ad.Ad",
+  "scope": "jakarta.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "id": "3329395074",
+   "title": "Neubau EFH auf wundervoll ruhigem Grundstück Neuburg&#x2F;D. Ortsteil",
+   "description": "Dieses Neubauprojekt soll nach Käuferwünschen auf einem wundervoll ruhigen Grundstück im Ortsteil Rödenhof (Neuburg&#x2F;Donau) entstehen. Geplant ist ein Einfamilienhaus mit ca. 140 m² Wohnfläche auf 2 Etagen ohne Keller, schlüsselfertig in KfW-40-Bauweise. Baumaterialien können noch ausgesucht werden. Ob Massivbauweise oder Bauweise in Holz, hier können wir flexibel reagieren. Natürlich kann man über Eigenleistungen auch Kosten einsparen.\n\nGerne stehen wir für ausführliche Gespräche zu vielen Details zur Verfügung. Melden Sie sich einfach bei uns, Herr Jopp: Telefon 0172&#x2F;68 54 126",
+   "ad-type": "OFFERED",
+   "ad-status": "ACTIVE",
+   "poster-type": "COMMERCIAL",
+   "seller-account-type": "PRO",
+   "contact-name": "Andreas Jopp",
+   "user-id": "45551476",
+   "user-since-date-time": "2017-02-24T15:37:34.000+0100",
+   "start-date-time": "2026-12-14T13:04:33.000+0100",
+   "last-user-edit-date": "2026-02-17T23:18:23.000+0100",
+   "phone": "01726854126",
+   "price": {
+    "currency-iso-code": {
+     "value": "EUR",
+     "localized-label": "€"
+    },
+    "amount": 659500.0,
+    "range-amount": {},
+    "price-type": "SPECIFIED_AMOUNT"
+   },
+   "ad-address": {
+    "street": "Rödenhof",
+    "state": "Neuburg a.d. Donau",
+    "zip-code": "86633",
+    "longitude": "11.2231",
+    "latitude": "48.7205",
+    "radius": "1.0",
+    "availability-radius-in-km": {}
+   },
+   "locations": {
+    "location": [
+     {
+      "id-name": "86633",
+      "localized-name": "86633 Neuburg a.d. Donau",
+      "longitude": "11.18875",
+      "latitude": "48.73026",
+      "radius": "5.53",
+      "regions": {
+       "region": [
+        {
+         "localized-name": "Bayern"
+        }
+       ],
+       "localized-label": "Bundesland"
+      },
+      "location": [],
+      "parent-id": "6603",
+      "children-count": "0",
+      "id": "6611"
+     }
+    ]
+   },
+   "category": {
+    "id-name": "Haus_kaufen",
+    "localized-name": "Häuser zum Kauf",
+    "link": [],
+    "category": [],
+    "parent-id": "195",
+    "has-fake-sub-category": "false",
+    "id": "208"
+   },
+   "attributes": {
+    "attribute": [
+     {
+      "value": [
+       {
+        "value": "140",
+        "localized-label": "140"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.qm",
+      "unit": "m²",
+      "search-display": "true",
+      "search-multi-select": "false",
+      "precision": "2",
+      "increment": "0.01",
+      "type": "DECIMAL",
+      "localized-label": "Wohnfläche"
+     },
+     {
+      "value": [
+       {
+        "value": "4",
+        "localized-label": "4"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.zimmer",
+      "unit": "Zimmer",
+      "search-display": "true",
+      "search-multi-select": "false",
+      "precision": "1",
+      "increment": "0.5",
+      "type": "DECIMAL",
+      "localized-label": "Zimmer"
+     },
+     {
+      "value": [
+       {
+        "value": "3",
+        "localized-label": "3"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.schlafzimmer",
+      "unit": "Zimmer",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "precision": "1",
+      "increment": "0.5",
+      "type": "DECIMAL",
+      "localized-label": "Schlafzimmer"
+     },
+     {
+      "value": [
+       {
+        "value": "2",
+        "localized-label": "2"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.badezimmer",
+      "unit": "Zimmer",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "precision": "1",
+      "increment": "0.5",
+      "type": "DECIMAL",
+      "localized-label": "Badezimmer"
+     },
+     {
+      "value": [
+       {
+        "value": "550",
+        "localized-label": "550"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.grundstuecksflaeche",
+      "unit": "m²",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "precision": "2",
+      "increment": "0.01",
+      "type": "DECIMAL",
+      "localized-label": "Grundstücksfläche"
+     },
+     {
+      "value": [
+       {
+        "value": "2026-10",
+        "localized-label": "Oktober 2026"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.verfuegbardate",
+      "unit": "",
+      "search-display": "false",
+      "min-value": "2026-12-14",
+      "max-value": "2029-12-14",
+      "date-type": "YEAR_MONTH",
+      "search-multi-select": "false",
+      "type": "DATE",
+      "localized-label": "Verfügbar ab"
+     },
+     {
+      "value": [
+       {
+        "value": "einfamilienhaus",
+        "localized-label": "Einfamilienhaus freistehend"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.haustyp",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Haustyp"
+     },
+     {
+      "value": [
+       {
+        "value": "2",
+        "localized-label": "2"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.anzahl_etagen",
+      "unit": "Etagen",
+      "search-display": "false",
+      "min-value": "0",
+      "max-value": "100",
+      "search-multi-select": "false",
+      "type": "LONG",
+      "localized-label": "Etagen"
+     },
+     {
+      "value": [
+       {
+        "value": "2026",
+        "localized-label": "2026"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.baujahr",
+      "unit": "",
+      "search-display": "false",
+      "min-value": "1000",
+      "max-value": "2026",
+      "search-multi-select": "false",
+      "type": "LONG",
+      "localized-label": "Baujahr"
+     },
+     {
+      "value": [
+       {
+        "value": "nein",
+        "localized-label": "Keine zusätzliche Käuferprovision"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.provision",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "false",
+      "type": "ENUM",
+      "localized-label": "Provision"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.terrace",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "house_configuration",
+      "group-localized-label": "Hausausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Terrasse"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.bathtub",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "house_configuration",
+      "group-localized-label": "Hausausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Badewanne"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.guest_wc",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "house_configuration",
+      "group-localized-label": "Hausausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Gäste-WC"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.barrier_free",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "house_configuration",
+      "group-localized-label": "Hausausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Stufenloser Zugang"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.floor_heating",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "house_configuration",
+      "group-localized-label": "Hausausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Fußbodenheizung"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.new_building",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "general_options",
+      "group-localized-label": "Allgemeine Merkmale",
+      "type": "BOOLEAN",
+      "localized-label": "Neubau"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.loft",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "general_options",
+      "group-localized-label": "Allgemeine Merkmale",
+      "type": "BOOLEAN",
+      "localized-label": "Dachboden"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.garage",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "general_options",
+      "group-localized-label": "Allgemeine Merkmale",
+      "type": "BOOLEAN",
+      "localized-label": "Garage/Stellplatz"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "haus_kaufen.garden",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "general_options",
+      "group-localized-label": "Allgemeine Merkmale",
+      "type": "BOOLEAN",
+      "localized-label": "Garten/-mitnutzung"
+     }
+    ]
+   },
+   "features-active": {
+    "feature-active": []
+   },
+   "pictures": {
+    "picture": [
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/59/59b7440b-d842-46ee-ac64-ae004e75149f?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/59/59b7440b-d842-46ee-ac64-ae004e75149f?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/59/59b7440b-d842-46ee-ac64-ae004e75149f?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/59/59b7440b-d842-46ee-ac64-ae004e75149f?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/59/59b7440b-d842-46ee-ac64-ae004e75149f?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/59/59b7440b-d842-46ee-ac64-ae004e75149f?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     },
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ca/ca584747-a6b0-4c4c-ac7c-755cb8023092?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ca/ca584747-a6b0-4c4c-ac7c-755cb8023092?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ca/ca584747-a6b0-4c4c-ac7c-755cb8023092?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ca/ca584747-a6b0-4c4c-ac7c-755cb8023092?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ca/ca584747-a6b0-4c4c-ac7c-755cb8023092?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ca/ca584747-a6b0-4c4c-ac7c-755cb8023092?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     }
+    ]
+   },
+   "medias": {
+    "media": []
+   },
+   "documents": {
+    "document": [
+     {
+      "link": {
+       "href": "https://dl.kleinanzeigen-user-content.de/dokumente/67599585-5121-472a-b5f7-67bca2ec768a.pdf"
+      },
+      "title": "Lageplan Grundstück Rödenhof ND 550 qm Jan 2026"
+     }
+    ]
+   },
+   "buy-now": {
+    "selected": "false"
+   },
+   "displayoptions": {
+    "reduced-ads-on-vip": "true",
+    "hide-ads-on-vip": "true",
+    "show-ratings": "false",
+    "ad-flagging-enabled": "true",
+    "hide-similard-ads-on-vip": "true",
+    "category-change-allowed": "true",
+    "offer-allowed": "false",
+    "secure-payment-possible": "false",
+    "ad-description-formatting-enabled": "true",
+    "ad-documents-upload-enabled": "true",
+    "display-map-on-vip": "true",
+    "licence-plate-blurring-enabled": "false",
+    "contact-poster-feedback": "Deine Nachricht wurde erfolgreich gesendet. Die weitere Unterhaltung findet per E-Mail statt und erscheint nicht als Nachricht hier in der App. Du erhältst eine E-Mail als Kopie deiner Nachricht.",
+    "lead-generation-target": "false",
+    "enable-image-titles": "true",
+    "eligible-for-call-tracking": "false",
+    "contact-button-on-vip": {
+     "value": "true",
+     "action": {
+      "type": "Conversation",
+      "data": ""
+     }
+    },
+    "vip-type": "VIP",
+    "is-new-construction": "false",
+    "show-other-projects": "false",
+    "show-collage": "false",
+    "show-company-logo": "false",
+    "c2c-f2f-offer-possible": "false",
+    "c2c-f2f-buy-now-possible": "false"
+   },
+   "store-id": "199164",
+   "userBadges": {
+    "badges": []
+   },
+   "link": [
+    {
+     "href": "https://api.kleinanzeigen.de/api/ads/3329395074",
+     "rel": "self"
+    },
+    {
+     "href": "https://api.kleinanzeigen.de/api/users/45551476/ads/3329395074",
+     "rel": "self-user"
+    },
+    {
+     "href": "https://api.kleinanzeigen.de/api/partners/26880/ads/26880:35d57632-6b2a-4ff7-875e-af84adefcc3e",
+     "rel": "self-partner"
+    },
+    {
+     "href": "https://www.kleinanzeigen.de/s-anzeige/neubau-efh-auf-wundervoll-ruhigem-grundstueck-neuburg-d-ortsteil/3329395074-208-6611",
+     "rel": "self-public-website"
+    }
+   ],
+   "imprint": "aurum Immobilien-Service GmbH & Co. KG\r\nGewerbestr. 7\r\n86669 Untermaxfeld\r\n\r\nTelefon: +49 (0)8454 / 911 620\r\nTelefax: +49 (0)8454 / 911 623\r\n\r\nE-Mail: info@aurum-immo.de\r\n\r\nRegistergericht: Amtsgericht Ingolstadt\r\nRegisternummer: HRA 2113\r\n\r\nDie aurum Immobilien-Service GmbH & Co. KG wird vertreten durch die persönlich haftende Gesellschafterin: aurum Beteiligungs GmbH, Registergericht: Amtsgerich"
+  }
+ }
+}

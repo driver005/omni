@@ -1,0 +1,696 @@
+{
+ "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad": {
+  "name": "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad",
+  "declaredType": "com.ebay.ecg.api.spec.v1.schema.ad.Ad",
+  "scope": "jakarta.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "id": "3599147690",
+   "title": "BMW X3 xDrive20d -",
+   "description": "BMW X3 M-Paket. xDrive 2.L Diesel 184 PS. Motor Dreht Startet Nicht . Vermutlich Steuerkette Ursprung. Fahrertür Beschädigt, Außenspiegel links Beschädigt. Sehe Bilder , unseriöse Angebot wird sofort Blockiert. !!! Festpreis.\n\nSUV&#x2F;Geländewagen&#x2F;Pickup\nGebrauchtfahrzeug\nBeschädigt\nHubraum: 1995 cm&sup3;\nAnzahl der Türen: 4&#x2F;5 Türen\nAnzahl Sitzplätze: 5\nSchadstoffklasse: Euro5\nUmweltplakette: --\nAnzahl der Fahrzeughalter: --\nHU: --\nFarbe: Schwarz Metallic\nFarbe (Hersteller): --\nInnenausstattung: Teilleder\nFarbe der Innenausstattung: Schwarz\nAirbags: Front-, Seiten- und weitere Airbags\nAnhängerkupplung: Anhängerkupplung fest\nRadio: Tuner&#x2F;Radio, Radio DAB\nTagfahrlicht (Art): LED-Tagfahrlicht\n\nAusstattung\nABS, Allwetterreifen, Armlehne, Berganfahrassistent, Bluetooth, Bordcomputer, CD-Spieler, ESP, Elektr. Fensterheber, Elektr. Seitenspiegel, Elektr. Wegfahrsperre, Freisprec",
+   "ad-type": "OFFERED",
+   "ad-status": "ACTIVE",
+   "poster-type": "PRIVATE",
+   "seller-account-type": "PRIVATE",
+   "contact-name": "Privater Anbieter",
+   "user-id": "169098940",
+   "user-since-date-time": "2026-12-14T13:05:07.000+0100",
+   "start-date-time": "2026-12-14T13:05:07.000+0100",
+   "last-user-edit-date": "2026-12-14T13:05:07.000+0100",
+   "phone": {},
+   "price": {
+    "currency-iso-code": {
+     "value": "EUR",
+     "localized-label": "€"
+    },
+    "amount": 4000.0,
+    "range-amount": {},
+    "price-type": "SPECIFIED_AMOUNT"
+   },
+   "ad-address": {
+    "street": "",
+    "state": "Mitte",
+    "zip-code": "90429",
+    "longitude": "11.052556",
+    "latitude": "49.45118",
+    "radius": "1.14",
+    "availability-radius-in-km": {}
+   },
+   "locations": {
+    "location": [
+     {
+      "id-name": "90429",
+      "localized-name": "90429 Mitte",
+      "longitude": "11.052556",
+      "latitude": "49.45118",
+      "radius": "1.14",
+      "regions": {
+       "region": [
+        {
+         "localized-name": "Bayern"
+        }
+       ],
+       "localized-label": "Bundesland"
+      },
+      "location": [],
+      "parent-id": "6844",
+      "children-count": "0",
+      "id": "6831"
+     }
+    ]
+   },
+   "category": {
+    "id-name": "Autos",
+    "localized-name": "Autos",
+    "link": [],
+    "category": [],
+    "parent-id": "210",
+    "has-fake-sub-category": "true",
+    "id": "216"
+   },
+   "attributes": {
+    "attribute": [
+     {
+      "value": [
+       {
+        "value": "bmw",
+        "localized-label": "BMW"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.marke",
+      "unit": "",
+      "search-display": "false",
+      "dependent-name": "autos.model",
+      "fake-sub-category": "true",
+      "search-multi-select": "false",
+      "type": "ENUM",
+      "localized-label": "Marke"
+     },
+     {
+      "value": [
+       {
+        "value": "x3",
+        "localized-label": "X3"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.model",
+      "unit": "",
+      "search-display": "false",
+      "parent-name": "autos.marke",
+      "fake-sub-category": "true",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Modell"
+     },
+     {
+      "value": [
+       {
+        "value": "219000",
+        "localized-label": "219.000"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.km",
+      "unit": "km",
+      "search-display": "true",
+      "min-value": "0",
+      "max-value": "2000000",
+      "search-multi-select": "false",
+      "type": "LONG",
+      "localized-label": "Kilometerstand"
+     },
+     {
+      "value": [
+       {
+        "value": "ja",
+        "localized-label": "Beschädigtes Fahrzeug"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.schaden",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "false",
+      "type": "ENUM",
+      "localized-label": "Fahrzeugzustand"
+     },
+     {
+      "value": [
+       {
+        "value": "2012-07",
+        "localized-label": "Juli 2012"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.ezdate",
+      "unit": "",
+      "search-display": "true",
+      "min-value": "1910-01-01",
+      "max-value": "2026-12-14",
+      "date-type": "YEAR_MONTH",
+      "search-multi-select": "false",
+      "type": "DATE",
+      "localized-label": "Erstzulassung"
+     },
+     {
+      "value": [
+       {
+        "value": "diesel",
+        "localized-label": "Diesel"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.fuel",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Kraftstoffart"
+     },
+     {
+      "value": [
+       {
+        "value": "184",
+        "localized-label": "184"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.power",
+      "unit": "PS",
+      "search-display": "false",
+      "min-value": "0",
+      "max-value": "20000",
+      "search-multi-select": "false",
+      "type": "LONG",
+      "localized-label": "Leistung"
+     },
+     {
+      "value": [
+       {
+        "value": "manuell",
+        "localized-label": "Manuell"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.shift",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "false",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Getriebe"
+     },
+     {
+      "value": [
+       {
+        "value": "suv",
+        "localized-label": "SUV/Geländewagen"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.typ",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Fahrzeugtyp"
+     },
+     {
+      "value": [
+       {
+        "value": "4_5",
+        "localized-label": "4/5"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.anzahl_tueren",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Anzahl Türen"
+     },
+     {
+      "value": [
+       {
+        "value": "euro5",
+        "localized-label": "Euro5"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.schadstoffklasse",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Schadstoffklasse"
+     },
+     {
+      "value": [
+       {
+        "value": "schwarz",
+        "localized-label": "Schwarz"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.aussenfarbe",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Außenfarbe"
+     },
+     {
+      "value": [
+       {
+        "value": "teilleder",
+        "localized-label": "Teilleder"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.material_innenausstattung",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "false",
+      "group-name": "vehicle_details",
+      "group-localized-label": "Fahrzeugdetails",
+      "type": "ENUM",
+      "localized-label": "Material Innenausstattung"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.trailer_coupling",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "exterior",
+      "group-localized-label": "Außenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Anhängerkupplung"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.park_assistant",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "exterior",
+      "group-localized-label": "Außenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Einparkhilfe"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.alluminium_rims",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "exterior",
+      "group-localized-label": "Außenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Leichtmetallfelgen"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.xenon_led_light",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "exterior",
+      "group-localized-label": "Außenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Xenon-/LED-Scheinwerfer"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.air_conditioning",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Klimaanlage"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.navi",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Navigationssystem"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.radio_tuner",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Radio/Tuner"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.bluetooth",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Bluetooth"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.handsfree_speaker",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Freisprecheinrichtung"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.sunroof",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Schiebedach/Panoramadach"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.seat_heating",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Sitzheizung"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.speed_control",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "interior",
+      "group-localized-label": "Innenausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Tempomat"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "autos.abs",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "security_environment",
+      "group-localized-label": "Sicherheit",
+      "type": "BOOLEAN",
+      "localized-label": "Antiblockiersystem (ABS)"
+     }
+    ]
+   },
+   "features-active": {
+    "feature-active": []
+   },
+   "pictures": {
+    "picture": [
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/96/964d8337-e049-4756-aedb-beb0381a537e?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/96/964d8337-e049-4756-aedb-beb0381a537e?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/96/964d8337-e049-4756-aedb-beb0381a537e?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/96/964d8337-e049-4756-aedb-beb0381a537e?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/96/964d8337-e049-4756-aedb-beb0381a537e?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/96/964d8337-e049-4756-aedb-beb0381a537e?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     },
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ec/ec226469-09e5-4df5-a68a-77353701024c?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ec/ec226469-09e5-4df5-a68a-77353701024c?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ec/ec226469-09e5-4df5-a68a-77353701024c?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ec/ec226469-09e5-4df5-a68a-77353701024c?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ec/ec226469-09e5-4df5-a68a-77353701024c?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ec/ec226469-09e5-4df5-a68a-77353701024c?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     },
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8e/8eee3d12-4406-40f4-aaa0-e320978e7918?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8e/8eee3d12-4406-40f4-aaa0-e320978e7918?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8e/8eee3d12-4406-40f4-aaa0-e320978e7918?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8e/8eee3d12-4406-40f4-aaa0-e320978e7918?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8e/8eee3d12-4406-40f4-aaa0-e320978e7918?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8e/8eee3d12-4406-40f4-aaa0-e320978e7918?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     }
+    ]
+   },
+   "medias": {
+    "media": [
+     {
+      "title": "Video-Rundgang",
+      "media-link": {
+       "href": "https://media.kleinanzeigen.de/video/rundgang-3599147690.mp4",
+       "type": "VIDEO"
+      }
+     },
+     {
+      "title": "360 Grad Ansicht",
+      "media-link": {
+       "href": "https://img.kleinanzeigen.de/api/v1/tour/360/index.html",
+       "type": "VIRTUAL_TOUR"
+      }
+     }
+    ]
+   },
+   "documents": {
+    "document": []
+   },
+   "buy-now": {
+    "selected": "false"
+   },
+   "displayoptions": {
+    "reduced-ads-on-vip": "false",
+    "hide-ads-on-vip": "false",
+    "show-ratings": "true",
+    "ad-flagging-enabled": "true",
+    "hide-similard-ads-on-vip": "false",
+    "category-change-allowed": "true",
+    "offer-allowed": "false",
+    "secure-payment-possible": "false",
+    "ad-description-formatting-enabled": "false",
+    "ad-documents-upload-enabled": "false",
+    "display-map-on-vip": "false",
+    "licence-plate-blurring-enabled": "false",
+    "contact-poster-feedback": "Deine Nachricht wurde erfolgreich gesendet. Die weitere Unterhaltung findet per E-Mail statt und erscheint nicht als Nachricht hier in der App, da die Anfrage über einen mobile.de Verkäufer stattfindet.",
+    "lead-generation-target": "false",
+    "enable-image-titles": "false",
+    "eligible-for-call-tracking": "false",
+    "contact-button-on-vip": {
+     "value": "true",
+     "action": {
+      "type": "Conversation",
+      "data": ""
+     }
+    },
+    "vip-type": "VIP",
+    "is-new-construction": "false",
+    "show-other-projects": "false",
+    "show-collage": "false",
+    "show-company-logo": "false",
+    "c2c-f2f-offer-possible": "false",
+    "c2c-f2f-buy-now-possible": "false"
+   },
+   "store-id": {},
+   "userBadges": {
+    "badges": []
+   },
+   "link": [
+    {
+     "href": "https://api.kleinanzeigen.de/api/ads/3599147690",
+     "rel": "self"
+    },
+    {
+     "href": "https://api.kleinanzeigen.de/api/users/169098940/ads/3599147690",
+     "rel": "self-user"
+    },
+    {
+     "href": "https://api.kleinanzeigen.de/api/partners/6/ads/61489545275552",
+     "rel": "self-partner"
+    },
+    {
+     "href": "https://www.kleinanzeigen.de/s-anzeige/bmw-x3-xdrive20d-/3599147690-216-6831",
+     "rel": "self-public-website"
+    }
+   ],
+   "imprint": {}
+  }
+ }
+}

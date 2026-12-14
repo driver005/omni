@@ -22,7 +22,7 @@ use super::links::SearchLink;
 use super::lookup;
 use super::normalize;
 use super::params::{
-    Params, AD_TYPES, BATCH_MAX, CAR_BODY_TYPES, CAR_COLORS, CAR_CONDITIONS, CAR_FUELS,
+    Errors, Params, AD_TYPES, BATCH_MAX, CAR_BODY_TYPES, CAR_COLORS, CAR_CONDITIONS, CAR_FUELS,
     CAR_TRANSMISSIONS, DEFAULT_PAGE_SIZE, INVENTORY_SORTS, JOB_FIELDS, PAGE_SIZE_MAX,
     REAL_ESTATE_FEATURES, REAL_ESTATE_TYPES, SELLER_TYPES, SORTS, VIEWS_MAX, WINDOW,
 };
@@ -340,7 +340,7 @@ fn pagination_block(
         page,
         normalize::total_pages(total, page_size, WINDOW),
         path,
-        &params.links_map(),
+        &params.links_ordered(),
     );
     pagination.next = pagination.next.map(|link| format!("{origin}{link}"));
     pagination.previous = pagination.previous.map(|link| format!("{origin}{link}"));
@@ -568,21 +568,89 @@ fn vertical_fields(params: &Params) -> Result<Vertical, UpstreamError> {
     })
 }
 
-fn check_place(vertical: &Vertical) -> Result<(), UpstreamError> {
-    if vertical.location.is_none() {
-        if vertical.radius.is_some() {
-            return Err(UpstreamError::client("radius needs a location.".to_owned()));
-        }
-        if vertical.sort == "distance" {
-            return Err(UpstreamError::client(
-                "sort=distance needs a location.".to_owned(),
-            ));
-        }
+/// Runs one up-front schema pass and answers every field it rejected.
+///
+/// After a pass succeeds the extraction below it cannot fail, so it keeps using `?`.
+fn schema(pass: impl FnOnce(&mut Errors)) -> Result<(), UpstreamError> {
+    let mut errors = Errors::new();
+    pass(&mut errors);
+    errors.finish()
+}
+
+/// Records the place rules of a vertical: `radius` and `sort=distance` need a location.
+fn check_place(vertical: &Vertical, errors: &mut Errors) {
+    if vertical.location.is_some() {
+        return;
     }
-    Ok(())
+    if vertical.radius.is_some() {
+        errors.field("radius", "radius needs a location.");
+    }
+    if vertical.sort == "distance" {
+        errors.field("sort", "sort=distance needs a location.");
+    }
+}
+
+/// Shared schema of the three verticals: the place rules and the page window.
+fn vertical_schema(params: &Params, errors: &mut Errors) -> Vertical {
+    let vertical = Vertical {
+        query: errors.optional(params.text("query", 200)),
+        location: errors.optional(params.location("location")),
+        radius: errors.optional(params.float("radius", Some(0.0), Some(500.0))),
+        seller_type: errors.optional(params.choice("seller_type", SELLER_TYPES)),
+        sort: errors
+            .optional(params.choice("sort", SORTS))
+            .unwrap_or_else(|| "newest".to_owned()),
+        page: errors
+            .optional(params.integer("page", 1, WINDOW))
+            .unwrap_or(1),
+        page_size: errors
+            .optional(params.integer("page_size", 1, PAGE_SIZE_MAX))
+            .unwrap_or(DEFAULT_PAGE_SIZE),
+    };
+    check_place(&vertical, errors);
+    errors.check(params.check_window(vertical.page, vertical.page_size));
+    vertical
+}
+
+/// Schema of the two listing filters of `seller_listings` / `store_listings`.
+fn inventory_schema(params: &Params, errors: &mut Errors) {
+    let _ = errors.optional(params.text("query", 200));
+    let _ = errors.optional(params.category("category"));
+    let _ = errors.optional(params.price("min_price"));
+    let _ = errors.optional(params.price("max_price"));
+    let _ = errors.optional(params.choice("sort", INVENTORY_SORTS));
+    let page = errors
+        .optional(params.integer("page", 1, WINDOW))
+        .unwrap_or(1);
+    let page_size = errors
+        .optional(params.integer("page_size", 1, PAGE_SIZE_MAX))
+        .unwrap_or(DEFAULT_PAGE_SIZE);
+    errors.check(params.check_window(page, page_size));
+}
+
+/// Schema of one required ref: `field` must be present and resolvable.
+fn required_ref<T>(
+    params: &Params,
+    errors: &mut Errors,
+    field: &str,
+    resolve: impl FnOnce(&Params, &str) -> Result<Option<T>, UpstreamError>,
+) {
+    if params.present(field) {
+        let _ = errors.optional(resolve(params, field));
+    } else {
+        errors.field(field, "Missing data for required field.");
+    }
 }
 
 // ---- listings -------------------------------------------------------------------------------
+
+/// Schema of `/listings/details`: one required listing ref.
+fn details_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["listing"]));
+        let _ = errors.record(params.listing("listing"));
+    })
+}
 
 /// `/listings/details`: everything about one listing, including views and the seller profile.
 ///
@@ -593,7 +661,7 @@ pub async fn details<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["listing"])?;
+    details_schema(params)?;
     let listing_id = params.listing("listing")?;
     let mut item = ad(source, &listing_id).await?;
     let user_id = item
@@ -613,6 +681,15 @@ pub async fn details<S: ApiSource + ?Sized>(
     Ok(item)
 }
 
+/// Schema of `/search/suggestions`: a required keyword and an optional size.
+fn suggestions_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["query", "limit"]));
+        let _ = errors.record(params.required_text("query", 100));
+        let _ = errors.optional(params.integer("limit", 1, 20));
+    })
+}
+
 /// `/search/suggestions`: search-box completions for a partial keyword.
 ///
 /// # Errors
@@ -622,7 +699,7 @@ pub async fn suggestions<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["query", "limit"])?;
+    suggestions_schema(params)?;
     let query = params.required_text("query", 100)?;
     let limit = params.integer("limit", 1, 20)?.unwrap_or(10);
     let raw = source
@@ -633,6 +710,65 @@ pub async fn suggestions<S: ApiSource + ?Sized>(
         "query": query,
         "suggestions": normalize::suggestions(&raw),
     }))
+}
+
+/// Schema of `/search`: every field rule plus the place rules a search link can invalidate.
+fn search_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(SEARCH_ALLOWED));
+        let link = match errors.optional(params.search_query("query", 600)) {
+            Some(QueryRef::Link(link)) => *link,
+            _ => SearchLink::default(),
+        };
+        let _ = errors.optional(params.category("category"));
+        let location = errors.optional(params.location("location"));
+        let _ = errors.record(params.filters("filters"));
+        let page = errors
+            .optional(params.integer("page", 1, WINDOW))
+            .or_else(|| link.page.map(i64::from))
+            .unwrap_or(1);
+        let page_size = errors
+            .optional(params.integer("page_size", 1, PAGE_SIZE_MAX))
+            .unwrap_or(DEFAULT_PAGE_SIZE);
+        let sort = errors
+            .optional(params.choice("sort", SORTS))
+            .or_else(|| link.sort.clone())
+            .unwrap_or_else(|| "newest".to_owned());
+        let radius = errors
+            .optional(params.float("radius", Some(0.0), Some(500.0)))
+            .or(link.radius);
+        let _ = errors.optional(params.price("min_price"));
+        let _ = errors.optional(params.price("max_price"));
+        let _ = errors.optional(params.flag("free_only"));
+        let _ = errors.optional(params.choice("seller_type", SELLER_TYPES));
+        let _ = errors.optional(params.choice("ad_type", AD_TYPES));
+        let _ = errors.optional(params.flag("has_shipping"));
+        let _ = errors.optional(params.flag("has_photos"));
+        let _ = errors.optional(params.flag("buy_now_only"));
+        let _ = errors.optional(params.flag("include_top_ads"));
+        let latitude = errors.optional(params.float("latitude", Some(-90.0), Some(90.0)));
+        let longitude = errors.optional(params.float("longitude", Some(-180.0), Some(180.0)));
+        if latitude.is_none() != longitude.is_none() {
+            errors.field("latitude", "Pass latitude and longitude together.");
+        }
+        let has_place = location.is_some() || link.location_id.is_some() || latitude.is_some();
+        if location.is_some() && latitude.is_some() {
+            errors.field("location", "Pass either location or latitude + longitude.");
+        }
+        if radius.is_some() && !has_place {
+            errors.field(
+                "radius",
+                "radius needs a location (or latitude + longitude).",
+            );
+        }
+        if sort == "distance" && !has_place {
+            errors.field(
+                "sort",
+                "sort=distance needs a location (or latitude + longitude).",
+            );
+        }
+        errors.check(params.check_window(page, page_size));
+    })
 }
 
 /// `/search`: listings matching keywords and / or filters. `query` also takes a search link.
@@ -646,7 +782,7 @@ pub async fn search<S: ApiSource + ?Sized>(
     path: &str,
     origin: &str,
 ) -> Result<Value, UpstreamError> {
-    params.only(SEARCH_ALLOWED)?;
+    search_schema(params)?;
     let (keywords, link) = match params.search_query("query", 600)? {
         Some(QueryRef::Keywords(text)) => (Some(text), SearchLink::default()),
         Some(QueryRef::Link(link)) => (link.query.clone(), *link),
@@ -768,6 +904,31 @@ pub async fn search<S: ApiSource + ?Sized>(
     Ok(Value::Object(out))
 }
 
+/// Schema of `/cars/search`: the shared vertical rules plus the car fields.
+fn cars_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(CARS_ALLOWED));
+        let _ = vertical_schema(params, errors);
+        let _ = errors.optional(params.text("make", 60));
+        let _ = errors.optional(params.text("model", 60));
+        let _ = errors.optional(params.choice("fuel", CAR_FUELS));
+        let _ = errors.optional(params.choice("transmission", CAR_TRANSMISSIONS));
+        let _ = errors.optional(params.choice("body_type", CAR_BODY_TYPES));
+        let _ = errors.optional(params.choice("color", CAR_COLORS));
+        let _ = errors.optional(params.choice("condition", CAR_CONDITIONS));
+        let _ = errors.optional(params.integer("min_year", 1910, 2100));
+        let _ = errors.optional(params.integer("max_year", 1910, 2100));
+        let _ = errors.optional(params.integer("min_mileage", 0, 2_000_000));
+        let _ = errors.optional(params.integer("max_mileage", 0, 2_000_000));
+        let _ = errors.optional(params.integer("min_power", 0, 20_000));
+        let _ = errors.optional(params.integer("max_power", 0, 20_000));
+        let _ = errors.optional(params.price("min_price"));
+        let _ = errors.optional(params.price("max_price"));
+        let _ = errors.optional(params.flag("has_photos"));
+        let _ = errors.record(params.filters("filters"));
+    })
+}
+
 /// `/cars/search`: used cars by make, model, year, mileage, power, fuel and condition.
 ///
 /// # Errors
@@ -779,7 +940,7 @@ pub async fn cars<S: ApiSource + ?Sized>(
     path: &str,
     origin: &str,
 ) -> Result<Value, UpstreamError> {
-    params.only(CARS_ALLOWED)?;
+    cars_schema(params)?;
     let vertical = vertical_fields(params)?;
     let make = params.text("make", 60)?;
     let model = params.text("model", 60)?;
@@ -798,7 +959,6 @@ pub async fn cars<S: ApiSource + ?Sized>(
     let max_price = params.price("max_price")?;
     let has_photos = params.flag("has_photos")?;
     let extra = params.filters("filters")?;
-    check_place(&vertical)?;
     if model.is_some() && make.is_none() {
         return Err(UpstreamError::client(
             "model needs make (e.g. make=bmw&model=3er).".to_owned(),
@@ -845,7 +1005,6 @@ pub async fn cars<S: ApiSource + ?Sized>(
     if let Some(reference) = &vertical.location {
         args.location_id = Some(lookup::location_id(source, reference).await?);
     }
-    params.check_window(args.page, args.page_size)?;
     let outcome = run_search(source, args).await?;
     let mut out = Map::new();
     out.insert("query".to_owned(), json!(vertical.query));
@@ -878,6 +1037,29 @@ pub async fn cars<S: ApiSource + ?Sized>(
     Ok(Value::Object(out))
 }
 
+/// Schema of `/real-estate/search`: the shared vertical rules plus the property fields.
+fn real_estate_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(REAL_ESTATE_ALLOWED));
+        let _ = vertical_schema(params, errors);
+        let _ = errors.optional(params.choice("type", REAL_ESTATE_TYPES));
+        let _ = errors.optional(params.price("min_price"));
+        let _ = errors.optional(params.price("max_price"));
+        let _ = errors.optional(params.float("min_rooms", Some(0.0), None));
+        let _ = errors.optional(params.float("max_rooms", Some(0.0), None));
+        let _ = errors.optional(params.float("min_area", Some(0.0), None));
+        let _ = errors.optional(params.float("max_area", Some(0.0), None));
+        let _ = errors.optional(params.float("min_plot_area", Some(0.0), None));
+        let _ = errors.optional(params.float("max_plot_area", Some(0.0), None));
+        let _ = errors.optional(params.integer("min_year_built", 1, 2100));
+        let _ = errors.optional(params.integer("max_year_built", 1, 2100));
+        let _ = errors.optional(params.text("property_type", 60));
+        let _ = errors.optional(params.comma_list("features", REAL_ESTATE_FEATURES, 10));
+        let _ = errors.optional(params.flag("has_photos"));
+        let _ = errors.record(params.filters("filters"));
+    })
+}
+
 /// `/real-estate/search`: flats and houses to rent or buy.
 ///
 /// # Errors
@@ -889,7 +1071,7 @@ pub async fn real_estate<S: ApiSource + ?Sized>(
     path: &str,
     origin: &str,
 ) -> Result<Value, UpstreamError> {
-    params.only(REAL_ESTATE_ALLOWED)?;
+    real_estate_schema(params)?;
     let vertical = vertical_fields(params)?;
     let kind = params
         .choice("type", REAL_ESTATE_TYPES)?
@@ -908,7 +1090,6 @@ pub async fn real_estate<S: ApiSource + ?Sized>(
     let features = params.comma_list("features", REAL_ESTATE_FEATURES, 10)?;
     let has_photos = params.flag("has_photos")?;
     let extra = params.filters("filters")?;
-    check_place(&vertical)?;
     let (category_id, prefix) = REAL_ESTATE
         .iter()
         .find(|(name, _, _)| *name == kind)
@@ -960,7 +1141,6 @@ pub async fn real_estate<S: ApiSource + ?Sized>(
     if let Some(reference) = &vertical.location {
         args.location_id = Some(lookup::location_id(source, reference).await?);
     }
-    params.check_window(args.page, args.page_size)?;
     let outcome = run_search(source, args).await?;
     let mut out = Map::new();
     out.insert("type".to_owned(), json!(kind));
@@ -986,6 +1166,16 @@ pub async fn real_estate<S: ApiSource + ?Sized>(
     Ok(Value::Object(out))
 }
 
+/// Schema of `/jobs/search`: the shared vertical rules plus the job fields.
+fn jobs_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(JOBS_ALLOWED));
+        let _ = vertical_schema(params, errors);
+        let _ = errors.optional(params.choice("field", JOB_FIELDS));
+        let _ = errors.optional(params.choice("ad_type", AD_TYPES));
+    })
+}
+
 /// `/jobs/search`: job listings by keyword, field of work and place.
 ///
 /// # Errors
@@ -997,11 +1187,10 @@ pub async fn jobs<S: ApiSource + ?Sized>(
     path: &str,
     origin: &str,
 ) -> Result<Value, UpstreamError> {
-    params.only(JOBS_ALLOWED)?;
+    jobs_schema(params)?;
     let vertical = vertical_fields(params)?;
     let field = params.choice("field", JOB_FIELDS)?;
     let ad_type = params.choice("ad_type", AD_TYPES)?;
-    check_place(&vertical)?;
     let category_id = field.unwrap_or_else(|| JOBS_CATEGORY.to_owned());
     let mut args = SearchArgs {
         keywords: vertical.query.clone(),
@@ -1018,7 +1207,6 @@ pub async fn jobs<S: ApiSource + ?Sized>(
     if let Some(reference) = &vertical.location {
         args.location_id = Some(lookup::location_id(source, reference).await?);
     }
-    params.check_window(args.page, args.page_size)?;
     let outcome = run_search(source, args).await?;
     let mut out = Map::new();
     out.insert("query".to_owned(), json!(vertical.query));
@@ -1047,6 +1235,14 @@ pub async fn jobs<S: ApiSource + ?Sized>(
     Ok(Value::Object(out))
 }
 
+/// Schema of `/listings/details/batch`: up to twenty listing refs.
+fn batch_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["listings"]));
+        let _ = errors.record(params.listings("listings", BATCH_MAX));
+    })
+}
+
 /// `/listings/details/batch`: up to twenty listings; missing ones land in `not_found`.
 ///
 /// # Errors
@@ -1056,7 +1252,7 @@ pub async fn batch<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["listings"])?;
+    batch_schema(params)?;
     let listings = params.listings("listings", BATCH_MAX)?;
     let views = views_quiet(source, &listings).await;
     let mut found = Vec::new();
@@ -1078,6 +1274,14 @@ pub async fn batch<S: ApiSource + ?Sized>(
     }))
 }
 
+/// Schema of `/listings/similar`: one required listing ref.
+fn similar_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["listing"]));
+        let _ = errors.record(params.listing("listing"));
+    })
+}
+
 /// `/listings/similar`: the site's "Das könnte dich auch interessieren" listings, each in full.
 ///
 /// # Errors
@@ -1087,7 +1291,7 @@ pub async fn similar<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["listing"])?;
+    similar_schema(params)?;
     let listing_id = params.listing("listing")?;
     ad(source, &listing_id).await?;
     let missing = format!("Listing {listing_id} not found on Kleinanzeigen (deleted or expired)");
@@ -1129,6 +1333,14 @@ pub async fn similar<S: ApiSource + ?Sized>(
     }))
 }
 
+/// Schema of `/listings/views`: up to fifty listing refs.
+fn views_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["listings"]));
+        let _ = errors.record(params.listings("listings", VIEWS_MAX));
+    })
+}
+
 /// `/listings/views`: view counts of up to fifty listings, in the order asked.
 ///
 /// # Errors
@@ -1138,7 +1350,7 @@ pub async fn views<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["listings"])?;
+    views_schema(params)?;
     let listings = params.listings("listings", VIEWS_MAX)?;
     let counts = view_counts(source, &listings).await?;
     let rows: Vec<Value> = listings
@@ -1156,6 +1368,14 @@ pub async fn views<S: ApiSource + ?Sized>(
 
 // ---- sellers / stores -----------------------------------------------------------------------
 
+/// Schema of `/sellers/profile`: one required seller ref.
+fn seller_profile_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["seller"]));
+        let _ = errors.record(params.seller("seller"));
+    })
+}
+
 /// `/sellers/profile`: a seller's public profile.
 ///
 /// # Errors
@@ -1165,9 +1385,18 @@ pub async fn seller_profile<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["seller"])?;
+    seller_profile_schema(params)?;
     let seller = params.seller("seller")?;
     seller_item(source, &seller).await
+}
+
+/// Schema of `/sellers/listings`: the seller ref plus the listing filters.
+fn seller_listings_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(SELLER_LISTINGS_ALLOWED));
+        let _ = errors.record(params.seller("seller"));
+        inventory_schema(params, errors);
+    })
 }
 
 /// `/sellers/listings`: a seller's current listings, optionally narrowed.
@@ -1181,7 +1410,7 @@ pub async fn seller_listings<S: ApiSource + ?Sized>(
     path: &str,
     origin: &str,
 ) -> Result<Value, UpstreamError> {
-    params.only(SELLER_LISTINGS_ALLOWED)?;
+    seller_listings_schema(params)?;
     let seller_id = params.seller("seller")?;
     let query = params.text("query", 200)?;
     let category = params.category("category")?;
@@ -1198,7 +1427,6 @@ pub async fn seller_listings<S: ApiSource + ?Sized>(
     let page_size = params
         .integer("page_size", 1, PAGE_SIZE_MAX)?
         .unwrap_or(DEFAULT_PAGE_SIZE);
-    params.check_window(page, page_size)?;
     let outcome = run_search(
         source,
         SearchArgs {
@@ -1245,6 +1473,14 @@ pub async fn seller_listings<S: ApiSource + ?Sized>(
     Ok(Value::Object(out))
 }
 
+/// Schema of `/stores/profile`: one required store ref.
+fn store_profile_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["store"]));
+        let _ = errors.record(params.store("store"));
+    })
+}
+
 /// `/stores/profile`: a commercial store page plus the owner's seller profile.
 ///
 /// # Errors
@@ -1254,7 +1490,7 @@ pub async fn store_profile<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["store"])?;
+    store_profile_schema(params)?;
     let reference = params.store("store")?;
     let raw = lookup::store_raw(source, &reference).await?;
     let mut item = normalize::store(&raw)
@@ -1279,6 +1515,15 @@ pub async fn store_profile<S: ApiSource + ?Sized>(
     Ok(item)
 }
 
+/// Schema of `/stores/listings`: the store ref plus the listing filters.
+fn store_listings_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(STORE_LISTINGS_ALLOWED));
+        let _ = errors.record(params.store("store"));
+        inventory_schema(params, errors);
+    })
+}
+
 /// `/stores/listings`: a store's current listings, optionally narrowed.
 ///
 /// # Errors
@@ -1290,7 +1535,7 @@ pub async fn store_listings<S: ApiSource + ?Sized>(
     path: &str,
     origin: &str,
 ) -> Result<Value, UpstreamError> {
-    params.only(STORE_LISTINGS_ALLOWED)?;
+    store_listings_schema(params)?;
     let reference = params.store("store")?;
     let store_id = lookup::store_id(source, &reference).await?;
     let query = params.text("query", 200)?;
@@ -1308,7 +1553,6 @@ pub async fn store_listings<S: ApiSource + ?Sized>(
     let page_size = params
         .integer("page_size", 1, PAGE_SIZE_MAX)?
         .unwrap_or(DEFAULT_PAGE_SIZE);
-    params.check_window(page, page_size)?;
     let outcome = run_search(
         source,
         SearchArgs {
@@ -1348,6 +1592,14 @@ pub async fn store_listings<S: ApiSource + ?Sized>(
 
 // ---- reference data -------------------------------------------------------------------------
 
+/// Schema of `/categories`: one optional category ref.
+fn categories_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["category"]));
+        let _ = errors.optional(params.category("category"));
+    })
+}
+
 /// `/categories`: the category tree, or the subtree under one category.
 ///
 /// # Errors
@@ -1357,7 +1609,7 @@ pub async fn categories<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["category"])?;
+    categories_schema(params)?;
     match params.category("category")? {
         Some(reference) => {
             let id = lookup::category_id(source, &reference).await?;
@@ -1386,6 +1638,14 @@ pub async fn categories<S: ApiSource + ?Sized>(
     }
 }
 
+/// Schema of `/categories/filters`: one required category ref.
+fn category_filters_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["category"]));
+        required_ref(params, errors, "category", Params::category);
+    })
+}
+
 /// `/categories/filters`: the filters a category supports.
 ///
 /// # Errors
@@ -1395,7 +1655,7 @@ pub async fn category_filters<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["category"])?;
+    category_filters_schema(params)?;
     let Some(reference) = params.category("category")? else {
         return Err(UpstreamError::invalid(
             "category",
@@ -1414,6 +1674,15 @@ pub async fn category_filters<S: ApiSource + ?Sized>(
     }))
 }
 
+/// Schema of `/locations/search`: a required keyword and an optional size.
+fn location_search_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["query", "limit"]));
+        let _ = errors.record(params.required_text("query", 100));
+        let _ = errors.optional(params.integer("limit", 1, 50));
+    })
+}
+
 /// `/locations/search`: cities, districts and postal codes matching a name or postal code.
 ///
 /// # Errors
@@ -1423,7 +1692,7 @@ pub async fn location_search<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["query", "limit"])?;
+    location_search_schema(params)?;
     let query = params.required_text("query", 100)?;
     let limit = params.integer("limit", 1, 50)?.unwrap_or(20) as usize;
     let raw = fetch::api(
@@ -1445,6 +1714,14 @@ pub async fn location_search<S: ApiSource + ?Sized>(
     }))
 }
 
+/// Schema of `/locations/details`: one required location ref.
+fn location_details_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["location"]));
+        required_ref(params, errors, "location", Params::location);
+    })
+}
+
 /// `/locations/details`: one location with its coordinates and direct children.
 ///
 /// # Errors
@@ -1454,7 +1731,7 @@ pub async fn location_details<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["location"])?;
+    location_details_schema(params)?;
     let Some(reference) = params.location("location")? else {
         return Err(UpstreamError::invalid(
             "location",
@@ -1483,6 +1760,15 @@ pub async fn location_details<S: ApiSource + ?Sized>(
     Ok(item)
 }
 
+/// Schema of `/locations/nearest`: both coordinates, each in range.
+fn location_nearest_schema(params: &Params) -> Result<(), UpstreamError> {
+    schema(|errors| {
+        errors.check(params.only(&["latitude", "longitude"]));
+        let _ = errors.record(params.required_float("latitude", Some(-90.0), Some(90.0)));
+        let _ = errors.record(params.required_float("longitude", Some(-180.0), Some(180.0)));
+    })
+}
+
 /// `/locations/nearest`: the location (postal-code area) a coordinate falls in.
 ///
 /// # Errors
@@ -1492,7 +1778,7 @@ pub async fn location_nearest<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
 ) -> Result<Value, UpstreamError> {
-    params.only(&["latitude", "longitude"])?;
+    location_nearest_schema(params)?;
     let latitude = params.required_float("latitude", Some(-90.0), Some(90.0))?;
     let longitude = params.required_float("longitude", Some(-180.0), Some(180.0))?;
     let raw = fetch::api(
@@ -1519,7 +1805,7 @@ pub async fn location_nearest<S: ApiSource + ?Sized>(
 ///
 /// # Errors
 ///
-/// Returns an upstream error when the list cannot be read.
+/// Returns a validation error for unknown params and an upstream error when the list cannot be read.
 pub async fn top_locations<S: ApiSource + ?Sized>(
     source: &S,
     params: &Params,
@@ -1550,8 +1836,8 @@ fn scope(path: &str, result: Result<Value, UpstreamError>) -> Result<Value, Upst
     })
 }
 
-fn source_of(state: &AppState) -> ClientSource {
-    ClientSource::new(Arc::clone(state.scraper()))
+fn source_of(state: &AppState) -> Arc<ClientSource> {
+    Arc::clone(state.upstream())
 }
 
 fn path_of(uri: &Uri) -> String {

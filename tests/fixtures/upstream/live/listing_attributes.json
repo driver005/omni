@@ -1,0 +1,321 @@
+{
+ "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad": {
+  "name": "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad",
+  "declaredType": "com.ebay.ecg.api.spec.v1.schema.ad.Ad",
+  "scope": "jakarta.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "id": "3384937847",
+   "title": "Vermietete Anlage im top-sanierten Altbau mit Stellplatz, Balkon, Fußbodenheizung in 1A-Lage",
+   "description": "Diese attraktive, vermietete 3-Zimmer-Eigentumswohnung mit Balkon im DG (2.OG) verbindet den unverwechselbaren Charme eines klassischen Altbaus mit zeitgemäßem Wohnkomfort. Auf rund 123,14 m² Wohn- und Nutzfläche inkl. Ausbaureserve entfaltet sich ein großzügiger, klar strukturierter Grundriss.\n\nBereits beim Betreten der Wohnung wird deutlich: Hier steht Raum im Mittelpunkt. G...\n\nNähere Informationen zu dieser Immobilie finden Sie im Exposé auf unserer Website www.immo-konzepte.de\nWir freuen uns, von Ihnen zu hören.\n\n# Ausstattung\nEckdaten:\n- repräsentatives Treppenhaus mit Ausgang zum Hinterhof\n- das Haus (Bj 1910) wurde in den Jahren 2015 komplett und hochwertig kernsaniert (u.a. Fußbodenheizung, Holzfenster)\n- gut geschnittener Grundriss\n- Wohnzimmer, Schlafzimmer + Terrasse (1.OG WE3 + DG WE1) bzw Balkon (EG WE5 + 7)\n- Küche mit moderner Einbauküche\n- Bad mit Fenster, Dusche + Wanne",
+   "ad-type": "OFFERED",
+   "ad-status": "ACTIVE",
+   "poster-type": "COMMERCIAL",
+   "seller-account-type": "PRO",
+   "contact-name": "IMMO-KONZEPTE - Immobilien GmbH - Carsten C. Rönndahl",
+   "user-id": "8957283",
+   "user-since-date-time": "2012-02-23T14:28:07.000+0100",
+   "start-date-time": "2026-12-14T13:04:59.000+0100",
+   "last-user-edit-date": "2026-11-21T16:23:48.000+0100",
+   "phone": "00493853020060",
+   "price": {
+    "currency-iso-code": {
+     "value": "EUR",
+     "localized-label": "€"
+    },
+    "amount": {},
+    "range-amount": {},
+    "price-type": "PLEASE_CONTACT"
+   },
+   "ad-address": {
+    "street": "Goethestraße 83",
+    "state": "Altstadt",
+    "zip-code": "19053",
+    "longitude": "11.4103",
+    "latitude": "53.626686",
+    "radius": "1.0",
+    "availability-radius-in-km": {}
+   },
+   "locations": {
+    "location": [
+     {
+      "id-name": "19053",
+      "localized-name": "19053 Altstadt",
+      "longitude": "11.408534",
+      "latitude": "53.62494",
+      "radius": "4.06",
+      "regions": {
+       "region": [
+        {
+         "localized-name": "Mecklenburg-Vorpommern"
+        }
+       ],
+       "localized-label": "Bundesland"
+      },
+      "location": [],
+      "parent-id": "16497",
+      "children-count": "0",
+      "id": "284"
+     }
+    ]
+   },
+   "category": {
+    "id-name": "Wohnung_kaufen",
+    "localized-name": "Eigentumswohnungen",
+    "link": [],
+    "category": [],
+    "parent-id": "195",
+    "has-fake-sub-category": "false",
+    "id": "196"
+   },
+   "attributes": {
+    "attribute": [
+     {
+      "value": [
+       {
+        "value": "81.93",
+        "localized-label": "81,93"
+       }
+      ],
+      "range-value": {},
+      "name": "wohnung_kaufen.qm",
+      "unit": "m²",
+      "search-display": "true",
+      "search-multi-select": "false",
+      "precision": "2",
+      "increment": "0.01",
+      "type": "DECIMAL",
+      "localized-label": "Wohnfläche"
+     },
+     {
+      "value": [
+       {
+        "value": "dachgeschosswohnung",
+        "localized-label": "Dachgeschosswohnung"
+       }
+      ],
+      "range-value": {},
+      "name": "wohnung_kaufen.wohnungstyp",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Wohnungstyp"
+     },
+     {
+      "value": [
+       {
+        "value": "1910",
+        "localized-label": "1910"
+       }
+      ],
+      "range-value": {},
+      "name": "wohnung_kaufen.baujahr",
+      "unit": "",
+      "search-display": "false",
+      "min-value": "1000",
+      "max-value": "2026",
+      "search-multi-select": "false",
+      "type": "LONG",
+      "localized-label": "Baujahr"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "wohnung_kaufen.balcony",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "apartment_configuration",
+      "group-localized-label": "Wohnungsausstattung",
+      "type": "BOOLEAN",
+      "localized-label": "Balkon"
+     },
+     {
+      "value": [
+       {
+        "value": "true",
+        "localized-label": "true"
+       }
+      ],
+      "range-value": {},
+      "name": "wohnung_kaufen.rented",
+      "unit": "",
+      "search-display": "false",
+      "search-multi-select": "false",
+      "group-name": "general_options",
+      "group-localized-label": "Allgemeine Merkmale",
+      "type": "BOOLEAN",
+      "localized-label": "Aktuell vermietet"
+     }
+    ]
+   },
+   "features-active": {
+    "feature-active": []
+   },
+   "pictures": {
+    "picture": [
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/b8/b87d5992-3bb2-414c-8e18-4db41f378890?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/b8/b87d5992-3bb2-414c-8e18-4db41f378890?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/b8/b87d5992-3bb2-414c-8e18-4db41f378890?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/b8/b87d5992-3bb2-414c-8e18-4db41f378890?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/b8/b87d5992-3bb2-414c-8e18-4db41f378890?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/b8/b87d5992-3bb2-414c-8e18-4db41f378890?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "title": "1190_Titelbild",
+      "tags": {}
+     },
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2a/2a4eb94e-4bf2-47cf-93c6-5c39469db541?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2a/2a4eb94e-4bf2-47cf-93c6-5c39469db541?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2a/2a4eb94e-4bf2-47cf-93c6-5c39469db541?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2a/2a4eb94e-4bf2-47cf-93c6-5c39469db541?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2a/2a4eb94e-4bf2-47cf-93c6-5c39469db541?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/2a/2a4eb94e-4bf2-47cf-93c6-5c39469db541?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "title": "1190_Titelbild ohne",
+      "tags": {}
+     },
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/94/9428ffdf-c7fc-451b-b8fd-b67b5309672a?rule=$_0.JPG",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/94/9428ffdf-c7fc-451b-b8fd-b67b5309672a?rule=$_2.JPG",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/94/9428ffdf-c7fc-451b-b8fd-b67b5309672a?rule=$_1.JPG",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/94/9428ffdf-c7fc-451b-b8fd-b67b5309672a?rule=$_59.JPG",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/94/9428ffdf-c7fc-451b-b8fd-b67b5309672a?rule=$_57.JPG",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/94/9428ffdf-c7fc-451b-b8fd-b67b5309672a?rule=$_{imageId}.JPG",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "title": "2 OG rechts",
+      "tags": {}
+     }
+    ]
+   },
+   "medias": {
+    "media": []
+   },
+   "documents": {
+    "document": []
+   },
+   "buy-now": {
+    "selected": "false"
+   },
+   "displayoptions": {
+    "reduced-ads-on-vip": "true",
+    "hide-ads-on-vip": "true",
+    "show-ratings": "false",
+    "ad-flagging-enabled": "true",
+    "hide-similard-ads-on-vip": "true",
+    "category-change-allowed": "true",
+    "offer-allowed": "false",
+    "secure-payment-possible": "false",
+    "ad-description-formatting-enabled": "true",
+    "ad-documents-upload-enabled": "false",
+    "display-map-on-vip": "true",
+    "licence-plate-blurring-enabled": "false",
+    "contact-poster-feedback": "Deine Nachricht wurde erfolgreich gesendet. Die weitere Unterhaltung findet per E-Mail statt und erscheint nicht als Nachricht hier in der App. Du erhältst eine E-Mail als Kopie deiner Nachricht.",
+    "lead-generation-target": "false",
+    "enable-image-titles": "true",
+    "eligible-for-call-tracking": "false",
+    "contact-button-on-vip": {
+     "value": "true",
+     "action": {
+      "type": "Conversation",
+      "data": ""
+     }
+    },
+    "vip-type": "VIP",
+    "is-new-construction": "false",
+    "show-other-projects": "false",
+    "show-collage": "false",
+    "show-company-logo": "false",
+    "c2c-f2f-offer-possible": "false",
+    "c2c-f2f-buy-now-possible": "false"
+   },
+   "store-id": "135976",
+   "userBadges": {
+    "badges": []
+   },
+   "link": [
+    {
+     "href": "https://api.kleinanzeigen.de/api/ads/3384937847",
+     "rel": "self"
+    },
+    {
+     "href": "https://api.kleinanzeigen.de/api/users/8957283/ads/3384937847",
+     "rel": "self-user"
+    },
+    {
+     "href": "https://api.kleinanzeigen.de/api/partners/48742/ads/1190_5",
+     "rel": "self-partner"
+    },
+    {
+     "href": "https://www.kleinanzeigen.de/s-anzeige/vermietete-anlage-im-top-sanierten-altbau-mit-stellplatz-balkon-fussbodenheizung-in-1a-lage/3384937847-196-284",
+     "rel": "self-public-website"
+    }
+   ],
+   "imprint": "IMMO-KONZEPTE-Immobilien GmbH\r\nJahnstr. 10\r\n19055 Schwerin\r\n\r\nTel: +49 385 3020060\r\nFax: +49 385 30200622\r\n\r\nE-Mail: info@immo-konzepte.de\r\nHomepage: www.immo-konzepte.de\r\n\r\nHRB 9299 - Amtsgericht Schwerin / Germany      \r\nGESCHÄFTSFÜHRER: CARSTEN C. RÖNNDAHL                                                  \r\nUSt-ID-Nr.: DE251252544\r\nUSt-Nr.: 090/111/04085\r\nAUFSICHTSBEHÖRDE:   Ordnungsamt der Stad"
+  }
+ }
+}

@@ -1,0 +1,191 @@
+{
+ "categories": {
+  "category": [
+   {
+    "id": "0",
+    "localized-name": "Alle Kategorien",
+    "id-name": "Alle Kategorien",
+    "parent-id": {},
+    "category": [
+     {
+      "id": "195",
+      "localized-name": "Immobilien",
+      "id-name": "Immobilien",
+      "parent-id": "0",
+      "category": [
+       {
+        "id": "199",
+        "localized-name": "Auf Zeit & WG",
+        "id-name": "Auf_Zeit_WG",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "402",
+        "localized-name": "Container",
+        "id-name": "Container",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "196",
+        "localized-name": "Eigentumswohnungen",
+        "id-name": "Wohnung_kaufen",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "275",
+        "localized-name": "Ferien- & Auslandsimmobilien",
+        "id-name": "Ferienwohnung_Ferienhaus",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "197",
+        "localized-name": "Garagen & Stellplätze",
+        "id-name": "Garage_Lagerraum",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "277",
+        "localized-name": "Gewerbeimmobilien",
+        "id-name": "Gewerbeimmobilien",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "207",
+        "localized-name": "Grundstücke & Gärten",
+        "id-name": "Grundstuecke_Garten",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "208",
+        "localized-name": "Häuser zum Kauf",
+        "id-name": "Haus_kaufen",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "205",
+        "localized-name": "Häuser zur Miete",
+        "id-name": "Haus_mieten",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "203",
+        "localized-name": "Mietwohnungen",
+        "id-name": "Wohnung_mieten",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "238",
+        "localized-name": "Umzug & Transport",
+        "id-name": "Umzug_Transport",
+        "parent-id": "195",
+        "category": []
+       },
+       {
+        "id": "198",
+        "localized-name": "Weitere Immobilien",
+        "id-name": "Sonstiges",
+        "parent-id": "195",
+        "category": []
+       }
+      ]
+     },
+     {
+      "id": "102",
+      "localized-name": "Jobs",
+      "id-name": "Jobs",
+      "parent-id": "0",
+      "category": [
+       {
+        "id": "118",
+        "localized-name": "Ausbildung",
+        "id-name": "Ausbildung",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "111",
+        "localized-name": "Bau, Handwerk & Produktion",
+        "id-name": "Bau_Handwerk_Produktion",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "114",
+        "localized-name": "Büroarbeit & Verwaltung",
+        "id-name": "Bueroarbeit_Verwaltung",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "110",
+        "localized-name": "Gastronomie & Tourismus",
+        "id-name": "Gastronomie_Tourismus",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "105",
+        "localized-name": "Kundenservice & Call Center",
+        "id-name": "Kundenservice_Callcenter",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "107",
+        "localized-name": "Mini- & Nebenjobs",
+        "id-name": "Heimarbeit_Mini_Nebenjobs",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "125",
+        "localized-name": "Praktika",
+        "id-name": "Praktika",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "123",
+        "localized-name": "Sozialer Sektor & Pflege",
+        "id-name": "Sozialer_Sektor_Pflege",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "247",
+        "localized-name": "Transport, Logistik & Verkehr",
+        "id-name": "Transport_Logistik_Verkehr",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "117",
+        "localized-name": "Vertrieb, Einkauf & Verkauf",
+        "id-name": "Vertrieb_Einkauf_Verkauf",
+        "parent-id": "102",
+        "category": []
+       },
+       {
+        "id": "109",
+        "localized-name": "Weitere Jobs",
+        "id-name": "Sonstige_Berufe",
+        "parent-id": "102",
+        "category": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

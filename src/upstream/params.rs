@@ -143,6 +143,7 @@ const TEXT_MAX: usize = 10_000;
 #[derive(Debug, Clone, Default)]
 pub struct Params {
     values: QueryMap,
+    order: Vec<String>,
 }
 
 impl Params {
@@ -150,20 +151,25 @@ impl Params {
     #[must_use]
     pub fn parse(raw: Option<&str>) -> Self {
         let mut values = QueryMap::new();
+        let mut order = Vec::new();
         if let Some(raw) = raw {
             for (key, value) in url::form_urlencoded::parse(raw.as_bytes()) {
+                if !values.contains_key(key.as_ref()) {
+                    order.push(key.clone().into_owned());
+                }
                 values
                     .entry(key.into_owned())
                     .or_insert_with(|| value.into_owned());
             }
         }
-        Self { values }
+        Self { values, order }
     }
 
     /// Builds params from an already-parsed map.
     #[must_use]
     pub fn from_map(values: QueryMap) -> Self {
-        Self { values }
+        let order = values.keys().cloned().collect();
+        Self { values, order }
     }
 
     /// The raw values, in key order.
@@ -182,22 +188,48 @@ impl Params {
             .collect()
     }
 
+    /// Non-empty params in the order they appeared in the raw query.
+    ///
+    /// Pagination links are built from this, so they keep the caller's parameter order.
+    #[must_use]
+    pub fn links_ordered(&self) -> Vec<(String, String)> {
+        self.order
+            .iter()
+            .filter_map(|key| {
+                self.values
+                    .get(key)
+                    .filter(|value| !value.is_empty())
+                    .map(|value| (key.clone(), value.clone()))
+            })
+            .collect()
+    }
+
     /// Rejects every param the endpoint does not know.
     ///
     /// # Errors
     ///
-    /// Returns a validation error naming the first unknown param.
+    /// Returns one validation entry per unknown param, in query order.
     pub fn only(&self, allowed: &[&str]) -> Result<(), UpstreamError> {
-        for key in self.values.keys() {
-            if !allowed.contains(&key.as_str()) {
-                return Err(UpstreamError::invalid(key, "Unknown field."));
-            }
+        let entries: Vec<(String, String)> = self
+            .order
+            .iter()
+            .filter(|key| !allowed.contains(&key.as_str()))
+            .map(|key| (key.clone(), "Unknown field.".to_owned()))
+            .collect();
+        if entries.is_empty() {
+            return Ok(());
         }
-        Ok(())
+        Err(UpstreamError::invalid_entries(entries))
     }
 
     fn raw(&self, key: &str) -> Option<&str> {
         self.values.get(key).map(String::as_str)
+    }
+
+    /// Whether the param carries a non-blank value.
+    #[must_use]
+    pub fn present(&self, key: &str) -> bool {
+        self.raw(key).is_some_and(|value| !value.trim().is_empty())
     }
 
     /// Optional stripped, whitespace-collapsed string.
@@ -422,7 +454,8 @@ impl Params {
     /// Returns a validation error for a malformed pair or filter name.
     pub fn filters(&self, key: &str) -> Result<Vec<(String, String)>, UpstreamError> {
         match self.raw(key) {
-            Some(raw) if !raw.is_empty() => links::parse_filters(raw).map_err(UpstreamError::from),
+            Some(raw) if !raw.is_empty() => links::parse_filters(raw)
+                .map_err(|error| UpstreamError::invalid(key, message_of(&error))),
             _ => Ok(Vec::new()),
         }
     }
@@ -535,15 +568,82 @@ impl Params {
     ///
     /// # Errors
     ///
-    /// Returns a client error when the window is exceeded.
+    /// Returns a validation error on `page` when the window is exceeded.
     pub fn check_window(&self, page: i64, page_size: i64) -> Result<(), UpstreamError> {
         if page * page_size > WINDOW {
-            return Err(UpstreamError::client(format!(
-                "Kleinanzeigen serves the first {WINDOW} results of a search: \
-                 page x page_size must stay at or below {WINDOW}."
-            )));
+            return Err(UpstreamError::invalid(
+                "page",
+                format!(
+                    "Kleinanzeigen serves the first {WINDOW} results of a search: \
+                     page x page_size must stay at or below {WINDOW}."
+                ),
+            ));
         }
         Ok(())
+    }
+}
+
+/// Collects every schema failure of one request so the endpoint answers them all at once.
+///
+/// A handler runs one up-front pass over its whole schema, records each failure here, and only then
+/// extracts the values: a request with three bad params names all three instead of the first one.
+#[derive(Debug, Default)]
+pub struct Errors {
+    entries: Vec<(String, String)>,
+    fatal: Option<UpstreamError>,
+}
+
+impl Errors {
+    /// An empty collection.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Records the failure of one validator, returning its value when it passed.
+    pub fn record<T>(&mut self, result: Result<T, UpstreamError>) -> Option<T> {
+        match result {
+            Ok(value) => Some(value),
+            Err(UpstreamError::Invalid { entries }) => {
+                self.entries.extend(entries);
+                None
+            }
+            Err(other) => {
+                self.fatal.get_or_insert(other);
+                None
+            }
+        }
+    }
+
+    /// Records the failure of an optional field, unwrapping its `Option` when it passed.
+    pub fn optional<T>(&mut self, result: Result<Option<T>, UpstreamError>) -> Option<T> {
+        self.record(result).flatten()
+    }
+
+    /// Records a validator that carries no value, such as the unknown-param check.
+    pub fn check(&mut self, result: Result<(), UpstreamError>) {
+        let _ = self.record(result);
+    }
+
+    /// Adds one failure of a cross-field rule, which no single validator reports.
+    pub fn field(&mut self, field: &str, message: impl Into<String>) {
+        self.entries.push((field.to_owned(), message.into()));
+    }
+
+    /// `Ok(())` when nothing failed, every field failure otherwise.
+    ///
+    /// # Errors
+    ///
+    /// Returns the collected field failures, or the first non-validation failure when the pass hit
+    /// one before finding a field error.
+    pub fn finish(self) -> Result<(), UpstreamError> {
+        if self.entries.is_empty() {
+            return match self.fatal {
+                Some(error) => Err(error),
+                None => Ok(()),
+            };
+        }
+        Err(UpstreamError::invalid_entries(self.entries))
     }
 }
 
@@ -599,6 +699,42 @@ mod tests {
                 .expect("range"),
             Some(52.0)
         );
+    }
+
+    #[test]
+    fn reports_every_unknown_param_in_query_order() {
+        let params = Params::parse(Some("zzz=1&page=1&aaa=2"));
+        match params.only(&["page"]) {
+            Err(super::UpstreamError::Invalid { entries }) => assert_eq!(
+                entries,
+                vec![
+                    ("zzz".to_owned(), "Unknown field.".to_owned()),
+                    ("aaa".to_owned(), "Unknown field.".to_owned()),
+                ]
+            ),
+            other => panic!("unexpected result: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn collector_keeps_every_failure_and_stops_on_global_errors() {
+        let params = Params::parse(Some("page_size=101&sort=sideways"));
+        let mut errors = super::Errors::new();
+        let _ = errors.optional(params.integer("page_size", 1, 100));
+        let _ = errors.optional(params.choice("sort", super::SORTS));
+        match errors.finish() {
+            Err(super::UpstreamError::Invalid { entries }) => {
+                assert_eq!(entries.len(), 2);
+                assert_eq!(entries[0].0, "page_size");
+                assert_eq!(entries[1].0, "sort");
+            }
+            other => panic!("unexpected result: {other:?}"),
+        }
+
+        let mut clean = super::Errors::new();
+        let page = clean.optional(params.integer("missing", 1, 100));
+        assert_eq!(page, None);
+        assert!(clean.finish().is_ok());
     }
 
     #[test]

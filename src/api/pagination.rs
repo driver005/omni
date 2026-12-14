@@ -1,5 +1,4 @@
 //! Temporary: consumed by the upcoming upstream handlers.
-#![allow(dead_code)]
 
 use std::collections::BTreeMap;
 
@@ -35,7 +34,7 @@ impl Pagination {
         page: i64,
         total_pages: i64,
         path: &str,
-        query: &QueryMap,
+        query: &[(String, String)],
     ) -> Self {
         Self {
             count: total,
@@ -56,28 +55,35 @@ impl Pagination {
 
 /// Builds an absolute-path link with the page replaced, or `None` when the page is out of range.
 #[must_use]
-pub fn page_link(path: &str, query: &QueryMap, page: i64, exists: bool) -> Option<String> {
+pub fn page_link(
+    path: &str,
+    query: &[(String, String)],
+    page: i64,
+    exists: bool,
+) -> Option<String> {
     if !exists || page < 1 {
         return None;
     }
-    let mut pairs: Vec<String> = query
-        .iter()
-        .filter(|(key, _)| key.as_str() != "page")
-        .map(|(key, value)| format!("{key}={value}"))
-        .collect();
-    pairs.push(format!("page={page}"));
-    Some(format!("{path}?{}", pairs.join("&")))
+    let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+    for (key, value) in query {
+        if key != "page" {
+            serializer.append_pair(key, value);
+        }
+    }
+    serializer.append_pair("page", &page.to_string());
+    Some(format!("{path}?{}", serializer.finish()))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Pagination, QueryMap};
+    use super::Pagination;
 
     #[test]
     fn builds_next_and_previous_links() {
-        let mut query = QueryMap::new();
-        query.insert("query".to_owned(), "tv".to_owned());
-        query.insert("page".to_owned(), "2".to_owned());
+        let query = vec![
+            ("query".to_owned(), "tv".to_owned()),
+            ("page".to_owned(), "2".to_owned()),
+        ];
         let pagination = Pagination::build(Some(120), Some(100), 2, 2, "/search", &query);
         assert_eq!(pagination.count, Some(120));
         assert_eq!(pagination.next, None);
@@ -85,5 +91,11 @@ mod tests {
             pagination.previous.as_deref(),
             Some("/search?query=tv&page=1")
         );
+        let ordered = vec![
+            ("z".to_owned(), "a b".to_owned()),
+            ("a".to_owned(), "1".to_owned()),
+        ];
+        let link = super::page_link("/search", &ordered, 2, true).expect("link");
+        assert_eq!(link, "/search?z=a+b&a=1&page=2");
     }
 }

@@ -5,6 +5,7 @@ use sea_orm::DatabaseConnection;
 use crate::ai::PriceAnalyst;
 use crate::config::Config;
 use crate::scrape::ScrapeClient;
+use crate::upstream::source::ClientSource;
 
 /// Shared request state.
 #[derive(Clone)]
@@ -13,6 +14,7 @@ pub struct AppState {
     config: Arc<Config>,
     scraper: Arc<ScrapeClient>,
     analyst: Arc<dyn PriceAnalyst>,
+    upstream: Arc<ClientSource>,
 }
 
 impl AppState {
@@ -24,11 +26,13 @@ impl AppState {
         scraper: Arc<ScrapeClient>,
         analyst: Arc<dyn PriceAnalyst>,
     ) -> Self {
+        let upstream = Arc::new(ClientSource::new(Arc::clone(&scraper)));
         Self {
             database,
             config: Arc::new(config),
             scraper,
             analyst,
+            upstream,
         }
     }
 
@@ -48,6 +52,12 @@ impl AppState {
     #[must_use]
     pub fn scraper(&self) -> &Arc<ScrapeClient> {
         &self.scraper
+    }
+
+    /// Upstream data source; owns the in-process response cache.
+    #[must_use]
+    pub fn upstream(&self) -> &Arc<ClientSource> {
+        &self.upstream
     }
 
     /// Local AI analyst.

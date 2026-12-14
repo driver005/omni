@@ -1,0 +1,91 @@
+{
+ "searchOptions": {
+  "q": "83707",
+  "depth": 0,
+  "includeParentPath": false
+ },
+ "{http://www.ebayclassifiedsgroup.com/schema/location/v1}locations": {
+  "name": "{http://www.ebayclassifiedsgroup.com/schema/location/v1}locations",
+  "declaredType": "com.ebay.ecg.api.spec.v1.schema.location.Locations",
+  "scope": "jakarta.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "location": [
+    {
+     "id-name": {
+      "value": "83707"
+     },
+     "localized-name": {
+      "value": "83707 Bad Wiessee"
+     },
+     "longitude": {
+      "value": "11.719984"
+     },
+     "latitude": {
+      "value": "47.716515"
+     },
+     "radius": {
+      "value": "5.0"
+     },
+     "regions": {
+      "region": [
+       {
+        "localized-name": {
+         "value": "Bayern"
+        }
+       }
+      ],
+      "localized-label": "Bundesland"
+     },
+     "location": [],
+     "parent-id": {
+      "value": "26894"
+     },
+     "children-count": {
+      "value": "0"
+     },
+     "id": "26895"
+    },
+    {
+     "id-name": {
+      "value": "83707"
+     },
+     "localized-name": {
+      "value": "83707 Ringsee"
+     },
+     "longitude": {
+      "value": "11.692096"
+     },
+     "latitude": {
+      "value": "47.691742"
+     },
+     "radius": {
+      "value": "2.26"
+     },
+     "regions": {
+      "region": [
+       {
+        "localized-name": {
+         "value": "Bayern"
+        }
+       }
+      ],
+      "localized-label": "Bundesland"
+     },
+     "location": [],
+     "parent-id": {
+      "value": "15571"
+     },
+     "children-count": {
+      "value": "0"
+     },
+     "id": "5887"
+    }
+   ],
+   "version": "1.16",
+   "locale": "de_DE"
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": true
+ }
+}

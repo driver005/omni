@@ -126,11 +126,16 @@ Migrations are hand-written SQL in `migrations/`, embedded by `build.rs`, applie
 cargo test
 ```
 
-Parsers run against saved HTML fixtures, so the suite never touches the network. The repository
+Parsers run against saved API and HTML fixtures, so the suite never touches the network. The repository
 tests use a temporary SQLite file per test.
 
 `tests/crawl_e2e.rs` runs the whole pipeline against a local mock upstream: search page -> detail
 page -> listing, product, price point, analysis and notification. No external site is contacted.
+
+`tests/fixtures/upstream/live/` holds samples captured from the real API (provenance in
+`SOURCES.md`) that pin the branches the reference fixtures lack: price reductions, shipping
+carriers, documents, store details, postal locations and real category cards. The
+multi-value attribute and virtual-tour shapes could not be found live and stay schema-shaped.
 
 ## Live behaviour (German IP)
 
@@ -138,6 +143,10 @@ Verified against the real site: all 19 upstream endpoints answer 200 from the ap
 `/search` returned ~885k results, `/listings/details` returned the full 25-key object,
 `/search/suggestions` uses the Algolia autocomplete index, and `POST /api/crawl` stored 50 of 50
 listings with zero errors.
+
+Upstream answers are cached in-process with the reference TTLs (search 10 min, listing 30 min,
+categories 7 d, locations 30 d), so repeated calls skip the wire; empty search pages are not
+cached.
 
 ## Not built yet
 

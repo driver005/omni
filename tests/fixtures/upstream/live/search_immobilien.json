@@ -1,0 +1,726 @@
+{
+ "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ads": {
+  "name": "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ads",
+  "declaredType": "com.ebay.ecg.api.spec.v1.schema.ad.Ads",
+  "scope": "jakarta.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "ad": [
+    {
+     "id": "3385572091",
+     "title": "Zeitwohnen Göppingen - möblierte Wohnung schon ab 1 Monat mietbar",
+     "description": "Zeitwohnen in Göppingen – Geräumig, flexibel, zentral<br />Willkommen in Ihrem Zuhause auf Zeit – ideal für Monteure, Berufspendler oder Familien, die vorübergehend in Göppingen wohnen möchten. Diese großzügige, voll möblierte 3-Zimmer-Wohnung...",
+     "ad-type": "OFFERED",
+     "ad-status": "ACTIVE",
+     "poster-type": "COMMERCIAL",
+     "seller-account-type": "PRO",
+     "user-id": "52916103",
+     "start-date-time": "2026-12-14T13:05:06.000+0100",
+     "last-user-edit-date": {},
+     "phone": {},
+     "price": {
+      "currency-iso-code": {
+       "value": "EUR",
+       "localized-label": "€"
+      },
+      "amount": 2650,
+      "range-amount": {},
+      "price-type": "SPECIFIED_AMOUNT"
+     },
+     "ad-address": {
+      "street": "",
+      "state": "Göppingen",
+      "zip-code": "73037",
+      "longitude": "9.663857",
+      "latitude": "48.697865",
+      "radius": "4.12",
+      "availability-radius-in-km": {}
+     },
+     "locations": {
+      "location": [
+       {
+        "id-name": "73037",
+        "localized-name": "73037 Göppingen",
+        "radius": "4.12",
+        "regions": {
+         "region": [
+          {
+           "localized-name": "Baden-Württemberg"
+          }
+         ],
+         "localized-label": "Bundesland"
+        },
+        "location": [],
+        "id": "9026"
+       }
+      ]
+     },
+     "category": {
+      "id-name": "Auf_Zeit_WG",
+      "localized-name": "Auf Zeit & WG",
+      "link": [],
+      "category": [],
+      "id": "199"
+     },
+     "labels": {
+      "label": []
+     },
+     "attributes": {
+      "attribute": [
+       {
+        "value": [
+         {
+          "value": "unbefristet",
+          "localized-label": "unbefristet"
+         }
+        ],
+        "range-value": {},
+        "name": "auf_zeit_wg.mietart",
+        "unit": "",
+        "search-display": "false",
+        "fake-sub-category": "false",
+        "search-multi-select": "false",
+        "type": "ENUM",
+        "localized-label": "Mietart"
+       },
+       {
+        "value": [
+         {
+          "value": "78",
+          "localized-label": "78"
+         }
+        ],
+        "range-value": {},
+        "name": "auf_zeit_wg.qm",
+        "unit": "m²",
+        "search-display": "true",
+        "search-multi-select": "false",
+        "precision": "2",
+        "increment": "0.01",
+        "type": "DECIMAL",
+        "localized-label": "Wohnfläche"
+       },
+       {
+        "value": [
+         {
+          "value": "3",
+          "localized-label": "3"
+         }
+        ],
+        "range-value": {},
+        "name": "auf_zeit_wg.zimmer",
+        "unit": "Zi.",
+        "search-display": "true",
+        "search-multi-select": "false",
+        "precision": "1",
+        "increment": "0.5",
+        "type": "DECIMAL",
+        "localized-label": "Zimmer"
+       },
+       {
+        "value": [
+         {
+          "value": "unerwuenscht",
+          "localized-label": "unerwünscht"
+         }
+        ],
+        "range-value": {},
+        "name": "auf_zeit_wg.rauchen",
+        "unit": "",
+        "search-display": "false",
+        "fake-sub-category": "false",
+        "search-multi-select": "false",
+        "type": "ENUM",
+        "localized-label": "Rauchen"
+       },
+       {
+        "value": [
+         {
+          "value": "6",
+          "localized-label": "6"
+         }
+        ],
+        "range-value": {},
+        "name": "auf_zeit_wg.anzahl_mitbewohner",
+        "unit": "",
+        "search-display": "false",
+        "fake-sub-category": "false",
+        "search-multi-select": "false",
+        "type": "ENUM",
+        "localized-label": "Anzahl Mitbewohner"
+       },
+       {
+        "value": [
+         {
+          "value": "2027-12",
+          "localized-label": "Dezember 2027"
+         }
+        ],
+        "range-value": {},
+        "name": "auf_zeit_wg.verfuegbardate",
+        "unit": "",
+        "search-display": "false",
+        "min-value": "2026-12-14",
+        "max-value": "2029-12-14",
+        "date-type": "YEAR_MONTH",
+        "search-multi-select": "false",
+        "type": "DATE",
+        "localized-label": "Verfügbar ab"
+       },
+       {
+        "value": [
+         {
+          "value": "true",
+          "localized-label": "true"
+         }
+        ],
+        "range-value": {},
+        "name": "auf_zeit_wg.furnished",
+        "unit": "",
+        "search-display": "false",
+        "search-multi-select": "false",
+        "group-name": "configuration",
+        "group-localized-label": "Ausstattung",
+        "type": "BOOLEAN",
+        "localized-label": "Möbliert"
+       }
+      ]
+     },
+     "features-active": {
+      "feature-active": []
+     },
+     "pictures": {
+      "picture": [
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/38/382de332-ce61-4a4b-9495-ad8c16489323?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/38/382de332-ce61-4a4b-9495-ad8c16489323?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/38/382de332-ce61-4a4b-9495-ad8c16489323?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/38/382de332-ce61-4a4b-9495-ad8c16489323?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/38/382de332-ce61-4a4b-9495-ad8c16489323?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/38/382de332-ce61-4a4b-9495-ad8c16489323?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       },
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/31/3167331e-6ee6-4de0-9d80-5cb27f130443?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/31/3167331e-6ee6-4de0-9d80-5cb27f130443?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/31/3167331e-6ee6-4de0-9d80-5cb27f130443?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/31/3167331e-6ee6-4de0-9d80-5cb27f130443?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/31/3167331e-6ee6-4de0-9d80-5cb27f130443?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/31/3167331e-6ee6-4de0-9d80-5cb27f130443?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       },
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/57/5742dc9d-a469-43be-8f67-e77d806ef1b4?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/57/5742dc9d-a469-43be-8f67-e77d806ef1b4?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/57/5742dc9d-a469-43be-8f67-e77d806ef1b4?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/57/5742dc9d-a469-43be-8f67-e77d806ef1b4?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/57/5742dc9d-a469-43be-8f67-e77d806ef1b4?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/57/5742dc9d-a469-43be-8f67-e77d806ef1b4?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       }
+      ]
+     },
+     "medias": {
+      "media": []
+     },
+     "documents": {
+      "document": []
+     },
+     "buy-now": {
+      "selected": "false"
+     },
+     "displayoptions": {
+      "reduced-ads-on-vip": "true",
+      "hide-ads-on-vip": "true",
+      "show-ratings": "false",
+      "ad-flagging-enabled": "true",
+      "hide-similard-ads-on-vip": "true",
+      "category-change-allowed": "true",
+      "offer-allowed": "false",
+      "secure-payment-possible": "false",
+      "ad-description-formatting-enabled": "true",
+      "ad-documents-upload-enabled": "true",
+      "display-map-on-vip": "true",
+      "licence-plate-blurring-enabled": "false",
+      "contact-poster-feedback": "",
+      "lead-generation-target": "false",
+      "enable-image-titles": "true",
+      "eligible-for-call-tracking": "false",
+      "contact-button-on-vip": {
+       "value": "true",
+       "action": {
+        "type": "Conversation",
+        "data": ""
+       }
+      },
+      "vip-type": "VIP",
+      "is-new-construction": "false",
+      "show-other-projects": "false",
+      "show-collage": "false",
+      "show-company-logo": "false",
+      "c2c-f2f-offer-possible": "false",
+      "c2c-f2f-buy-now-possible": "false"
+     },
+     "store-id": "8664",
+     "store-title": "urbanbnb – Wohnen auf Zeit",
+     "store-url-extension": "urbanbnb",
+     "link": [
+      {
+       "href": "https://api.kleinanzeigen.de/api/ads/3385572091",
+       "rel": "self"
+      },
+      {
+       "href": "https://api.kleinanzeigen.de/api/users/52916103/ads/3385572091",
+       "rel": "self-user"
+      },
+      {
+       "href": "https://www.kleinanzeigen.de/s-anzeige/zeitwohnen-goeppingen-moeblierte-wohnung-schon-ab-1-monat-mietbar/3385572091-199-9026",
+       "rel": "self-public-website"
+      }
+     ],
+     "imprint": {}
+    },
+    {
+     "id": "3385348738",
+     "title": "Investoren-Paket: 8 Eigentumswohnungen mit vorbereiteter Sanierungsgrundlage in beliebter Lage!",
+     "description": "Dieses attraktive Investmentpaket am Fuße des Heidelbergs in Aue-Bad Schlema bietet eine seltene Gelegenheit für Investoren, die von einer soliden Bausubstanz und bereits fortgeschrittenen Sanierungsvorbereitungen profitieren möchten. Das besonder...",
+     "ad-type": "OFFERED",
+     "ad-status": "ACTIVE",
+     "poster-type": "COMMERCIAL",
+     "seller-account-type": "PRO",
+     "user-id": "55572914",
+     "start-date-time": "2026-12-14T13:05:04.000+0100",
+     "last-user-edit-date": {},
+     "phone": {},
+     "price": {
+      "currency-iso-code": {
+       "value": "EUR",
+       "localized-label": "€"
+      },
+      "amount": 135500,
+      "range-amount": {},
+      "price-type": "SPECIFIED_AMOUNT"
+     },
+     "ad-address": {
+      "street": "",
+      "state": "Aue",
+      "zip-code": "08280",
+      "longitude": "12.7078",
+      "latitude": "50.5827",
+      "radius": "2.36",
+      "availability-radius-in-km": {}
+     },
+     "locations": {
+      "location": [
+       {
+        "id-name": "08280",
+        "localized-name": "08280 Aue",
+        "radius": "2.36",
+        "regions": {
+         "region": [
+          {
+           "localized-name": "Sachsen"
+          }
+         ],
+         "localized-label": "Bundesland"
+        },
+        "location": [],
+        "id": "4029"
+       }
+      ]
+     },
+     "category": {
+      "id-name": "Haus_kaufen",
+      "localized-name": "Häuser zum Kauf",
+      "link": [],
+      "category": [],
+      "id": "208"
+     },
+     "labels": {
+      "label": []
+     },
+     "attributes": {
+      "attribute": [
+       {
+        "value": [
+         {
+          "value": "580",
+          "localized-label": "580"
+         }
+        ],
+        "range-value": {},
+        "name": "haus_kaufen.qm",
+        "unit": "m²",
+        "search-display": "true",
+        "search-multi-select": "false",
+        "precision": "2",
+        "increment": "0.01",
+        "type": "DECIMAL",
+        "localized-label": "Wohnfläche"
+       },
+       {
+        "value": [
+         {
+          "value": "20",
+          "localized-label": "20"
+         }
+        ],
+        "range-value": {},
+        "name": "haus_kaufen.zimmer",
+        "unit": "Zi.",
+        "search-display": "true",
+        "search-multi-select": "false",
+        "precision": "1",
+        "increment": "0.5",
+        "type": "DECIMAL",
+        "localized-label": "Zimmer"
+       },
+       {
+        "value": [
+         {
+          "value": "8",
+          "localized-label": "8"
+         }
+        ],
+        "range-value": {},
+        "name": "haus_kaufen.schlafzimmer",
+        "unit": "Zi.",
+        "search-display": "false",
+        "search-multi-select": "false",
+        "precision": "1",
+        "increment": "0.5",
+        "type": "DECIMAL",
+        "localized-label": "Schlafzimmer"
+       },
+       {
+        "value": [
+         {
+          "value": "8",
+          "localized-label": "8"
+         }
+        ],
+        "range-value": {},
+        "name": "haus_kaufen.badezimmer",
+        "unit": "Zi.",
+        "search-display": "false",
+        "search-multi-select": "false",
+        "precision": "1",
+        "increment": "0.5",
+        "type": "DECIMAL",
+        "localized-label": "Badezimmer"
+       },
+       {
+        "value": [
+         {
+          "value": "410",
+          "localized-label": "410"
+         }
+        ],
+        "range-value": {},
+        "name": "haus_kaufen.grundstuecksflaeche",
+        "unit": "m²",
+        "search-display": "false",
+        "search-multi-select": "false",
+        "precision": "2",
+        "increment": "0.01",
+        "type": "DECIMAL",
+        "localized-label": "Grundstücksfläche"
+       },
+       {
+        "value": [
+         {
+          "value": "mehrfamilienhaus",
+          "localized-label": "Mehrfamilienhaus"
+         }
+        ],
+        "range-value": {},
+        "name": "haus_kaufen.haustyp",
+        "unit": "",
+        "search-display": "false",
+        "fake-sub-category": "false",
+        "search-multi-select": "true",
+        "type": "ENUM",
+        "localized-label": "Haustyp"
+       },
+       {
+        "value": [
+         {
+          "value": "1900",
+          "localized-label": "1900"
+         }
+        ],
+        "range-value": {},
+        "name": "haus_kaufen.baujahr",
+        "unit": "",
+        "search-display": "false",
+        "min-value": "1000",
+        "max-value": "2026",
+        "search-multi-select": "false",
+        "type": "LONG",
+        "localized-label": "Baujahr"
+       },
+       {
+        "value": [
+         {
+          "value": "ja",
+          "localized-label": "Mit Provision"
+         }
+        ],
+        "range-value": {},
+        "name": "haus_kaufen.provision",
+        "unit": "",
+        "search-display": "false",
+        "fake-sub-category": "false",
+        "search-multi-select": "false",
+        "type": "ENUM",
+        "localized-label": "Provision"
+       }
+      ]
+     },
+     "features-active": {
+      "feature-active": []
+     },
+     "pictures": {
+      "picture": [
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8a/8a198ff4-4819-4639-b63a-f11d70e8caba?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8a/8a198ff4-4819-4639-b63a-f11d70e8caba?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8a/8a198ff4-4819-4639-b63a-f11d70e8caba?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8a/8a198ff4-4819-4639-b63a-f11d70e8caba?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8a/8a198ff4-4819-4639-b63a-f11d70e8caba?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/8a/8a198ff4-4819-4639-b63a-f11d70e8caba?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       },
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/33/33d72fd4-9520-4e2f-8268-68f1789e10db?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/33/33d72fd4-9520-4e2f-8268-68f1789e10db?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/33/33d72fd4-9520-4e2f-8268-68f1789e10db?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/33/33d72fd4-9520-4e2f-8268-68f1789e10db?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/33/33d72fd4-9520-4e2f-8268-68f1789e10db?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/33/33d72fd4-9520-4e2f-8268-68f1789e10db?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       },
+       {
+        "link": [
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/a6/a611b50d-6f65-499c-82e0-b5ed9fd5ca09?rule=$_0.AUTO",
+          "rel": "thumbnail"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/a6/a611b50d-6f65-499c-82e0-b5ed9fd5ca09?rule=$_2.AUTO",
+          "rel": "teaser"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/a6/a611b50d-6f65-499c-82e0-b5ed9fd5ca09?rule=$_1.AUTO",
+          "rel": "large"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/a6/a611b50d-6f65-499c-82e0-b5ed9fd5ca09?rule=$_59.AUTO",
+          "rel": "extraLarge"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/a6/a611b50d-6f65-499c-82e0-b5ed9fd5ca09?rule=$_57.AUTO",
+          "rel": "XXL"
+         },
+         {
+          "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/a6/a611b50d-6f65-499c-82e0-b5ed9fd5ca09?rule=$_{imageId}.AUTO",
+          "rel": "canonicalUrl"
+         }
+        ],
+        "tags": {}
+       }
+      ]
+     },
+     "medias": {
+      "media": []
+     },
+     "documents": {
+      "document": []
+     },
+     "buy-now": {
+      "selected": "false"
+     },
+     "displayoptions": {
+      "reduced-ads-on-vip": "true",
+      "hide-ads-on-vip": "true",
+      "show-ratings": "false",
+      "ad-flagging-enabled": "true",
+      "hide-similard-ads-on-vip": "true",
+      "category-change-allowed": "true",
+      "offer-allowed": "false",
+      "secure-payment-possible": "false",
+      "ad-description-formatting-enabled": "true",
+      "ad-documents-upload-enabled": "false",
+      "display-map-on-vip": "true",
+      "licence-plate-blurring-enabled": "false",
+      "contact-poster-feedback": "",
+      "lead-generation-target": "false",
+      "enable-image-titles": "true",
+      "eligible-for-call-tracking": "false",
+      "contact-button-on-vip": {
+       "value": "true",
+       "action": {
+        "type": "Conversation",
+        "data": ""
+       }
+      },
+      "vip-type": "VIP",
+      "is-new-construction": "false",
+      "show-other-projects": "false",
+      "show-collage": "false",
+      "show-company-logo": "false",
+      "c2c-f2f-offer-possible": "false",
+      "c2c-f2f-buy-now-possible": "false"
+     },
+     "store-id": "11464",
+     "store-title": "Hein Immobilien",
+     "store-url-extension": "Hein-Immobilien",
+     "link": [
+      {
+       "href": "https://api.kleinanzeigen.de/api/ads/3385348738",
+       "rel": "self"
+      },
+      {
+       "href": "https://api.kleinanzeigen.de/api/users/55572914/ads/3385348738",
+       "rel": "self-user"
+      },
+      {
+       "href": "https://www.kleinanzeigen.de/s-anzeige/investoren-paket-8-eigentumswohnungen-mit-vorbereiteter-sanierungsgrundlage-in-beliebter-lage-/3385348738-208-4029",
+       "rel": "self-public-website"
+      }
+     ],
+     "imprint": {}
+    }
+   ],
+   "paging": {
+    "numFound": "667060",
+    "exactNumFound": "true"
+   },
+   "ads-search-histograms": {
+    "ads-category-histogram": {
+     "ads-category": [
+      {
+       "value": "667060",
+       "id": "195"
+      },
+      {
+       "value": "76756",
+       "id": "196"
+      },
+      {
+       "value": "226492",
+       "id": "208"
+      },
+      {
+       "value": "11343",
+       "id": "205"
+      },
+      {
+       "value": "152175",
+       "id": "203"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

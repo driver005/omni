@@ -1,0 +1,259 @@
+{
+ "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad": {
+  "name": "{http://www.ebayclassifiedsgroup.com/schema/ad/v1}ad",
+  "declaredType": "com.ebay.ecg.api.spec.v1.schema.ad.Ad",
+  "scope": "jakarta.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "id": "3599146984",
+   "title": "4x Ashima ARO-08-160 Bremsscheiben 160 mm – 6-Loch – neu",
+   "description": "Beschreibung:<br /><br />Ich verkaufe vier Ashima ARO-08-160 Bremsscheiben mit einem Durchmesser von 160 mm.<br /><br />**Technische Daten:**<br />- Hersteller: Ashima<br />- Modell: ARO-08-160<br />- Durchmesser: 160 mm<br />- Material: Edelstahl...",
+   "ad-type": "OFFERED",
+   "ad-status": "ACTIVE",
+   "poster-type": "PRIVATE",
+   "seller-account-type": "PRIVATE",
+   "user-id": "80072068",
+   "start-date-time": "2026-12-14T13:04:20.000+0100",
+   "last-user-edit-date": {},
+   "phone": {},
+   "price": {
+    "currency-iso-code": {
+     "value": "EUR",
+     "localized-label": "€"
+    },
+    "amount": 30,
+    "range-amount": {},
+    "price-type": "PLEASE_CONTACT"
+   },
+   "ad-address": {
+    "street": "",
+    "state": "Brackenheim",
+    "zip-code": "74336",
+    "longitude": "9.087134",
+    "latitude": "49.078598",
+    "radius": "4.31",
+    "availability-radius-in-km": {}
+   },
+   "locations": {
+    "location": [
+     {
+      "id-name": "74336",
+      "localized-name": "74336 Brackenheim",
+      "radius": "4.31",
+      "regions": {
+       "region": [
+        {
+         "localized-name": "Baden-Württemberg"
+        }
+       ],
+       "localized-label": "Bundesland"
+      },
+      "location": [],
+      "id": "8780"
+     }
+    ]
+   },
+   "category": {
+    "id-name": "Fahrraeder",
+    "localized-name": "Fahrräder & Zubehör",
+    "link": [],
+    "category": [],
+    "id": "217"
+   },
+   "shipping-options": {
+    "shipping-option": [
+     {
+      "id": "DHL_001"
+     },
+     {
+      "id": "HERMES_001"
+     }
+    ]
+   },
+   "labels": {
+    "label": [
+     {
+      "name": "buy_now",
+      "localizedLabel": "Direkt kaufen",
+      "position": "BOTTOM"
+     }
+    ]
+   },
+   "attributes": {
+    "attribute": [
+     {
+      "value": [
+       {
+        "value": "zubehoer",
+        "localized-label": "Zubehör"
+       }
+      ],
+      "range-value": {},
+      "name": "fahrraeder.art",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "true",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Art"
+     },
+     {
+      "value": [
+       {
+        "value": "rennrad",
+        "localized-label": "Rennräder"
+       }
+      ],
+      "range-value": {},
+      "name": "fahrraeder.type",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Typ"
+     },
+     {
+      "value": [
+       {
+        "value": "new",
+        "localized-label": "Neu"
+       }
+      ],
+      "range-value": {},
+      "name": "fahrraeder.condition",
+      "unit": "",
+      "search-display": "false",
+      "fake-sub-category": "false",
+      "search-multi-select": "true",
+      "type": "ENUM",
+      "localized-label": "Zustand"
+     }
+    ]
+   },
+   "features-active": {
+    "feature-active": []
+   },
+   "pictures": {
+    "picture": [
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/34/34b61254-0379-4a24-b2ef-8345dac29150?rule=$_0.AUTO",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/34/34b61254-0379-4a24-b2ef-8345dac29150?rule=$_2.AUTO",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/34/34b61254-0379-4a24-b2ef-8345dac29150?rule=$_1.AUTO",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/34/34b61254-0379-4a24-b2ef-8345dac29150?rule=$_59.AUTO",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/34/34b61254-0379-4a24-b2ef-8345dac29150?rule=$_57.AUTO",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/34/34b61254-0379-4a24-b2ef-8345dac29150?rule=$_{imageId}.AUTO",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     },
+     {
+      "link": [
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/04/04911736-93d3-44be-9720-b665a8fc07dc?rule=$_0.AUTO",
+        "rel": "thumbnail"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/04/04911736-93d3-44be-9720-b665a8fc07dc?rule=$_2.AUTO",
+        "rel": "teaser"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/04/04911736-93d3-44be-9720-b665a8fc07dc?rule=$_1.AUTO",
+        "rel": "large"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/04/04911736-93d3-44be-9720-b665a8fc07dc?rule=$_59.AUTO",
+        "rel": "extraLarge"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/04/04911736-93d3-44be-9720-b665a8fc07dc?rule=$_57.AUTO",
+        "rel": "XXL"
+       },
+       {
+        "href": "https://img.kleinanzeigen.de/api/v1/prod-ads/images/04/04911736-93d3-44be-9720-b665a8fc07dc?rule=$_{imageId}.AUTO",
+        "rel": "canonicalUrl"
+       }
+      ],
+      "tags": {}
+     }
+    ]
+   },
+   "medias": {
+    "media": []
+   },
+   "documents": {
+    "document": []
+   },
+   "buy-now": {
+    "selected": "true"
+   },
+   "displayoptions": {
+    "reduced-ads-on-vip": "false",
+    "hide-ads-on-vip": "false",
+    "show-ratings": "true",
+    "ad-flagging-enabled": "true",
+    "hide-similard-ads-on-vip": "false",
+    "category-change-allowed": "true",
+    "offer-allowed": "false",
+    "secure-payment-possible": "false",
+    "ad-description-formatting-enabled": "false",
+    "ad-documents-upload-enabled": "false",
+    "display-map-on-vip": "false",
+    "licence-plate-blurring-enabled": "false",
+    "contact-poster-feedback": "",
+    "lead-generation-target": "false",
+    "enable-image-titles": "false",
+    "eligible-for-call-tracking": "false",
+    "contact-button-on-vip": {
+     "value": "true",
+     "action": {
+      "type": "Conversation",
+      "data": ""
+     }
+    },
+    "vip-type": "VIP",
+    "is-new-construction": "false",
+    "show-other-projects": "false",
+    "show-collage": "false",
+    "show-company-logo": "false",
+    "c2c-f2f-offer-possible": "false",
+    "c2c-f2f-buy-now-possible": "false"
+   },
+   "store-id": {},
+   "store-title": {},
+   "store-url-extension": {},
+   "link": [
+    {
+     "href": "https://api.kleinanzeigen.de/api/ads/3599146984",
+     "rel": "self"
+    },
+    {
+     "href": "https://api.kleinanzeigen.de/api/users/80072068/ads/3599146984",
+     "rel": "self-user"
+    },
+    {
+     "href": "https://www.kleinanzeigen.de/s-anzeige/4x-ashima-aro-08-160-bremsscheiben-160-mm-6-loch-neu/3599146984-217-8780",
+     "rel": "self-public-website"
+    }
+   ],
+   "imprint": {}
+  }
+ }
+}

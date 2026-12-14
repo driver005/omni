@@ -16,7 +16,6 @@ mod notifications;
 pub mod pagination;
 mod products;
 mod proxies;
-mod refs;
 mod searches;
 mod sellers;
 mod stores;

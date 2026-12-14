@@ -1,0 +1,90 @@
+{
+ "hits": [
+  {
+   "categories": [
+    {
+     "id": "0",
+     "localizedNames": {
+      "de_DE": "Alle Kategorien"
+     },
+     "depth": 0
+    },
+    {
+     "id": "313",
+     "localizedNames": {
+      "de_DE": "Zubehör"
+     },
+     "depth": 2
+    }
+   ],
+   "completion": "kentucky ausreitdecke",
+   "frequency": 1104,
+   "objectID": "prTIc6IBfMfueZcOOgmm",
+   "wordLength": 2
+  },
+  {
+   "categories": [
+    {
+     "id": "0",
+     "localizedNames": {
+      "de_DE": "Alle Kategorien"
+     },
+     "depth": 0
+    },
+    {
+     "id": "176",
+     "localizedNames": {
+      "de_DE": "Haushaltsgeräte"
+     },
+     "depth": 2
+    }
+   ],
+   "completion": "vorwerk vk7 neu",
+   "frequency": 896,
+   "objectID": "p7TIc6IBfMfueZcOOgmn",
+   "wordLength": 3
+  },
+  {
+   "categories": [
+    {
+     "id": "0",
+     "localizedNames": {
+      "de_DE": "Alle Kategorien"
+     },
+     "depth": 0
+    },
+    {
+     "id": "93",
+     "localizedNames": {
+      "de_DE": "Büro"
+     },
+     "depth": 2
+    },
+    {
+     "id": "88",
+     "localizedNames": {
+      "de_DE": "Wohnzimmer"
+     },
+     "depth": 2
+    }
+   ],
+   "completion": "kniehocker",
+   "frequency": 1425,
+   "objectID": "qLTIc6IBfMfueZcOOgmn",
+   "wordLength": 1
+  }
+ ],
+ "nbHits": 3,
+ "page": 0,
+ "nbPages": 500,
+ "hitsPerPage": 20,
+ "exhaustiveNbHits": true,
+ "exhaustiveTypo": true,
+ "exhaustive": {
+  "nbHits": true,
+  "typo": true
+ },
+ "query": "",
+ "params": "query=",
+ "processingTimeMS": 3
+}

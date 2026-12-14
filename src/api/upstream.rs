@@ -1,3 +1,6 @@
+//! Temporary: consumed by the upcoming upstream handlers.
+#![allow(dead_code)]
+
 //! Upstream-compatible routes.
 //!
 //! The Python API serves every path twice, at the root and under `/kleinanzeigen`, and documents

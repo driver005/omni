@@ -27,6 +27,13 @@ pub struct NewSearch {
     /// Seconds between runs.
     #[serde(default = "default_interval")]
     pub interval_seconds: i64,
+    /// Source key: kleinanzeigen, amazon or ebay.
+    #[serde(default = "default_source")]
+    pub source: String,
+}
+
+fn default_source() -> String {
+    "kleinanzeigen".to_owned()
 }
 
 fn default_interval() -> i64 {
@@ -66,6 +73,14 @@ pub async fn page(State(state): State<AppState>) -> Result<Html<String>, AppErro
                                 input class="input" name="query" required placeholder="sony oled 55";
                             }
                             label class="flex flex-col gap-1.5 text-sm" {
+                                span class="font-medium" { "Quelle" }
+                                select class="input" name="source" {
+                                    option value="kleinanzeigen" selected { "Kleinanzeigen" }
+                                    option value="amazon" { "Amazon" }
+                                    option value="ebay" { "eBay" }
+                                }
+                            }
+                            label class="flex flex-col gap-1.5 text-sm" {
                                 span class="font-medium" { "Intervall" }
                                 select class="input" name="interval_seconds" {
                                     option value="900" { "alle 15 Minuten" }
@@ -100,8 +115,23 @@ pub async fn create(
             "Name und Suchbegriff sind nötig".to_owned(),
         ));
     }
+    let source = if form.source.trim().is_empty() {
+        "kleinanzeigen"
+    } else {
+        form.source.trim()
+    };
+    if !crate::sources::is_search_source(source) {
+        return Err(AppError::BadRequest(format!(
+            "unsupported search source '{source}'"
+        )));
+    }
     Repo::new(state.database())
-        .create_search(form.name.trim(), form.query.trim(), form.interval_seconds)
+        .create_search(
+            form.name.trim(),
+            form.query.trim(),
+            form.interval_seconds,
+            source,
+        )
         .await?;
     Ok(Redirect::to("/searches"))
 }
@@ -182,7 +212,12 @@ fn list(searches: &[SearchRow]) -> Markup {
                                     span class="tag-neutral" { "pausiert" }
                                 }
                             }
-                            p class="mt-1 text-sm text-muted" { "„" (search.query) "“ · " (interval_label(search.interval_seconds)) }
+                            p class="mt-1 text-sm text-muted" {
+                                "„" (search.query) "“ · " (interval_label(search.interval_seconds))
+                                @if search.source != "kleinanzeigen" {
+                                    " · " (super::sources_label(&search.source))
+                                }
+                            }
                             p class="mt-1 text-xs text-muted" {
                                 @if let Some(last) = &search.last_run {
                                     "Letzter Lauf " (ago(last))

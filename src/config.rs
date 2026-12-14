@@ -22,6 +22,69 @@ pub struct Config {
     crawl_interval_seconds: u64,
     ai: AiConfig,
     notifications: NotificationConfig,
+    sources: SourceConfig,
+}
+
+/// Additional marketplaces and shop connectors.
+#[derive(Debug, Clone)]
+pub struct SourceConfig {
+    ebay_client_id: Option<String>,
+    ebay_client_secret: Option<String>,
+    ebay_marketplace: String,
+    amazon_domain: String,
+    shopify_stores: Vec<String>,
+    shopify_max_pages: u32,
+}
+
+impl Default for SourceConfig {
+    fn default() -> Self {
+        Self {
+            ebay_client_id: None,
+            ebay_client_secret: None,
+            ebay_marketplace: "EBAY_DE".to_owned(),
+            amazon_domain: "www.amazon.de".to_owned(),
+            shopify_stores: Vec::new(),
+            shopify_max_pages: 4,
+        }
+    }
+}
+
+impl SourceConfig {
+    /// eBay developer client id, enables the Browse API.
+    #[must_use]
+    pub fn ebay_client_id(&self) -> Option<&str> {
+        self.ebay_client_id.as_deref()
+    }
+
+    /// eBay developer client secret.
+    #[must_use]
+    pub fn ebay_client_secret(&self) -> Option<&str> {
+        self.ebay_client_secret.as_deref()
+    }
+
+    /// eBay marketplace id, default `EBAY_DE`.
+    #[must_use]
+    pub fn ebay_marketplace(&self) -> &str {
+        &self.ebay_marketplace
+    }
+
+    /// Amazon host, default `www.amazon.de`.
+    #[must_use]
+    pub fn amazon_domain(&self) -> &str {
+        &self.amazon_domain
+    }
+
+    /// Shopify domains seeded into the database at boot.
+    #[must_use]
+    pub fn shopify_stores(&self) -> &[String] {
+        &self.shopify_stores
+    }
+
+    /// Page cap per Shopify catalog sync (250 products per page).
+    #[must_use]
+    pub fn shopify_max_pages(&self) -> u32 {
+        self.shopify_max_pages
+    }
 }
 
 /// Local AI settings.
@@ -104,6 +167,22 @@ impl Config {
                 telegram_chat_id: std::env::var("TELEGRAM_CHAT_ID")
                     .ok()
                     .filter(|value| !value.is_empty()),
+            },
+            sources: SourceConfig {
+                ebay_client_id: optional("EBAY_CLIENT_ID"),
+                ebay_client_secret: optional("EBAY_CLIENT_SECRET"),
+                ebay_marketplace: env_or("EBAY_MARKETPLACE_ID", "EBAY_DE"),
+                amazon_domain: env_or("AMAZON_DOMAIN", "www.amazon.de"),
+                shopify_stores: optional("SHOPIFY_STORES")
+                    .map(|value| {
+                        value
+                            .split(',')
+                            .map(|entry| entry.trim().to_owned())
+                            .filter(|entry| !entry.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                shopify_max_pages: number("SHOPIFY_MAX_PAGES", 4.0)? as u32,
             },
         })
     }
@@ -192,6 +271,12 @@ impl Config {
         self.crawl_interval_seconds
     }
 
+    /// Additional marketplace and shop connectors.
+    #[must_use]
+    pub fn sources(&self) -> &SourceConfig {
+        &self.sources
+    }
+
     /// Local AI settings.
     #[must_use]
     pub fn ai(&self) -> &AiConfig {
@@ -274,6 +359,13 @@ impl NotificationConfig {
     }
 }
 
+fn optional(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
 fn env_or(name: &str, fallback: &str) -> String {
     std::env::var(name)
         .ok()
@@ -352,6 +444,7 @@ mod tests {
                 telegram_bot_token: None,
                 telegram_chat_id: None,
             },
+            sources: super::SourceConfig::default(),
         };
         assert_eq!(config.request_delay().as_millis(), 500);
     }
@@ -386,6 +479,7 @@ mod tests {
                 telegram_bot_token: None,
                 telegram_chat_id: None,
             },
+            sources: super::SourceConfig::default(),
         };
         config.requests_per_second = 0.0;
         assert_eq!(config.request_delay().as_secs(), 1);

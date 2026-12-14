@@ -40,11 +40,11 @@ list and environment table live in the README, not here.
 
 | Group | Declarations | Source |
 |---|---|---|
-| Application JSON | 31 routes, 32 method-path pairs (`/api/searches` is GET and POST) | `src/api/mod.rs` |
+| Application JSON | 35 routes, 37 method-path pairs (`/api/searches` and `/api/shopify-stores` are GET and POST) | `src/api/mod.rs` |
 | Upstream parity | 19 paths × 2 mounts = 38 routes | `src/api/upstream.rs` |
-| Web suite | 20 routes, 21 method-path pairs: page shells, htmx partials, form actions, 5 static | `src/web/mod.rs` |
+| Web suite | 24 routes, 25 method-path pairs: page shells, htmx partials, form actions, 5 static | `src/web/mod.rs` |
 
-89 declarations and 91 method-path pairs (the 31 application routes include the three health
+97 declarations and 100 method-path pairs (the 35 application routes include the three health
 paths); the upstream router is applied last, so `/api/*` is never shadowed. `AppState` holds
 database, configuration, scraper, analyst and upstream client. Dashboard, products, listings,
 searches, notifications, settings and health read SQLite; the browser's own filters run SQL over
@@ -63,8 +63,9 @@ work; `DELETE /api/searches/{id}` sets `enabled = 0` and answers 404 if unknown.
 ### Web suite
 
 Seven maud pages share `layout::shell`: Übersicht (`/`), Produkte (`/products`), Produktdetail
-(`/products/{id}`), Anzeigen (`/listings`), Suchen (`/searches`), Benachrichtigungen
-(`/notifications`), Einstellungen (`/settings`). The shell renders the top bar, active navigation,
+(`/products/{id}`), Anzeigen (`/listings`), Suchen (`/searches`) with a source select, Benachrichtigungen
+(`/notifications`), Einstellungen (`/settings`) with Amazon/eBay status and Shopify shop
+management. The shell renders the top bar, active navigation,
 skip link, crawl dialog and toast region; `components` holds rating badges, KPI blocks, empty
 states, thumbnails, status dots and an inline SVG sparkline.
 
@@ -142,9 +143,10 @@ template that needs it. Tests call the router with `oneshot` over a temporary SQ
 
 ## Metrics
 
-- 89 route declarations, 91 method-path pairs: 31 application (3 health), 38 parity, 20 web.
-- 182 test functions under `src/` and `tests/`; `tests/routes.rs` covers every suite page, the
-  partials, search creation/toggle and notification read; `src/web/listings.rs` covers the euro
+- 97 route declarations, 100 method-path pairs: 35 application (3 health), 38 parity, 24 web.
+- 192 test functions under `src/` and `tests/`; `tests/routes.rs` covers every suite page, the
+  partials, search creation/toggle and notification read; `tests/sources_flow.rs` covers
+  multi-source pages, store forms and connector APIs; `src/web/listings.rs` covers the euro
   parser.
 - Embedded assets total 132,533 B (Tailwind 27 KB, htmx, uPlot, app.js); tick 30 s, ≤5 searches
   and 20 notifications.

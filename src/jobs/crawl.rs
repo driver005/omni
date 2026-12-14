@@ -5,9 +5,11 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use crate::ai::PriceAnalyst;
-use crate::db::repo::{Repo, UpsertOutcome};
+use crate::config::SourceConfig;
+use crate::db::repo::{Repo, ShopifyStoreRow, UpsertOutcome};
 use crate::error::AppError;
-use crate::scrape::{ScrapeClient, SearchQuery};
+use crate::scrape::{ListingDetail, ScrapeClient, SearchQuery};
+use crate::sources;
 use crate::upstream::normalize;
 
 /// What one crawl pass did.
@@ -48,18 +50,7 @@ pub async fn run_keyword_search(
     search_id: Option<&str>,
 ) -> Result<CrawlReport, AppError> {
     let repo = Repo::new(database);
-    let run_id = Uuid::now_v7().to_string();
-    database
-        .execute(sea_orm::Statement::from_sql_and_values(
-            sea_orm::DbBackend::Sqlite,
-            "INSERT INTO crawl_runs (id, search_id, started_at) VALUES (?1, ?2, ?3)",
-            vec![
-                run_id.clone().into(),
-                search_id.map(str::to_owned).into(),
-                Utc::now().to_rfc3339().into(),
-            ],
-        ))
-        .await?;
+    let run_id = start_run(database, search_id).await?;
 
     let mut report = CrawlReport::default();
     for page in 1..=max_pages.max(1) {
@@ -92,12 +83,40 @@ pub async fn run_keyword_search(
         }
     }
 
+    finish_run(database, &run_id, &report).await?;
+    Ok(report)
+}
+
+async fn start_run(
+    database: &DatabaseConnection,
+    search_id: Option<&str>,
+) -> Result<String, AppError> {
+    let run_id = Uuid::now_v7().to_string();
+    database
+        .execute(sea_orm::Statement::from_sql_and_values(
+            sea_orm::DbBackend::Sqlite,
+            "INSERT INTO crawl_runs (id, search_id, started_at) VALUES (?1, ?2, ?3)",
+            vec![
+                run_id.clone().into(),
+                search_id.map(str::to_owned).into(),
+                Utc::now().to_rfc3339().into(),
+            ],
+        ))
+        .await?;
+    Ok(run_id)
+}
+
+async fn finish_run(
+    database: &DatabaseConnection,
+    run_id: &str,
+    report: &CrawlReport,
+) -> Result<(), AppError> {
     database
         .execute(sea_orm::Statement::from_sql_and_values(
             sea_orm::DbBackend::Sqlite,
             "UPDATE crawl_runs SET finished_at = ?2, fetched = ?3, inserted = ?4, updated = ?5 WHERE id = ?1",
             vec![
-                run_id.into(),
+                run_id.to_owned().into(),
                 Utc::now().to_rfc3339().into(),
                 i64::try_from(report.fetched).unwrap_or(0).into(),
                 i64::try_from(report.inserted).unwrap_or(0).into(),
@@ -105,7 +124,125 @@ pub async fn run_keyword_search(
             ],
         ))
         .await?;
+    Ok(())
+}
+
+/// What an external marketplace search needs beyond the database.
+pub struct SearchContext<'a> {
+    /// Shared HTTP client (rate limit, fingerprint, block ladder).
+    pub client: &'a ScrapeClient,
+    /// Price analyst for the product/price pipeline.
+    pub analyst: &'a dyn PriceAnalyst,
+    /// Source settings (Amazon domain, eBay credentials/marketplace).
+    pub config: &'a SourceConfig,
+}
+
+/// Crawls one external marketplace search (Amazon or eBay) and ingests every result.
+///
+/// # Errors
+///
+/// Returns a bad-request error for an unsupported source and upstream errors when the search
+/// itself fails; per-listing failures land in `CrawlReport::errors`.
+pub async fn run_external_search(
+    database: &DatabaseConnection,
+    ctx: &SearchContext<'_>,
+    source: &str,
+    keywords: &str,
+    max_pages: u32,
+    search_id: Option<&str>,
+) -> Result<CrawlReport, AppError> {
+    if !matches!(source, "amazon" | "ebay") {
+        return Err(AppError::BadRequest(format!(
+            "unsupported search source '{source}'"
+        )));
+    }
+    let repo = Repo::new(database);
+    let run_id = start_run(database, search_id).await?;
+    let rows = match source {
+        "amazon" => {
+            sources::amazon::search(ctx.client, ctx.config.amazon_domain(), keywords, max_pages)
+                .await?
+        }
+        _ => sources::ebay::search(ctx.client, ctx.config, keywords, max_pages).await?,
+    };
+    let mut report = CrawlReport {
+        fetched: rows.len(),
+        ..CrawlReport::default()
+    };
+    for row in &rows {
+        let detail = row.detail();
+        match ingest_detail(&repo, ctx.analyst, &detail, source).await {
+            Ok((outcome, drop)) => {
+                report.details += 1;
+                if outcome.inserted {
+                    report.inserted += 1;
+                } else {
+                    report.updated += 1;
+                }
+                if drop {
+                    report.price_drops += 1;
+                }
+            }
+            Err(error) => report.errors.push(format!("{}: {error}", row.external_id)),
+        }
+    }
+    finish_run(database, &run_id, &report).await?;
     Ok(report)
+}
+
+/// Syncs one Shopify-backed store catalog and ingests every product.
+///
+/// # Errors
+///
+/// Returns an upstream error when the catalog cannot be fetched; per-product failures land in
+/// `CrawlReport::errors`.
+pub async fn run_shopify_sync(
+    database: &DatabaseConnection,
+    client: &ScrapeClient,
+    analyst: &dyn PriceAnalyst,
+    store: &ShopifyStoreRow,
+    max_pages: u32,
+) -> Result<CrawlReport, AppError> {
+    let repo = Repo::new(database);
+    let label = store.name.as_deref().unwrap_or(&store.domain);
+    let rows = sources::shopify::fetch_products(client, &store.domain, label, max_pages).await?;
+    let mut report = CrawlReport {
+        fetched: rows.len(),
+        ..CrawlReport::default()
+    };
+    for row in &rows {
+        let detail = row.detail();
+        match ingest_detail(&repo, analyst, &detail, "shopify").await {
+            Ok((outcome, drop)) => {
+                report.details += 1;
+                if outcome.inserted {
+                    report.inserted += 1;
+                } else {
+                    report.updated += 1;
+                }
+                if drop {
+                    report.price_drops += 1;
+                }
+            }
+            Err(error) => report.errors.push(format!("{}: {error}", row.external_id)),
+        }
+    }
+    Ok(report)
+}
+
+/// Ingests one already-normalized listing from any source and runs the full pipeline.
+///
+/// # Errors
+///
+/// Returns a storage or AI error when a pipeline step fails.
+pub async fn store_listing_detail(
+    database: &DatabaseConnection,
+    analyst: &dyn PriceAnalyst,
+    listing: &ListingDetail,
+    source: &str,
+) -> Result<(UpsertOutcome, bool), AppError> {
+    let repo = Repo::new(database);
+    ingest_detail(&repo, analyst, listing, source).await
 }
 
 /// Fetches one listing URL, stores it and runs the AI/product/price pipeline.
@@ -142,7 +279,17 @@ async fn store_row(
         Err(_) => item.clone(),
     };
     let listing = to_listing_detail(&detail)?;
-    let outcome = repo.upsert_listing(&listing).await?;
+    ingest_detail(repo, analyst, &listing, "kleinanzeigen").await
+}
+
+/// Shared ingest pipeline: upsert, AI extraction, product link, price point, analysis and alerts.
+async fn ingest_detail(
+    repo: &Repo<'_>,
+    analyst: &dyn PriceAnalyst,
+    listing: &ListingDetail,
+    source: &str,
+) -> Result<(UpsertOutcome, bool), AppError> {
+    let outcome = repo.upsert_listing_from(listing, source).await?;
     let Some(price) = listing.price_cents else {
         return Ok((outcome, false));
     };
@@ -180,10 +327,23 @@ async fn store_row(
             .previous_price
             .is_some_and(|previous| price < previous);
     if outcome.inserted || price_drop {
+        let source_label = sources::label(source);
         let (kind, title) = if price_drop {
-            ("price_drop", format!("Preis gefallen: {}", listing.title))
-        } else {
+            (
+                "price_drop",
+                if source == "kleinanzeigen" {
+                    format!("Preis gefallen: {}", listing.title)
+                } else {
+                    format!("Preis gefallen bei {source_label}: {}", listing.title)
+                },
+            )
+        } else if source == "kleinanzeigen" {
             ("new_listing", format!("Neue Anzeige: {}", listing.title))
+        } else {
+            (
+                "new_listing",
+                format!("Neue Anzeige bei {source_label}: {}", listing.title),
+            )
         };
         let location = listing.location.as_deref().unwrap_or("Ort unbekannt");
         let body = match (price_drop, outcome.previous_price) {

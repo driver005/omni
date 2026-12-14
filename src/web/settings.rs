@@ -1,16 +1,28 @@
 //! Local configuration, crawler and channel status.
 
-use axum::extract::State;
-use axum::response::Html;
+use axum::extract::{Path, State};
+use axum::response::{Html, IntoResponse, Redirect};
+use axum::Form;
 use maud::{html, Markup};
+use serde::Deserialize;
 
+use crate::db::repo::{Repo, ShopifyStoreRow};
+use crate::error::AppError;
+use crate::jobs::run_shopify_sync;
+use crate::sources::clean_domain;
 use crate::state::AppState;
 
 use super::components::status;
+use super::format::ago;
 use super::layout::{shell, toast};
 
 /// Settings page.
-pub async fn page(State(state): State<AppState>) -> Html<String> {
+///
+/// # Errors
+///
+/// Returns a storage error when the Shopify store list cannot be read.
+pub async fn page(State(state): State<AppState>) -> Result<Html<String>, AppError> {
+    let stores = Repo::new(state.database()).shopify_stores().await?;
     let config = state.config();
     let ai = config.ai();
     let notifications = config.notifications();
@@ -59,6 +71,64 @@ pub async fn page(State(state): State<AppState>) -> Html<String> {
             }
         }
         section class="mt-6 card p-6" {
+            h2 class="display text-xl" { "Weitere Quellen" }
+            p class="mt-2 max-w-2xl text-sm text-muted" { "Amazon- und eBay-Suchen laufen über gespeicherte Suchen, Shopify-Shops werden als Katalog synchronisiert. Alle Quellen fließen in dieselben Produkte und Preishistorien." }
+            div class="mt-4 grid gap-4 md:grid-cols-2" {
+                div class="rounded-xl border border-line p-4" {
+                    p class="eyebrow" { "Amazon" }
+                    p class="mt-1 text-sm" { "Domain: " (config.sources().amazon_domain()) }
+                    p class="mt-1 text-xs text-muted" { "HTML-Suche über den Chrome-Fingerprint." }
+                }
+                div class="rounded-xl border border-line p-4" {
+                    p class="eyebrow" { "eBay" }
+                    p class="mt-1 text-sm" {
+                        "Marktplatz: " (config.sources().ebay_marketplace())
+                        " · "
+                        @if config.sources().ebay_client_id().is_some() && config.sources().ebay_client_secret().is_some() {
+                            "Browse API"
+                        } @else {
+                            "HTML-Fallback (EBAY_CLIENT_ID/SECRET für die API)"
+                        }
+                    }
+                }
+                div class="rounded-xl border border-line p-4 md:col-span-2" {
+                    div class="flex items-center justify-between gap-3" {
+                        p class="eyebrow" { "Shopify-Shops" }
+                        span class="text-xs text-muted" { (stores.len()) " konfiguriert" }
+                    }
+                    @if stores.is_empty() {
+                        p class="mt-2 text-sm text-muted" { "Noch keine Shops. Füge eine Domain hinzu, deren /products.json erreichbar ist." }
+                    } @else {
+                        ul class="mt-2 divide-y divide-line" {
+                            @for store in &stores {
+                                (store_row(store))
+                            }
+                        }
+                    }
+                    form method="post" action="/stores" class="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4" {
+                        label class="flex min-w-[12rem] flex-1 flex-col gap-1 text-xs" {
+                            span class="font-medium text-muted" { "Shop-Domain" }
+                            input class="input" name="domain" required placeholder="shop.example.com";
+                        }
+                        label class="flex flex-col gap-1 text-xs" {
+                            span class="font-medium text-muted" { "Name (optional)" }
+                            input class="input w-40" name="name" placeholder="Beispielshop";
+                        }
+                        label class="flex flex-col gap-1 text-xs" {
+                            span class="font-medium text-muted" { "Intervall" }
+                            select class="input w-36" name="interval_seconds" {
+                                option value="1800" { "30 Minuten" }
+                                option value="3600" selected { "stündlich" }
+                                option value="21600" { "alle 6 Stunden" }
+                                option value="86400" { "täglich" }
+                            }
+                        }
+                        button type="submit" class="btn-primary h-10" { "Shop hinzufügen" }
+                    }
+                }
+            }
+        }
+        section class="mt-6 card p-6" {
             h2 class="display text-xl" { "Schnittstelle" }
             p class="mt-2 text-sm text-muted" { "Die Anwendung spricht REST unter /api, die 19 Kleinanzeigen-Endpunkte liegen zusätzlich unter /kleinanzeigen. Kein Frontend-Build, keine externen Assets." }
             div class="mt-3 flex flex-wrap gap-2" {
@@ -68,7 +138,44 @@ pub async fn page(State(state): State<AppState>) -> Html<String> {
             }
         }
     };
-    Html(shell("settings", "Einstellungen", body).into_string())
+    Ok(Html(shell("settings", "Einstellungen", body).into_string()))
+}
+
+fn store_row(store: &ShopifyStoreRow) -> Markup {
+    html! {
+        li class="flex flex-wrap items-center gap-3 py-3" {
+            div class="min-w-0 flex-1" {
+                p class="flex flex-wrap items-center gap-2 text-sm font-medium" {
+                    span { (store.name.clone().unwrap_or_else(|| store.domain.clone())) }
+                    @if store.name.is_some() {
+                        span class="text-xs font-normal text-muted" { (store.domain) }
+                    }
+                    @if store.enabled {
+                        span class="tag-good" { "aktiv" }
+                    } @else {
+                        span class="tag-neutral" { "pausiert" }
+                    }
+                }
+                p class="mt-0.5 text-xs text-muted" {
+                    "Intervall " (store.interval_seconds / 60) " Min. · "
+                    @if let Some(synced) = &store.last_synced_at {
+                        "zuletzt " (ago(synced))
+                    } @else {
+                        "noch nicht synchronisiert"
+                    }
+                }
+            }
+            div class="flex items-center gap-1.5" {
+                button type="button" class="btn-ghost h-8 text-xs" hx-post=(format!("/stores/{}/sync", store.id)) hx-target="#toast" hx-swap="innerHTML" hx-disabled-elt="this" { "Jetzt syncen" }
+                form method="post" action=(format!("/stores/{}/toggle", store.id)) {
+                    button type="submit" class="btn-ghost h-8 text-xs" { @if store.enabled { "Pausieren" } @else { "Aktivieren" } }
+                }
+                form method="post" action=(format!("/stores/{}/remove", store.id)) {
+                    button type="submit" class="btn-ghost h-8 text-xs" aria-label=(format!("{} entfernen", store.domain)) { "Entfernen" }
+                }
+            }
+        }
+    }
 }
 
 fn row(label: &str, value: impl maud::Render) -> Markup {
@@ -114,4 +221,113 @@ pub async fn refresh_proxies(State(state): State<AppState>) -> Html<String> {
             .into_string(),
         ),
     }
+}
+
+/// New Shopify store form.
+#[derive(Debug, Deserialize)]
+pub struct StoreForm {
+    #[serde(default)]
+    domain: String,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default = "default_store_interval")]
+    interval_seconds: i64,
+}
+
+fn default_store_interval() -> i64 {
+    3600
+}
+
+/// Adds a Shopify store from the settings form.
+///
+/// # Errors
+///
+/// Returns a bad-request error for an invalid domain and a storage error otherwise.
+pub async fn add_store(
+    State(state): State<AppState>,
+    Form(form): Form<StoreForm>,
+) -> Result<impl IntoResponse, AppError> {
+    let domain = clean_domain(&form.domain)?;
+    let name = form
+        .name
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    Repo::new(state.database())
+        .create_shopify_store(&domain, name, form.interval_seconds)
+        .await?;
+    Ok(Redirect::to("/settings"))
+}
+
+/// Flips one Shopify store in the settings list.
+///
+/// # Errors
+///
+/// Returns not-found for an unknown id and a storage error otherwise.
+pub async fn toggle_store(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, AppError> {
+    Repo::new(state.database())
+        .toggle_shopify_store(&id)
+        .await?;
+    Ok(Redirect::to("/settings"))
+}
+
+/// Removes one Shopify store.
+///
+/// # Errors
+///
+/// Returns a storage error when the delete fails.
+pub async fn remove_store(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, AppError> {
+    Repo::new(state.database())
+        .remove_shopify_store(&id)
+        .await?;
+    Ok(Redirect::to("/settings"))
+}
+
+/// Syncs one Shopify store now and answers a toast for htmx.
+///
+/// # Errors
+///
+/// Returns not-found for an unknown id and a storage error when the touch fails.
+pub async fn sync_store(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Html<String>, AppError> {
+    let repo = Repo::new(state.database());
+    let Some(store) = repo.shopify_store(&id).await? else {
+        return Ok(Html(
+            toast("bad", &format!("Shop {id} nicht gefunden.")).into_string(),
+        ));
+    };
+    let outcome = run_shopify_sync(
+        state.database(),
+        state.scraper(),
+        state.analyst().as_ref(),
+        &store,
+        state.config().sources().shopify_max_pages(),
+    )
+    .await;
+    repo.touch_shopify_store(&id).await?;
+    let message = match outcome {
+        Ok(report) => format!(
+            "{}: {} Produkte gelesen, {} neu, {} aktualisiert, {} Fehler.",
+            store.domain,
+            report.fetched,
+            report.inserted,
+            report.updated,
+            report.errors.len()
+        ),
+        Err(error) => format!("{}: Sync fehlgeschlagen: {error}", store.domain),
+    };
+    let kind = if message.contains("0 Fehler") {
+        "good"
+    } else {
+        "bad"
+    };
+    Ok(Html(toast(kind, &message).into_string()))
 }

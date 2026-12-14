@@ -14,8 +14,8 @@ one SQLite file, specified in 0002. No second deployable, no external queue, cac
 
 The bot watches Kleinanzeigen for one user on one host with one German egress. Outbound requests
 are the scarce resource: `SCRAPER_RPS` defaults to 1.0, and the proxy budget, gateway pause and
-block ladder are process-local state in `ScrapeClient`. The tree is 18,643 lines across 83 Rust
-files and 11 top-level modules.
+block ladder are process-local state in `ScrapeClient`. The tree is 20,808 lines across 89 Rust
+files and 12 top-level modules.
 
 Reads (`api`, `web`, `upstream`) and writes (`jobs`, `scrape`, `ai`) share one pool and two caches:
 the `ClientSource` TTL map and the extraction cache in `Analyst`. Two processes would duplicate both.
@@ -52,6 +52,7 @@ the `ClientSource` TTL map and the extraction cache in `Analyst`. Two processes 
 | `config`, `state`, `app`, `error` | Environment, shared state, boot, `AppError` | this doc |
 | `db` | Connection, pragmas, migrations, repository | 0002 |
 | `scrape`, `upstream` | Transport, parsers, parity normalisation | 0003, 0007 |
+| `sources` | Amazon, eBay and Shopify connectors | 0008 |
 | `jobs` | Crawl, ingest, notifications, scheduler | 0004, 0006 |
 | `ai` | Extraction, product match, fair price, deal score | 0005 |
 | `api`, `web` | JSON routes, switchboard, htmx pages | 0006 |
@@ -65,7 +66,7 @@ the components: proxy state in the scraper, caches in `Analyst` and `ClientSourc
 ### Routing
 
 `api::router` mounts 31 own routes, then `upstream::routes` adds the 19 upstream paths at the root
-and under `/kleinanzeigen` (38 registrations); `web::router` adds 20 HTML, partial,
+and under `/kleinanzeigen` (38 registrations); `web::router` adds 24 HTML, partial,
 form-action and static routes. Both
 share one `AppState`; `api::upstream::PATHS` feeds the router and `/health`.
 
@@ -116,9 +117,9 @@ rollout is a restart, migrations run at boot before the listener binds.
 
 ## Metrics
 
-- 83 Rust files, 11 top-level modules, 18,643 lines; 89 route declarations and 91 method-path pairs
-  (31 own JSON, 20 web pages/partials/actions/static, 38 upstream).
-- 182 tests enumerated by `cargo test -- --list` on this revision.
+- 89 Rust files, 12 top-level modules, 20,808 lines; 97 route declarations and 100 method-path
+  pairs (35 own JSON, 24 web pages/partials/actions/static, 38 upstream).
+- 192 tests enumerated by `cargo test -- --list` on this revision.
 - Boot check: empty environment, no proxy; `/api/health` answers 200. Target, not yet measured: one
   50-row search page at 1 rps completes within 60 seconds.
 

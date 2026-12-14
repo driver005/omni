@@ -34,6 +34,10 @@ pub fn router(state: AppState) -> Router {
         .route("/notifications/read-all", post(notifications::mark_all))
         .route("/settings", get(settings::page))
         .route("/settings/proxies/refresh", post(settings::refresh_proxies))
+        .route("/stores", post(settings::add_store))
+        .route("/stores/{id}/toggle", post(settings::toggle_store))
+        .route("/stores/{id}/remove", post(settings::remove_store))
+        .route("/stores/{id}/sync", post(settings::sync_store))
         .route("/crawl", post(crawl))
         .route("/static/htmx.min.js", get(static_files::htmx))
         .route("/static/uplot.iife.min.js", get(static_files::uplot_js))
@@ -41,6 +45,11 @@ pub fn router(state: AppState) -> Router {
         .route("/static/app.css", get(static_files::app_css))
         .route("/static/app.js", get(static_files::app_js))
         .with_state(state)
+}
+
+/// Human label for a listing source key.
+pub(crate) fn sources_label(source: &str) -> &'static str {
+    crate::sources::label(source)
 }
 
 /// Crawl form from the top-bar dialog; answers a toast fragment.

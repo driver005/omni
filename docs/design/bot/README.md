@@ -13,6 +13,7 @@ Alternatives, Cross-cutting concerns, Migration and rollout, Metrics, Open quest
 | 0005 | Price analysis, deal scoring and local AI | ai |
 | 0006 | REST API, web UI, scheduler and notifications | surface |
 | 0007 | Upstream API parity (19 endpoints) | parity |
+| 0008 | Multi-source marketplaces and Shopify shops | sources |
 
 Invariants every doc must restate:
 
@@ -24,3 +25,5 @@ Invariants every doc must restate:
 - AI is local only. Every backend failure falls back to the deterministic heuristic, so a model
   outage never stops the bot.
 - The 19 upstream endpoints answer at their root path and under `/kleinanzeigen`.
+- Every marketplace and shop feeds one ingest pipeline and one canonical product history; listing
+  ids are namespaced by source and existing rows default to `kleinanzeigen`.

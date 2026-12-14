@@ -17,7 +17,9 @@ The workload is append-mostly: one writer, a few hundred listings per crawl pass
 write. Reads are the dashboard, the product page and the JSON API.
 
 `migrations/0001_init.sql` creates 12 tables with 6 indexes in 148 lines;
-`0002_notification_read.sql` adds the inbox read marker and its index. A listing keeps its
+`0002_notification_read.sql` adds the inbox read marker and its index;
+`0003_multi_source.sql` adds `source` to listings and searches, indexes `listings(source)` and
+creates `shopify_stores`. A listing keeps its
 upstream id, so refresh is an upsert on the primary key, and observations are appended to
 `price_points` instead of overwriting a column, which is what makes a drop recoverable and gives
 `/products/{id}` its chart.
@@ -60,6 +62,7 @@ on a changed SHA-256. That checksum is the drift defence.
 | `products`, `product_listings`, `price_points` | Product, match edges, price history |
 | `searches`, `crawl_runs`, `notifications` | Schedule, run log, alert queue and read marker |
 | `listing_analyses`, `categories`, `settings` | Analysis per listing; reference and config slots (unused) |
+| `shopify_stores` | Shopify domains, intervals and last sync |
 
 ### Upsert and change detection
 
@@ -111,15 +114,16 @@ upserts gain nothing from codegen and would add a second description of the sche
 
 ## Migration and rollout
 
-Forward-only. A change adds `migrations/0003_<name>.sql`, applied in filename order; `0002` was the
-first such change, adding `notifications.read_at` for the inbox. An applied file
+Forward-only. A change adds `migrations/0004_<name>.sql`, applied in filename order; `0002` added
+`notifications.read_at` for the inbox and `0003` added multi-source columns and `shopify_stores`. An applied file
 is never edited: the checksum comparison fails boot. Development resets by deleting the file; there
 is no down script, and the migrator runs before the listener binds.
 
 ## Metrics
 
-- 12 tables, 7 indexes, two migrations totalling 150 lines; 21 `Repo` methods and 2 query helpers.
-- 2 repository tests in `src/db/repo.rs`; 182 tests in the suite, including a crawl e2e.
+- 13 tables, 8 indexes, three migrations totalling 163 lines; 31 `Repo` methods and 2 query helpers.
+- 2 repository tests in `src/db/repo.rs`; 192 tests in the suite, including a crawl e2e and a
+  cross-source flow test.
 - Target, not measured: an upsert stays under 5 ms at 10k listings.
 
 ## Open questions

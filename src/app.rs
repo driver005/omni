@@ -22,6 +22,9 @@ pub async fn run() -> Result<(), AppError> {
     let config = Config::from_env()?;
     std::fs::create_dir_all("data")?;
     let connect = db::connect(config.database_url()).await?;
+    db::repo::Repo::new(&connect)
+        .seed_shopify_stores(config.sources().shopify_stores())
+        .await?;
     let scraper = Arc::new(ScrapeClient::new(&config)?);
     let analyst: Arc<dyn crate::ai::PriceAnalyst> = Arc::new(Analyst::from_config(config.ai()));
     let state = AppState::new(connect, config, scraper, analyst);

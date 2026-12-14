@@ -33,6 +33,9 @@ pub struct BrowseQuery {
     /// `good`, `fair` or `high`.
     #[serde(default)]
     pub band: String,
+    /// Source key filter.
+    #[serde(default)]
+    pub source: String,
     /// One-based page.
     #[serde(default)]
     pub page: Option<i64>,
@@ -50,6 +53,7 @@ impl BrowseQuery {
             min_price: euros_to_cents(&self.min),
             max_price: euros_to_cents(&self.max),
             band: (!self.band.trim().is_empty()).then(|| self.band.trim().to_owned()),
+            source: (!self.source.trim().is_empty()).then(|| self.source.trim().to_owned()),
             page: self.page_number(),
             per_page: PER_PAGE,
         }
@@ -71,6 +75,9 @@ impl BrowseQuery {
         }
         if !self.band.trim().is_empty() {
             serializer.append_pair("band", self.band.trim());
+        }
+        if !self.source.trim().is_empty() {
+            serializer.append_pair("source", self.source.trim());
         }
         serializer.append_pair("page", &page.to_string());
         serializer.finish()
@@ -127,6 +134,15 @@ pub async fn page(
                                 option value="" { "Alle Produkte" }
                                 @for product in &products {
                                     option value=(product.id) selected[query.product == product.id] { (product.name) }
+                                }
+                            }
+                        }
+                        div class="flex flex-col gap-1.5 text-sm" {
+                            label class="font-medium" for="listing-source" { "Quelle" }
+                            select id="listing-source" class="input" name="source" {
+                                option value="" { "Alle Quellen" }
+                                @for key in ["kleinanzeigen", "amazon", "ebay", "shopify"] {
+                                    option value=(key) selected[query.source == key] { (super::sources_label(key)) }
                                 }
                             }
                         }
@@ -192,7 +208,7 @@ async fn results(
     Ok(html! {
         div class="flex flex-wrap items-baseline justify-between gap-2" {
             p class="text-sm text-muted" { "Zeige " (from) "–" (to) " von " (count(total)) " Anzeigen" }
-            @if !query.q.trim().is_empty() || !query.product.trim().is_empty() || !query.min.trim().is_empty() || !query.max.trim().is_empty() || !query.band.trim().is_empty() {
+            @if !query.q.trim().is_empty() || !query.product.trim().is_empty() || !query.min.trim().is_empty() || !query.max.trim().is_empty() || !query.band.trim().is_empty() || !query.source.trim().is_empty() {
                 a href="/listings" class="btn-link" { "Filter zurücksetzen" }
             }
         }
@@ -241,10 +257,13 @@ fn row_markup(row: &ListingBrowseRow) -> Markup {
                     (thumb(&row.title, row.image.as_deref()))
                     div class="min-w-0" {
                         a href=(row.url) target="_blank" rel="noopener" class="line-clamp-1 font-medium hover:underline" { (row.title) }
-                        p class="mt-0.5 text-xs text-muted" {
-                            (row.location.clone().unwrap_or_default())
+                        p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted" {
+                            span { (row.location.clone().unwrap_or_default()) }
                             " · "
-                            (ago(&row.last_seen))
+                            span { (ago(&row.last_seen)) }
+                            @if row.source != "kleinanzeigen" {
+                                span class="rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand-strong" { (super::sources_label(&row.source)) }
+                            }
                         }
                     }
                 }

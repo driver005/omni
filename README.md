@@ -28,6 +28,7 @@ src/
   config.rs state.rs       environment configuration, shared request state
   api/                     application JSON API and the 19 upstream routes
   scrape/                  HTTP client, block ladder, proxy pool, HTML parser
+  sources/                 Amazon, eBay and Shopify connectors
   upstream/                app-API normalisation, handlers, response cache
   jobs/                    crawl, email ingest, scheduler, notifications
   ai/                      analyst trait, local backends, deal scoring
@@ -92,6 +93,11 @@ cargo run
 | `AI_CLI` | `opencode run` | Command used when `AI_PROVIDER=cli` |
 | `NTFY_URL` | unset | ntfy topic for alerts |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | unset | Telegram alerts |
+| `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` | unset | eBay developer credentials; enables the Browse API instead of HTML |
+| `EBAY_MARKETPLACE_ID` | `EBAY_DE` | eBay marketplace for the Browse API |
+| `AMAZON_DOMAIN` | `www.amazon.de` | Amazon host for Amazon saved searches |
+| `SHOPIFY_STORES` | unset | Comma-separated Shopify domains seeded at boot |
+| `SHOPIFY_MAX_PAGES` | `4` | Catalog pages per Shopify sync (250 products each) |
 
 ## AI contract
 
@@ -116,14 +122,18 @@ model is down. The heuristic needs no network.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Status, listing count, AI provider, proxy flag |
-| POST | `/api/crawl` | `{ "keywords": "...", "max_pages": 1 }` runs a crawl |
+| POST | `/api/crawl` | `{ "keywords": "...", "max_pages": 1, "source": "kleinanzeigen" }` runs a crawl; `source` may be `amazon` or `ebay` |
 | GET | `/api/listings/recent?limit=` | Latest listings |
 | GET | `/api/listings/{id}` | Stored raw listing JSON |
 | GET | `/api/products?limit=` | Products with listing counts |
 | GET | `/api/products/{id}/history` | Chart-ready price history |
-| GET/POST | `/api/searches` | List or register a periodic search |
+| GET/POST | `/api/searches` | List or register a periodic search; `source` selects `kleinanzeigen`, `amazon` or `ebay` |
 | DELETE | `/api/searches/{id}` | Disable a search |
 | GET | `/api/notifications?pending=&limit=` | Alert feed |
+| GET | `/api/sources` | Configured marketplace connectors and eBay/Shopify status |
+| GET/POST | `/api/shopify-stores` | List or add a Shopify-backed store |
+| DELETE | `/api/shopify-stores/{id}` | Remove a Shopify store |
+| POST | `/api/shopify-stores/{id}/sync` | Sync a Shopify catalog now |
 | POST | `/api/inbound/email` | `{ "subject", "text" }` ingests ad links from a saved-search email |
 | GET | `/api/search/suggestions?q=` | Search suggestions |
 | GET | `/api/listings/batch?ids=`, `/api/listings/views?ids=` | Batch details, view counts |
@@ -137,6 +147,21 @@ model is down. The heuristic needs no network.
 The same 19 Kleinanzeigen endpoints also answer at their root path and under `/kleinanzeigen`, with
 the reference parameters and error shape; the contract is
 [0007](docs/design/bot/0007-upstream-api-parity.md).
+
+### More marketplaces
+
+- **Amazon** — saved searches with `source: amazon` read the German search page through the
+  Chrome-fingerprinted client and parse result cards; a bot-check page is reported as an error.
+- **eBay** — saved searches with `source: ebay` use the official Browse API when
+  `EBAY_CLIENT_ID`/`EBAY_CLIENT_SECRET` are set, otherwise the `s-card` HTML search page.
+- **Shopify** — add any Shopify-backed domain (seeded via `SHOPIFY_STORES` or managed in
+  Einstellungen / `/api/shopify-stores`). The scheduler syncs `/products.json` on the store's
+  interval; the cheapest available variant price is tracked.
+
+All three sources feed the same listings, products, price history and notifications. Listing ids
+are namespaced (`amazon:ASIN`, `ebay:ITEM`, `shopify:DOMAIN:PRODUCT`), and the UI hides neither
+the source badge nor the source filter. The design is in
+[0008](docs/design/bot/0008-multi-source-marketplaces.md).
 
 ### Email ingestion
 
@@ -155,7 +180,7 @@ Kleinanzeigen green, hairline rules, tabular numerals, light and dark themes.
 - `/listings` — filter rail and paginated listing table with thumbnails.
 - `/searches` — saved searches, interval, last run, pause/activate and "Jetzt crawlen".
 - `/notifications` — inbox with unread filter and read actions.
-- `/settings` — crawler, local AI, channels and proxy-pool status.
+- `/settings` — crawler, local AI, channels, proxy-pool status and Shopify shop management.
 
 Filters, pagination and row actions run through htmx partials; every form also works without
 JavaScript. htmx, uPlot and the compiled Tailwind stylesheet are embedded in the binary; no
@@ -170,6 +195,7 @@ external asset is served and there is no runtime build step.
 - [0005 — Price analysis and deals](docs/design/bot/0005-price-analysis-and-deals.md)
 - [0006 — REST API, web UI and operations](docs/design/bot/0006-api-web-ui-and-operations.md)
 - [0007 — Upstream API parity](docs/design/bot/0007-upstream-api-parity.md)
+- [0008 — Multi-source marketplaces and Shopify shops](docs/design/bot/0008-multi-source-marketplaces.md)
 
 Each subsystem doc follows the archive template: Objective, Background, Goals, Non-goals, Design,
 Alternatives, Cross-cutting concerns, Migration and rollout, Metrics, Open questions.
@@ -187,7 +213,9 @@ repository tests use a temporary SQLite file per test.
 page -> listing, product, price point, analysis and notification. No external site is contacted.
 
 `tests/routes.rs` renders every suite page, exercises the product and listing partials and posts
-the search and notification actions against a temporary SQLite file.
+the search and notification actions against a temporary SQLite file. `tests/sources_flow.rs`
+covers cross-source product grouping, the Shopify store API/forms and Amazon/eBay saved searches;
+parser fixtures live in `tests/fixtures/sources/`.
 
 `tests/fixtures/upstream/live/` holds samples captured from the real API (provenance in
 `SOURCES.md`) that pin the branches the reference fixtures lack: price reductions, shipping

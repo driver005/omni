@@ -18,6 +18,9 @@ pub struct CreateSearch {
     /// Seconds between runs, defaulting to one hour.
     #[serde(default = "default_interval")]
     pub interval_seconds: u32,
+    /// Source key: `kleinanzeigen` (default), `amazon` or `ebay`.
+    #[serde(default)]
+    pub source: Option<String>,
 }
 
 fn default_interval() -> u32 {
@@ -38,22 +41,31 @@ pub async fn create(
             "name and query are required".to_owned(),
         ));
     }
+    let source = request.source.as_deref().unwrap_or("kleinanzeigen").trim();
+    if !crate::sources::is_search_source(source) {
+        return Err(AppError::BadRequest(format!(
+            "unsupported source '{source}': use kleinanzeigen, amazon or ebay"
+        )));
+    }
     let id = Uuid::now_v7().to_string();
     state
         .database()
         .execute(Statement::from_sql_and_values(
             DbBackend::Sqlite,
-            "INSERT INTO searches (id, name, query, interval_seconds, enabled, created_at) \
-             VALUES (?1, ?2, ?3, ?4, 1, datetime('now'))",
+            "INSERT INTO searches (id, name, query, interval_seconds, enabled, created_at, source) \
+             VALUES (?1, ?2, ?3, ?4, 1, datetime('now'), ?5)",
             vec![
                 id.clone().into(),
                 request.name.trim().to_owned().into(),
                 request.query.trim().to_owned().into(),
                 i64::from(request.interval_seconds.max(60)).into(),
+                source.to_owned().into(),
             ],
         ))
         .await?;
-    Ok(Json(json!({ "id": id, "status": "created" })))
+    Ok(Json(
+        json!({ "id": id, "status": "created", "source": source }),
+    ))
 }
 
 /// Lists saved searches with their last run time.
@@ -67,7 +79,7 @@ pub async fn list(State(state): State<AppState>) -> Result<Json<Value>, AppError
         .query_all(Statement::from_string(
             DbBackend::Sqlite,
             "SELECT s.id, s.name, s.query, s.interval_seconds, s.enabled, \
-                    (SELECT max(started_at) FROM crawl_runs r WHERE r.search_id = s.id) \
+                    (SELECT max(started_at) FROM crawl_runs r WHERE r.search_id = s.id), s.source \
              FROM searches s ORDER BY s.created_at DESC"
                 .to_owned(),
         ))
@@ -81,6 +93,7 @@ pub async fn list(State(state): State<AppState>) -> Result<Json<Value>, AppError
             "interval_seconds": row.try_get_by_index::<i64>(3)?,
             "enabled": row.try_get_by_index::<i64>(4)? == 1,
             "last_run": row.try_get_by_index::<Option<String>>(5)?,
+            "source": row.try_get_by_index::<String>(6)?,
         }));
     }
     Ok(Json(json!(items)))

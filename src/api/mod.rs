@@ -18,6 +18,8 @@ mod products;
 mod proxies;
 mod searches;
 mod sellers;
+mod shopify_stores;
+mod sources;
 mod stores;
 mod suggestions;
 pub mod upstream;
@@ -52,6 +54,19 @@ pub fn router(state: AppState) -> Router {
         .route("/api/search/suggestions", get(suggestions::suggestions))
         .route("/api/sellers/{id}", get(sellers::profile))
         .route("/api/sellers/{id}/listings", get(sellers::listings))
+        .route("/api/sources", get(sources::list))
+        .route(
+            "/api/shopify-stores",
+            get(shopify_stores::list).post(shopify_stores::create),
+        )
+        .route(
+            "/api/shopify-stores/{id}",
+            axum::routing::delete(shopify_stores::remove),
+        )
+        .route(
+            "/api/shopify-stores/{id}/sync",
+            axum::routing::post(shopify_stores::sync),
+        )
         .route("/api/stores/{id}", get(stores::profile))
         .route("/api/stores/{id}/listings", get(stores::listings))
         .route("/api/categories", get(categories::tree))

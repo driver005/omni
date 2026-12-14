@@ -134,8 +134,11 @@ fn offer_row(offer: &OfferRow) -> Markup {
         li class="flex flex-wrap items-center gap-4 py-4" {
             div class="min-w-0 flex-1" {
                 a href=(offer.url) target="_blank" rel="noopener" class="block truncate text-sm font-medium hover:underline" { (offer.title) }
-                p class="mt-0.5 text-xs text-muted" {
+                p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted" {
                     (offer.location.clone().unwrap_or_else(|| "Ort unbekannt".to_owned()))
+                    @if offer.source != "kleinanzeigen" {
+                        span class="rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand-strong" { (super::sources_label(&offer.source)) }
+                    }
                     @if let Some(summary) = &offer.summary {
                         " · " (summary)
                     }

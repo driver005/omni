@@ -66,6 +66,12 @@ available to the parity handlers. A page shorter than 50 rows ends the walk. The
    `record_analysis` stores the result with source `local`.
 9. On insert or price drop, `record_notification` writes a `new_listing` or `price_drop` row.
 
+`ingest_detail` is shared with the external sources (0008): Amazon, eBay and Shopify rows arrive
+as `SourceListing`s and enter the same upsert, extraction, product, price, analysis and alert
+steps with their `source` key. `store_listing_detail` exposes the same path for tests.
+`run_external_search` records a run like `run_keyword_search`; `run_shopify_sync` walks a store
+catalog and leaves the sync timestamp to the scheduler.
+
 `store_listing` takes a URL or a bare id, extracts the numeric prefix from the last path segment
 and runs `store_row`. `ingest_urls` iterates at most 50 URLs, collecting `"<url>: <error>"` strings
 into `CrawlReport::errors` while the rest continue.

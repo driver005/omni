@@ -343,6 +343,51 @@ impl ScrapeClient {
             .map_err(|error| AppError::Parse(format!("non-JSON answer from {url}: {error}")))
     }
 
+    /// Posts a form-encoded body and returns the raw response text.
+    ///
+    /// Used for OAuth token endpoints such as eBay's. It honours the configured delay but does
+    /// not retry: callers treat a failure as a source error and report it.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bad-request error on transport or status failure and a parse error when the
+    /// body is not JSON.
+    pub async fn post_form(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+        form: &[(&str, &str)],
+    ) -> Result<serde_json::Value, AppError> {
+        tokio::time::sleep(self.delay).await;
+        let (client, _) = self.client_for_attempt()?;
+        let body: String = url::form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(form.iter().map(|(key, value)| (*key, *value)))
+            .finish();
+        let mut request = client
+            .post(url)
+            .header("content-type", "application/x-www-form-urlencoded")
+            .body(body);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|error| AppError::BadRequest(error.to_string()))?;
+        if !response.status().is_success() {
+            return Err(AppError::BadRequest(format!(
+                "upstream returned {} for {url}",
+                response.status()
+            )));
+        }
+        let text = response
+            .text()
+            .await
+            .map_err(|error| AppError::BadRequest(error.to_string()))?;
+        serde_json::from_str(&text)
+            .map_err(|error| AppError::Parse(format!("non-JSON answer from {url}: {error}")))
+    }
+
     /// Fetches one URL through the retry ladder.
     ///
     /// 401/403/429 are blocks: the exit is dropped, the streak increments, and the ladder pauses

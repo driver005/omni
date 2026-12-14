@@ -25,6 +25,8 @@ pub struct ListingRow {
     pub first_seen: String,
     /// Last time it was seen.
     pub last_seen: String,
+    /// Source key: kleinanzeigen, amazon, ebay or shopify.
+    pub source: String,
 }
 
 /// Result of storing one listing.
@@ -64,6 +66,8 @@ pub struct OfferRow {
     pub deal_score: Option<f64>,
     /// AI summary.
     pub summary: Option<String>,
+    /// Source key of the listing.
+    pub source: String,
 }
 
 /// One canonical product.
@@ -99,6 +103,20 @@ impl<'a> Repo<'a> {
     ///
     /// Returns a storage error when any statement fails.
     pub async fn upsert_listing(&self, detail: &ListingDetail) -> Result<UpsertOutcome, AppError> {
+        self.upsert_listing_from(detail, "kleinanzeigen").await
+    }
+
+    /// Stores or refreshes one listing from any source (`kleinanzeigen`, `amazon`, `ebay`,
+    /// `shopify`) and returns what changed.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when any statement fails.
+    pub async fn upsert_listing_from(
+        &self,
+        detail: &ListingDetail,
+        source: &str,
+    ) -> Result<UpsertOutcome, AppError> {
         let previous = self
             .database
             .query_one(Statement::from_sql_and_values(
@@ -144,6 +162,7 @@ impl<'a> Repo<'a> {
                     i64::try_from(detail.images.len()).unwrap_or(0).into(),
                     detail.views.into(),
                     serde_json::to_string(detail)?.into(),
+                    source.to_owned().into(),
                 ],
             ))
             .await?;
@@ -205,7 +224,7 @@ impl<'a> Repo<'a> {
             .database
             .query_all(Statement::from_sql_and_values(
                 DbBackend::Sqlite,
-                "SELECT id, title, url, price_cents, location_name, category_name, first_seen, last_seen \
+                "SELECT id, title, url, price_cents, location_name, category_name, first_seen, last_seen, source \
                  FROM listings ORDER BY first_seen DESC LIMIT ?1",
                 [limit.into()],
             ))
@@ -221,6 +240,7 @@ impl<'a> Repo<'a> {
                     category_name: row.try_get_by_index(5)?,
                     first_seen: row.try_get_by_index(6)?,
                     last_seen: row.try_get_by_index(7)?,
+                    source: row.try_get_by_index(8)?,
                 })
             })
             .collect()
@@ -381,7 +401,7 @@ impl<'a> Repo<'a> {
             .database
             .query_all(Statement::from_sql_and_values(
                 DbBackend::Sqlite,
-                "SELECT l.id, l.title, l.url, l.price_cents, l.location_name, a.deal_score, a.summary \
+                "SELECT l.id, l.title, l.url, l.price_cents, l.location_name, a.deal_score, a.summary, l.source \
                  FROM listings l \
                  JOIN product_listings pl ON pl.listing_id = l.id \
                  LEFT JOIN listing_analyses a ON a.listing_id = l.id \
@@ -400,6 +420,7 @@ impl<'a> Repo<'a> {
                     location: row.try_get_by_index(4)?,
                     deal_score: row.try_get_by_index(5)?,
                     summary: row.try_get_by_index(6)?,
+                    source: row.try_get_by_index(7)?,
                 })
             })
             .collect()
@@ -527,6 +548,8 @@ pub struct ListingFilter {
     pub max_price: Option<i64>,
     /// Only rows with this deal band: good, fair, high.
     pub band: Option<String>,
+    /// Only rows from this source key.
+    pub source: Option<String>,
     /// One-based page.
     pub page: i64,
     /// Rows per page.
@@ -556,6 +579,8 @@ pub struct ListingBrowseRow {
     pub last_seen: String,
     /// First image URL.
     pub image: Option<String>,
+    /// Source key.
+    pub source: String,
 }
 
 /// A saved search with its run status.
@@ -575,6 +600,8 @@ pub struct SearchRow {
     pub last_run: Option<String>,
     /// Latest run end, ISO-8601.
     pub last_finished: Option<String>,
+    /// Source key the search crawls.
+    pub source: String,
 }
 
 /// One notification row.
@@ -773,6 +800,10 @@ impl Repo<'_> {
             Some("high") => conditions.push("a.deal_score > 0.9".to_owned()),
             _ => {}
         }
+        if let Some(source) = filter.source.as_deref().filter(|value| !value.is_empty()) {
+            values.push(source.to_owned().into());
+            conditions.push(format!("l.source = ?{}", values.len()));
+        }
         let where_sql = conditions.join(" AND ");
         let base = format!(
             "FROM listings l \
@@ -796,7 +827,7 @@ impl Repo<'_> {
         let sql = format!(
             "SELECT l.id, l.title, l.url, l.price_cents, l.location_name, l.category_name, \
                     p.name, a.deal_score, l.last_seen, \
-                    (SELECT i.url FROM listing_images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) \
+                    (SELECT i.url FROM listing_images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1), l.source \
              {base} ORDER BY l.last_seen DESC LIMIT ?{} OFFSET ?{}",
             page_values.len() - 1,
             page_values.len()
@@ -823,6 +854,7 @@ impl Repo<'_> {
                     deal_score: row.try_get_by_index(7)?,
                     last_seen: row.try_get_by_index(8)?,
                     image: row.try_get_by_index(9)?,
+                    source: row.try_get_by_index(10)?,
                 })
             })
             .collect::<Result<_, AppError>>()?;
@@ -841,7 +873,7 @@ impl Repo<'_> {
                 DbBackend::Sqlite,
                 "SELECT s.id, s.name, s.query, s.interval_seconds, s.enabled, \
                         (SELECT max(started_at) FROM crawl_runs r WHERE r.search_id = s.id), \
-                        (SELECT max(finished_at) FROM crawl_runs r WHERE r.search_id = s.id) \
+                        (SELECT max(finished_at) FROM crawl_runs r WHERE r.search_id = s.id), s.source \
                  FROM searches s ORDER BY s.enabled DESC, s.created_at DESC"
                     .to_owned(),
             ))
@@ -856,6 +888,7 @@ impl Repo<'_> {
                     enabled: row.try_get_by_index::<i64>(4)? == 1,
                     last_run: row.try_get_by_index(5)?,
                     last_finished: row.try_get_by_index(6)?,
+                    source: row.try_get_by_index(7)?,
                 })
             })
             .collect()
@@ -900,18 +933,20 @@ impl Repo<'_> {
         name: &str,
         query: &str,
         interval_seconds: i64,
+        source: &str,
     ) -> Result<String, AppError> {
         let id = Uuid::now_v7().to_string();
         self.database
             .execute(Statement::from_sql_and_values(
                 DbBackend::Sqlite,
-                "INSERT INTO searches (id, name, query, interval_seconds, enabled, created_at) \
-                 VALUES (?1, ?2, ?3, ?4, 1, datetime('now'))",
+                "INSERT INTO searches (id, name, query, interval_seconds, enabled, created_at, source) \
+                 VALUES (?1, ?2, ?3, ?4, 1, datetime('now'), ?5)",
                 vec![
                     id.clone().into(),
                     name.to_owned().into(),
                     query.to_owned().into(),
                     interval_seconds.clamp(60, 86_400).into(),
+                    source.to_owned().into(),
                 ],
             ))
             .await?;
@@ -924,16 +959,25 @@ impl Repo<'_> {
     ///
     /// Returns not-found when the id is unknown.
     pub async fn search_query(&self, id: &str) -> Result<String, AppError> {
+        Ok(self.search_target(id).await?.0)
+    }
+
+    /// Keywords and source of one saved search.
+    ///
+    /// # Errors
+    ///
+    /// Returns not-found when the id is unknown.
+    pub async fn search_target(&self, id: &str) -> Result<(String, String), AppError> {
         let row = self
             .database
             .query_one(Statement::from_sql_and_values(
                 DbBackend::Sqlite,
-                "SELECT query FROM searches WHERE id = ?1",
+                "SELECT query, source FROM searches WHERE id = ?1",
                 [id.into()],
             ))
             .await?
             .ok_or_else(|| AppError::NotFound(format!("search {id}")))?;
-        Ok(row.try_get_by_index(0)?)
+        Ok((row.try_get_by_index(0)?, row.try_get_by_index(1)?))
     }
 
     /// Notification rows, newest first.
@@ -1021,15 +1065,222 @@ impl Repo<'_> {
     }
 }
 
+/// One configured Shopify-backed store.
+#[derive(Debug, Clone, Serialize)]
+pub struct ShopifyStoreRow {
+    /// Row id.
+    pub id: String,
+    /// Shop host, e.g. `www.ugmonk.com`.
+    pub domain: String,
+    /// Display name.
+    pub name: Option<String>,
+    /// Whether the scheduler syncs it.
+    pub enabled: bool,
+    /// Seconds between catalog syncs.
+    pub interval_seconds: i64,
+    /// Last successful or attempted sync, ISO-8601.
+    pub last_synced_at: Option<String>,
+}
+
+impl Repo<'_> {
+    /// Lists configured Shopify stores.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the query fails.
+    pub async fn shopify_stores(&self) -> Result<Vec<ShopifyStoreRow>, AppError> {
+        let rows = self
+            .database
+            .query_all(Statement::from_string(
+                DbBackend::Sqlite,
+                "SELECT id, domain, name, enabled, interval_seconds, last_synced_at \
+                 FROM shopify_stores ORDER BY enabled DESC, domain"
+                    .to_owned(),
+            ))
+            .await?;
+        rows.into_iter()
+            .map(|row| {
+                Ok(ShopifyStoreRow {
+                    id: row.try_get_by_index(0)?,
+                    domain: row.try_get_by_index(1)?,
+                    name: row.try_get_by_index(2)?,
+                    enabled: row.try_get_by_index::<i64>(3)? == 1,
+                    interval_seconds: row.try_get_by_index(4)?,
+                    last_synced_at: row.try_get_by_index(5)?,
+                })
+            })
+            .collect()
+    }
+
+    /// Finds one Shopify store by id.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the query fails.
+    pub async fn shopify_store(&self, id: &str) -> Result<Option<ShopifyStoreRow>, AppError> {
+        let row = self
+            .database
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "SELECT id, domain, name, enabled, interval_seconds, last_synced_at \
+                 FROM shopify_stores WHERE id = ?1",
+                [id.into()],
+            ))
+            .await?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        Ok(Some(ShopifyStoreRow {
+            id: row.try_get_by_index(0)?,
+            domain: row.try_get_by_index(1)?,
+            name: row.try_get_by_index(2)?,
+            enabled: row.try_get_by_index::<i64>(3)? == 1,
+            interval_seconds: row.try_get_by_index(4)?,
+            last_synced_at: row.try_get_by_index(5)?,
+        }))
+    }
+
+    /// Adds a Shopify store, or re-enables it when the domain already exists.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the write fails.
+    pub async fn create_shopify_store(
+        &self,
+        domain: &str,
+        name: Option<&str>,
+        interval_seconds: i64,
+    ) -> Result<String, AppError> {
+        if let Some(row) = self
+            .database
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "SELECT id FROM shopify_stores WHERE domain = ?1",
+                [domain.into()],
+            ))
+            .await?
+        {
+            let id: String = row.try_get_by_index(0)?;
+            self.database
+                .execute(Statement::from_sql_and_values(
+                    DbBackend::Sqlite,
+                    "UPDATE shopify_stores SET enabled = 1, name = COALESCE(?2, name), interval_seconds = ?3 WHERE id = ?1",
+                    vec![
+                        id.clone().into(),
+                        name.map(str::to_owned).into(),
+                        interval_seconds.clamp(300, 86_400).into(),
+                    ],
+                ))
+                .await?;
+            return Ok(id);
+        }
+        let id = Uuid::now_v7().to_string();
+        self.database
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "INSERT INTO shopify_stores (id, domain, name, enabled, interval_seconds, created_at) \
+                 VALUES (?1, ?2, ?3, 1, ?4, ?5)",
+                vec![
+                    id.clone().into(),
+                    domain.to_owned().into(),
+                    name.map(str::to_owned).into(),
+                    interval_seconds.clamp(300, 86_400).into(),
+                    Utc::now().to_rfc3339().into(),
+                ],
+            ))
+            .await?;
+        Ok(id)
+    }
+
+    /// Seeds stores from configuration; existing domains stay untouched.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when an insert fails.
+    pub async fn seed_shopify_stores(&self, domains: &[String]) -> Result<(), AppError> {
+        for domain in domains {
+            self.database
+                .execute(Statement::from_sql_and_values(
+                    DbBackend::Sqlite,
+                    "INSERT OR IGNORE INTO shopify_stores (id, domain, name, enabled, interval_seconds, created_at) \
+                     VALUES (?1, ?2, ?3, 1, 3600, ?4)",
+                    vec![
+                        Uuid::now_v7().to_string().into(),
+                        domain.clone().into(),
+                        domain.clone().into(),
+                        Utc::now().to_rfc3339().into(),
+                    ],
+                ))
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// Flips one Shopify store on or off.
+    ///
+    /// # Errors
+    ///
+    /// Returns not-found when the id is unknown.
+    pub async fn toggle_shopify_store(&self, id: &str) -> Result<bool, AppError> {
+        let updated = self
+            .database
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "UPDATE shopify_stores SET enabled = 1 - enabled WHERE id = ?1",
+                [id.into()],
+            ))
+            .await?;
+        if updated.rows_affected() == 0 {
+            return Err(AppError::NotFound(format!("store {id}")));
+        }
+        self.shopify_store(id)
+            .await?
+            .map(|store| store.enabled)
+            .ok_or_else(|| AppError::NotFound(format!("store {id}")))
+    }
+
+    /// Removes one Shopify store.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the delete fails.
+    pub async fn remove_shopify_store(&self, id: &str) -> Result<(), AppError> {
+        self.database
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "DELETE FROM shopify_stores WHERE id = ?1",
+                [id.into()],
+            ))
+            .await?;
+        Ok(())
+    }
+
+    /// Records the sync time of one Shopify store.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the update fails.
+    pub async fn touch_shopify_store(&self, id: &str) -> Result<(), AppError> {
+        self.database
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "UPDATE shopify_stores SET last_synced_at = ?2 WHERE id = ?1",
+                vec![id.into(), Utc::now().to_rfc3339().into()],
+            ))
+            .await?;
+        Ok(())
+    }
+}
+
 const UPSERT_LISTING_SQL: &str = "\
 INSERT INTO listings (
     id, title, description, url, price_cents, currency, negotiable, category_id, category_name,
     location_name, postal_code, seller_name, seller_type, posted_at, first_seen, last_seen,
-    status, image_count, views, raw_json
+    status, image_count, views, raw_json, source
 ) VALUES (
     ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
     ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-    'active', ?17, ?18, ?19
+    'active', ?17, ?18, ?19, ?20
 )
 ON CONFLICT (id) DO UPDATE SET
     title = excluded.title,
@@ -1047,7 +1298,8 @@ ON CONFLICT (id) DO UPDATE SET
     status = 'active',
     image_count = excluded.image_count,
     views = excluded.views,
-    raw_json = excluded.raw_json";
+    raw_json = excluded.raw_json,
+    source = excluded.source";
 
 #[cfg(test)]
 mod tests {

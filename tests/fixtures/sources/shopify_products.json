@@ -1,0 +1,138 @@
+{
+ "products": [
+  {
+   "id": 15415588323478,
+   "title": "Special Release: 2027 Maven Calendar (12 Prints - 5x7\")",
+   "handle": "2027-maven-calendar-prints",
+   "body_html": "<p><meta charset=\"utf-8\"><strong>2027 Photo Calendar: Limited Edition Prints</strong><br><em>A year of beautiful photographs by Austin Mann and Esther Havens Mann</em></p>",
+   "vendor": "Ugmonk",
+   "product_type": "",
+   "tags": [],
+   "created_at": "2026-12-07T16:57:32-05:00",
+   "updated_at": "2026-12-14T15:01:47-05:00",
+   "published_at": "2026-12-10T13:12:13-05:00",
+   "variants": [
+    {
+     "id": 67735631003798,
+     "title": "Default Title",
+     "option1": "Default Title",
+     "option2": null,
+     "option3": null,
+     "sku": null,
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": false,
+     "price": "44.00",
+     "grams": 454,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 15415588323478,
+     "created_at": "2026-12-07T16:57:32-05:00",
+     "updated_at": "2026-12-14T15:01:47-05:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 42683074609302,
+     "created_at": "2026-12-09T14:55:35-05:00",
+     "position": 1,
+     "updated_at": "2026-12-09T14:55:36-05:00",
+     "product_id": 15415588323478,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0167/4484/files/maven1.jpg?v=1796846136",
+     "width": 2500,
+     "height": 3100
+    },
+    {
+     "id": 42683137687702,
+     "created_at": "2026-12-09T15:22:33-05:00",
+     "position": 2,
+     "updated_at": "2026-12-09T15:22:35-05:00",
+     "product_id": 15415588323478,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0167/4484/files/maven-ls-crop-17.jpg?v=1796847755",
+     "width": 2500,
+     "height": 3100
+    }
+   ],
+   "options": [
+    {
+     "name": "Title",
+     "position": 1,
+     "values": [
+      "Default Title"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 15404749553814,
+   "title": "The Ultimate Analog Bundle (Silver)",
+   "handle": "the-ultimate-analog-bundle-silver",
+   "body_html": "<p dir=\"ltr\"><meta charset=\"utf-8\">Our biggest discount ever. Limited time only.</p>",
+   "vendor": "Ugmonk",
+   "product_type": "Analog",
+   "tags": [
+    "var-ultimate-bundle"
+   ],
+   "created_at": "2026-11-10T16:52:38-05:00",
+   "updated_at": "2026-12-14T15:01:47-05:00",
+   "published_at": "2026-11-27T08:56:37-05:00",
+   "variants": [
+    {
+     "id": 67678641094806,
+     "title": "Default Title",
+     "option1": "Default Title",
+     "option2": null,
+     "option3": null,
+     "sku": "ultimate-bundle-silver",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": true,
+     "price": "279.00",
+     "grams": 3175,
+     "compare_at_price": "396.00",
+     "position": 1,
+     "product_id": 15404749553814,
+     "created_at": "2026-11-10T16:52:38-05:00",
+     "updated_at": "2026-12-14T15:01:47-05:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 42619386462358,
+     "created_at": "2026-11-15T19:04:23-05:00",
+     "position": 1,
+     "updated_at": "2026-11-15T19:04:25-05:00",
+     "product_id": 15404749553814,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0167/4484/files/ultimate-bundle-silver-banner.jpg?v=1794787465",
+     "width": 2368,
+     "height": 2937
+    },
+    {
+     "id": 42614338551958,
+     "created_at": "2026-11-12T14:14:21-05:00",
+     "position": 2,
+     "updated_at": "2026-11-12T14:14:23-05:00",
+     "product_id": 15404749553814,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0167/4484/files/ultimate-3-edit.jpg?v=1794510863",
+     "width": 2698,
+     "height": 3346
+    }
+   ],
+   "options": [
+    {
+     "name": "Title",
+     "position": 1,
+     "values": [
+      "Default Title"
+     ]
+    }
+   ]
+  }
+ ]
+}

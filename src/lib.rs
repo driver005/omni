@@ -8,6 +8,7 @@ pub mod db;
 pub mod error;
 pub mod jobs;
 pub mod scrape;
+pub mod sources;
 pub mod state;
 pub mod upstream;
 pub mod web;

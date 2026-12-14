@@ -1,0 +1,85 @@
+{
+ "products": [
+  {
+   "id": 9001,
+   "title": "Classic Shirt",
+   "handle": "shirt-classic",
+   "body_html": "<p>Soft cotton shirt with <strong>organic</strong> fibers.</p>",
+   "vendor": "Acme Apparel",
+   "product_type": "Clothing",
+   "tags": ["sale", "cotton"],
+   "published_at": "2026-01-02T03:04:05Z",
+   "variants": [
+    {
+     "id": 9101,
+     "title": "Blue / M",
+     "option1": "Blue",
+     "option2": "M",
+     "option3": null,
+     "sku": "SHIRT-BLUE-M",
+     "barcode": "4001234567890",
+     "available": true,
+     "price": "19.00",
+     "compare_at_price": "25.00"
+    },
+    {
+     "id": 9102,
+     "title": "Red / L",
+     "option1": "Red",
+     "option2": "L",
+     "option3": null,
+     "sku": "SHIRT-RED-L",
+     "barcode": null,
+     "available": true,
+     "price": "22.00",
+     "compare_at_price": "30.00"
+    },
+    {
+     "id": 9103,
+     "title": "Green / S",
+     "option1": "Green",
+     "option2": "S",
+     "option3": null,
+     "sku": "SHIRT-GREEN-S",
+     "barcode": null,
+     "available": false,
+     "price": "12.00",
+     "compare_at_price": "15.00"
+    }
+   ],
+   "images": [
+    {"src": "https://cdn.example/a.jpg"},
+    {"src": "https://cdn.example/b.jpg"}
+   ],
+   "options": [
+    {"name": "Color", "values": ["Blue", "Red", "Green"]},
+    {"name": "Size", "values": ["M", "L", "S"]}
+   ]
+  },
+  {
+   "id": "9002",
+   "title": "Sold Out Mug",
+   "handle": "sold-out-mug",
+   "body_html": null,
+   "vendor": "",
+   "product_type": "",
+   "tags": "kitchen, ceramic",
+   "published_at": null,
+   "variants": [
+    {
+     "id": 9201,
+     "title": "Default Title",
+     "option1": "Default Title",
+     "sku": null,
+     "available": false,
+     "price": 42,
+     "compare_at_price": null
+    }
+   ],
+   "images": [],
+   "options": [
+    {"name": "Title", "values": ["Default Title"]}
+   ]
+  }
+ ]
+}

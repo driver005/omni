@@ -14,7 +14,7 @@ one SQLite file, specified in 0002. No second deployable, no external queue, cac
 
 The bot watches Kleinanzeigen for one user on one host with one German egress. Outbound requests
 are the scarce resource: `SCRAPER_RPS` defaults to 1.0, and the proxy budget, gateway pause and
-block ladder are process-local state in `ScrapeClient`. The tree is 20,808 lines across 89 Rust
+block ladder are process-local state in `ScrapeClient`. The tree is 22,129 lines across 89 Rust
 files and 12 top-level modules.
 
 Reads (`api`, `web`, `upstream`) and writes (`jobs`, `scrape`, `ai`) share one pool and two caches:
@@ -117,9 +117,9 @@ rollout is a restart, migrations run at boot before the listener binds.
 
 ## Metrics
 
-- 89 Rust files, 12 top-level modules, 20,808 lines; 97 route declarations and 100 method-path
+- 89 Rust files, 12 top-level modules, 22,129 lines; 97 route declarations and 100 method-path
   pairs (35 own JSON, 24 web pages/partials/actions/static, 38 upstream).
-- 192 tests enumerated by `cargo test -- --list` on this revision.
+- 208 tests enumerated by `cargo test -- --list` on this revision.
 - Boot check: empty environment, no proxy; `/api/health` answers 200. Target, not yet measured: one
   50-row search page at 1 rps completes within 60 seconds.
 

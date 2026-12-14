@@ -6,7 +6,7 @@ use crate::db::repo::Repo;
 use crate::error::AppError;
 use crate::state::AppState;
 
-use super::crawl::{run_external_search, run_keyword_search, run_shopify_sync, SearchContext};
+use super::crawl::{run_search, run_shopify_sync, SearchContext};
 use super::notify::NotificationDispatcher;
 
 /// Periodic driver: runs due searches, then flushes notifications.
@@ -58,32 +58,20 @@ impl Scheduler {
             let id: String = row.try_get_by_index(0)?;
             let query: String = row.try_get_by_index(1)?;
             let source: String = row.try_get_by_index(2)?;
-            let outcome = if source == "kleinanzeigen" {
-                run_keyword_search(
-                    self.state.database(),
-                    self.state.scraper(),
-                    self.state.analyst().as_ref(),
-                    &query,
-                    1,
-                    Some(&id),
-                )
-                .await
-            } else {
-                let context = SearchContext {
-                    client: self.state.scraper(),
-                    analyst: self.state.analyst().as_ref(),
-                    config: self.state.config().sources(),
-                };
-                run_external_search(
-                    self.state.database(),
-                    &context,
-                    &source,
-                    &query,
-                    1,
-                    Some(&id),
-                )
-                .await
+            let context = SearchContext {
+                client: self.state.scraper(),
+                analyst: self.state.analyst().as_ref(),
+                config: self.state.config().sources(),
             };
+            let outcome = run_search(
+                self.state.database(),
+                &context,
+                &source,
+                &query,
+                1,
+                Some(&id),
+            )
+            .await;
             match outcome {
                 Ok(report) => {
                     ran += 1;

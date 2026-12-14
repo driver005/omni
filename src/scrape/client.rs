@@ -388,6 +388,44 @@ impl ScrapeClient {
             .map_err(|error| AppError::Parse(format!("non-JSON answer from {url}: {error}")))
     }
 
+    /// Fetches one URL from a bearer-authenticated JSON API.
+    ///
+    /// Honours the configured delay and proxy selection but bypasses the block ladder, exit budget
+    /// and gateway pause: a 401 from an API like eBay Browse is an expired token, not a scrape
+    /// block. Status errors keep the code in the message (`upstream returned 401 ...`) so callers
+    /// can refresh their token once and retry.
+    ///
+    /// # Errors
+    ///
+    /// Returns a bad-request error on transport or status failure.
+    pub async fn get_api_text(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+    ) -> Result<String, AppError> {
+        tokio::time::sleep(self.delay).await;
+        let (client, _) = self.client_for_attempt()?;
+        let mut request = client.get(url);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|error| AppError::BadRequest(error.to_string()))?;
+        let status = response.status();
+        self.requests.fetch_add(1, Ordering::SeqCst);
+        if !status.is_success() {
+            return Err(AppError::BadRequest(format!(
+                "upstream returned {status} for {url}"
+            )));
+        }
+        response
+            .text()
+            .await
+            .map_err(|error| AppError::BadRequest(error.to_string()))
+    }
+
     /// Fetches one URL through the retry ladder.
     ///
     /// 401/403/429 are blocks: the exit is dropped, the streak increments, and the ladder pauses

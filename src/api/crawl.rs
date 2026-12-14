@@ -3,7 +3,7 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::error::AppError;
-use crate::jobs::{run_external_search, run_keyword_search, CrawlReport, SearchContext};
+use crate::jobs::{run_search, CrawlReport, SearchContext};
 use crate::state::AppState;
 
 /// Request body for a manual crawl.
@@ -37,36 +37,24 @@ pub async fn crawl(
         return Err(AppError::BadRequest("keywords are required".to_owned()));
     }
     let source = request.source.as_deref().unwrap_or("kleinanzeigen").trim();
-    let max_pages = request.max_pages.clamp(1, 10);
-    let report = if source == "kleinanzeigen" {
-        run_keyword_search(
-            state.database(),
-            state.scraper(),
-            state.analyst().as_ref(),
-            request.keywords.trim(),
-            max_pages,
-            None,
-        )
-        .await?
-    } else if matches!(source, "amazon" | "ebay") {
-        let context = SearchContext {
-            client: state.scraper(),
-            analyst: state.analyst().as_ref(),
-            config: state.config().sources(),
-        };
-        run_external_search(
-            state.database(),
-            &context,
-            source,
-            request.keywords.trim(),
-            max_pages,
-            None,
-        )
-        .await?
-    } else {
-        return Err(AppError::BadRequest(format!(
-            "unsupported source '{source}': use kleinanzeigen, amazon, ebay or POST /api/shopify-stores/{{id}}/sync"
-        )));
+    if source == "shopify" {
+        return Err(AppError::BadRequest(
+            "shopify stores are synced with POST /api/shopify-stores/{id}/sync".to_owned(),
+        ));
+    }
+    let context = SearchContext {
+        client: state.scraper(),
+        analyst: state.analyst().as_ref(),
+        config: state.config().sources(),
     };
+    let report = run_search(
+        state.database(),
+        &context,
+        source,
+        request.keywords.trim(),
+        request.max_pages.clamp(1, 10),
+        None,
+    )
+    .await?;
     Ok(Json(report))
 }

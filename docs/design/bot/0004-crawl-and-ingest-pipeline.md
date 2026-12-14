@@ -124,7 +124,7 @@ record the id when the caller supplies it; `tests/crawl_e2e.rs` asserts the link
 
 - `tests/crawl_e2e.rs` drives one search page through detail, listing, product, price point,
   analysis and notification, asserting each table is populated and `errors` is empty.
-- 179 tests across 36 files pass; parsers run on saved fixtures and never touch the network.
+- 208 tests pass; parsers run on saved fixtures and never touch the network.
 - Live run from a German IP: `POST /api/crawl` stored 50 of 50 listings with zero errors;
   `crawl_runs` records fetched, inserted and updated per run and the scheduler logs them.
 - Target, not measured: detail-fetch failure rate below 2 % per run.

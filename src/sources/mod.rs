@@ -209,6 +209,25 @@ pub fn clean_domain(raw: &str) -> Result<String, AppError> {
     Ok(host)
 }
 
+/// Browser-like headers for marketplace HTML and JSON endpoints.
+///
+/// These are the same document headers the crawler sends and keep smaller shop endpoints from
+/// treating the request as a bare API client. The TLS fingerprint itself comes from `ScrapeClient`.
+#[must_use]
+pub fn browser_headers() -> &'static [(&'static str, &'static str)] {
+    &[
+        (
+            "accept",
+            "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        ),
+        ("accept-language", "de-DE,de;q=0.9,en;q=0.8"),
+        ("sec-fetch-dest", "document"),
+        ("sec-fetch-mode", "navigate"),
+        ("sec-fetch-site", "none"),
+        ("upgrade-insecure-requests", "1"),
+    ]
+}
+
 /// URL-encodes a query value for query strings.
 #[must_use]
 pub fn encode(value: &str) -> String {

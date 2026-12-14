@@ -144,7 +144,7 @@ template that needs it. Tests call the router with `oneshot` over a temporary SQ
 ## Metrics
 
 - 97 route declarations, 100 method-path pairs: 35 application (3 health), 38 parity, 24 web.
-- 192 test functions under `src/` and `tests/`; `tests/routes.rs` covers every suite page, the
+- 208 test functions under `src/` and `tests/`; `tests/routes.rs` covers every suite page, the
   partials, search creation/toggle and notification read; `tests/sources_flow.rs` covers
   multi-source pages, store forms and connector APIs; `src/web/listings.rs` covers the euro
   parser.

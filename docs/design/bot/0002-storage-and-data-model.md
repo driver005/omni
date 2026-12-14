@@ -122,7 +122,7 @@ is no down script, and the migrator runs before the listener binds.
 ## Metrics
 
 - 13 tables, 8 indexes, three migrations totalling 163 lines; 31 `Repo` methods and 2 query helpers.
-- 2 repository tests in `src/db/repo.rs`; 192 tests in the suite, including a crawl e2e and a
+- 2 repository tests in `src/db/repo.rs`; 208 tests in the suite, including a crawl e2e and a
   cross-source flow test.
 - Target, not measured: an upsert stays under 5 ms at 10k listings.
 

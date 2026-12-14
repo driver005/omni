@@ -31,6 +31,7 @@ pub struct SourceConfig {
     ebay_client_id: Option<String>,
     ebay_client_secret: Option<String>,
     ebay_marketplace: String,
+    ebay_environment: String,
     amazon_domain: String,
     shopify_stores: Vec<String>,
     shopify_max_pages: u32,
@@ -42,6 +43,7 @@ impl Default for SourceConfig {
             ebay_client_id: None,
             ebay_client_secret: None,
             ebay_marketplace: "EBAY_DE".to_owned(),
+            ebay_environment: "production".to_owned(),
             amazon_domain: "www.amazon.de".to_owned(),
             shopify_stores: Vec::new(),
             shopify_max_pages: 4,
@@ -66,6 +68,12 @@ impl SourceConfig {
     #[must_use]
     pub fn ebay_marketplace(&self) -> &str {
         &self.ebay_marketplace
+    }
+
+    /// eBay environment: `production` (default) or `sandbox`.
+    #[must_use]
+    pub fn ebay_environment(&self) -> &str {
+        &self.ebay_environment
     }
 
     /// Amazon host, default `www.amazon.de`.
@@ -172,6 +180,7 @@ impl Config {
                 ebay_client_id: optional("EBAY_CLIENT_ID"),
                 ebay_client_secret: optional("EBAY_CLIENT_SECRET"),
                 ebay_marketplace: env_or("EBAY_MARKETPLACE_ID", "EBAY_DE"),
+                ebay_environment: env_or("EBAY_ENV", "production"),
                 amazon_domain: env_or("AMAZON_DOMAIN", "www.amazon.de"),
                 shopify_stores: optional("SHOPIFY_STORES")
                     .map(|value| {

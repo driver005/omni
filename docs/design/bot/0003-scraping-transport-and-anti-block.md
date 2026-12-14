@@ -113,7 +113,7 @@ schema change, no data migration, and the default configuration already points a
 
 ## Metrics
 
-- `cargo test` passes 179 tests across 36 files; client tests cover URL construction, filter token
+- `cargo test` passes 208 tests; client tests cover URL construction, filter token
   mapping and the ladder helpers. The e2e crawl runs against a mocked upstream, never the site.
 - With no proxy from a non-German host: three attempts over roughly 8 s, then
   `{"code":"BLOCKED","message":"crawler paused after repeated blocks"}`; a second crawl answers

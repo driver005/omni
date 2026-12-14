@@ -95,6 +95,7 @@ cargo run
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | unset | Telegram alerts |
 | `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` | unset | eBay developer credentials; enables the Browse API instead of HTML |
 | `EBAY_MARKETPLACE_ID` | `EBAY_DE` | eBay marketplace for the Browse API |
+| `EBAY_ENV` | `production` | `sandbox` switches the eBay API host |
 | `AMAZON_DOMAIN` | `www.amazon.de` | Amazon host for Amazon saved searches |
 | `SHOPIFY_STORES` | unset | Comma-separated Shopify domains seeded at boot |
 | `SHOPIFY_MAX_PAGES` | `4` | Catalog pages per Shopify sync (250 products each) |
@@ -153,10 +154,13 @@ the reference parameters and error shape; the contract is
 - **Amazon** — saved searches with `source: amazon` read the German search page through the
   Chrome-fingerprinted client and parse result cards; a bot-check page is reported as an error.
 - **eBay** — saved searches with `source: ebay` use the official Browse API when
-  `EBAY_CLIENT_ID`/`EBAY_CLIENT_SECRET` are set, otherwise the `s-card` HTML search page.
+  `EBAY_CLIENT_ID`/`EBAY_CLIENT_SECRET` are set (app token cached in memory with a 60 s buffer,
+  refreshed on expiry or 401; `EBAY_ENV=sandbox` switches hosts), otherwise the German search
+  HTML with both `s-card` and legacy `s-item` markup.
 - **Shopify** — add any Shopify-backed domain (seeded via `SHOPIFY_STORES` or managed in
   Einstellungen / `/api/shopify-stores`). The scheduler syncs `/products.json` on the store's
-  interval; the cheapest available variant price is tracked.
+  interval, stopping on the empty page or the 25,000-offset cap; the cheapest available variant
+  price is tracked.
 
 All three sources feed the same listings, products, price history and notifications. Listing ids
 are namespaced (`amazon:ASIN`, `ebay:ITEM`, `shopify:DOMAIN:PRODUCT`), and the UI hides neither

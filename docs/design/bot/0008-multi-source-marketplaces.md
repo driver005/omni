@@ -57,18 +57,30 @@ URLs are `/products/<handle>`.
 
 ### Transport choices
 
-- **Amazon:** `https://{AMAZON_DOMAIN}/s?k=...&page=N` through `ScrapeClient::get`; search cards
-  are parsed from `div[data-component-type="s-search-result"][data-asin]`, `h2 span`,
-  `.a-price .a-offscreen` and `img.s-image`. A page containing `bm-verify`, `validateCaptcha` or
-  under 5 KB is reported as a bot check, never as an empty result.
+- **Amazon:** `https://{AMAZON_DOMAIN}/s?k=...&page=N` through `get_with_headers` with
+  `browser_headers()`; search cards are parsed from
+  `div[data-component-type="s-search-result"][data-asin]`, `h2 span` with title fallbacks,
+  `.a-price[data-a-size="xl"] .a-offscreen` with non-strikethrough fallback and `img.s-image`
+  (`src` then `data-src`). ASINs are deduped, organic cards replace sponsored duplicates, ratings,
+  review counts, brand and the sponsored flag become attributes, and falling prices may be `None`.
+  A page containing `bm-verify`, `validateCaptcha`, `captcha`, `Robot Check` or under 5 KB is
+  reported as a bot check, never as an empty result.
 - **eBay:** with `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`, `post_form` exchanges them for an
-  application token and `get_with_headers` calls `buy/browse/v1/item_summary/search` (limit 50,
-  `newlyListed`). Without credentials, `www.ebay.de/sch/i.html?_nkw=...` is parsed from
-  `li.s-card[data-listingid]`.
+  application token that is cached in memory per `(environment, client_id)` until 60 s before
+  expiry, with a refresh lock and one retry on 401. `get_api_text` calls the Browse API without
+  touching the crawler block ladder, because a bearer 401 is token expiry, not a bot block.
+  `EBAY_ENV=sandbox` switches the host. Browse search uses limit 100, `sort=newlyListed`, stops on
+  a short page, `total` or the 10,000 offset cap. Without credentials,
+  `www.ebay.de/sch/i.html?_nkw=...` is parsed from both current `li.s-card[data-listingid]` and
+  legacy `li.s-item` cards.
 - **Shopify:** `https://{domain}/products.json?limit=250&page=N` through `get_with_headers` with
-  `accept: application/json`, up to `SHOPIFY_MAX_PAGES`. Each product picks the cheapest
-  available variant price (falling back to the cheapest variant), keeps `body_html` as plain
-  text, vendor as seller, product type as category, images and published time.
+  `browser_headers()` and `accept: application/json`, up to `SHOPIFY_MAX_PAGES`. Pages stop on an
+  empty `{"products":[]}` (the only reliable end signal), before the 25,000 offset cap (page 100),
+  or when the API answers with the 25,000-limit 400; ids are deduped across pages and HTML or
+  non-Shopify JSON is a clear parse error. Each product picks the cheapest available variant price
+  (falling back to the cheapest variant), keeps `body_html` as plain text, vendor as seller,
+  product type as category, images and published time, and adds compare-at, tags, SKU, barcode,
+  options and variant labels as attributes.
 
 ### Persistence
 
@@ -80,12 +92,16 @@ with `kleinanzeigen`.
 
 ### Ingestion and scheduling
 
-`jobs::crawl::ingest_detail` is shared by Kleinanzeigen, external searches and Shopify syncs.
-`run_external_search` records a `crawl_runs` row with the search id and ingests every returned
-row; per-listing failures go into `CrawlReport::errors`. `run_shopify_sync` walks the catalog
-and updates the store's `last_synced_at` after each attempt even on failure, so a broken store
-waits one interval instead of retrying every tick. The scheduler selects due searches (`source`
-dispatch) and up to five due Shopify stores per tick. `app::run` seeds `SHOPIFY_STORES` at boot.
+`jobs::crawl::ingest_detail` is shared by Kleinanzeigen, external searches and Shopify syncs, and
+`ingest_source_rows` / `record_result` are the single row loop and counter path. `run_search` is
+the one dispatcher used by the scheduler, `/api/crawl` and the web search button: `kleinanzeigen`
+goes to `run_keyword_search`, `amazon`/`ebay` to `run_external_search`. Every search and every
+Shopify sync writes a `crawl_runs` row through `start_run`/`finish_run` (a failed fetch closes
+the run with zero counters instead of leaving it open). `run_shopify_sync` walks the catalog and
+updates the store's `last_synced_at` after each attempt even on failure, so a broken store waits
+one interval instead of retrying every tick. The scheduler selects due searches (all through
+`run_search`) and up to five due Shopify stores per tick. `app::run` seeds `SHOPIFY_STORES` at
+boot.
 
 ### API and UI
 
@@ -132,9 +148,10 @@ add shops in settings, then create Amazon/eBay saved searches or trigger a store
 
 ## Metrics
 
-- 192 tests; parser tests cover two Amazon cards, three eBay HTML cards, one Browse API summary
-  and two Shopify products; `tests/sources_flow.rs` covers cross-source product grouping and
-  store/search APIs.
+- 208 tests; parser tests cover live Amazon/eBay/Shopify payloads plus edge fixtures (sponsored
+  duplicates, missing prices, legacy eBay markup, Browse summaries, Shopify compare-at/options,
+  empty page, 25,000 cap, HTML wall, token cache/401 retry); `tests/sources_flow.rs` covers
+  cross-source product grouping and store/search APIs.
 - Live checks on 2026-12-14: Shopify sync of `www.ugmonk.com` fetched and stored 179 products in
   2.2 s with zero errors; Amazon returned a bot check on a later request and the error surfaced
   as a clean 400 instead of an empty result.

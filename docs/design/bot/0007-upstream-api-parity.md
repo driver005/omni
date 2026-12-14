@@ -183,7 +183,7 @@ the fixture tests green before the live smoke ran.
 ## Metrics
 
 - 19 endpoints mounted at two paths, 38 routes.
-- 179 tests, including fixture tests for every normaliser and handler and live-captured samples
+- 208 tests, including fixture tests for every normaliser and handler and live-captured samples
   under `tests/fixtures/upstream/live/`.
 - Live smoke: all 19 endpoints answer 200; `/search` returns ~885k results.
 - Cache: repeated categories call 1.16s to 10ms, search 1.06s to 6.7ms on the German host.

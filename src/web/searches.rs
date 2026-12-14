@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use crate::db::repo::{Repo, SearchRow};
 use crate::error::AppError;
-use crate::jobs::run_keyword_search;
+use crate::jobs::run_search;
 use crate::state::AppState;
 
 use super::components::empty;
@@ -160,16 +160,13 @@ pub async fn crawl(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Html<String>, AppError> {
-    let query = Repo::new(state.database()).search_query(&id).await?;
-    let report = run_keyword_search(
-        state.database(),
-        state.scraper(),
-        state.analyst().as_ref(),
-        &query,
-        1,
-        Some(&id),
-    )
-    .await?;
+    let (query, source) = Repo::new(state.database()).search_target(&id).await?;
+    let context = crate::jobs::SearchContext {
+        client: state.scraper(),
+        analyst: state.analyst().as_ref(),
+        config: state.config().sources(),
+    };
+    let report = run_search(state.database(), &context, &source, &query, 1, Some(&id)).await?;
     let kind = if report.errors.is_empty() {
         "good"
     } else {

@@ -1,0 +1,11 @@
+<!-- Hand-built bot-check fixture modeled on Amazon's /errors/validateCaptcha
+     interstitial (Robot Check with a bm-verify script); not captured live. -->
+<!doctype html>
+<html><head><title>Robot Check</title></head><body>
+<form action="/errors/validateCaptcha" method="get">
+  <p>Enter the characters you see below</p>
+  <input type="hidden" name="amzn-r" value="https://www.amazon.de/">
+  <input type="text" name="field-keywords">
+</form>
+<script>window.bm-verify = { challenge: "captcha" };</script>
+</body></html>

@@ -9,7 +9,7 @@ use crate::config::SourceConfig;
 use crate::db::repo::{Repo, ShopifyStoreRow, UpsertOutcome};
 use crate::error::AppError;
 use crate::scrape::{ListingDetail, ScrapeClient, SearchQuery};
-use crate::sources;
+use crate::sources::{self, SourceListing};
 use crate::upstream::normalize;
 
 /// What one crawl pass did.
@@ -63,20 +63,8 @@ pub async fn run_keyword_search(
         let parsed = normalize::search_page(&raw);
         report.fetched += parsed.rows.len();
         for row in &parsed.rows {
-            match store_row(&repo, client, analyst, row).await {
-                Ok((outcome, drop)) => {
-                    report.details += 1;
-                    if outcome.inserted {
-                        report.inserted += 1;
-                    } else {
-                        report.updated += 1;
-                    }
-                    if drop {
-                        report.price_drops += 1;
-                    }
-                }
-                Err(error) => report.errors.push(error.to_string()),
-            }
+            let result = store_row(&repo, client, analyst, row).await;
+            record_result(&mut report, result, None);
         }
         if parsed.rows.len() < 50 {
             break;
@@ -127,6 +115,87 @@ async fn finish_run(
     Ok(())
 }
 
+/// Applies one per-listing pipeline result to a crawl report.
+fn record_result(
+    report: &mut CrawlReport,
+    result: Result<(UpsertOutcome, bool), AppError>,
+    label: Option<&str>,
+) {
+    match result {
+        Ok((outcome, drop)) => {
+            report.details += 1;
+            if outcome.inserted {
+                report.inserted += 1;
+            } else {
+                report.updated += 1;
+            }
+            if drop {
+                report.price_drops += 1;
+            }
+        }
+        Err(error) => report.errors.push(match label {
+            Some(label) => format!("{label}: {error}"),
+            None => error.to_string(),
+        }),
+    }
+}
+
+/// Ingests normalized source rows through the shared pipeline and counts the outcomes.
+async fn ingest_source_rows(
+    repo: &Repo<'_>,
+    analyst: &dyn PriceAnalyst,
+    rows: &[SourceListing],
+    source: &str,
+) -> CrawlReport {
+    let mut report = CrawlReport {
+        fetched: rows.len(),
+        ..CrawlReport::default()
+    };
+    for row in rows {
+        let detail = row.detail();
+        let result = ingest_detail(repo, analyst, &detail, source).await;
+        record_result(&mut report, result, Some(&row.external_id));
+    }
+    report
+}
+
+/// Dispatches a saved or manual search to the connector for its source.
+///
+/// `kleinanzeigen` reads the app JSON API, `amazon` and `ebay` go through `src/sources`;
+/// other keys are rejected. Shopify stores are synced with [`run_shopify_sync`].
+///
+/// # Errors
+///
+/// Returns a bad-request error for an unsupported source and upstream errors from the fetch.
+pub async fn run_search(
+    database: &DatabaseConnection,
+    ctx: &SearchContext<'_>,
+    source: &str,
+    keywords: &str,
+    max_pages: u32,
+    search_id: Option<&str>,
+) -> Result<CrawlReport, AppError> {
+    match source {
+        "" | "kleinanzeigen" => {
+            run_keyword_search(
+                database,
+                ctx.client,
+                ctx.analyst,
+                keywords,
+                max_pages,
+                search_id,
+            )
+            .await
+        }
+        "amazon" | "ebay" => {
+            run_external_search(database, ctx, source, keywords, max_pages, search_id).await
+        }
+        other => Err(AppError::BadRequest(format!(
+            "unsupported source '{other}': use kleinanzeigen, amazon, ebay or POST /api/shopify-stores/{{id}}/sync"
+        ))),
+    }
+}
+
 /// What an external marketplace search needs beyond the database.
 pub struct SearchContext<'a> {
     /// Shared HTTP client (rate limit, fingerprint, block ladder).
@@ -158,34 +227,21 @@ pub async fn run_external_search(
     }
     let repo = Repo::new(database);
     let run_id = start_run(database, search_id).await?;
-    let rows = match source {
+    let fetched = match source {
         "amazon" => {
             sources::amazon::search(ctx.client, ctx.config.amazon_domain(), keywords, max_pages)
-                .await?
+                .await
         }
-        _ => sources::ebay::search(ctx.client, ctx.config, keywords, max_pages).await?,
+        _ => sources::ebay::search(ctx.client, ctx.config, keywords, max_pages).await,
     };
-    let mut report = CrawlReport {
-        fetched: rows.len(),
-        ..CrawlReport::default()
-    };
-    for row in &rows {
-        let detail = row.detail();
-        match ingest_detail(&repo, ctx.analyst, &detail, source).await {
-            Ok((outcome, drop)) => {
-                report.details += 1;
-                if outcome.inserted {
-                    report.inserted += 1;
-                } else {
-                    report.updated += 1;
-                }
-                if drop {
-                    report.price_drops += 1;
-                }
-            }
-            Err(error) => report.errors.push(format!("{}: {error}", row.external_id)),
+    let rows = match fetched {
+        Ok(rows) => rows,
+        Err(error) => {
+            let _ = finish_run(database, &run_id, &CrawlReport::default()).await;
+            return Err(error);
         }
-    }
+    };
+    let report = ingest_source_rows(&repo, ctx.analyst, &rows, source).await;
     finish_run(database, &run_id, &report).await?;
     Ok(report)
 }
@@ -204,29 +260,18 @@ pub async fn run_shopify_sync(
     max_pages: u32,
 ) -> Result<CrawlReport, AppError> {
     let repo = Repo::new(database);
+    let run_id = start_run(database, None).await?;
     let label = store.name.as_deref().unwrap_or(&store.domain);
-    let rows = sources::shopify::fetch_products(client, &store.domain, label, max_pages).await?;
-    let mut report = CrawlReport {
-        fetched: rows.len(),
-        ..CrawlReport::default()
-    };
-    for row in &rows {
-        let detail = row.detail();
-        match ingest_detail(&repo, analyst, &detail, "shopify").await {
-            Ok((outcome, drop)) => {
-                report.details += 1;
-                if outcome.inserted {
-                    report.inserted += 1;
-                } else {
-                    report.updated += 1;
-                }
-                if drop {
-                    report.price_drops += 1;
-                }
-            }
-            Err(error) => report.errors.push(format!("{}: {error}", row.external_id)),
+    let fetched = sources::shopify::fetch_products(client, &store.domain, label, max_pages).await;
+    let rows = match fetched {
+        Ok(rows) => rows,
+        Err(error) => {
+            let _ = finish_run(database, &run_id, &CrawlReport::default()).await;
+            return Err(error);
         }
-    }
+    };
+    let report = ingest_source_rows(&repo, analyst, &rows, "shopify").await;
+    finish_run(database, &run_id, &report).await?;
     Ok(report)
 }
 

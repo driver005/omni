@@ -1,11 +1,17 @@
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
-use reqwest::Client;
 use url::Url;
+use wreq::Client;
+use wreq_util::Emulation;
 
 use crate::config::Config;
 use crate::error::AppError;
 
+use super::block_guard::BlockGuard;
+use super::exit_budget::ExitBudget;
 use super::model::{ListingDetail, SearchPage, SearchQuery};
 use super::parser::Parser;
 use super::proxy_pool::ProxyPool;
@@ -13,38 +19,40 @@ use super::proxy_pool::ProxyPool;
 /// Upstream site root.
 pub const BASE: &str = "https://www.kleinanzeigen.de";
 
-/// Rate-limited HTTP client for Kleinanzeigen.
+/// Language header a German browser sends.
+const ACCEPT_LANGUAGE: &str = "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7";
+
+/// Rate-limited, impersonating HTTP client for Kleinanzeigen.
 ///
-/// Every request waits for the configured interval first, so a crawl never bursts. The proxy is
-/// optional but required in practice: the site answers 403 outside Germany.
+/// Mirrors the upstream scraper's policy: a browser TLS/HTTP fingerprint, `de-DE` language, a
+/// retry ladder with backoff, a proxy rotation budget, and a pause after repeated blocks.
 pub struct ScrapeClient {
     http: Client,
     delay: Duration,
     parser: Parser,
     base: String,
     pool: Option<std::sync::Arc<ProxyPool>>,
-    clients: std::sync::Mutex<std::collections::HashMap<String, Client>>,
+    clients: Mutex<HashMap<String, Client>>,
+    budget: ExitBudget,
+    current_proxy: Mutex<Option<String>>,
+    guard: BlockGuard,
     user_agent: String,
+    impersonate: bool,
+    max_retries: u32,
+    retry_backoff: Duration,
+    requests: AtomicUsize,
 }
 
 impl ScrapeClient {
-    /// Builds the client, applying the configured proxy and user agent.
+    /// Builds the client, applying the configured proxy, impersonation and retry policy.
     ///
     /// # Errors
     ///
     /// Returns a request error when the HTTP client cannot be built.
     pub fn new(config: &Config) -> Result<Self, AppError> {
-        let mut builder = Client::builder()
-            .user_agent(config.user_agent())
-            .timeout(Duration::from_secs(30));
-        if let Some(proxy) = config.proxy() {
-            builder = builder.proxy(reqwest::Proxy::all(proxy)?);
-        }
-        let static_proxy = match config.proxy() {
-            Some(url) => Some(reqwest::Proxy::all(url)?),
-            None => None,
-        };
-        let pool = if config.free_proxy() && static_proxy.is_none() {
+        let impersonate = !config.impersonate().trim().is_empty();
+        let http = Self::build_client(config, config.proxy(), impersonate, "kleinanzeigen-bot")?;
+        let pool = if config.free_proxy() && config.proxy().is_none() {
             Some(std::sync::Arc::new(ProxyPool::new(
                 config.proxy_sources().to_vec(),
             )?))
@@ -52,40 +60,105 @@ impl ScrapeClient {
             None
         };
         Ok(Self {
-            http: builder.build()?,
+            http,
             delay: config.request_delay(),
             parser: Parser,
             base: BASE.to_owned(),
             pool,
-            clients: std::sync::Mutex::new(std::collections::HashMap::new()),
+            clients: Mutex::new(HashMap::new()),
+            budget: ExitBudget::new(config.requests_per_exit()),
+            current_proxy: Mutex::new(None),
+            guard: BlockGuard::new(
+                config.gateway_failures(),
+                Duration::from_secs(config.gateway_pause_secs()),
+            ),
             user_agent: config.user_agent().to_owned(),
+            impersonate,
+            max_retries: config.max_retries(),
+            retry_backoff: Duration::from_secs(config.retry_backoff_secs()),
+            requests: AtomicUsize::new(0),
         })
     }
 
-    fn client_for(&self, proxy: &str) -> Result<Client, AppError> {
-        if let Ok(cache) = self.clients.lock() {
-            if let Some(client) = cache.get(proxy) {
-                return Ok(client.clone());
-            }
-        }
-        let client = Client::builder()
-            .user_agent(self.user_agent.clone())
-            .timeout(Duration::from_secs(30))
-            .proxy(reqwest::Proxy::all(format!("http://{proxy}"))?)
-            .build()?;
-        if let Ok(mut cache) = self.clients.lock() {
-            if cache.len() > 32 {
-                cache.clear();
-            }
-            cache.insert(proxy.to_owned(), client.clone());
-        }
+    /// Builds a client against an alternative upstream root.
+    ///
+    /// Used by tests and mirrors; no proxy pool and no impersonation are applied to a local mock.
+    ///
+    /// # Errors
+    ///
+    /// Returns a request error when the HTTP client cannot be built.
+    pub fn with_base(config: &Config, base: &str) -> Result<Self, AppError> {
+        let mut client = Self::new(config)?;
+        client.base = base.trim_end_matches('/').to_owned();
+        client.pool = None;
+        client.http = Self::build_client(config, None, false, &client.user_agent.to_owned())?;
         Ok(client)
+    }
+
+    fn build_client(
+        config: &Config,
+        proxy: Option<&str>,
+        impersonate: bool,
+        user_agent: &str,
+    ) -> Result<Client, AppError> {
+        let mut builder = Client::builder()
+            .user_agent(user_agent.to_owned())
+            .timeout(Duration::from_secs(30))
+            .redirect(wreq::redirect::Policy::limited(10))
+            .default_headers({
+                let mut headers = wreq::header::HeaderMap::new();
+                if let Ok(value) = wreq::header::HeaderValue::from_str(ACCEPT_LANGUAGE) {
+                    headers.insert(wreq::header::ACCEPT_LANGUAGE, value);
+                }
+                headers
+            });
+        if impersonate && !config.impersonate().trim().is_empty() {
+            builder = builder.emulation(Emulation::Chrome149);
+        }
+        if let Some(proxy) = proxy {
+            builder = builder.proxy(
+                wreq::Proxy::all(proxy).map_err(|error| AppError::BadRequest(error.to_string()))?,
+            );
+        }
+        builder
+            .build()
+            .map_err(|error| AppError::BadRequest(error.to_string()))
+    }
+
+    /// Parser used for every page.
+    #[must_use]
+    pub fn parser(&self) -> &Parser {
+        &self.parser
+    }
+
+    /// Upstream root this client talks to.
+    #[must_use]
+    pub fn base(&self) -> &str {
+        &self.base
+    }
+
+    /// Whether a fixed proxy is configured.
+    #[must_use]
+    pub fn has_proxy(&self) -> bool {
+        self.pool.is_none() || self.pool_size().is_some_and(|size| size > 0)
     }
 
     /// Number of working free proxies, when the pool is enabled.
     #[must_use]
     pub fn pool_size(&self) -> Option<usize> {
         self.pool.as_ref().map(|pool| pool.len())
+    }
+
+    /// Whether the crawler is paused after repeated blocks.
+    #[must_use]
+    pub fn is_paused(&self) -> bool {
+        self.guard.is_paused()
+    }
+
+    /// Requests sent since start.
+    #[must_use]
+    pub fn requests_sent(&self) -> usize {
+        self.requests.load(Ordering::SeqCst)
     }
 
     /// Refreshes the free proxy pool now.
@@ -98,39 +171,6 @@ impl ScrapeClient {
             Some(pool) => pool.refresh().await,
             None => Ok(0),
         }
-    }
-
-    /// Builds a client against an alternative upstream root.
-    ///
-    /// Used by tests and by mirrors; the production constructor always targets the real site.
-    ///
-    /// # Errors
-    ///
-    /// Returns a request error when the HTTP client cannot be built.
-    pub fn with_base(config: &Config, base: &str) -> Result<Self, AppError> {
-        let mut client = Self::new(config)?;
-        client.base = base.trim_end_matches('/').to_owned();
-        // A mock or mirror is local; routing it through a public proxy would be wrong and slow.
-        client.pool = None;
-        Ok(client)
-    }
-
-    /// Upstream root this client talks to.
-    #[must_use]
-    pub fn base(&self) -> &str {
-        &self.base
-    }
-
-    /// Whether a proxy is configured.
-    #[must_use]
-    pub fn has_proxy(&self) -> bool {
-        self.http.get(&self.base).build().is_ok()
-    }
-
-    /// Shared HTML parser.
-    #[must_use]
-    pub fn parser(&self) -> &Parser {
-        &self.parser
     }
 
     /// Builds the search URL for one query.
@@ -164,14 +204,14 @@ impl ScrapeClient {
             for (key, value) in &query.attributes {
                 pairs.append_pair(&format!("attr[{key}]"), value);
             }
-            if let Some(sort) = query.sort.as_deref().and_then(sort_token) {
-                pairs.append_pair("sortType", sort);
+            if let Some(token) = query.ad_type.as_deref().and_then(ad_type_token) {
+                pairs.append_pair("adType", token);
             }
-            if let Some(seller_type) = query.seller_type.as_deref().and_then(seller_type_token) {
-                pairs.append_pair("posterType", seller_type);
+            if let Some(token) = query.seller_type.as_deref().and_then(seller_type_token) {
+                pairs.append_pair("sellerType", token);
             }
-            if let Some(ad_type) = query.ad_type.as_deref().and_then(ad_type_token) {
-                pairs.append_pair("adType", ad_type);
+            if let Some(token) = query.sort.as_deref().and_then(sort_token) {
+                pairs.append_pair("sortingField", token);
             }
         }
         Ok(url.to_string())
@@ -181,94 +221,190 @@ impl ScrapeClient {
     ///
     /// # Errors
     ///
-    /// Returns a request error for transport failures and a parse error when no cards are found.
+    /// Returns a blocked, request or parse error; an empty page is a parse error so a bot wall is
+    /// visible instead of silently yielding zero listings.
     pub async fn fetch_search(&self, query: &SearchQuery) -> Result<SearchPage, AppError> {
         let url = self.search_url(query)?;
-        let html = self.get(&url).await?;
-        let page = self.parser.search_page(&html)?;
-        if page.listings.is_empty() {
-            return Err(AppError::Parse(format!(
-                "search page returned no listings: {url}"
-            )));
+        let attempts = self.max_retries.max(1);
+        let mut last = String::from("search page returned no listings");
+        for attempt in 0..attempts {
+            if attempt > 0 {
+                tokio::time::sleep(self.retry_backoff * attempt).await;
+            }
+            let html = self.get(&url).await?;
+            let page = self.parser.search_page(&html)?;
+            if !page.listings.is_empty() || html.contains("srchresult") {
+                self.guard.record_success();
+                return Ok(page);
+            }
+            // A 200 without the result container is a bot wall, not an empty search.
+            last = "search page looks like a bot wall".to_owned();
+            if self.guard.record_block() {
+                return Err(AppError::Blocked(
+                    "crawler paused after repeated blocks".to_owned(),
+                ));
+            }
         }
-        Ok(page)
+        Err(AppError::Blocked(last))
     }
 
     /// Fetches and parses one listing detail page.
     ///
     /// # Errors
     ///
-    /// Returns a request error for transport failures and a parse error when the page does not
-    /// match the expected markup.
+    /// Returns a blocked, request or parse error.
     pub async fn fetch_listing(&self, url: &str) -> Result<ListingDetail, AppError> {
         let html = self.get(url).await?;
-        self.parser.listing_page(&html, url)
+        let detail = self.parser.listing_page(&html, url)?;
+        self.guard.record_success();
+        Ok(detail)
     }
 
-    /// Fetches one URL as text after the polite delay.
+    /// Fetches one URL through the retry ladder.
+    ///
+    /// 401/403/429 are blocks: the exit is dropped, the streak increments, and the ladder pauses
+    /// after the configured number of consecutive blocks. 5xx and transport errors are retried
+    /// with `backoff × attempt`. Other 4xx fail immediately.
     ///
     /// # Errors
     ///
-    /// Returns a request error for transport failures and an upstream error for non-success
-    /// statuses.
+    /// Returns a blocked error while paused, and a bad-request error once the ladder is exhausted.
     pub async fn get(&self, url: &str) -> Result<String, AppError> {
-        tokio::time::sleep(self.delay).await;
+        if self.guard.is_paused() {
+            return Err(AppError::Blocked(
+                "crawler paused after repeated blocks".to_owned(),
+            ));
+        }
         if let Some(pool) = self.pool.as_ref() {
             if pool.is_empty() {
                 pool.refresh_if_stale().await?;
             }
         }
-        let mut last_status = None;
-        for attempt in 0..3 {
-            let request = self.http.get(url);
-            let (request, proxied) = match self.pool.as_ref() {
-                Some(pool) => {
-                    let Some(candidate) = pool.next() else {
-                        break;
-                    };
-                    let client = match self.client_for(&candidate) {
-                        Ok(client) => client,
-                        Err(_) => {
-                            pool.mark_bad(&candidate);
-                            continue;
-                        }
-                    };
-                    if attempt > 0 {
-                        tokio::time::sleep(self.delay).await;
-                    }
-                    (client.get(url), Some(candidate))
-                }
-                None => (request, None),
-            };
-            match request.send().await {
+
+        let attempts = self.max_retries.max(1);
+        let mut last: Option<String> = None;
+        for attempt in 0..attempts {
+            if attempt > 0 {
+                tokio::time::sleep(self.retry_backoff * attempt).await;
+            }
+            tokio::time::sleep(self.delay).await;
+            let (client, proxy) = self.client_for_attempt()?;
+            self.requests.fetch_add(1, Ordering::SeqCst);
+            let response = client.get(url).send().await;
+            match response {
                 Ok(response) if response.status().is_success() => {
-                    return Ok(response.text().await?);
+                    self.budget.consume();
+                    return response
+                        .text()
+                        .await
+                        .map_err(|error| AppError::BadRequest(error.to_string()));
                 }
                 Ok(response) => {
-                    last_status = Some(response.status());
-                    if let (Some(pool), Some(candidate)) = (self.pool.as_ref(), proxied.as_deref())
-                    {
-                        pool.mark_bad(candidate);
+                    let status = response.status();
+                    self.budget.consume();
+                    if matches!(status.as_u16(), 401 | 403 | 429) {
+                        self.drop_exit(proxy.as_deref());
+                        let paused = self.guard.record_block();
+                        last = Some(format!("upstream blocked with {status}"));
+                        if paused {
+                            return Err(AppError::Blocked(
+                                "crawler paused after repeated blocks".to_owned(),
+                            ));
+                        }
+                        continue;
                     }
+                    if status.is_server_error() {
+                        last = Some(format!("upstream returned {status}"));
+                        continue;
+                    }
+                    return Err(AppError::BadRequest(format!(
+                        "upstream returned {status} for {url}"
+                    )));
                 }
                 Err(error) => {
-                    last_status = Some(error.status().unwrap_or(reqwest::StatusCode::BAD_GATEWAY));
-                    if let (Some(pool), Some(candidate)) = (self.pool.as_ref(), proxied.as_deref())
-                    {
-                        pool.mark_bad(candidate);
-                    }
+                    self.drop_exit(proxy.as_deref());
+                    last = Some(format!("transport error: {error}"));
+                    continue;
                 }
             }
         }
-        Err(AppError::BadRequest(match last_status {
-            Some(status) => format!("upstream returned {status} for {url}"),
-            None => format!("no usable proxy for {url}"),
-        }))
+        Err(AppError::BadRequest(
+            last.unwrap_or_else(|| format!("no usable proxy for {url}")),
+        ))
+    }
+
+    fn client_for_attempt(&self) -> Result<(Client, Option<String>), AppError> {
+        match self.pool.as_ref() {
+            Some(pool) => {
+                let exhausted = {
+                    let mut current = self
+                        .current_proxy
+                        .lock()
+                        .map_err(|_| AppError::BadRequest("proxy state poisoned".to_owned()))?;
+                    let rotate = current.is_none() || self.budget.used() >= self.budget.budget();
+                    if rotate {
+                        *current = pool.next();
+                        self.budget.reset();
+                    }
+                    current.clone()
+                };
+                let Some(proxy) = exhausted else {
+                    return Err(AppError::BadRequest("no usable proxy".to_owned()));
+                };
+                let client = self.client_for(&proxy)?;
+                Ok((client, Some(proxy)))
+            }
+            None => Ok((self.http.clone(), None)),
+        }
+    }
+
+    fn drop_exit(&self, proxy: Option<&str>) {
+        if let (Some(pool), Some(proxy)) = (self.pool.as_ref(), proxy) {
+            pool.mark_bad(proxy);
+        }
+        if let Ok(mut current) = self.current_proxy.lock() {
+            *current = None;
+        }
+        self.budget.reset();
+    }
+
+    fn client_for(&self, proxy: &str) -> Result<Client, AppError> {
+        if let Ok(cache) = self.clients.lock() {
+            if let Some(client) = cache.get(proxy) {
+                return Ok(client.clone());
+            }
+        }
+        let client = Self::build_client_proxy(proxy, &self.user_agent, self.impersonate)?;
+        if let Ok(mut cache) = self.clients.lock() {
+            if cache.len() > 32 {
+                cache.clear();
+            }
+            cache.insert(proxy.to_owned(), client.clone());
+        }
+        Ok(client)
+    }
+
+    fn build_client_proxy(
+        proxy: &str,
+        user_agent: &str,
+        impersonate: bool,
+    ) -> Result<Client, AppError> {
+        let mut builder = Client::builder()
+            .user_agent(user_agent.to_owned())
+            .timeout(Duration::from_secs(30))
+            .proxy(
+                wreq::Proxy::all(format!("http://{proxy}"))
+                    .map_err(|error| AppError::BadRequest(error.to_string()))?,
+            );
+        if impersonate {
+            builder = builder.emulation(Emulation::Chrome149);
+        }
+        builder
+            .build()
+            .map_err(|error| AppError::BadRequest(error.to_string()))
     }
 }
 
-/// Canonical listing URL for an id.
-#[must_use]
 pub fn listing_url(id: &str) -> String {
     format!("{BASE}/s-anzeige/{id}")
 }
@@ -350,9 +486,10 @@ pub fn top_locations_url() -> String {
 
 fn sort_token(value: &str) -> Option<&'static str> {
     match value {
-        "price_asc" => Some("PRICE_ASCENDING"),
-        "price_desc" => Some("PRICE_DESCENDING"),
-        "distance" => Some("DISTANCE_ASCENDING"),
+        "newest" => Some("DATE_DESC"),
+        "price_asc" => Some("PRICE_ASC"),
+        "price_desc" => Some("PRICE_DESC"),
+        "distance" => Some("DISTANCE"),
         _ => None,
     }
 }
@@ -380,7 +517,7 @@ mod tests {
 
     fn client() -> ScrapeClient {
         let config = crate::config::Config::from_env().expect("env");
-        ScrapeClient::new(&config).expect("client")
+        ScrapeClient::with_base(&config, "http://127.0.0.1:9").expect("client")
     }
 
     #[test]
@@ -393,17 +530,31 @@ mod tests {
             location_id: Some("3433".to_owned()),
             radius_km: Some(20),
             page: Some(2),
-            attributes: vec![("autos.marke".to_owned(), "bmw".to_owned())],
-            sort: Some("price_asc".to_owned()),
-            seller_type: Some("commercial".to_owned()),
-            ad_type: Some("offer".to_owned()),
+            ..SearchQuery::default()
         };
         let url = client().search_url(&query).expect("url");
-        assert!(url.starts_with("https://www.kleinanzeigen.de/s-suchanfrage.html?"));
+        assert!(url.starts_with("http://127.0.0.1:9/s-suchanfrage.html?"));
         assert!(url.contains("keywords=sony+tv"));
         assert!(url.contains("categoryId=175"));
         assert!(url.contains("minPrice=100.00"));
         assert!(url.contains("maxPrice=500.00"));
         assert!(url.contains("pageNum=2"));
+    }
+
+    #[test]
+    fn maps_sort_and_type_filters() {
+        let query = SearchQuery {
+            keywords: "tv".to_owned(),
+            sort: Some("price_asc".to_owned()),
+            seller_type: Some("private".to_owned()),
+            ad_type: Some("offer".to_owned()),
+            attributes: vec![("autos.marke".to_owned(), "sony".to_owned())],
+            ..SearchQuery::default()
+        };
+        let url = client().search_url(&query).expect("url");
+        assert!(url.contains("sortingField=PRICE_ASC"));
+        assert!(url.contains("sellerType=PRIVATE"));
+        assert!(url.contains("adType=OFFERED"));
+        assert!(url.contains("attr%5Bautos.marke%5D=sony"));
     }
 }

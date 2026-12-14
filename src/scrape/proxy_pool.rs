@@ -1,7 +1,8 @@
 use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
-use reqwest::Client;
+use wreq::Client;
+use wreq_util::Emulation;
 
 /// User agent used while validating proxies.
 const VALIDATION_AGENT: &str = "kleinanzeigen-bot/0.1 (proxy validation)";
@@ -44,7 +45,8 @@ impl ProxyPool {
         let download = Client::builder()
             .timeout(Duration::from_secs(8))
             .user_agent(VALIDATION_AGENT)
-            .build()?;
+            .build()
+            .map_err(|error| AppError::BadRequest(error.to_string()))?;
         Ok(Self {
             sources: if sources.is_empty() {
                 DEFAULT_SOURCES
@@ -219,12 +221,13 @@ fn valid_host_port(candidate: &str) -> bool {
 }
 
 async fn validates(proxy: &str) -> bool {
-    let Ok(url) = reqwest::Proxy::all(format!("http://{proxy}")) else {
+    let Ok(url) = wreq::Proxy::all(format!("http://{proxy}")) else {
         return false;
     };
     let Ok(client) = Client::builder()
         .timeout(Duration::from_secs(8))
         .user_agent(VALIDATION_AGENT)
+        .emulation(Emulation::Chrome149)
         .proxy(url)
         .build()
     else {

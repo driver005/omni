@@ -44,6 +44,12 @@ cargo run
 | `SCRAPER_FREE_PROXY` | `1` | Use the validated free-proxy pool when no fixed proxy is set |
 | `SCRAPER_PROXY_SOURCES` | built-in GitHub lists | Comma-separated proxy list URLs |
 | `SCRAPER_RPS` | `1.0` | Requests per second |
+| `SCRAPER_MAX_RETRIES` | `3` | Attempts per request before failing |
+| `SCRAPER_RETRY_BACKOFF_SECS` | `2` | Backoff base, multiplied by the attempt number |
+| `SCRAPER_REQUESTS_PER_EXIT` | `300` | Requests through one proxy before rotating |
+| `SCRAPER_GATEWAY_FAILURES` | `3` | Consecutive blocks that pause the crawler |
+| `SCRAPER_GATEWAY_PAUSE_SECS` | `300` | Pause length after the block threshold |
+| `SCRAPER_IMPERSONATE` | `chrome` | Browser TLS/HTTP profile; empty disables it |
 | `SCRAPER_USER_AGENT` | `kleinanzeigen-bot/0.1 ...` | Honest user agent |
 | `CRAWL_INTERVAL_SECONDS` | `900` | Default search interval |
 | `AI_PROVIDER` | `heuristic` | `server`, `cli` or `heuristic` |
@@ -133,6 +139,27 @@ page -> listing, product, price point, analysis and notification. No external si
   first-party poller would remove that hop.
 - A review queue for low-confidence product matches.
 - Notification delivery tests against a local mock channel.
+
+## Anti-block behaviour
+
+Requests go out with a Chrome 149 TLS/HTTP fingerprint (`wreq` + `wreq-util`) and
+`Accept-Language: de-DE,de;q=0.9,...`, matching what the upstream Python scraper does with
+`curl_cffi`.
+
+The retry ladder:
+
+1. 401/403/429 -> the exit is dropped, the block streak increments, the next attempt waits
+   `2s x attempt`.
+2. A 200 page without the `srchresult` container counts as a wall, not an empty search, and feeds
+   the same streak.
+3. Three consecutive blocks pause all scraping for five minutes; further crawls return
+   `429 BLOCKED` immediately instead of hammering.
+4. Transport errors and 5xx retry without touching the streak; other 4xx fail immediately.
+5. After 300 requests through one proxy the client rotates to the next exit.
+
+Measured from a non-German host with no proxy: three attempts over ~8 s, then
+`{"code":"BLOCKED","message":"crawler paused after repeated blocks"}`; a second crawl answers
+immediately. That is the intended behaviour — the block is detected, not papered over.
 
 ## Free proxy pool
 

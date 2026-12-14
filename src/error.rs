@@ -21,6 +21,9 @@ pub enum AppError {
     /// The caller sent something unusable.
     #[error("bad request: {0}")]
     BadRequest(String),
+    /// The upstream site blocked the request or the crawler is paused.
+    #[error("blocked: {0}")]
+    Blocked(String),
     /// The upstream page did not match the expected markup.
     #[error("parse error: {0}")]
     Parse(String),
@@ -42,6 +45,7 @@ impl AppError {
             Self::Http(_) => "UPSTREAM",
             Self::NotFound(_) => "NOT_FOUND",
             Self::BadRequest(_) => "BAD_REQUEST",
+            Self::Blocked(_) => "BLOCKED",
             Self::Parse(_) => "PARSE",
             Self::Ai(_) => "AI",
             Self::Io(_) => "IO",
@@ -56,6 +60,7 @@ impl AppError {
             Self::Database(_) | Self::Http(_) | Self::Ai(_) | Self::Io(_) => {
                 StatusCode::BAD_GATEWAY
             }
+            Self::Blocked(_) => StatusCode::TOO_MANY_REQUESTS,
         }
     }
 }

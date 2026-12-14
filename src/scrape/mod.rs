@@ -1,6 +1,8 @@
 //! Kleinanzeigen HTTP scraping: rate-limited client and HTML parsers.
 
+mod block_guard;
 mod client;
+mod exit_budget;
 pub mod model;
 mod parser;
 mod proxy_pool;

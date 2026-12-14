@@ -13,6 +13,12 @@ pub struct Config {
     proxy_sources: Vec<String>,
     requests_per_second: f64,
     user_agent: String,
+    impersonate: String,
+    max_retries: u32,
+    retry_backoff_secs: u64,
+    requests_per_exit: u32,
+    gateway_failures: u32,
+    gateway_pause_secs: u64,
     crawl_interval_seconds: u64,
     ai: AiConfig,
     notifications: NotificationConfig,
@@ -71,6 +77,12 @@ impl Config {
                 "SCRAPER_USER_AGENT",
                 "kleinanzeigen-bot/0.1 (+personal use; contact via app config)",
             ),
+            impersonate: env_or("SCRAPER_IMPERSONATE", "chrome"),
+            max_retries: number("SCRAPER_MAX_RETRIES", 3.0)? as u32,
+            retry_backoff_secs: number("SCRAPER_RETRY_BACKOFF_SECS", 2.0)? as u64,
+            requests_per_exit: number("SCRAPER_REQUESTS_PER_EXIT", 300.0)? as u32,
+            gateway_failures: number("SCRAPER_GATEWAY_FAILURES", 3.0)? as u32,
+            gateway_pause_secs: number("SCRAPER_GATEWAY_PAUSE_SECS", 300.0)? as u64,
             crawl_interval_seconds: number("CRAWL_INTERVAL_SECONDS", 900.0)? as u64,
             ai: AiConfig {
                 provider: env_or("AI_PROVIDER", "heuristic"),
@@ -124,6 +136,42 @@ impl Config {
     #[must_use]
     pub fn proxy_sources(&self) -> &[String] {
         &self.proxy_sources
+    }
+
+    /// Browser profile used for TLS/HTTP impersonation; empty disables it.
+    #[must_use]
+    pub fn impersonate(&self) -> &str {
+        &self.impersonate
+    }
+
+    /// Total attempts for one request.
+    #[must_use]
+    pub fn max_retries(&self) -> u32 {
+        self.max_retries.max(1)
+    }
+
+    /// Base backoff between attempts, multiplied by the attempt number.
+    #[must_use]
+    pub fn retry_backoff_secs(&self) -> u64 {
+        self.retry_backoff_secs
+    }
+
+    /// Requests allowed through one proxy exit before rotating.
+    #[must_use]
+    pub fn requests_per_exit(&self) -> u32 {
+        self.requests_per_exit.max(1)
+    }
+
+    /// Consecutive blocks that pause the crawler.
+    #[must_use]
+    pub fn gateway_failures(&self) -> u32 {
+        self.gateway_failures.max(1)
+    }
+
+    /// Pause length after the block threshold is reached.
+    #[must_use]
+    pub fn gateway_pause_secs(&self) -> u64 {
+        self.gateway_pause_secs
     }
 
     /// Minimum delay between outbound scrape requests.
@@ -284,6 +332,12 @@ mod tests {
             proxy_sources: Vec::new(),
             requests_per_second: 2.0,
             user_agent: "test".to_owned(),
+            impersonate: String::new(),
+            max_retries: 3,
+            retry_backoff_secs: 2,
+            requests_per_exit: 300,
+            gateway_failures: 3,
+            gateway_pause_secs: 300,
             crawl_interval_seconds: 60,
             ai: super::AiConfig {
                 provider: "heuristic".to_owned(),
@@ -312,6 +366,12 @@ mod tests {
             proxy_sources: Vec::new(),
             requests_per_second: 0.0,
             user_agent: String::new(),
+            impersonate: String::new(),
+            max_retries: 3,
+            retry_backoff_secs: 2,
+            requests_per_exit: 300,
+            gateway_failures: 3,
+            gateway_pause_secs: 300,
             crawl_interval_seconds: 0,
             ai: super::AiConfig {
                 provider: String::new(),

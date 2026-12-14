@@ -62,6 +62,7 @@ impl Scheduler {
                 self.state.analyst().as_ref(),
                 &query,
                 1,
+                Some(&id),
             )
             .await
             {

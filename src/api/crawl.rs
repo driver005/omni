@@ -38,6 +38,7 @@ pub async fn crawl(
         state.analyst().as_ref(),
         request.keywords.trim(),
         request.max_pages.clamp(1, 10),
+        None,
     )
     .await?;
     Ok(Json(report))

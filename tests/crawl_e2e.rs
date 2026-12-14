@@ -11,6 +11,7 @@ use kleinanzeigen::db;
 use kleinanzeigen::db::query::scalar_i64;
 use kleinanzeigen::jobs::run_keyword_search;
 use kleinanzeigen::scrape::ScrapeClient;
+use sea_orm::{ConnectionTrait, DbBackend, Statement};
 use tokio::net::TcpListener;
 
 const SEARCH: &str = include_str!("fixtures/upstream/search.json");
@@ -43,9 +44,33 @@ async fn crawl_reads_the_api_and_stores_products_prices_and_alerts() {
     let client = ScrapeClient::with_base(&config, &base).expect("client");
     let analyst: Arc<dyn PriceAnalyst> = Arc::new(HeuristicAnalyst);
 
-    let report = run_keyword_search(&database, &client, analyst.as_ref(), "fahrrad", 1)
+    database
+        .execute(Statement::from_sql_and_values(
+            DbBackend::Sqlite,
+            "INSERT INTO searches (id, name, query, interval_seconds, enabled, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            vec![
+                "search-e2e".into(),
+                "Test search".into(),
+                "fahrrad".into(),
+                900.into(),
+                1.into(),
+                "2026-12-14T00:00:00Z".into(),
+            ],
+        ))
         .await
-        .expect("crawl");
+        .expect("search row");
+
+    let report = run_keyword_search(
+        &database,
+        &client,
+        analyst.as_ref(),
+        "fahrrad",
+        1,
+        Some("search-e2e"),
+    )
+    .await
+    .expect("crawl");
 
     assert_eq!(report.fetched, 2, "two ads in the fixture page");
     assert_eq!(report.details, 2, "both detail calls succeeded");
@@ -55,6 +80,15 @@ async fn crawl_reads_the_api_and_stores_products_prices_and_alerts() {
         "both rows were written (the fixture detail repeats one id)"
     );
     assert!(report.errors.is_empty(), "errors: {:?}", report.errors);
+
+    let linked = scalar_i64(
+        &database,
+        "SELECT count(*) FROM crawl_runs WHERE search_id = 'search-e2e'",
+        Vec::new(),
+    )
+    .await
+    .expect("run link");
+    assert_eq!(linked, 1, "a scheduled run records its search id");
 
     for (sql, label) in [
         ("SELECT count(*) FROM listings", "listings"),

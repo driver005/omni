@@ -35,6 +35,9 @@ pub struct CrawlReport {
 ///
 /// # Errors
 ///
+/// `search_id` links the run to a saved search so the scheduler can see when it last ran; manual
+/// and endpoint crawls pass `None`.
+///
 /// Returns an error only when the search itself cannot be fetched or stored.
 pub async fn run_keyword_search(
     database: &DatabaseConnection,
@@ -42,14 +45,19 @@ pub async fn run_keyword_search(
     analyst: &dyn PriceAnalyst,
     keywords: &str,
     max_pages: u32,
+    search_id: Option<&str>,
 ) -> Result<CrawlReport, AppError> {
     let repo = Repo::new(database);
     let run_id = Uuid::now_v7().to_string();
     database
         .execute(sea_orm::Statement::from_sql_and_values(
             sea_orm::DbBackend::Sqlite,
-            "INSERT INTO crawl_runs (id, started_at) VALUES (?1, ?2)",
-            vec![run_id.clone().into(), Utc::now().to_rfc3339().into()],
+            "INSERT INTO crawl_runs (id, search_id, started_at) VALUES (?1, ?2, ?3)",
+            vec![
+                run_id.clone().into(),
+                search_id.map(str::to_owned).into(),
+                Utc::now().to_rfc3339().into(),
+            ],
         ))
         .await?;
 

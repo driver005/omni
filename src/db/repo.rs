@@ -491,6 +491,536 @@ impl<'a> Repo<'a> {
     }
 }
 
+/// One product with the aggregates the suite lists.
+#[derive(Debug, Clone, Serialize)]
+pub struct ProductSummary {
+    /// Product id.
+    pub id: String,
+    /// Canonical name.
+    pub name: String,
+    /// Category id.
+    pub category_id: Option<String>,
+    /// Brand.
+    pub brand: Option<String>,
+    /// Linked active listings.
+    pub listings: i64,
+    /// Cheapest active asking price in cents.
+    pub min_price: Option<i64>,
+    /// Best (lowest) deal score across linked analyses.
+    pub best_score: Option<f64>,
+    /// Latest observation time.
+    pub last_seen: Option<String>,
+    /// Recent price points, oldest first, for the row sparkline.
+    pub series: Vec<i64>,
+}
+
+/// Filters for the listing browser.
+#[derive(Debug, Clone, Default)]
+pub struct ListingFilter {
+    /// Free text over title, product and location.
+    pub query: String,
+    /// Product id.
+    pub product: Option<String>,
+    /// Minimum price in cents.
+    pub min_price: Option<i64>,
+    /// Maximum price in cents.
+    pub max_price: Option<i64>,
+    /// Only rows with this deal band: good, fair, high.
+    pub band: Option<String>,
+    /// One-based page.
+    pub page: i64,
+    /// Rows per page.
+    pub per_page: i64,
+}
+
+/// One row of the listing browser.
+#[derive(Debug, Clone, Serialize)]
+pub struct ListingBrowseRow {
+    /// Listing id.
+    pub id: String,
+    /// Title.
+    pub title: String,
+    /// Absolute URL.
+    pub url: String,
+    /// Price in cents.
+    pub price_cents: Option<i64>,
+    /// Location text.
+    pub location: Option<String>,
+    /// Category name.
+    pub category_name: Option<String>,
+    /// Canonical product name, when linked.
+    pub product_name: Option<String>,
+    /// Deal score.
+    pub deal_score: Option<f64>,
+    /// Last seen, ISO-8601.
+    pub last_seen: String,
+    /// First image URL.
+    pub image: Option<String>,
+}
+
+/// A saved search with its run status.
+#[derive(Debug, Clone, Serialize)]
+pub struct SearchRow {
+    /// Search id.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Upstream keywords.
+    pub query: String,
+    /// Seconds between runs.
+    pub interval_seconds: i64,
+    /// Whether the scheduler picks it up.
+    pub enabled: bool,
+    /// Latest run start, ISO-8601.
+    pub last_run: Option<String>,
+    /// Latest run end, ISO-8601.
+    pub last_finished: Option<String>,
+}
+
+/// One notification row.
+#[derive(Debug, Clone, Serialize)]
+pub struct NotificationRow {
+    /// Notification id.
+    pub id: String,
+    /// `new_listing` or `price_drop`.
+    pub kind: String,
+    /// Linked product.
+    pub product_id: Option<String>,
+    /// Title.
+    pub title: String,
+    /// Body.
+    pub body: String,
+    /// Created at, ISO-8601.
+    pub created_at: String,
+    /// Delivered at, ISO-8601.
+    pub sent_at: Option<String>,
+    /// Read at, ISO-8601.
+    pub read_at: Option<String>,
+}
+
+/// Counters and feeds for the dashboard.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Dashboard {
+    /// Listings in the database.
+    pub listings: i64,
+    /// Products in the database.
+    pub products: i64,
+    /// Analyses rated great.
+    pub great_deals: i64,
+    /// Notifications not delivered yet.
+    pub pending_alerts: i64,
+    /// Price points observed in the last 24 hours.
+    pub observations_24h: i64,
+    /// Products with the best deal score.
+    pub best: Vec<ProductSummary>,
+    /// Recent price-drop notifications.
+    pub drops: Vec<NotificationRow>,
+}
+
+impl Repo<'_> {
+    /// Counters, best deals and recent drops for the dashboard.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when a query fails.
+    pub async fn dashboard(&self) -> Result<Dashboard, AppError> {
+        let row = self
+            .database
+            .query_one(Statement::from_string(
+                DbBackend::Sqlite,
+                "SELECT (SELECT count(*) FROM listings), \
+                        (SELECT count(*) FROM products), \
+                        (SELECT count(*) FROM listing_analyses WHERE deal_score <= 0.7), \
+                        (SELECT count(*) FROM notifications WHERE sent_at IS NULL), \
+                        (SELECT count(*) FROM price_points WHERE observed_at >= datetime('now', '-1 day'))"
+                    .to_owned(),
+            ))
+            .await?;
+        let mut dashboard = Dashboard::default();
+        if let Some(row) = row {
+            dashboard.listings = row.try_get_by_index(0)?;
+            dashboard.products = row.try_get_by_index(1)?;
+            dashboard.great_deals = row.try_get_by_index(2)?;
+            dashboard.pending_alerts = row.try_get_by_index(3)?;
+            dashboard.observations_24h = row.try_get_by_index(4)?;
+        }
+        dashboard.best = self.product_summaries("", "deals", 5, 0).await?;
+        dashboard.drops = self
+            .notifications(4, Some("price_drop"), None)
+            .await
+            .unwrap_or_default();
+        Ok(dashboard)
+    }
+
+    /// Products with listing counts, cheapest price and best score.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the query fails.
+    pub async fn product_summaries(
+        &self,
+        query: &str,
+        sort: &str,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<ProductSummary>, AppError> {
+        let order = match sort {
+            "price" => "min_price IS NULL, min_price ASC",
+            "recent" => "last_seen IS NULL, last_seen DESC",
+            "listings" => "n DESC, last_seen DESC",
+            _ => "best_score IS NULL, best_score ASC, n DESC",
+        };
+        let sql = format!(
+            "SELECT p.id, p.name, p.category_id, p.brand, count(DISTINCT pl.listing_id) AS n, \
+                    min(CASE WHEN l.status = 'active' THEN l.price_cents END) AS min_price, \
+                    min(a.deal_score) AS best_score, max(l.last_seen) AS last_seen \
+             FROM products p \
+             LEFT JOIN product_listings pl ON pl.product_id = p.id \
+             LEFT JOIN listings l ON l.id = pl.listing_id \
+             LEFT JOIN listing_analyses a ON a.listing_id = l.id \
+             WHERE (?1 = '' OR p.name LIKE ?2 OR p.brand LIKE ?2) \
+             GROUP BY p.id ORDER BY {order} LIMIT ?3 OFFSET ?4"
+        );
+        let like = format!("%{}%", query.trim());
+        let rows = self
+            .database
+            .query_all(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                sql,
+                vec![
+                    query.trim().to_owned().into(),
+                    like.into(),
+                    limit.into(),
+                    offset.into(),
+                ],
+            ))
+            .await?;
+        let mut products: Vec<ProductSummary> = rows
+            .into_iter()
+            .map(|row| {
+                Ok(ProductSummary {
+                    id: row.try_get_by_index(0)?,
+                    name: row.try_get_by_index(1)?,
+                    category_id: row.try_get_by_index(2)?,
+                    brand: row.try_get_by_index(3)?,
+                    listings: row.try_get_by_index(4)?,
+                    min_price: row.try_get_by_index(5)?,
+                    best_score: row.try_get_by_index(6)?,
+                    last_seen: row.try_get_by_index(7)?,
+                    series: Vec::new(),
+                })
+            })
+            .collect::<Result<_, AppError>>()?;
+        self.attach_series(&mut products).await?;
+        Ok(products)
+    }
+
+    async fn attach_series(&self, products: &mut [ProductSummary]) -> Result<(), AppError> {
+        for product in products {
+            let rows = self
+                .database
+                .query_all(Statement::from_sql_and_values(
+                    DbBackend::Sqlite,
+                    "SELECT price_cents FROM (SELECT price_cents, row_number() OVER (ORDER BY observed_at DESC) AS rn \
+                     FROM price_points WHERE product_id = ?1) WHERE rn <= 12 ORDER BY rn DESC",
+                    [product.id.clone().into()],
+                ))
+                .await?;
+            product.series = rows
+                .into_iter()
+                .map(|row| row.try_get_by_index(0))
+                .collect::<Result<_, _>>()?;
+        }
+        Ok(())
+    }
+
+    /// One page of the listing browser plus the unpaged total.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when a query fails.
+    pub async fn listing_browser(
+        &self,
+        filter: &ListingFilter,
+    ) -> Result<(Vec<ListingBrowseRow>, i64), AppError> {
+        let mut conditions = vec!["l.status = 'active'".to_owned()];
+        let mut values: Vec<sea_orm::Value> = Vec::new();
+        let trimmed = filter.query.trim();
+        if !trimmed.is_empty() {
+            values.push(format!("%{trimmed}%").into());
+            let at = values.len();
+            conditions.push(format!(
+                "(l.title LIKE ?{at} OR p.name LIKE ?{at} OR l.location_name LIKE ?{at})"
+            ));
+        }
+        if let Some(product) = filter.product.as_deref().filter(|value| !value.is_empty()) {
+            values.push(product.to_owned().into());
+            conditions.push(format!("pl.product_id = ?{}", values.len()));
+        }
+        if let Some(min) = filter.min_price {
+            values.push(min.into());
+            conditions.push(format!("l.price_cents >= ?{}", values.len()));
+        }
+        if let Some(max) = filter.max_price {
+            values.push(max.into());
+            conditions.push(format!("l.price_cents <= ?{}", values.len()));
+        }
+        match filter.band.as_deref() {
+            Some("good") => conditions.push("a.deal_score <= 0.7".to_owned()),
+            Some("fair") => {
+                conditions.push("a.deal_score > 0.7 AND a.deal_score <= 0.9".to_owned());
+            }
+            Some("high") => conditions.push("a.deal_score > 0.9".to_owned()),
+            _ => {}
+        }
+        let where_sql = conditions.join(" AND ");
+        let base = format!(
+            "FROM listings l \
+             LEFT JOIN product_listings pl ON pl.listing_id = l.id \
+             LEFT JOIN products p ON p.id = pl.product_id \
+             LEFT JOIN listing_analyses a ON a.listing_id = l.id \
+             WHERE {where_sql}"
+        );
+        let total = self
+            .database
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                format!("SELECT count(*) {base}"),
+                values.clone(),
+            ))
+            .await?
+            .map_or(0, |row| row.try_get_by_index::<i64>(0).unwrap_or(0));
+        let mut page_values = values;
+        page_values.push(filter.per_page.into());
+        page_values.push(((filter.page - 1).max(0) * filter.per_page).into());
+        let sql = format!(
+            "SELECT l.id, l.title, l.url, l.price_cents, l.location_name, l.category_name, \
+                    p.name, a.deal_score, l.last_seen, \
+                    (SELECT i.url FROM listing_images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) \
+             {base} ORDER BY l.last_seen DESC LIMIT ?{} OFFSET ?{}",
+            page_values.len() - 1,
+            page_values.len()
+        );
+        let rows = self
+            .database
+            .query_all(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                sql,
+                page_values,
+            ))
+            .await?;
+        let items = rows
+            .into_iter()
+            .map(|row| {
+                Ok(ListingBrowseRow {
+                    id: row.try_get_by_index(0)?,
+                    title: row.try_get_by_index(1)?,
+                    url: row.try_get_by_index(2)?,
+                    price_cents: row.try_get_by_index(3)?,
+                    location: row.try_get_by_index(4)?,
+                    category_name: row.try_get_by_index(5)?,
+                    product_name: row.try_get_by_index(6)?,
+                    deal_score: row.try_get_by_index(7)?,
+                    last_seen: row.try_get_by_index(8)?,
+                    image: row.try_get_by_index(9)?,
+                })
+            })
+            .collect::<Result<_, AppError>>()?;
+        Ok((items, total))
+    }
+
+    /// Saved searches with their latest run.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the query fails.
+    pub async fn searches(&self) -> Result<Vec<SearchRow>, AppError> {
+        let rows = self
+            .database
+            .query_all(Statement::from_string(
+                DbBackend::Sqlite,
+                "SELECT s.id, s.name, s.query, s.interval_seconds, s.enabled, \
+                        (SELECT max(started_at) FROM crawl_runs r WHERE r.search_id = s.id), \
+                        (SELECT max(finished_at) FROM crawl_runs r WHERE r.search_id = s.id) \
+                 FROM searches s ORDER BY s.enabled DESC, s.created_at DESC"
+                    .to_owned(),
+            ))
+            .await?;
+        rows.into_iter()
+            .map(|row| {
+                Ok(SearchRow {
+                    id: row.try_get_by_index(0)?,
+                    name: row.try_get_by_index(1)?,
+                    query: row.try_get_by_index(2)?,
+                    interval_seconds: row.try_get_by_index(3)?,
+                    enabled: row.try_get_by_index::<i64>(4)? == 1,
+                    last_run: row.try_get_by_index(5)?,
+                    last_finished: row.try_get_by_index(6)?,
+                })
+            })
+            .collect()
+    }
+
+    /// Flips one saved search and returns the new state.
+    ///
+    /// # Errors
+    ///
+    /// Returns not-found when the id is unknown.
+    pub async fn toggle_search(&self, id: &str) -> Result<bool, AppError> {
+        let updated = self
+            .database
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "UPDATE searches SET enabled = 1 - enabled WHERE id = ?1",
+                [id.into()],
+            ))
+            .await?;
+        if updated.rows_affected() == 0 {
+            return Err(AppError::NotFound(format!("search {id}")));
+        }
+        let row = self
+            .database
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "SELECT enabled FROM searches WHERE id = ?1",
+                [id.into()],
+            ))
+            .await?
+            .ok_or_else(|| AppError::NotFound(format!("search {id}")))?;
+        Ok(row.try_get_by_index::<i64>(0)? == 1)
+    }
+
+    /// Inserts a saved search and answers its id.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the insert fails.
+    pub async fn create_search(
+        &self,
+        name: &str,
+        query: &str,
+        interval_seconds: i64,
+    ) -> Result<String, AppError> {
+        let id = Uuid::now_v7().to_string();
+        self.database
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "INSERT INTO searches (id, name, query, interval_seconds, enabled, created_at) \
+                 VALUES (?1, ?2, ?3, ?4, 1, datetime('now'))",
+                vec![
+                    id.clone().into(),
+                    name.to_owned().into(),
+                    query.to_owned().into(),
+                    interval_seconds.clamp(60, 86_400).into(),
+                ],
+            ))
+            .await?;
+        Ok(id)
+    }
+
+    /// Keywords of one saved search.
+    ///
+    /// # Errors
+    ///
+    /// Returns not-found when the id is unknown.
+    pub async fn search_query(&self, id: &str) -> Result<String, AppError> {
+        let row = self
+            .database
+            .query_one(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "SELECT query FROM searches WHERE id = ?1",
+                [id.into()],
+            ))
+            .await?
+            .ok_or_else(|| AppError::NotFound(format!("search {id}")))?;
+        Ok(row.try_get_by_index(0)?)
+    }
+
+    /// Notification rows, newest first.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the query fails.
+    pub async fn notifications(
+        &self,
+        limit: i64,
+        kind: Option<&str>,
+        unread_only: Option<bool>,
+    ) -> Result<Vec<NotificationRow>, AppError> {
+        let mut sql = "SELECT id, kind, product_id, title, body, created_at, sent_at, read_at \
+                       FROM notifications WHERE 1 = 1"
+            .to_owned();
+        let mut values: Vec<sea_orm::Value> = Vec::new();
+        if let Some(kind) = kind {
+            values.push(kind.to_owned().into());
+            sql.push_str(&format!(" AND kind = ?{}", values.len()));
+        }
+        if unread_only == Some(true) {
+            sql.push_str(" AND read_at IS NULL");
+        }
+        values.push(limit.clamp(1, 200).into());
+        sql.push_str(&format!(
+            " ORDER BY created_at DESC LIMIT ?{}",
+            values.len()
+        ));
+        let rows = self
+            .database
+            .query_all(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                sql,
+                values,
+            ))
+            .await?;
+        rows.into_iter()
+            .map(|row| {
+                Ok(NotificationRow {
+                    id: row.try_get_by_index(0)?,
+                    kind: row.try_get_by_index(1)?,
+                    product_id: row.try_get_by_index(2)?,
+                    title: row.try_get_by_index(3)?,
+                    body: row.try_get_by_index(4)?,
+                    created_at: row.try_get_by_index(5)?,
+                    sent_at: row.try_get_by_index(6)?,
+                    read_at: row.try_get_by_index(7)?,
+                })
+            })
+            .collect()
+    }
+
+    /// Marks one notification read.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the update fails.
+    pub async fn mark_read(&self, id: &str) -> Result<(), AppError> {
+        self.database
+            .execute(Statement::from_sql_and_values(
+                DbBackend::Sqlite,
+                "UPDATE notifications SET read_at = COALESCE(read_at, datetime('now')) WHERE id = ?1",
+                [id.into()],
+            ))
+            .await?;
+        Ok(())
+    }
+
+    /// Marks every unread notification read.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error when the update fails.
+    pub async fn mark_all_read(&self) -> Result<u64, AppError> {
+        let updated = self
+            .database
+            .execute(Statement::from_string(
+                DbBackend::Sqlite,
+                "UPDATE notifications SET read_at = datetime('now') WHERE read_at IS NULL"
+                    .to_owned(),
+            ))
+            .await?;
+        Ok(updated.rows_affected())
+    }
+}
+
 const UPSERT_LISTING_SQL: &str = "\
 INSERT INTO listings (
     id, title, description, url, price_cents, currency, negotiable, category_id, category_name,

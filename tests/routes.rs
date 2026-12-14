@@ -133,3 +133,115 @@ async fn unknown_product_returns_404() {
         .expect("response");
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn suite_pages_render_and_forms_work() {
+    let dir = tempfile::tempdir().expect("dir");
+    let state = state(&dir).await;
+    let router_state = state.clone();
+    let repo = Repo::new(router_state.database());
+    repo.upsert_listing(&detail()).await.expect("listing");
+    repo.record_notification(
+        "price_drop",
+        None,
+        None,
+        "Preis gefallen",
+        "50.00 € → 40.00 €",
+    )
+    .await
+    .expect("notification");
+    let app = kleinanzeigen::api::router(router_state.clone())
+        .merge(kleinanzeigen::web::router(router_state.clone()));
+
+    for (path, marker) in [
+        ("/products", "Preisvergleich"),
+        ("/listings", "Alle Angebote"),
+        ("/searches", "Suchaufträge"),
+        ("/notifications", "Posteingang"),
+        ("/settings", "Lokal &amp; transparent"),
+        ("/partials/products?q=sony", "Keine Produkte gefunden"),
+        ("/partials/listings?q=sony", "Zeige 1"),
+        ("/static/app.css", "--c-paper"),
+    ] {
+        let response = app
+            .clone()
+            .oneshot(Request::get(path).body(Body::empty()).expect("request"))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        let html = String::from_utf8_lossy(&bytes);
+        assert!(html.contains(marker), "{path} missing {marker}");
+    }
+
+    let created = app
+        .clone()
+        .oneshot(
+            Request::post("/searches")
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(
+                    "name=Fahrrad&query=fahrrad&interval_seconds=900",
+                ))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(created.status(), StatusCode::SEE_OTHER);
+    let searches = repo.searches().await.expect("searches");
+    assert_eq!(searches.len(), 1);
+    assert_eq!(searches[0].name, "Fahrrad");
+
+    let listed = app
+        .clone()
+        .oneshot(
+            Request::get("/searches")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    let html = String::from_utf8_lossy(
+        &axum::body::to_bytes(listed.into_body(), usize::MAX)
+            .await
+            .expect("body"),
+    )
+    .into_owned();
+    assert!(html.contains("Fahrrad"));
+    assert!(html.contains("Jetzt crawlen"));
+
+    let toggled = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/searches/{}/toggle", searches[0].id))
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(toggled.status(), StatusCode::OK);
+    assert!(!repo.searches().await.expect("searches")[0].enabled);
+
+    let notification = repo
+        .notifications(1, None, None)
+        .await
+        .expect("notifications")
+        .remove(0);
+    let read = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/notifications/{}/read", notification.id))
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(read.status(), StatusCode::OK);
+    assert!(repo
+        .notifications(1, None, None)
+        .await
+        .expect("notifications")[0]
+        .read_at
+        .is_some());
+}

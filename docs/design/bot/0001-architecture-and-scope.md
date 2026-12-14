@@ -14,7 +14,7 @@ one SQLite file, specified in 0002. No second deployable, no external queue, cac
 
 The bot watches Kleinanzeigen for one user on one host with one German egress. Outbound requests
 are the scarce resource: `SCRAPER_RPS` defaults to 1.0, and the proxy budget, gateway pause and
-block ladder are process-local state in `ScrapeClient`. The tree is 16,656 lines across 77 Rust
+block ladder are process-local state in `ScrapeClient`. The tree is 18,643 lines across 83 Rust
 files and 11 top-level modules.
 
 Reads (`api`, `web`, `upstream`) and writes (`jobs`, `scrape`, `ai`) share one pool and two caches:
@@ -65,7 +65,8 @@ the components: proxy state in the scraper, caches in `Analyst` and `ClientSourc
 ### Routing
 
 `api::router` mounts 31 own routes, then `upstream::routes` adds the 19 upstream paths at the root
-and under `/kleinanzeigen` (38 registrations); `web::router` adds 6 HTML and static routes. Both
+and under `/kleinanzeigen` (38 registrations); `web::router` adds 20 HTML, partial,
+form-action and static routes. Both
 share one `AppState`; `api::upstream::PATHS` feeds the router and `/health`.
 
 ### Scheduler
@@ -115,9 +116,9 @@ rollout is a restart, migrations run at boot before the listener binds.
 
 ## Metrics
 
-- 77 Rust files, 11 top-level modules, 16,656 lines; 75 route registrations (31 own JSON, 6 htmx and
-  static, 38 upstream).
-- 179 tests enumerated by `cargo test -- --list` on this revision.
+- 83 Rust files, 11 top-level modules, 18,643 lines; 89 route declarations and 91 method-path pairs
+  (31 own JSON, 20 web pages/partials/actions/static, 38 upstream).
+- 182 tests enumerated by `cargo test -- --list` on this revision.
 - Boot check: empty environment, no proxy; `/api/health` answers 200. Target, not yet measured: one
   50-row search page at 1 rps completes within 60 seconds.
 

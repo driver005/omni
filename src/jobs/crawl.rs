@@ -185,11 +185,21 @@ async fn store_row(
         } else {
             ("new_listing", format!("Neue Anzeige: {}", listing.title))
         };
-        let body = format!("{price} Cent — {}", listing.url);
+        let location = listing.location.as_deref().unwrap_or("Ort unbekannt");
+        let body = match (price_drop, outcome.previous_price) {
+            (true, Some(previous)) => {
+                format!("{} → {} · {}", euro(previous), euro(price), location)
+            }
+            _ => format!("{} · {}", euro(price), location),
+        };
         repo.record_notification(kind, Some(&product_id), Some(&listing.id), &title, &body)
             .await?;
     }
     Ok((outcome, price_drop))
+}
+
+fn euro(cents: i64) -> String {
+    format!("{}.{:02} €", cents / 100, cents.rem_euclid(100))
 }
 
 fn to_listing_detail(item: &Value) -> Result<crate::scrape::ListingDetail, AppError> {

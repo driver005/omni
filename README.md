@@ -34,7 +34,9 @@ src/
   db/                      SeaORM repositories and queries
   web/                     maud dashboard, htmx partials, uPlot chart
 migrations/                hand-written SQL, embedded by build.rs
-tests/                     fixtures, upstream, crawl and cache tests
+static/                    Tailwind source and compiled CSS, htmx, uPlot, app.js
+scripts/build-css.sh       pinned Tailwind standalone build (output committed)
+tests/                     fixtures, upstream, crawl, suite and cache tests
 docs/design/bot/           design docs (this project)
 ```
 
@@ -50,7 +52,11 @@ cargo run
 cargo test
 cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
+
+./scripts/build-css.sh    # rebuild static/app.css after changing classes
 ```
+
+The compiled stylesheet is committed and embedded, so running the bot needs no Node or network.
 
 With a proxy and a local model:
 
@@ -138,6 +144,23 @@ Kleinanzeigen has no webhook API. A saved search in a real account mails new ads
 mails to `POST /api/inbound/email` with `{ "subject": "...", "text": "..." }` and every ad link in
 the body is fetched, analyzed and stored exactly like a crawl result.
 
+## UI
+
+A seven-page suite in the editorial style of the Stitch references: warm paper, serif display,
+Kleinanzeigen green, hairline rules, tabular numerals, light and dark themes.
+
+- `/` — Übersicht with KPI strip, best deals, recent price drops and newest listings.
+- `/products` — searchable, sortable product index with price sparklines.
+- `/products/{id}` — price history chart with 30/90/all ranges, median line, ranked offers.
+- `/listings` — filter rail and paginated listing table with thumbnails.
+- `/searches` — saved searches, interval, last run, pause/activate and "Jetzt crawlen".
+- `/notifications` — inbox with unread filter and read actions.
+- `/settings` — crawler, local AI, channels and proxy-pool status.
+
+Filters, pagination and row actions run through htmx partials; every form also works without
+JavaScript. htmx, uPlot and the compiled Tailwind stylesheet are embedded in the binary; no
+external asset is served and there is no runtime build step.
+
 ## Design docs
 
 - [0001 — Architecture, scope and process model](docs/design/bot/0001-architecture-and-scope.md)
@@ -162,6 +185,9 @@ repository tests use a temporary SQLite file per test.
 
 `tests/crawl_e2e.rs` runs the whole pipeline against a local mock upstream: search page -> detail
 page -> listing, product, price point, analysis and notification. No external site is contacted.
+
+`tests/routes.rs` renders every suite page, exercises the product and listing partials and posts
+the search and notification actions against a temporary SQLite file.
 
 `tests/fixtures/upstream/live/` holds samples captured from the real API (provenance in
 `SOURCES.md`) that pin the branches the reference fixtures lack: price reductions, shipping

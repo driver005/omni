@@ -7,9 +7,10 @@ Reviewers: —
 
 ## Objective
 
-Define the process surface and the operating loop: one axum router serving the JSON API, the htmx
-dashboard, the 19 upstream routes at two mounts and three embedded assets, plus the background task
-that crawls and notifies, the error envelope, caps, health payload and configuration layering.
+Define the process surface and the operating loop: one axum router serving the JSON API, the
+seven-page htmx suite, the 19 upstream routes at two mounts and five embedded assets, plus the
+background task that crawls and notifies, the error envelope, caps, health payload and
+configuration layering.
 
 ## Background
 
@@ -21,7 +22,10 @@ list and environment table live in the README, not here.
 
 - One router assembly: `api::router(state).merge(web::router(state))` over one `AppState`.
 - A stable error envelope for application routes, with the upstream envelope untouched.
-- Pages that render from SQLite only, with no external assets and no build step.
+- Pages that render from SQLite only, with no external assets and no runtime build step.
+- A Tailwind v4 stylesheet compiled once by the pinned standalone CLI, committed and embedded.
+- An editorial visual system: warm paper, serif display, green accent, state-only colour, tabular
+  numerals, light and dark themes, compact density.
 - A bounded, stated scheduler cadence and delivery that survives a restart.
 
 ## Non-goals
@@ -30,6 +34,7 @@ list and environment table live in the README, not here.
 - WebSocket or SSE updates; the dashboard polls.
 - A durable job queue, a cron library or exactly-once delivery.
 - A `/metrics` endpoint, a tracing exporter, horizontal scale.
+- A Node build chain at runtime. The CSS build is a development script; `cargo run` never invokes it.
 
 ## Design
 
@@ -37,13 +42,14 @@ list and environment table live in the README, not here.
 |---|---|---|
 | Application JSON | 31 routes, 32 method-path pairs (`/api/searches` is GET and POST) | `src/api/mod.rs` |
 | Upstream parity | 19 paths × 2 mounts = 38 routes | `src/api/upstream.rs` |
-| HTML | 6 routes: `/`, `/partials/recent`, `/products/{id}`, 3 static | `src/web/mod.rs` |
+| Web suite | 20 routes, 21 method-path pairs: page shells, htmx partials, form actions, 5 static | `src/web/mod.rs` |
 
-75 declarations (the 31 application routes include the three health paths); the upstream router is
-applied last, so `/api/*` is never shadowed. `AppState` holds database, configuration, scraper,
-analyst and upstream client. Products, listings, searches, notifications and health read SQLite;
-suggestions, sellers, stores, categories, locations, batch, views, similar and the verticals fetch
-through the scraper (0003) and cache (0007).
+89 declarations and 91 method-path pairs (the 31 application routes include the three health
+paths); the upstream router is applied last, so `/api/*` is never shadowed. `AppState` holds
+database, configuration, scraper, analyst and upstream client. Dashboard, products, listings,
+searches, notifications, settings and health read SQLite; the browser's own filters run SQL over
+the local database; suggestions, sellers, stores, categories, locations, batch, views, similar and
+the verticals fetch through the scraper (0003) and cache (0007).
 
 ### Errors and caps
 
@@ -54,15 +60,32 @@ Caps: `limit` 1..=200 (default 50), batch 20 ids, views 50, `max_pages` 1..=10, 
 location limit 50, search interval minimum 60 seconds, default 3600. Blank fields are a 400 before
 work; `DELETE /api/searches/{id}` sets `enabled = 0` and answers 404 if unknown.
 
-### Web
+### Web suite
 
-Pages are maud functions; no templates. The dashboard shows three counters (listings, products,
-pending alerts), the ten products with the most listings, and a fragment fetched with
-`hx-get="/partials/recent"`, `hx-trigger="load, every 30s"`, 25 rows per swap. The product page shows
-name, observation count, a 320 px chart and the offer table; the chart reads
-`/api/products/{id}/history` (ISO labels, euro values) and falls back to text when empty. Assets are
-embedded with `include_bytes!` (htmx 50,917 B, uPlot 51,081 B, stylesheet 1,857 B), served from
-`/static/`, so the binary needs no asset directory.
+Seven maud pages share `layout::shell`: Übersicht (`/`), Produkte (`/products`), Produktdetail
+(`/products/{id}`), Anzeigen (`/listings`), Suchen (`/searches`), Benachrichtigungen
+(`/notifications`), Einstellungen (`/settings`). The shell renders the top bar, active navigation,
+skip link, crawl dialog and toast region; `components` holds rating badges, KPI blocks, empty
+states, thumbnails, status dots and an inline SVG sparkline.
+
+Interaction stays htmx-first: filter forms on Produkte and Anzeigen `hx-get` into a partial,
+pagination links swap `#listing-results` and push the full URL, search toggle and immediate crawl
+post to form actions, notification read actions refresh the inbox, and the top-bar crawl dialog
+posts to `POST /crawl` and answers a toast. Every form also works as a plain HTTP request.
+
+Styling is Tailwind v4. `static/input.css` imports Tailwind with `source(none)`, points `@source`
+at `src/**/*.rs` and defines semantic CSS variables (`--c-paper`, `--c-ink`, `--c-brand`, …) that
+`.dark` remaps; `@theme inline` exposes them as utilities so `bg-paper text-ink border-line`
+switch with the theme. `scripts/build-css.sh` downloads the pinned standalone CLI to `tools/`
+and writes minified `static/app.css`, which is committed and embedded. An inline boot script sets
+`.dark` from `localStorage` or `prefers-color-scheme` before paint; `static/app.js` handles the
+theme toggle, crawl dialog and toast lifetime. Display type is a serif stack (Iowan/Palatino/
+Georgia) with a system sans body; no webfont is fetched.
+
+The product chart reads `/api/products/{id}/history`, draws with uPlot using the CSS variables for
+stroke and grid, adds a dashed median series, and filters client-side by 30 days, 90 days or all;
+the legend stays hidden and the x-axis formats German day/month ticks. A `ResizeObserver` keeps the
+chart at the host width.
 
 ### Scheduler
 
@@ -72,7 +95,9 @@ flushes up to 20 notifications. Due-ness comes from `crawl_runs`; failures log a
 
 ### Notifications
 
-The crawl path writes `new_listing` and `price_drop` rows. The dispatcher is a no-op unless
+The crawl path writes `new_listing` and `price_drop` rows with a readable body (`Preis · Ort`, or
+`alt → neu · Ort` for drops). The inbox marks rows read through `notifications.read_at`
+(migration `0002`), separate from delivery `sent_at`. The dispatcher is a no-op unless
 `NTFY_URL` is set or both Telegram values are; with no channel, `flush` returns 0 and rows stay
 pending (tested). Each pass sends the 20 oldest unsent rows to every configured channel: ntfy as a
 POST with the title in a `Title` header, Telegram as `sendMessage` with `chat_id` and the title. Only
@@ -110,13 +135,19 @@ parse as `f64` and truncate, and a malformed number makes `main` exit 1. Accesso
 ## Migration and rollout
 
 The surface is additive: both routers share one state and database, and parity routes were mounted
-after the application routes. Tests call the router with `oneshot` over a temporary SQLite file.
+after the application routes. The suite adds migration `0002_notification_read.sql`
+(`notifications.read_at` plus a created-at index) and no data backfill. The Tailwind stylesheet is
+rebuilt by `scripts/build-css.sh` whenever a template class changes and is committed with the
+template that needs it. Tests call the router with `oneshot` over a temporary SQLite file.
 
 ## Metrics
 
-- 75 route declarations, 76 method-path pairs: 31 application (3 health), 38 parity, 6 HTML.
-- 179 test functions under `src/` and `tests/`; `tests/routes.rs` covers renders, 404 and email reject.
-- Assets total 103,855 B; tick 30 s, ≤5 searches and 20 notifications.
+- 89 route declarations, 91 method-path pairs: 31 application (3 health), 38 parity, 20 web.
+- 182 test functions under `src/` and `tests/`; `tests/routes.rs` covers every suite page, the
+  partials, search creation/toggle and notification read; `src/web/listings.rs` covers the euro
+  parser.
+- Embedded assets total 132,533 B (Tailwind 27 KB, htmx, uPlot, app.js); tick 30 s, ≤5 searches
+  and 20 notifications.
 - Targets, not current: p95 pass duration, delivery success per channel, dashboard time to first byte.
 
 ## Open questions

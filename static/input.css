@@ -1,0 +1,148 @@
+@import "tailwindcss" source(none);
+@source "../src/**/*.rs";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --c-paper: #fcf9f4;
+  --c-surface: #ffffff;
+  --c-ink: #1c1c19;
+  --c-muted: #6f7a6e;
+  --c-line: #e5e2dd;
+  --c-brand: #0e7a3d;
+  --c-brand-strong: #0a5c2e;
+  --c-brand-soft: #e8f3ec;
+  --c-amber: #8a5a00;
+  --c-amber-soft: #fbf1dc;
+  --c-danger: #b3261e;
+  --c-danger-soft: #fbe7e5;
+}
+
+.dark {
+  --c-paper: #141613;
+  --c-surface: #1c1f1b;
+  --c-ink: #f0efe8;
+  --c-muted: #a3ad9f;
+  --c-line: #2f342e;
+  --c-brand: #6fcf8f;
+  --c-brand-strong: #97f7ac;
+  --c-brand-soft: #1d3325;
+  --c-amber: #e8b45a;
+  --c-amber-soft: #332a17;
+  --c-danger: #f29b93;
+  --c-danger-soft: #3a211f;
+}
+
+@theme inline {
+  --color-paper: var(--c-paper);
+  --color-surface: var(--c-surface);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-brand: var(--c-brand);
+  --color-brand-strong: var(--c-brand-strong);
+  --color-brand-soft: var(--c-brand-soft);
+  --color-amber: var(--c-amber);
+  --color-amber-soft: var(--c-amber-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background-color: var(--c-paper);
+    color: var(--c-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03";
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+  .display {
+    @apply font-display font-normal tracking-[-0.015em];
+  }
+  .num {
+    @apply tabular-nums;
+  }
+  .rule {
+    @apply border-line;
+  }
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-colors disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-colors disabled:opacity-50 bg-brand text-white hover:bg-brand-strong dark:text-[#0c1a12];
+  }
+  .btn-ghost {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-colors disabled:opacity-50 border border-line bg-surface text-ink hover:bg-brand-soft;
+  }
+  .btn-link {
+    @apply text-sm font-medium text-brand hover:underline;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted hover:text-ink;
+  }
+  .chip-active {
+    @apply border-brand bg-brand-soft text-brand-strong;
+  }
+  .tag {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .tag-good {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-brand-soft text-brand-strong;
+  }
+  .tag-fair {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-soft text-amber;
+  }
+  .tag-high {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-danger-soft text-danger;
+  }
+  .tag-neutral {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-paper text-muted;
+  }
+  .input {
+    @apply h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+  .nav-link {
+    @apply rounded-full px-3 py-1.5 text-sm text-muted hover:text-ink;
+  }
+  .nav-link-active {
+    @apply bg-brand-soft font-medium text-brand-strong;
+  }
+  .kpi-label {
+    @apply text-xs font-medium uppercase tracking-[0.12em] text-muted;
+  }
+  .kpi-value {
+    @apply font-display mt-1 text-4xl font-normal tracking-[-0.02em] tabular-nums;
+  }
+  .table-head {
+    @apply border-b border-line text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-muted;
+  }
+  .table-cell {
+    @apply border-b border-line py-3 pr-4 align-middle text-sm;
+  }
+}

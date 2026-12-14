@@ -605,3 +605,30 @@ fn pagination_window() {
     assert_eq!(normalize::total_pages(250, 100, 10_000), 3);
     assert_eq!(normalize::total_pages(0, 25, 10_000), 0);
 }
+
+#[test]
+fn store_keeps_both_phone_numbers_in_order() {
+    // No store in the live sample carried `phoneNumber2`, so this pins the schema-shaped branch:
+    // both numbers survive in payload order and blanks are dropped, like `parsers.py`.
+    let raw = serde_json::json!({
+        "id": "900001",
+        "title": "Werkstatt",
+        "urlExtension": "werkstatt",
+        "phoneNumber": "030 123456",
+        "phoneNumber2": "0170 7654321",
+        "locationName": "Berlin - Mitte"
+    });
+    let item = normalize::store(&raw).expect("store");
+    assert_eq!(
+        item["phones"],
+        serde_json::json!(["030 123456", "0170 7654321"])
+    );
+
+    let blank = serde_json::json!({
+        "id": "900002",
+        "phoneNumber": "030 123456",
+        "phoneNumber2": "   "
+    });
+    let item = normalize::store(&blank).expect("store");
+    assert_eq!(item["phones"], serde_json::json!(["030 123456"]));
+}

@@ -39,5 +39,6 @@ fixture with both implementations gives identical output.
   with more than one `value` entry, although several filter keys are `search-multi-select`. The
   multi-value path is covered by a unit test in `normalize.rs` with a schema-shaped attribute.
 - **`phoneNumber2`.** Six stores were sampled (`139173`, `202135`, `73185`, `9043`, `25544`, `4747`);
-  none carried `phoneNumber2`. `store_website.json` / `store_hours.json` cover `website` and
-  multiple opening hours instead.
+  none carried `phoneNumber2`. The two-number shape is pinned by the schema-shaped
+  `store_keeps_both_phone_numbers_in_order` test; `store_website.json` / `store_hours.json` cover
+  `website` and multiple opening hours instead.

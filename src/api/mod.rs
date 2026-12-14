@@ -13,7 +13,7 @@ mod listing_extras;
 mod listings;
 mod locations;
 mod notifications;
-mod pagination;
+pub mod pagination;
 mod products;
 mod proxies;
 mod refs;
@@ -21,12 +21,12 @@ mod searches;
 mod sellers;
 mod stores;
 mod suggestions;
-mod upstream;
+pub mod upstream;
 mod verticals;
 
 /// Mounts every JSON route.
 pub fn router(state: AppState) -> Router {
-    Router::new()
+    let router: Router<AppState> = Router::new()
         .route("/api/health", get(health::health))
         .route("/health", get(health::upstream_health))
         .route("/kleinanzeigen/health", get(health::upstream_health))
@@ -63,6 +63,6 @@ pub fn router(state: AppState) -> Router {
         .route("/api/locations/{id}", get(locations::detail))
         .route("/api/cars/search", get(verticals::cars))
         .route("/api/real-estate/search", get(verticals::real_estate))
-        .route("/api/jobs/search", get(verticals::jobs))
-        .with_state(state)
+        .route("/api/jobs/search", get(verticals::jobs));
+    upstream::routes(router).with_state(state)
 }

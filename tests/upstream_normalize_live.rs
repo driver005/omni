@@ -184,9 +184,12 @@ fn documents_are_extracted_from_a_detail() {
     assert_eq!(item["price"]["amount"], 659_500);
 }
 
+/// The ad is real (3599147690, BMW X3); its `medias` block was added by hand because no live ad
+/// in the sample carried one (36 details, ~650 search rows, see `live/SOURCES.md`). The block uses
+/// the shape `parsers.py` reads, so this pins the mapping, not the API's token values.
 #[test]
 fn media_becomes_virtual_tours() {
-    let item = normalize::listing(&fixture("listing_media.json")).expect("listing");
+    let item = normalize::listing(&fixture("listing_media_constructed.json")).expect("listing");
     let tours = item["virtual_tours"].as_array().expect("virtual tours");
     assert_eq!(
         item["virtual_tours"],

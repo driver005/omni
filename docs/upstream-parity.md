@@ -112,3 +112,9 @@ answers `field_counts` instead of `category_counts`, cars echo `make`/`model`, r
 
 Fixtures from the reference repository are the oracle: `cargo test` must assert exact key sets and
 representative values for every normaliser and every handler, without network access.
+
+`tests/fixtures/upstream/live/` adds samples captured from the real API (provenance in
+`SOURCES.md`): price reductions, shipping carriers, documents, store profiles, postal locations,
+real category cards and the Algolia hit shape. Virtual tours and multi-value attributes did not
+occur in the live sample (36 details, ~650 search rows); their fixtures are schema-shaped and
+marked as constructed.

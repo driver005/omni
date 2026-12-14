@@ -156,7 +156,8 @@ the reference parameters and error shape; the contract is
 - **eBay** — saved searches with `source: ebay` use the official Browse API when
   `EBAY_CLIENT_ID`/`EBAY_CLIENT_SECRET` are set (app token cached in memory with a 60 s buffer,
   refreshed on expiry or 401; `EBAY_ENV=sandbox` switches hosts), otherwise the German search
-  HTML with both `s-card` and legacy `s-item` markup.
+  HTML with both `s-card` and legacy `s-item` markup. No API keys are required: the HTML fallback
+  works through the shared Chrome fingerprint and browser headers (`sec-ch-ua` included).
 - **Shopify** — add any Shopify-backed domain (seeded via `SHOPIFY_STORES` or managed in
   Einstellungen / `/api/shopify-stores`). The scheduler syncs `/products.json` on the store's
   interval, stopping on the empty page or the 25,000-offset cap; the cheapest available variant

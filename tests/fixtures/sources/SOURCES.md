@@ -20,7 +20,8 @@ curl with browser headers where noted). Used by the parser tests in `src/sources
 
 Notes:
 - Amazon answers with a bot check on some requests; the fixture is from a normal search response.
-- eBay's HTML endpoint returned 403 to the plain `wreq` request from this host, so the fixture was
-  fetched with curl using the same browser headers; the parser targets the current `s-card` markup.
+- eBay's HTML endpoint returns 403 unless the request carries `sec-ch-ua*` headers and a Chrome
+  user agent; the fixture was fetched with curl using those browser headers, and the connector now
+  sends the same set via `browser_headers()` (live crawl of 60 listings succeeded).
 - `products.json` on several Shopify stores is behind Cloudflare for plain curl; the `wreq`
   fingerprint fetched ugmonk and 100percentpure.

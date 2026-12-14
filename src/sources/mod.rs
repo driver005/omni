@@ -217,10 +217,17 @@ pub fn clean_domain(raw: &str) -> Result<String, AppError> {
 pub fn browser_headers() -> &'static [(&'static str, &'static str)] {
     &[
         (
+            "user-agent",
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+        ),
+        (
             "accept",
             "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
         ),
         ("accept-language", "de-DE,de;q=0.9,en;q=0.8"),
+        ("sec-ch-ua", "\"Chromium\";v=\"149\", \"Not)A;Brand\";v=\"24\""),
+        ("sec-ch-ua-mobile", "?0"),
+        ("sec-ch-ua-platform", "\"Linux\""),
         ("sec-fetch-dest", "document"),
         ("sec-fetch-mode", "navigate"),
         ("sec-fetch-site", "none"),

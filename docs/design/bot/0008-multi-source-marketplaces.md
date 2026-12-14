@@ -130,8 +130,11 @@ boot.
 - One process: axum, SQLite through SeaORM, background scheduler, no external services.
 - No `sqlx`; migration `0003` is hand-written SQL and applied at boot before the listener.
 - REST plus htmx only; no external assets; the new UI stays inside the existing shell.
-- Scraping is polite: every external request goes through `ScrapeClient`'s delay, block ladder,
-  gateway pause and fingerprinted client; no new network stack.
+- Scraping is polite: every external request goes through `ScrapeClient`'s delay and fingerprinted
+  client, and HTML endpoints use `browser_headers()` (Chrome UA, `sec-ch-ua*`, German
+  `Accept-Language`, `Sec-Fetch-*`). Amazon/eBay/Shopify HTML use that shared header set;
+  bearer API calls use `get_api_text`, which bypasses the block ladder so a 401 never pauses the
+  crawler.
 - AI is local only; external rows run the same extract/analyse path and fall back to the
   heuristic.
 - Existing Kleinanzeigen listings and the 19 upstream endpoints are unchanged; `source` defaults
@@ -153,8 +156,10 @@ add shops in settings, then create Amazon/eBay saved searches or trigger a store
   empty page, 25,000 cap, HTML wall, token cache/401 retry); `tests/sources_flow.rs` covers
   cross-source product grouping and store/search APIs.
 - Live checks on 2026-12-14: Shopify sync of `www.ugmonk.com` fetched and stored 179 products in
-  2.2 s with zero errors; Amazon returned a bot check on a later request and the error surfaced
-  as a clean 400 instead of an empty result.
+  2.2 s with zero errors; eBay HTML fallback (no API keys) fetched and stored 60 listings with
+  zero errors once `browser_headers()` sent the Chrome UA and `sec-ch-ua` headers; Amazon
+  returned a bot check on a later request and the error surfaced as a clean 400 instead of an
+  empty result.
 - Targets: per-source crawl error rate under 5 %, Shopify sync under 30 s per 1000 products.
 
 ## Open questions

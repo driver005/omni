@@ -625,16 +625,10 @@ pub async fn suggestions<S: ApiSource + ?Sized>(
     params.only(&["query", "limit"])?;
     let query = params.required_text("query", 100)?;
     let limit = params.integer("limit", 1, 20)?.unwrap_or(10);
-    let raw = fetch::api(
-        source,
-        "search/suggestions",
-        "suggestions.json",
-        vec![
-            ("q".to_owned(), query.clone()),
-            ("limit".to_owned(), limit.to_string()),
-        ],
-    )
-    .await?;
+    let raw = source
+        .suggestions(&query, u32::try_from(limit).unwrap_or(10))
+        .await
+        .map_err(UpstreamError::from)?;
     Ok(json!({
         "query": query,
         "suggestions": normalize::suggestions(&raw),

@@ -78,6 +78,13 @@ impl ApiSource for FakeApi {
         }
     }
 
+    async fn suggestions(&self, _query: &str, _limit: u32) -> Result<Value, AppError> {
+        self.documents
+            .get("suggestions.json")
+            .cloned()
+            .ok_or_else(|| AppError::BadRequest("no suggestions fixture".to_owned()))
+    }
+
     async fn site_html(&self, path: &str) -> Result<String, AppError> {
         match self.pages.get(path) {
             Some(page) => Ok(page.clone()),

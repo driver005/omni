@@ -36,7 +36,7 @@ tower-http = { version = "0.6", features = ["compression-gzip", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 url = "2"
-wreq = { version = "6.0.0-rc.31", features = ["gzip", "brotli", "socks"] }
+wreq = { version = "6.0.0-rc.31", features = ["gzip", "brotli", "socks", "json"] }
 wreq-util = { version = "3.0.0-rc.14", features = ["emulation"] }
 uuid = { version = "1", features = ["v4", "v7", "serde"] }
 

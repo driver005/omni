@@ -22,6 +22,18 @@ pub const BASE: &str = "https://www.kleinanzeigen.de";
 /// Kleinanzeigen app JSON API root, the source the reference implementation reads.
 pub const API_BASE: &str = "https://api.kleinanzeigen.de/api";
 
+/// The Android app's client credential. It identifies the app, not a user, and is identical in
+/// every install.
+const API_AUTHORIZATION: &str = "Basic YW5kcm9pZDpUYVI2MHBFdHRZ";
+
+/// Headers the app API requires; without them it answers 401.
+const API_HEADERS: &[(&str, &str)] = &[
+    ("authorization", API_AUTHORIZATION),
+    ("user-agent", "okhttp/4.10.0"),
+    ("accept", "application/json"),
+    ("accept-language", ACCEPT_LANGUAGE),
+];
+
 /// Language header a German browser sends.
 const ACCEPT_LANGUAGE: &str = "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7";
 
@@ -34,6 +46,7 @@ pub struct ScrapeClient {
     delay: Duration,
     parser: Parser,
     base: String,
+    api_base: String,
     pool: Option<std::sync::Arc<ProxyPool>>,
     clients: Mutex<HashMap<String, Client>>,
     budget: ExitBudget,
@@ -67,6 +80,7 @@ impl ScrapeClient {
             delay: config.request_delay(),
             parser: Parser,
             base: BASE.to_owned(),
+            api_base: API_BASE.to_owned(),
             pool,
             clients: Mutex::new(HashMap::new()),
             budget: ExitBudget::new(config.requests_per_exit()),
@@ -93,6 +107,7 @@ impl ScrapeClient {
     pub fn with_base(config: &Config, base: &str) -> Result<Self, AppError> {
         let mut client = Self::new(config)?;
         client.base = base.trim_end_matches('/').to_owned();
+        client.api_base = format!("{}/api", client.base);
         client.pool = None;
         client.http = Self::build_client(config, None, false, &client.user_agent.to_owned())?;
         Ok(client)
@@ -276,16 +291,56 @@ impl ScrapeClient {
         path: &str,
         query: &[(String, String)],
     ) -> Result<serde_json::Value, AppError> {
-        let mut url = Url::parse(&format!("{API_BASE}/{}", path.trim_start_matches('/')))?;
+        let mut url = Url::parse(&format!(
+            "{}/{}",
+            self.api_base,
+            path.trim_start_matches('/')
+        ))?;
         if !query.is_empty() {
             let mut pairs = url.query_pairs_mut();
             for (key, value) in query {
                 pairs.append_pair(key, value);
             }
         }
-        let body = self.get(url.as_str()).await?;
+        let body = self.get_with_headers(url.as_str(), API_HEADERS).await?;
         serde_json::from_str(&body)
             .map_err(|error| AppError::Parse(format!("api {path} returned non-JSON: {error}")))
+    }
+
+    /// Posts one JSON document with extra headers and returns the parsed answer.
+    ///
+    /// # Errors
+    ///
+    /// Returns a request error on transport failure or a non-success status, and a parse error
+    /// when the answer is not JSON.
+    pub async fn post_json(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: &serde_json::Value,
+    ) -> Result<serde_json::Value, AppError> {
+        tokio::time::sleep(self.delay).await;
+        let (client, _) = self.client_for_attempt()?;
+        let mut request = client.post(url).json(body);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|error| AppError::BadRequest(error.to_string()))?;
+        if !response.status().is_success() {
+            return Err(AppError::BadRequest(format!(
+                "upstream returned {} for {url}",
+                response.status()
+            )));
+        }
+        let text = response
+            .text()
+            .await
+            .map_err(|error| AppError::BadRequest(error.to_string()))?;
+        serde_json::from_str(&text)
+            .map_err(|error| AppError::Parse(format!("non-JSON answer from {url}: {error}")))
     }
 
     /// Fetches one URL through the retry ladder.
@@ -298,6 +353,19 @@ impl ScrapeClient {
     ///
     /// Returns a blocked error while paused, and a bad-request error once the ladder is exhausted.
     pub async fn get(&self, url: &str) -> Result<String, AppError> {
+        self.get_with_headers(url, &[]).await
+    }
+
+    /// Fetches one URL with extra headers through the same ladder.
+    ///
+    /// # Errors
+    ///
+    /// Returns a blocked error while paused, and a bad-request error once the ladder is exhausted.
+    pub async fn get_with_headers(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+    ) -> Result<String, AppError> {
         if self.guard.is_paused() {
             return Err(AppError::Blocked(
                 "crawler paused after repeated blocks".to_owned(),
@@ -318,7 +386,11 @@ impl ScrapeClient {
             tokio::time::sleep(self.delay).await;
             let (client, proxy) = self.client_for_attempt()?;
             self.requests.fetch_add(1, Ordering::SeqCst);
-            let response = client.get(url).send().await;
+            let mut request = client.get(url);
+            for (name, value) in headers {
+                request = request.header(*name, *value);
+            }
+            let response = request.send().await;
             match response {
                 Ok(response) if response.status().is_success() => {
                     self.budget.consume();

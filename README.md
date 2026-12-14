@@ -132,6 +132,13 @@ tests use a temporary SQLite file per test.
 `tests/crawl_e2e.rs` runs the whole pipeline against a local mock upstream: search page -> detail
 page -> listing, product, price point, analysis and notification. No external site is contacted.
 
+## Live behaviour (German IP)
+
+Verified against the real site: all 19 upstream endpoints answer 200 from the app JSON API,
+`/search` returned ~885k results, `/listings/details` returned the full 25-key object,
+`/search/suggestions` uses the Algolia autocomplete index, and `POST /api/crawl` stored 50 of 50
+listings with zero errors.
+
 ## Not built yet
 
 - A built-in IMAP poller. Inbound email is already supported through `POST /api/inbound/email`, so

@@ -3797,6 +3797,8 @@ dependencies = [
  "lru",
  "percent-encoding",
  "pin-project-lite",
+ "serde",
+ "serde_json",
  "socket2",
  "tokio",
  "tokio-btls",
